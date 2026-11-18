@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ControleFinanceiro.Application;
@@ -8,7 +9,8 @@ public static class DependencyInjection
     {
         /// <summary>
         /// Registra por varredura, como transientes, os serviços da Application (<c>*AppService</c> e
-        /// <c>*ParaModeloService</c>), para que serviço novo não peça registro à mão em cada host.
+        /// <c>*ParaModeloService</c>) e cada <see cref="IEventHandler{TEvent}"/>, para que serviço ou tratador novo não
+        /// peça registro à mão em cada host.
         /// </summary>
         public IServiceCollection AddApplication()
         {
@@ -16,6 +18,9 @@ public static class DependencyInjection
                 .FromAssemblies(typeof(ApplicationAssemblyMarker).Assembly)
                 .AddClasses(classes => classes.Where(EhServico))
                 .AsSelf()
+                .WithTransientLifetime()
+                .AddClasses(classes => classes.AssignableTo(typeof(IEventHandler<>)))
+                .AsImplementedInterfaces()
                 .WithTransientLifetime());
         }
     }
