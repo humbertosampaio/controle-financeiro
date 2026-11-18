@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application;
 using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
@@ -31,6 +32,7 @@ try
         ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "dados"));
 
     builder.Services
+        .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
         .AddInfrastructureImportacao()
         .AddOrigemArquivoImportacao(origemImportacao)

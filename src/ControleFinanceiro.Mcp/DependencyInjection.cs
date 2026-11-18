@@ -1,8 +1,4 @@
 using ControleFinanceiro.Application.Abstractions;
-using ControleFinanceiro.Application.Despesas;
-using ControleFinanceiro.Application.IA.Escritas;
-using ControleFinanceiro.Application.IA.Leituras;
-using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Mcp.Autenticacao;
 using ControleFinanceiro.Mcp.Ferramentas;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +9,7 @@ public static class DependencyInjection
 {
     extension(IServiceCollection services)
     {
-        /// <summary>Registra o servidor MCP, as ferramentas, uma a uma, e os serviços que elas usam.</summary>
+        /// <summary>Registra o servidor MCP, as ferramentas, uma a uma, e o usuário atual configurado.</summary>
         public IServiceCollection AddMcp()
         {
             services
@@ -30,18 +26,6 @@ public static class DependencyInjection
 
             return services
                 .AddTransient<IUsuarioAtual, UsuarioAtualConfigurado>()
-                .AddTransient<LeituraParaModeloService>()
-                .AddTransient<VinculoParaModeloService>()
-                .AddTransient<PagamentoFaturaParaModeloService>()
-                .AddTransient<ImportacaoExtratoParaModeloService>()
-                .AddTransient<ImportacaoFaturaParaModeloService>()
-                .AddTransient<ConfirmacaoImportacaoParaModeloService>()
-                .AddTransient<LeituraExtratoAppService>()
-                .AddTransient<LeituraFaturaAppService>()
-                .AddTransient<ImportacaoExtratoAppService>()
-                .AddTransient<ImportacaoFaturaAppService>()
-                .AddTransient<PendenciasImportacaoAppService>()
-                .AddTransient<CandidatosPagamentoFaturaAppService>()
                 .AddSingleton(TimeProvider.System);
         }
     }
