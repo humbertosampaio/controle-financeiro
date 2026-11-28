@@ -12,6 +12,7 @@
     <Project Path="src/ControleFinanceiro.Mcp/ControleFinanceiro.Mcp.csproj" />
     <Project Path="src/ControleFinanceiro.ServiceDefaults/ControleFinanceiro.ServiceDefaults.csproj" />
     <Project Path="src/ControleFinanceiro.WebApi/ControleFinanceiro.WebApi.csproj" />
+    <Project Path="src/ControleFinanceiro.Worker/ControleFinanceiro.Worker.csproj" />
   </Folder>
   <Folder Name="/src/2. Application/">
     <Project Path="src/ControleFinanceiro.Application/ControleFinanceiro.Application.csproj" />

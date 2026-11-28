@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
+using ControleFinanceiro.Worker;
 using System.Reflection;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
@@ -29,6 +30,7 @@ public sealed class NomesCamadaTests
             typeof(PersistenceAssemblyMarker).Assembly,
             typeof(ImportacaoAssemblyMarker).Assembly,
             typeof(McpAssemblyMarker).Assembly,
+            typeof(WorkerAssemblyMarker).Assembly,
         }
         .SelectMany(assembly => assembly.GetTypes())
         .Where(tipo => !tipo.IsAbstract && !tipo.IsInterface && tipo.IsAssignableTo(typeof(IDomainEvent)))
