@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ControleFinanceiro.WebApi\ControleFinanceiro.WebApi.csproj" />
+    <ProjectReference Include="..\ControleFinanceiro.Worker\ControleFinanceiro.Worker.csproj" />
   </ItemGroup>
 
 </Project>
