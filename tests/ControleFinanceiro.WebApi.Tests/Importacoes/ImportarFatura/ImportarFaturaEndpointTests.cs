@@ -126,7 +126,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         mensagens.Should().AllSatisfy(m =>
         {
             m.Tipo.Should().Be("fatura-cartao-importada");
-            m.ProcessadaEm.Should().BeNull();
+            m.FoiProcessada.Should().BeFalse();
             m.Falhas.Should().Be(0);
             m.UltimoErro.Should().BeNull();
         });
