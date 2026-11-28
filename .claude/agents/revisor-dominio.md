@@ -44,7 +44,7 @@ Ficam fora da lista o que os testes já conferem: as dependências entre as cama
 
 ## Dívidas conhecidas — não reportar
 
-- `Program.cs` tem `.AddApplication()` comentado: a camada de aplicação ainda não registra nada.
+Nenhuma no momento.
 
 Achado repetido em revisões vira item desta lista e uma issue ([docs/harness.md](../../docs/harness.md#manutenção)).
 
