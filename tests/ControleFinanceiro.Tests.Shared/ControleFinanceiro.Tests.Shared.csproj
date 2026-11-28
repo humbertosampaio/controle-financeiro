@@ -10,6 +10,8 @@
     <PackageReference Include="Ardalis.SmartEnum.AutoFixture" />
     <PackageReference Include="AutoFixture" />
     <PackageReference Include="AutoFixture.AutoNSubstitute" />
+    <!-- Explícito para não herdar a 2.0.3, a mínima que o AutoNSubstitute aceita; ele não aceita a 6.x. -->
+    <PackageReference Include="NSubstitute" />
     <PackageReference Include="AutoFixture.Xunit2" />
     <PackageReference Include="Bogus" />
     <PackageReference Include="CSharpFunctionalExtensions.FluentAssertions" />
