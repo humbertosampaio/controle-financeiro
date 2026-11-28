@@ -22,11 +22,11 @@ public sealed class MensagemOutbox
     public bool FoiProcessada => ProcessadaEm is not null;
 
     /// <summary>Quantas vezes o processamento falhou.</summary>
-    public int Tentativas { get; private set; }
+    public int Falhas { get; private set; }
 
     public const int TamanhoMaximoUltimoErro = 2000;
 
-    /// <summary>O erro da última tentativa que falhou.</summary>
+    /// <summary>O erro da última falha.</summary>
     public string? UltimoErro { get; private set; }
 
     private MensagemOutbox()

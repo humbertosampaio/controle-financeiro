@@ -59,7 +59,7 @@ internal sealed class ProcessamentoOutboxWorker : BackgroundService
         await using AsyncServiceScope escopo = _serviceScopeFactory.CreateAsyncScope();
         ProcessadorOutbox processadorOutbox = escopo.ServiceProvider.GetRequiredService<ProcessadorOutbox>();
 
-        Result<bool> processamento = await processadorOutbox.ProcessarProximaAsync(_opcoes.TentativasMaximas, ct);
+        Result<bool> processamento = await processadorOutbox.ProcessarProximaAsync(_opcoes.FalhasMaximas, ct);
 
         return processamento.IsSuccess && processamento.Value;
     }

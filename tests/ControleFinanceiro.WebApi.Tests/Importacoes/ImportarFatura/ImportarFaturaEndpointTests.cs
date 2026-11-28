@@ -127,7 +127,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         {
             m.Tipo.Should().Be("fatura-cartao-importada");
             m.ProcessadaEm.Should().BeNull();
-            m.Tentativas.Should().Be(0);
+            m.Falhas.Should().Be(0);
             m.UltimoErro.Should().BeNull();
         });
         mensagens.Select(m => JsonSerializer.Deserialize<FaturaCartaoImportadaEvent>(m.Conteudo)).Should().BeEquivalentTo(

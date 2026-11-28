@@ -32,16 +32,16 @@ public sealed class ProcessadorOutbox
     }
 
     /// <summary>
-    /// Trata a próxima pendente abaixo do máximo de tentativas: <see langword="true"/> quando a tratou e
-    /// <see langword="false"/> quando não havia pendente. A falha do tratamento desfaz o efeito, soma uma tentativa e
-    /// grava o tipo da exceção na mensagem, que é também o erro devolvido. O cancelamento pelo <paramref name="ct"/> não
-    /// conta como falha.
+    /// Trata a próxima pendente abaixo do máximo de falhas: <see langword="true"/> quando a tratou e
+    /// <see langword="false"/> quando não havia pendente. A falha do tratamento desfaz o efeito, soma uma falha e grava
+    /// o tipo da exceção na mensagem, que é também o erro devolvido. O cancelamento pelo <paramref name="ct"/> não conta
+    /// como falha.
     /// </summary>
-    public async Task<Result<bool>> ProcessarProximaAsync(int tentativasMaximas, CancellationToken ct)
+    public async Task<Result<bool>> ProcessarProximaAsync(int falhasMaximas, CancellationToken ct)
     {
         await using IUnitOfWorkTransaction transacao = await _unitOfWork.BeginTransactionAsync(ct);
 
-        Maybe<MensagemOutbox> proxima = await _mensagemOutboxRepository.ObterProximaPendenteAsync(tentativasMaximas, ct);
+        Maybe<MensagemOutbox> proxima = await _mensagemOutboxRepository.ObterProximaPendenteAsync(falhasMaximas, ct);
         if (proxima.HasNoValue)
             return Result.Success(false);
 
@@ -74,7 +74,7 @@ public sealed class ProcessadorOutbox
 
     /// <summary>
     /// Grava na mensagem só o tipo da exceção, e não a mensagem dela, que pode trazer texto do arquivo importado, e o
-    /// devolve. Se a gravação também falhar, a mensagem fica pendente sem somar a tentativa.
+    /// devolve. Se a gravação também falhar, a mensagem fica pendente sem somar a falha.
     /// </summary>
     private async Task<string> RegistrarFalhaAsync(Guid idMensagem, Exception excecao, CancellationToken ct)
     {

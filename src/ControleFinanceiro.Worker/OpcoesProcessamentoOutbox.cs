@@ -9,5 +9,5 @@ public sealed class OpcoesProcessamentoOutbox
     public TimeSpan Intervalo { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Quantas falhas uma mensagem aceita antes de deixar de ser tentada.</summary>
-    public int TentativasMaximas { get; set; } = 10;
+    public int FalhasMaximas { get; set; } = 10;
 }

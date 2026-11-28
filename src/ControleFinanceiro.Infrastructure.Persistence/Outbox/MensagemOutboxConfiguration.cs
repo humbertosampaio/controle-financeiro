@@ -12,7 +12,7 @@ internal sealed class MensagemOutboxConfiguration : IEntityTypeConfiguration<Men
     public void Configure(EntityTypeBuilder<MensagemOutbox> entity)
     {
         entity.ToTable("mensagens_outbox", tabela =>
-            tabela.HasCheckConstraint("CK_mensagens_outbox_tentativas", "tentativas >= 0"));
+            tabela.HasCheckConstraint("CK_mensagens_outbox_falhas", "falhas >= 0"));
 
         entity.HasKey(m => m.Id);
 
@@ -34,16 +34,16 @@ internal sealed class MensagemOutboxConfiguration : IEntityTypeConfiguration<Men
         entity.Property(m => m.ProcessadaEm)
             .HasColumnName("processada_em");
 
-        entity.Property(m => m.Tentativas)
-            .HasColumnName("tentativas")
+        entity.Property(m => m.Falhas)
+            .HasColumnName("falhas")
             .HasDefaultValue(0);
 
         entity.Property(m => m.UltimoErro)
             .HasColumnName("ultimo_erro")
             .HasMaxLength(MensagemOutbox.TamanhoMaximoUltimoErro);
 
-        // A busca da próxima pendente lê só as não processadas, das menos tentadas para as mais, e as mais antigas antes.
-        entity.HasIndex(m => new { m.Tentativas, m.RegistradaEm })
+        // A busca da próxima pendente lê só as não processadas, das que menos falharam para as que mais falharam, e as mais antigas antes.
+        entity.HasIndex(m => new { m.Falhas, m.RegistradaEm })
             .HasDatabaseName("IX_mensagens_outbox_pendentes")
             .HasFilter("processada_em IS NULL");
     }
