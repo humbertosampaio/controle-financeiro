@@ -24,6 +24,7 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `tests/ControleFinanceiro.Infrastructure.Importacao.Tests` | Testes dos leitores de extrato com arquivos fictícios em `Fixtures/` | Importacao, Tests.Shared |
 | `tests/ControleFinanceiro.WebApi.Tests` | Testes de integração dos endpoints e do processamento do outbox: API em memória + Postgres do Testcontainers (precisa do Docker) | WebApi, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Mcp.Tests` | Testes do servidor MCP: processo real + Postgres do Testcontainers (precisa do Docker) | Mcp, Tests.Shared |
+| `tests/ControleFinanceiro.Worker.Tests` | Laço do worker com dublês, sem banco; sem Docker | Worker, Tests.Shared |
 | `tests/ControleFinanceiro.SaidaModelo.Tests` | Payload dos tipos de saída para o modelo, regras de arquitetura da fronteira (ArchUnitNET) e dependências entre camadas; sem Docker | Mcp, Importacao, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Analyzers.Tests` | Testes dos analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
 | `tests/ControleFinanceiro.Tests.Shared` | Customizações do AutoFixture compartilhadas | Domain |
