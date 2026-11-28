@@ -1,6 +1,7 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace ControleFinanceiro.Infrastructure.Persistence;
 
@@ -33,5 +34,12 @@ internal sealed class EntityFrameworkUnitOfWork : IUnitOfWork
             raiz.LimparEventos();
 
         return await _controleFinanceiroDbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken)
+    {
+        IDbContextTransaction transacao = await _controleFinanceiroDbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        return new EntityFrameworkTransaction(_controleFinanceiroDbContext, transacao);
     }
 }

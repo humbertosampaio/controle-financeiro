@@ -40,7 +40,7 @@ internal sealed class MensagemOutboxConfiguration : IEntityTypeConfiguration<Men
 
         entity.Property(m => m.UltimoErro)
             .HasColumnName("ultimo_erro")
-            .HasMaxLength(2000);
+            .HasMaxLength(MensagemOutbox.TamanhoMaximoUltimoErro);
 
         // A busca da próxima pendente lê só as não processadas, das menos tentadas para as mais, e as mais antigas antes.
         entity.HasIndex(m => new { m.Tentativas, m.RegistradaEm })

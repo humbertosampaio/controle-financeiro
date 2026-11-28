@@ -1,12 +1,13 @@
 using ControleFinanceiro.Domain.Shared;
+using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace ControleFinanceiro.Infrastructure.Persistence.Outbox;
 
 /// <summary>
-/// Grava as mensagens do outbox. Sem porta no domínio, porque a mensagem não é agregado: só a Persistence a usa.
+/// Grava e lê as mensagens do outbox. Sem porta no domínio, porque a mensagem não é agregado
 /// </summary>
-internal sealed class MensagemOutboxRepository
+public sealed class MensagemOutboxRepository
 {
     private readonly DbSet<MensagemOutbox> _dbSet;
     private readonly TimeProvider _timeProvider;
@@ -29,5 +30,39 @@ internal sealed class MensagemOutboxRepository
             .ToArray();
 
         _dbSet.AddRange(mensagens);
+    }
+
+    /// <summary>
+    /// A pendente menos tentada e, entre elas, a mais antiga, abaixo do máximo de tentativas, travada até o fim da transação
+    /// aberta. A que outra transação já travou é pulada, para duas instâncias não tratarem a mesma mensagem. Sem LINQ por
+    /// cima do SQL, que o EF embrulharia numa subconsulta com a trava dentro.
+    /// </summary>
+    public async Task<Maybe<MensagemOutbox>> ObterProximaPendenteAsync(int tentativasMaximas, CancellationToken cancellationToken)
+    {
+        MensagemOutbox[] mensagens = await _dbSet
+            .FromSql($"""
+                SELECT * FROM mensagens_outbox
+                WHERE processada_em IS NULL AND tentativas < {tentativasMaximas}
+                ORDER BY tentativas, registrada_em
+                LIMIT 1
+                FOR UPDATE SKIP LOCKED
+                """)
+            .ToArrayAsync(cancellationToken);
+
+        return mensagens.SingleOrDefault();
+    }
+
+    /// <summary>Soma uma tentativa e grava o erro, direto no banco, fora da transação do processamento que falhou.</summary>
+    public async Task RegistrarFalhaAsync(Guid idMensagem, string erro, CancellationToken cancellationToken)
+    {
+        string ultimoErro = erro.Length > MensagemOutbox.TamanhoMaximoUltimoErro ? erro[..MensagemOutbox.TamanhoMaximoUltimoErro] : erro;
+
+        await _dbSet
+            .Where(mensagem => mensagem.Id == idMensagem)
+            .ExecuteUpdateAsync(
+                propriedades => propriedades
+                    .SetProperty(mensagem => mensagem.Tentativas, mensagem => mensagem.Tentativas + 1)
+                    .SetProperty(mensagem => mensagem.UltimoErro, ultimoErro),
+                cancellationToken);
     }
 }

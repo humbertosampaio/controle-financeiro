@@ -19,8 +19,12 @@ public sealed class MensagemOutbox
     /// <summary>Quando foi processada; nula enquanto pendente.</summary>
     public DateTimeOffset? ProcessadaEm { get; private set; }
 
+    public bool FoiProcessada => ProcessadaEm is not null;
+
     /// <summary>Quantas vezes o processamento falhou.</summary>
     public int Tentativas { get; private set; }
+
+    public const int TamanhoMaximoUltimoErro = 2000;
 
     /// <summary>O erro da última tentativa que falhou.</summary>
     public string? UltimoErro { get; private set; }
@@ -38,5 +42,10 @@ public sealed class MensagemOutbox
             Conteudo = conteudo,
             RegistradaEm = registradaEm,
         };
+    }
+
+    internal void MarcarProcessada(DateTimeOffset processadaEm)
+    {
+        ProcessadaEm = processadaEm;
     }
 }

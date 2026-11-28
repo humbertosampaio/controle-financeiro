@@ -59,5 +59,14 @@ public static class DependencyInjection
                 .AddTransient<IDespesaRecorrenteRepository, DespesaRecorrenteRepository>()
                 .AddTransient<IDespesaRepository, DespesaRepository>();
         }
+
+        /// <summary>
+        /// Registra o <see cref="ProcessadorOutbox"/>. Fica fora do <c>AddInfrastructurePersistence</c> porque só o host
+        /// que registra o <see cref="IEventDispatcher"/> processa o outbox.
+        /// </summary>
+        public IServiceCollection AddProcessadorOutbox()
+        {
+            return services.AddTransient<ProcessadorOutbox>();
+        }
     }
 }
