@@ -37,7 +37,7 @@ Discordar de uma regra é motivo para conversar, não para contorná-la no códi
 2. **Secrets ficam em User Secrets**, nunca em `appsettings*.json`, código ou docs. Isso vale para a senha do Postgres, a chave da Anthropic e as credenciais da Pluggy.
 3. **O modelo recebe o mínimo.** Das transações vão ao Claude só descrição, valor e data (e o indispensável, justificado no PR), sempre por um tipo de `Application/IA/Saida` (`ISaidaModelo`), que mascara os documentos; número de conta e agência nunca saem. O detalhe, a exceção e o risco aceito estão em `src/ControleFinanceiro.Application/IA/CLAUDE.md`.
 4. **O domínio não conhece infraestrutura.** `ControleFinanceiro.Domain` não referencia EF Core, ASP.NET nem Npgsql (o `DependenciasCamadasTests` confere). Mapeamento fica em `IEntityTypeConfiguration` na Persistence.
-5. **Falha previsível é `Result`, não exceção** (CSharpFunctionalExtensions). Exceção fica para erro de sistema ([padrões de domínio, §5](docs/padroes-de-dominio.md#5-falhas)).
+5. **Falha prevista do fluxo é `Result` ou `Result<T>`**, em qualquer camada, e não `bool`, `null` ou exceção (CSharpFunctionalExtensions). Exceção fica para erro de sistema ([padrões de domínio, §5](docs/padroes-de-dominio.md#5-falhas)).
 6. **Ids fortemente tipados** com Vogen, gerados no domínio (`FromNewVersion7Guid`), sem `Guid` solto na API pública do domínio ([§7](docs/padroes-de-dominio.md#7-value-objects-e-ids)).
 7. **Integração externa entra por porta + adaptador**: a porta mora no Domain ou na Application, o adaptador na infraestrutura. Cada formato de extrato é um adaptador da mesma porta de importação.
 8. **Migration que apaga ou renomeia coluna ou tabela pede confirmação** antes de ser gerada (a `revisar-mudanca` procura no diff).
