@@ -154,7 +154,7 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
         mensagens.Should().HaveCount(importacao.Finais.Count).And.AllSatisfy(m =>
         {
             m.Tipo.Should().Be("fatura-cartao-importada");
-            m.ProcessadaEm.Should().BeNull();
+            m.FoiProcessada.Should().BeFalse();
             JsonSerializer.Deserialize<FaturaCartaoImportadaEvent>(m.Conteudo)!.IdUsuario.Should().Be(_servidor.Usuario.Id);
         });
     }

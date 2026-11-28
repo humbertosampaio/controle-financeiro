@@ -2,12 +2,14 @@ using AutoFixture;
 using CliWrap;
 using CliWrap.Buffered;
 using ControleFinanceiro.AppHost.Resources;
+using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Tests.Shared.AutoFixture;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol.Client;
 using Npgsql;
+using NSubstitute;
 using Respawn;
 using Testcontainers.PostgreSql;
 
@@ -112,7 +114,10 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
             .UseNpgsql(ConexaoDoContainer)
             .Options;
 
-        return new ControleFinanceiroDbContext(opcoes, new UsuarioAtualDeTeste(idUsuario));
+        IUsuarioAtual usuarioAtual = Substitute.For<IUsuarioAtual>();
+        usuarioAtual.Id.Returns(idUsuario);
+
+        return new ControleFinanceiroDbContext(opcoes, usuarioAtual);
     }
 
     /// <summary>

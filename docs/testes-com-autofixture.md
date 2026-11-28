@@ -167,6 +167,7 @@ Use `ThrowExactly<T>()`, e não `Throw<T>()`, que também passa com uma exceçã
 - **Pastas espelhadas.** O teste de `src/ControleFinanceiro.WebApi/Endpoints/<Area>/<Acao>/` mora em `tests/ControleFinanceiro.WebApi.Tests/<Area>/<Acao>/`. O `pre-push` usa esse espelho para rodar só os testes afetados (ver [harness.md](harness.md#testes-de-integração-afetados)), e o `scripts/harness/espelho-endpoints.test.mjs` confere, no CI e no `pre-push`, que toda pasta com um `*Endpoint.cs` tem o seu `*Tests.cs`.
 - **`[ApiAutoData]`**, ou `[InlineApiAutoData(...)]`, é o `DomainFixture` com as customizações realistas e as de request.
 - **Customização de request.** Cada endpoint tem uma customização na própria pasta, como `CadastrarUsuarioRequestCustomization`, que monta o DTO a partir da entidade do fixture: `fixture.Register((Usuario u) => new CadastrarUsuarioRequest { ... })`. Todo teste que pede o request recebe um válido, e nenhum teste repete o mapeamento.
+- **A fixture guarda o que vale para a suíte**; o que só uma classe de teste usa é montado nela.
 - **Um container para a suíte.** A `ApiComPostgresFixture` fica na collection `ApiCollection`. Cada classe chama `ResetarBancoAsync()` no `InitializeAsync`, antes de cada teste, para o que um teste que falhou gravou ficar no banco para depuração.
 - **Leitura de volta pelo banco**, com `ObterTodosAsync(db => db.Contas)` ou `ConsultarAsync`, num escopo novo e com `AsNoTracking`. O teste confere o que foi gravado, não o que a requisição tinha em memória.
 - **O que se repete entre os testes fica num lugar só**, em `Infraestrutura/`:
@@ -186,6 +187,10 @@ Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada
 - o que é risco do mapeamento do EF, visto pela API: entidade nova num agregado carregado, conversão de tipo.
 
 Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio.
+
+**Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca vai para um teste de unidade (`Worker.Tests`), e não se cria interface só para trocar a implementação no teste.
+
+**Dublê, só se for necessário.** Antes de usar um, confira se o teste não passa pelo código real: cada dublê troca comportamento por suposição e enfraquece o teste. Quando é necessário, o de interface é NSubstitute, montado no teste; classe de dublê só quando o NSubstitute não alcança (`AggregateRootStub`).
 
 O resto vai para a unidade:
 

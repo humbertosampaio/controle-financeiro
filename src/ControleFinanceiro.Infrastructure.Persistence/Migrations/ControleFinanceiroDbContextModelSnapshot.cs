@@ -605,6 +605,12 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("conteudo");
 
+                    b.Property<int>("Falhas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("falhas");
+
                     b.Property<DateTimeOffset?>("ProcessadaEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("processada_em");
@@ -612,12 +618,6 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("RegistradaEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("registrada_em");
-
-                    b.Property<int>("Tentativas")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
-                        .HasColumnName("tentativas");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
@@ -632,13 +632,13 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Tentativas", "RegistradaEm")
+                    b.HasIndex("Falhas", "RegistradaEm")
                         .HasDatabaseName("IX_mensagens_outbox_pendentes")
                         .HasFilter("processada_em IS NULL");
 
                     b.ToTable("mensagens_outbox", null, t =>
                         {
-                            t.HasCheckConstraint("CK_mensagens_outbox_tentativas", "tentativas >= 0");
+                            t.HasCheckConstraint("CK_mensagens_outbox_falhas", "falhas >= 0");
                         });
                 });
 

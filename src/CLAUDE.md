@@ -32,7 +32,7 @@ O resto o `revisor-convencoes` cobra.
 ## Forma do código
 
 - **Cadeia fluent que deixaria a linha longa quebra uma chamada por linha**, cada uma começando pelo `.` e um nível abaixo da origem (`pendentes` / `.Select(...)` / `.ToArray()`). Cadeia curta fica numa linha.
-- **O literal único cujo papel o nome do método não diz vai nomeado** (`Pagar(pago: true)`). O CF0011 deixa todo argumento único de fora, e o `AddDays(1)` fica como está.
+- **Número ou texto mágico ganha nome que diga o que representa**: argumento nomeado (`Pagar(pago: true)`), variável ou constante (`FaturaCartaoC6.NumeroParcelaCompraAntiga`). O CF0011 cobra só o argumento literal entre irmãos, e o `AddDays(1)` fica como está.
 - **Parâmetro genérico, retorno específico**, sem abstração vazada: o parâmetro genérico aceita mais tipos, e o retorno específico dá mais a quem chama. Quem serve às duas origens recebe a `Transacao`; quem só serve à conta, a `TransacaoConta`. Na coleção, o parâmetro público é o mais genérico que o algoritmo aceita (`IEnumerable<T>` só com LINQ, `IReadOnlyCollection<T>` com `Count`, `IReadOnlyList<T>` com índice), e ele devolve `IReadOnlyList<T>` ou `IReadOnlyCollection<T>`. O privado recebe o tipo de quem chama e devolve o mais específico que monta: `T[]` se quem chama não a altera, `List<T>` se um método dela (`Add`, `Find`) lhe serve.
 - **Dentro da própria classe, o campo privado** (`_cartoes.Exists(...)`), e não a propriedade exposta.
 - **Comentário que repete o código, ou que o diff desatualizou**, sai.

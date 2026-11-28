@@ -16,14 +16,16 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.Infrastructure.Persistence` | EF Core + Postgres, repositórios, migrations | Domain, Application |
 | `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence |
 | `src/ControleFinanceiro.Mcp` | Servidor MCP local por stdio, iniciado pelo cliente MCP | Application, Persistence, Importacao (só o registro dos leitores e da origem dos arquivos) |
-| `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres e a API localmente | WebApi |
+| `src/ControleFinanceiro.Worker` | Processo que trata as mensagens do outbox pelos tratadores dos eventos | Application, Persistence |
+| `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres, a API e o worker localmente | WebApi, Worker |
 | `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | — |
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Testes de domínio (xUnit + AutoFixture + FluentAssertions) | Domain |
 | `tests/ControleFinanceiro.Infrastructure.Importacao.Tests` | Testes dos leitores de extrato com arquivos fictícios em `Fixtures/` | Importacao, Tests.Shared |
-| `tests/ControleFinanceiro.WebApi.Tests` | Testes de integração dos endpoints: API em memória + Postgres do Testcontainers (precisa do Docker) | WebApi, Tests.Shared |
+| `tests/ControleFinanceiro.WebApi.Tests` | Testes de integração dos endpoints e do processamento do outbox: API em memória + Postgres do Testcontainers (precisa do Docker) | WebApi, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Mcp.Tests` | Testes do servidor MCP: processo real + Postgres do Testcontainers (precisa do Docker) | Mcp, Tests.Shared |
-| `tests/ControleFinanceiro.SaidaModelo.Tests` | Payload dos tipos de saída para o modelo, regras de arquitetura da fronteira (ArchUnitNET) e dependências entre camadas; sem Docker | Mcp, Importacao, Tests.Shared |
+| `tests/ControleFinanceiro.Worker.Tests` | Laço do worker com dublês, sem banco; sem Docker | Worker, Tests.Shared |
+| `tests/ControleFinanceiro.SaidaModelo.Tests` | Payload dos tipos de saída para o modelo, regras de arquitetura da fronteira (ArchUnitNET) e dependências entre camadas; sem Docker | Mcp, Importacao, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Analyzers.Tests` | Testes dos analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
 | `tests/ControleFinanceiro.Tests.Shared` | Customizações do AutoFixture compartilhadas | Domain |
 
@@ -35,7 +37,7 @@ Discordar de uma regra é motivo para conversar, não para contorná-la no códi
 2. **Secrets ficam em User Secrets**, nunca em `appsettings*.json`, código ou docs. Isso vale para a senha do Postgres, a chave da Anthropic e as credenciais da Pluggy.
 3. **O modelo recebe o mínimo.** Das transações vão ao Claude só descrição, valor e data (e o indispensável, justificado no PR), sempre por um tipo de `Application/IA/Saida` (`ISaidaModelo`), que mascara os documentos; número de conta e agência nunca saem. O detalhe, a exceção e o risco aceito estão em `src/ControleFinanceiro.Application/IA/CLAUDE.md`.
 4. **O domínio não conhece infraestrutura.** `ControleFinanceiro.Domain` não referencia EF Core, ASP.NET nem Npgsql (o `DependenciasCamadasTests` confere). Mapeamento fica em `IEntityTypeConfiguration` na Persistence.
-5. **Falha previsível é `Result`, não exceção** (CSharpFunctionalExtensions). Exceção fica para erro de sistema ([padrões de domínio, §5](docs/padroes-de-dominio.md#5-falhas)).
+5. **Falha prevista do fluxo é `Result` ou `Result<T>`**, em qualquer camada, e não `bool`, `null` ou exceção (CSharpFunctionalExtensions). Exceção fica para erro de sistema ([padrões de domínio, §5](docs/padroes-de-dominio.md#5-falhas)).
 6. **Ids fortemente tipados** com Vogen, gerados no domínio (`FromNewVersion7Guid`), sem `Guid` solto na API pública do domínio ([§7](docs/padroes-de-dominio.md#7-value-objects-e-ids)).
 7. **Integração externa entra por porta + adaptador**: a porta mora no Domain ou na Application, o adaptador na infraestrutura. Cada formato de extrato é um adaptador da mesma porta de importação.
 8. **Migration que apaga ou renomeia coluna ou tabela pede confirmação** antes de ser gerada (a `revisar-mudanca` procura no diff).
@@ -71,6 +73,7 @@ O Claude Code carrega o `CLAUDE.md` da pasta do arquivo que lê. Os agentes e a 
 Valem no repositório inteiro:
 
 - **PT-BR em tudo**: domínio, identificadores (`Usuario`, `Despesa`, `MesReferencia`), mensagens, commits, issues, PRs e comentários. Termos técnicos consagrados ficam em inglês (`Result`, `Repository`, `Endpoint`, `AggregateRoot`, `DomainEvent`, `EventHandler`, `Dispatcher`).
+- **Linha de comando ou MCP antes do navegador** para ver estado, logs ou dados (`gh`; `aspire describe` e `aspire logs`, no Git Bash por `cmd //c`).
 - **Siga o exemplo existente**: antes de criar algo, leia o análogo mais próximo e cite-o no plano. Não invente API nem pacote. Dependência nova pede justificativa e confirmação.
 
 ## Comandos
@@ -80,7 +83,8 @@ dotnet build ControleFinanceiro.slnx
 dotnet test ControleFinanceiro.slnx                   # unidade + integração (precisa do Docker)
 dotnet test tests/ControleFinanceiro.WebApi.Tests --filter "FullyQualifiedName~ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar."   # um endpoint
 dotnet test tests/ControleFinanceiro.Mcp.Tests        # servidor MCP (precisa do Docker)
-dotnet run --project src/ControleFinanceiro.AppHost   # Postgres + API; dashboard do Aspire no console
+dotnet run --project src/ControleFinanceiro.AppHost   # Postgres, API e worker; dashboard do Aspire no console
+dotnet run --project src/ControleFinanceiro.Worker    # só o worker, contra o banco dos User Secrets
 pwsh scripts/CoverageReport.ps1                       # relatório de cobertura em coveragereport/
 node scripts/harness/guardrail.test.mjs               # testes do guardrail
 dotnet tool restore                                   # dotnet-ef local, na versão do EF (dotnet-tools.json)

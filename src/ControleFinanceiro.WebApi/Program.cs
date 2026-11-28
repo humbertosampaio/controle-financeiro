@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
@@ -16,7 +17,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services
-    //.AddApplication()
+    .AddApplication()
     .AddInfrastructurePersistence(builder.Configuration)
     .AddInfrastructureImportacao()
     .AddWebApi();

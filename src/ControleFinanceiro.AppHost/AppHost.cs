@@ -4,8 +4,14 @@ IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(ar
 
 ControleFinanceiroDatabase controleFinanceiroDatabase = new(builder);
 
-builder.AddProject<Projects.ControleFinanceiro_WebApi>("controlefinanceiro-webapi")
+IResourceBuilder<ProjectResource> webApi = builder.AddProject<Projects.ControleFinanceiro_WebApi>("controlefinanceiro-webapi")
     .WithReference(controleFinanceiroDatabase.Resource)
-    .WaitFor(controleFinanceiroDatabase.Resource);
+    .WaitFor(controleFinanceiroDatabase.Resource)
+    .WithHttpHealthCheck("/health");
+
+// A API aplica as migrations em Development: o worker só sobe com ela saudável.
+builder.AddProject<Projects.ControleFinanceiro_Worker>("controlefinanceiro-worker")
+    .WithReference(controleFinanceiroDatabase.Resource)
+    .WaitFor(webApi);
 
 await builder.Build().RunAsync();

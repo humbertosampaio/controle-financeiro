@@ -1,6 +1,4 @@
 using ControleFinanceiro.Application.Abstractions;
-using ControleFinanceiro.Application.Despesas;
-using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.WebApi.Autenticacao;
 using FastEndpoints;
 using FastEndpoints.Swagger;
@@ -11,7 +9,7 @@ public static class DependencyInjection
 {
     extension(IServiceCollection services)
     {
-        /// <summary>Registra os endpoints, a documentação e os serviços que os endpoints usam.</summary>
+        /// <summary>Registra os endpoints, a documentação e o usuário atual da rota.</summary>
         public IServiceCollection AddWebApi()
         {
             return services
@@ -19,13 +17,7 @@ public static class DependencyInjection
                 .SwaggerDocument()
                 .AddSingleton(TimeProvider.System)
                 .AddHttpContextAccessor()
-                .AddTransient<IUsuarioAtual, UsuarioAtualRota>()
-                .AddTransient<CandidatosPagamentoFaturaAppService>()
-                .AddTransient<ImportacaoExtratoAppService>()
-                .AddTransient<ImportacaoFaturaAppService>()
-                .AddTransient<LeituraExtratoAppService>()
-                .AddTransient<LeituraFaturaAppService>()
-                .AddTransient<PendenciasImportacaoAppService>();
+                .AddTransient<IUsuarioAtual, UsuarioAtualRota>();
         }
     }
 }
