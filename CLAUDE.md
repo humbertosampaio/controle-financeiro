@@ -73,6 +73,7 @@ O Claude Code carrega o `CLAUDE.md` da pasta do arquivo que lê. Os agentes e a 
 Valem no repositório inteiro:
 
 - **PT-BR em tudo**: domínio, identificadores (`Usuario`, `Despesa`, `MesReferencia`), mensagens, commits, issues, PRs e comentários. Termos técnicos consagrados ficam em inglês (`Result`, `Repository`, `Endpoint`, `AggregateRoot`, `DomainEvent`, `EventHandler`, `Dispatcher`).
+- **Linha de comando ou MCP antes do navegador** para ver estado, logs ou dados (`gh`; `aspire describe` e `aspire logs`, no Git Bash por `cmd //c`).
 - **Siga o exemplo existente**: antes de criar algo, leia o análogo mais próximo e cite-o no plano. Não invente API nem pacote. Dependência nova pede justificativa e confirmação.
 
 ## Comandos
