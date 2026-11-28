@@ -188,6 +188,8 @@ Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada
 
 Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio.
 
+**Dublê, só se for necessário.** Antes de usar um, confira se o teste não passa pelo código real: cada dublê troca comportamento por suposição e enfraquece o teste. Quando é necessário, o de interface é NSubstitute, montado no teste; classe de dublê só quando o NSubstitute não alcança (`AggregateRootStub`).
+
 O resto vai para a unidade:
 
 | Regra | Onde |
