@@ -1,4 +1,8 @@
+extern alias webapi;
+extern alias worker;
+
 using ControleFinanceiro.AppHost.Resources;
+using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
@@ -9,12 +13,14 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Respawn;
 using System.Net;
 using System.Net.Http.Json;
 using Testcontainers.PostgreSql;
+using worker::ControleFinanceiro.Worker;
 
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
@@ -27,23 +33,34 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 {
     private static readonly Uri _rotaCadastro = new("/api/usuarios", UriKind.Relative);
 
+    /// <summary>O intervalo do laço do worker, curto para o teste que o sobe não esperar.</summary>
+    private const string IntervaloWorkerCurto = "00:00:00.100";
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImagem.Completa).Build();
 
-    private WebApplicationFactory<Program>? _factory;
+    private WebApplicationFactory<webapi::Program>? _factory;
     private Respawner? _respawner;
+    private ServiceProvider? _servicosWorker;
 
     public HttpClient Client { get; private set; } = null!;
 
     public string ConexaoDoContainer => _postgres.GetConnectionString();
 
-    private WebApplicationFactory<Program> Factory =>
+    private WebApplicationFactory<webapi::Program> Factory =>
         _factory ?? throw new InvalidOperationException("A API ainda não subiu.");
+
+    /// <summary>
+    /// O container do worker, montado como o <c>Program.cs</c> dele, apontando para o Postgres do container e com o
+    /// intervalo do laço curto. Montado uma vez: um provedor por teste dispara o aviso de muitos provedores do EF.
+    /// </summary>
+    public IServiceProvider ServicosWorker =>
+        _servicosWorker ?? throw new InvalidOperationException("O worker ainda não foi montado.");
 
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
 
-        _factory = new WebApplicationFactory<Program>()
+        _factory = new WebApplicationFactory<webapi::Program>()
             .WithWebHostBuilder(builder => builder
                 .UseEnvironment("Development")
                 .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer));
@@ -56,6 +73,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         string? conexaoDaApi = await ConsultarAsync(db => Task.FromResult(db.Database.GetConnectionString()));
         if (!MesmoBanco(conexaoDaApi, ConexaoDoContainer))
             throw new InvalidOperationException("A API dos testes não está usando o Postgres do container.");
+
+        _servicosWorker = MontarServicosWorker();
 
         await using NpgsqlConnection conexao = await AbrirConexaoAsync();
         _respawner = await Respawner.CreateAsync(conexao, new RespawnerOptions
@@ -175,6 +194,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        if (_servicosWorker is not null)
+            await _servicosWorker.DisposeAsync();
         Client?.Dispose();
         if (_factory is not null)
             await _factory.DisposeAsync();
@@ -189,6 +210,26 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         NpgsqlConnectionStringBuilder a = new(conexao);
         NpgsqlConnectionStringBuilder b = new(outra);
         return a.Host == b.Host && a.Port == b.Port && a.Database == b.Database;
+    }
+
+    private ServiceProvider MontarServicosWorker()
+    {
+        IConfiguration configuracao = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:controlefinanceiro"] = ConexaoDoContainer,
+                [$"{OpcoesProcessamentoOutbox.Secao}:{nameof(OpcoesProcessamentoOutbox.Intervalo)}"] = IntervaloWorkerCurto,
+            })
+            .Build();
+
+        ServiceCollection servicos = new();
+        servicos
+            .AddLogging()
+            .AddApplication()
+            .AddInfrastructurePersistence(configuracao)
+            .AddWorker(configuracao);
+
+        return servicos.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 
     private async Task<NpgsqlConnection> AbrirConexaoAsync()

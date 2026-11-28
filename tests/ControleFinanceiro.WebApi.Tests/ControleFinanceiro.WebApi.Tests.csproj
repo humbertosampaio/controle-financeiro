@@ -22,7 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\ControleFinanceiro.WebApi\ControleFinanceiro.WebApi.csproj" />
+    <!-- Com alias: os dois projetos têm um Program top-level, e o WebApplicationFactory precisa do da WebApi.
+         A WebApi fica também no global, para os testes usarem os Request e Response sem o alias. -->
+    <ProjectReference Include="..\..\src\ControleFinanceiro.WebApi\ControleFinanceiro.WebApi.csproj" Aliases="global,webapi" />
+    <ProjectReference Include="..\..\src\ControleFinanceiro.Worker\ControleFinanceiro.Worker.csproj" Aliases="worker" />
     <ProjectReference Include="..\ControleFinanceiro.Tests.Shared\ControleFinanceiro.Tests.Shared.csproj" />
   </ItemGroup>
 
