@@ -152,16 +152,16 @@ O sufixo vazio ou com outro tamanho devolve `SufixoContaInvalido`, e o venciment
 
 **Erros.** Confirmar duas vezes, ou confirmar depois que o arquivo mudou, devolve `ResumoDivergente` sem gravar: a segunda leitura daria outras contagens. Uma prévia nova do mesmo arquivo já importado mostra 0 novas. A importação gravada se desfaz só no banco, pelo roteiro abaixo; desfazer uma importação pela API é a #54.
 
-**Parcelas.** Depois de importar uma fatura, as despesas parceladas só ganham a cobrança das parcelas pela conciliação da API, `POST usuarios/{idUsuario}/despesas/conciliacoes`. A conciliação automática é a #160; até lá, rode esse passo à mão.
+**Parcelas.** Depois de importar uma fatura, o worker (que o AppHost sobe) liga as despesas parceladas às parcelas da fatura, pela mensagem que a importação deixa no outbox; sem o AppHost rodando, a mensagem espera a próxima subida. A conciliação da API, `POST usuarios/{idUsuario}/despesas/conciliacoes`, continua para as importações anteriores ao outbox e para a mensagem que esgotou as falhas.
 
 ### Reimportar do zero
 
 Para recomeçar o banco local a partir dos arquivos de `dados/`:
 
 1. Publique o servidor (`pwsh scripts/PublicarMcp.ps1`) e reconecte o cliente.
-2. Limpe os dados importados com o seu script SQL local, fora do git. A limpeza não é uma ferramenta do servidor. Antes de aplicar a migration `VencimentoFaturaNaImportacao`, a limpeza é obrigatória: a migration não preenche o vencimento das importações e das transações de cartão já gravadas, e falha com elas no banco, assim como com um cartão de vencimento depois do dia 24.
+2. Limpe os dados importados com o seu script SQL local, fora do git, inclusive a tabela `mensagens_outbox`. A limpeza não é uma ferramenta do servidor. Antes de aplicar a migration `VencimentoFaturaNaImportacao`, a limpeza é obrigatória: a migration não preenche o vencimento das importações e das transações de cartão já gravadas, e falha com elas no banco, assim como com um cartão de vencimento depois do dia 24.
 3. Importe pelo servidor os arquivos de `dados/`, extratos e faturas em ordem cronológica, cada um pela prévia e pela confirmação, resolvendo pela API o que a prévia pedir.
-4. Concilie as parcelas pela API.
+4. Deixe o worker tratar as mensagens (AppHost rodando) ou concilie as parcelas pela API.
 5. Rode o roteiro de conferência abaixo de ponta a ponta.
 
 ## Roteiro de conferência
