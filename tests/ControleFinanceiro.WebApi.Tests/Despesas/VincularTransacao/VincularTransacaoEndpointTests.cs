@@ -177,14 +177,14 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         Guid idUsuario = await ImportarFaturaAsync(cadastro);
         await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinte());
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
-        TransacaoCartao decima = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Single(t => t.Parcela == (Parcela)(10, 10));
+        TransacaoCartao decima = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Single(t => t.Parcela == (Parcela)(FaturaCartaoC6.NumeroParcelaSeguinte, FaturaCartaoC6.QuantidadeParcelasCompraAntiga));
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = decima.Id.Value });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         (await _api.ObterParceladasAsync()).Single().Parcelas
             .Single(p => p.TemCobranca)
-            .NumeroParcela.Should().Be(10);
+            .NumeroParcela.Should().Be(FaturaCartaoC6.NumeroParcelaSeguinte);
     }
 
     [Theory, ApiAutoData]

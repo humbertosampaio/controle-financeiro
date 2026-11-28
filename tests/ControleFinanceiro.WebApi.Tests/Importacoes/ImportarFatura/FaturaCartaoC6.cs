@@ -12,7 +12,7 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 /// </summary>
 internal static class FaturaCartaoC6
 {
-    private const string ParcelaCompraAntiga = "LOJA DE EXEMPLO;9/10";
+    private const string DescricaoCompraAntiga = "LOJA DE EXEMPLO";
     private const string RotuloPagamento = "Inclusao de Pagamento";
     private const int ColunaFinal = 2;
 
@@ -20,9 +20,20 @@ internal static class FaturaCartaoC6
 
     public static readonly SufixoCartao SufixoFisico = (SufixoCartao)"1111";
     public static readonly SufixoCartao SufixoVirtual = (SufixoCartao)"2222";
+    public const int QuantidadeCartoes = 2;
     public const int LancamentosPorCartao = 4;
     public const int QuantidadeLancamentos = 8;
     public const string TitularFicticio = "FULANA DE TAL FICTICIA";
+
+    /// <summary>A parcela da compra de 15/07/2025 que a fatura traz: a 9 de 10.</summary>
+    public const int NumeroParcelaCompraAntiga = 9;
+
+    /// <summary>A parcela da mesma compra na <see cref="ComParcelaSeguinte"/>: a 10 de 10.</summary>
+    public const int NumeroParcelaSeguinte = 10;
+
+    public const int QuantidadeParcelasCompraAntiga = 10;
+
+    private static readonly string _parcelaCompraAntiga = LinhaParcelaCompraAntiga(NumeroParcelaCompraAntiga);
     public static readonly DateOnly PrimeiraCompraFisico = new(2025, 7, 15);
     public static readonly DateOnly UltimaCompraFisico = new(2026, 3, 10);
 
@@ -50,7 +61,7 @@ internal static class FaturaCartaoC6
     /// <summary>A fatura seguinte da compra parcelada: a mesma compra antiga, agora na parcela 10/10.</summary>
     public static byte[] ComParcelaSeguinte()
     {
-        string conteudo = File.ReadAllText(_caminho, Encoding.UTF8).Replace(ParcelaCompraAntiga, "LOJA DE EXEMPLO;10/10", StringComparison.Ordinal);
+        string conteudo = File.ReadAllText(_caminho, Encoding.UTF8).Replace(_parcelaCompraAntiga, LinhaParcelaCompraAntiga(NumeroParcelaSeguinte), StringComparison.Ordinal);
         return Encoding.UTF8.GetBytes(conteudo);
     }
 
@@ -92,8 +103,12 @@ internal static class FaturaCartaoC6
         const string QuebraDeLinha = "\r\n";
         IEnumerable<string> linhas = File.ReadAllText(_caminho, Encoding.UTF8)
             .Split(QuebraDeLinha)
-            .SelectMany(linha => linha.Contains(ParcelaCompraAntiga, StringComparison.Ordinal) ? [linha, linha] : new[] { linha });
+            .SelectMany(linha => linha.Contains(_parcelaCompraAntiga, StringComparison.Ordinal) ? [linha, linha] : new[] { linha });
 
         return Encoding.UTF8.GetBytes(string.Join(QuebraDeLinha, linhas));
     }
+
+    /// <summary>A descrição e a parcela da compra antiga, como saem juntas na linha do arquivo.</summary>
+    private static string LinhaParcelaCompraAntiga(int numeroParcela) =>
+        $"{DescricaoCompraAntiga};{numeroParcela}/{QuantidadeParcelasCompraAntiga}";
 }
