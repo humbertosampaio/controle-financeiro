@@ -143,7 +143,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     public async Task ProcessarProxima_Quando_ParcelaBloqueada_Deve_DeixarPendenteComAFalhaEOErro(CadastrarUsuarioRequest cadastro)
     {
         await ImportarFaturaAsync(cadastro);
-        string erro = typeof(InvalidOperationException).FullName!;
+        string erro = typeof(DbUpdateException).FullName!;
         await using NpgsqlConnection bloqueio = await BloquearParcelasAsync();
 
         await using AsyncServiceScope escopo = CriarEscopoTimeoutCurto();

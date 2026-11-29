@@ -6,6 +6,28 @@ namespace ControleFinanceiro.Domain.Tests.Shared.ValueObjects;
 
 public sealed class ReaisTests
 {
+    // Literais decimal, e não double no InlineData: desde o .NET 11 a conversão de double para decimal é
+    // exata, e 15.345 chegaria como 15,34500000000000063...
+    public static readonly TheoryData<decimal, decimal> ValoresComMaisDeDuasCasas = new()
+    {
+        { 15.344m, 15.34m },
+        { 15.345m, 15.35m },
+        { -15.345m, -15.35m },
+        { 15.3m, 15.30m },
+    };
+
+    public static readonly TheoryData<decimal> ZerosNegativos = new(0.00m, 0.004m);
+
+    public static readonly TheoryData<decimal, string> ValoresFormatados = new()
+    {
+        { 0m, "R$ 0,00" },
+        { 10m, "R$ 10,00" },
+        { 15.3m, "R$ 15,30" },
+        { 15.344m, "R$ 15,34" },
+        { 15.345m, "R$ 15,35" },
+        { 15.346m, "R$ 15,35" },
+    };
+
     [Theory, DomainAutoData]
     public void Construtor_Quando_ValorDecimal_Deve_ExporValor(decimal valor)
     {
@@ -15,10 +37,7 @@ public sealed class ReaisTests
     }
 
     [Theory]
-    [InlineData(15.344, 15.34)]
-    [InlineData(15.345, 15.35)]
-    [InlineData(-15.345, -15.35)]
-    [InlineData(15.3, 15.30)]
+    [MemberData(nameof(ValoresComMaisDeDuasCasas))]
     public void Construtor_Quando_MaisDeDuasCasasDecimais_Deve_ArredondarParaCentavos(decimal valor, decimal esperado)
     {
         Reais sut = new(valor);
@@ -27,8 +46,7 @@ public sealed class ReaisTests
     }
 
     [Theory]
-    [InlineData(0.00)]
-    [InlineData(0.004)]
+    [MemberData(nameof(ZerosNegativos))]
     public void Construtor_Quando_ZeroNegativo_Deve_GuardarOZeroSemSinal(decimal valor)
     {
         Reais sut = new(-valor);
@@ -38,12 +56,7 @@ public sealed class ReaisTests
     }
 
     [Theory]
-    [InlineData(0, "R$ 0,00")]
-    [InlineData(10, "R$ 10,00")]
-    [InlineData(15.3, "R$ 15,30")]
-    [InlineData(15.344, "R$ 15,34")]
-    [InlineData(15.345, "R$ 15,35")]
-    [InlineData(15.346, "R$ 15,35")]
+    [MemberData(nameof(ValoresFormatados))]
     public void ToString_Deve_RetornarStringFormatadaComoValorMonetarioComDuasCasasDecimais(decimal valor, string resultadoEsperado)
     {
         Reais sut = new(valor);

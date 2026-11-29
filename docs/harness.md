@@ -139,6 +139,8 @@ node scripts/harness/testes-afetados.test.mjs
 
 O `.github/dependabot.yml` abre PRs de atualização de pacotes. Eles não nascem de issue nem seguem o nome de branch `<tipo>/<issue>-<slug>`; o `pre-push` aceita `dependabot/...` para quem precisar ajustar um deles. O CI roda neles como em qualquer PR, e o changelog dos pacotes é revisado antes do merge. As atualizações bloqueadas de propósito (FluentAssertions 8+, que é pago; MessagePack 3+) estão justificadas no próprio arquivo.
 
+O SDK do .NET tem uma fonte só, o `global.json` (`rollForward: latestPatch`), que a máquina e o CI (`global-json-file` do `setup-dotnet`) leem. Cada SDK novo chega por um PR do ecossistema `dotnet-sdk`, com o CI rodando, e uma regressão do SDK aparece nesse PR e não na `main`. O `Microsoft.CodeAnalysis.CSharp` fica preso ao Roslyn desse SDK (CS9057) e sobe junto com ele.
+
 ## Manutenção
 
 - **Regra nova do projeto?** Ponha-a num lugar só, pela ordem de destino do [refino contínuo](#refino-contínuo), e deixe o agente que a revisa com o ponteiro e o critério de achado. Se ela é verificável mecanicamente, prefira um gate a um parágrafo.

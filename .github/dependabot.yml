@@ -57,9 +57,22 @@ updates:
       - dependency-name: "NSubstitute"
         versions: [">= 6.0.0"]
       # Os analisadores próprios não carregam num Roslyn mais novo que o do compilador (CS9057, que vira
-      # erro). A 5.9.0 é a do SDK 10.0.403, fixado no CI: libere junto com o SDK.
+      # erro). O compilador é o do SDK fixado no global.json: libere junto com ele.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
         versions: [">= 5.10.0"]
+
+  # O SDK do .NET, fixado no global.json, que o CI também lê.
+  - package-ecosystem: dotnet-sdk
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    labels: ["tipo:tech", "dependencias"]
+    commit-message:
+      prefix: build
+      include: scope
 
   # A imagem do Postgres do AppHost e dos testes de integração, fixada em
   # src/ControleFinanceiro.AppHost/Resources/postgres.Dockerfile.

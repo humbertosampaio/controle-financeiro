@@ -6,7 +6,7 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 
 ## Solução
 
-.NET 10, `ControleFinanceiro.slnx` na raiz, pacotes centralizados em `Directory.Packages.props` com `TreatWarningsAsErrors`.
+.NET 11, com o SDK fixado no `global.json`, `ControleFinanceiro.slnx` na raiz, pacotes centralizados em `Directory.Packages.props` com `TreatWarningsAsErrors`.
 
 | Projeto | Papel | Depende de |
 |---|---|---|
