@@ -1,3 +1,4 @@
+using Ardalis.SmartEnum.EFCore;
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
@@ -15,7 +16,6 @@ using ControleFinanceiro.Infrastructure.Persistence.ValueConverters;
 using ControleFinanceiro.Infrastructure.Persistence.ValueConverters.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using SmartEnum.EFCore;
 using System.Linq.Expressions;
 using System.Reflection;
 
