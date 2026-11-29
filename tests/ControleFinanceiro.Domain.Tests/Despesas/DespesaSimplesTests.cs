@@ -1,10 +1,14 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
+using SaidaDeTeste = ControleFinanceiro.Domain.Tests.Services.VinculoTransacaoServiceTests.SaidaDeTeste;
 
 namespace ControleFinanceiro.Domain.Tests.Despesas;
 
@@ -186,5 +190,58 @@ public sealed class DespesaSimplesTests
         Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia.Posterior());
 
         result.Should().HaveNoValue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void UsaTransacao_Quando_PagaPelaSaida_Deve_SerVerdadeiro(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
+
+        sut.UsaTransacao(saidaConta.Id).Should().BeTrue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void UsaTransacao_Quando_PagaPorOutraSaida_Deve_SerFalso(
+        DespesaSimples sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida,
+        IdTransacao outraTransacao)
+    {
+        Pagar(sut, transacoes, saida);
+
+        sut.UsaTransacao(outraTransacao).Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void AguardaVinculo_Quando_PendenteNoMes_Deve_SerVerdadeiro(DespesaSimples sut)
+    {
+        sut.AguardaVinculo(sut.MesReferencia).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void AguardaVinculo_Quando_OutroMes_Deve_SerFalso(DespesaSimples sut)
+    {
+        sut.AguardaVinculo(sut.MesReferencia.Posterior()).Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void AguardaVinculo_Quando_MesmoMesDeOutroAno_Deve_SerFalso(DespesaSimples sut)
+    {
+        sut.AguardaVinculo(sut.MesReferencia.Anterior(meses: 12)).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void AguardaVinculo_Quando_PagaPelaSaida_Deve_SerFalso(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        Pagar(sut, transacoes, saida);
+
+        sut.AguardaVinculo(sut.MesReferencia).Should().BeFalse();
+    }
+
+    private static TransacaoConta Pagar(DespesaSimples despesa, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        TransacaoConta saidaConta = transacoes.DaConta(saida.AVista());
+        VinculoTransacaoService.Vincular(saidaConta, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        return saidaConta;
     }
 }

@@ -1,0 +1,127 @@
+using AutoFixture;
+using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Mcp.Tests.Infraestrutura;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Respostas;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using System.Text.Json;
+
+namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
+
+[Collection(ServidorMcpCollection.Nome)]
+public sealed class ListarDespesasPendentesToolTests : IAsyncLifetime
+{
+    private readonly ServidorMcpFixture _servidor;
+    private readonly VinculoDeTeste _vinculo;
+    private readonly PagamentoFaturaDeTeste _fatura;
+
+    public ListarDespesasPendentesToolTests(ServidorMcpFixture servidor)
+    {
+        _servidor = servidor;
+        _vinculo = new VinculoDeTeste(servidor);
+        _fatura = new PagamentoFaturaDeTeste(servidor);
+    }
+
+    public Task InitializeAsync() => _servidor.ResetarBancoAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    // Um serviço sem registro apareceria aqui como parâmetro que o modelo teria de preencher.
+    [Fact]
+    public async Task Esquema_Deve_TerApenasOAnoEOMes()
+    {
+        IList<McpClientTool> ferramentas = await _servidor.ClienteMcp.ListToolsAsync();
+
+        JsonElement esquema = ferramentas.Single(f => f.Name == Tools.ListarDespesasPendentes).ProtocolTool.InputSchema;
+
+        esquema
+            .GetProperty("properties")
+            .EnumerateObject()
+            .Select(p => p.Name)
+            .Should().BeEquivalentTo("ano", "mes");
+    }
+
+    // O beneficiário da recorrente gravada nasce com o nome da descrição dela.
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_DespesaPendente_Deve_TrazerADespesaComOBeneficiario(MesReferencia mes, Fixture fixture)
+    {
+        Despesa despesa = await _vinculo.GravarDespesaAsync(fixture, mes);
+
+        DespesasPendentesDoMesLidas lidas = await ListarAsync(mes);
+
+        lidas.Mes.Should().Be(mes.ToString());
+        DespesaPendenteLida pendente = lidas.DespesasPendentes.Should().ContainSingle().Subject;
+        pendente.Despesa.Id.Should().Be(despesa.Id.Value);
+        pendente.Beneficiario.Nome.Should().Be(despesa.Descricao);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_DespesaPagaPelaSaida_Deve_OmitirADespesa(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoAsync(saida, despesa);
+
+        DespesasPendentesDoMesLidas lidas = await ListarAsync(mes);
+
+        lidas.DespesasPendentes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_DespesaCobradaPelaCompra_Deve_OmitirADespesa(Fixture fixture)
+    {
+        FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);
+
+        DespesasPendentesDoMesLidas lidas = await ListarAsync(fatura.Adiada.MesReferencia);
+
+        lidas.DespesasPendentes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_ParcelaDoMesCobrada_Deve_OmitirAParcelada(Fixture fixture)
+    {
+        (_, DespesaParcelada parcelada) = await _fatura.GravarParceladaCobradaAsync(fixture);
+
+        DespesasPendentesDoMesLidas lidas = await ListarAsync(parcelada.Parcelas[0].MesReferencia);
+
+        lidas.DespesasPendentes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_ParcelaDoMesPendenteEOutraCobrada_Deve_TrazerAParcelada(Fixture fixture)
+    {
+        (_, DespesaParcelada parcelada) = await _fatura.GravarParceladaCobradaAsync(fixture);
+
+        DespesasPendentesDoMesLidas lidas = await ListarAsync(parcelada.Parcelas[1].MesReferencia);
+
+        lidas.DespesasPendentes.Should().ContainSingle().Which.Despesa.Id.Should().Be(parcelada.Id.Value);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_MesSemDespesas_Deve_DevolverListaVazia(MesReferencia mes)
+    {
+        DespesasPendentesDoMesLidas lidas = await ListarAsync(mes);
+
+        lidas.Mes.Should().Be(mes.ToString());
+        lidas.DespesasPendentes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Listar_Quando_MesInvalido_Deve_DevolverApenasOErroSemRepetirOMes()
+    {
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasPendentes, ano: 2026, mes: 13);
+
+        resultado.IsError.Should().NotBe(true);
+        resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
+        resultado.Texto.Should().NotContain("13");
+    }
+
+    private async Task<DespesasPendentesDoMesLidas> ListarAsync(MesReferencia mes)
+    {
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasPendentes, mes.Ano, mes.Mes);
+        return new DespesasPendentesDoMesLidas(resultado.Json);
+    }
+}

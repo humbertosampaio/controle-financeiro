@@ -87,6 +87,42 @@ internal sealed class PagamentoFaturaDeTeste
     }
 
     /// <summary>
+    /// Um cartão do usuário do servidor e a fatura dele importada com a primeira parcela de uma compra em três, que cobra a
+    /// primeira parcela da despesa parcelada criada por ela. As outras duas ficam pendentes, sem cobrança, nos meses
+    /// seguintes.
+    /// </summary>
+    public async Task<(TransacaoCartao Compra, DespesaParcelada Parcelada)> GravarParceladaCobradaAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        Cartao cartao = fixture.Create<Cartao>();
+        LancamentoCartao compra = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida().NoCartao();
+        LancamentoCartao primeiraParcela = LancamentoCartao.Criar(
+            compra.Data,
+            hora: null,
+            compra.Valor,
+            compra.Descricao,
+            contraparte: null,
+            (Parcela)(1, 3),
+            categoriaBanco: null,
+            compra.Identidade);
+
+        // O Postgres só grava o instante em UTC, como o TimeProvider da aplicação o dá.
+        ImportacaoFatura importacao = ImportacaoArquivoFactory
+            .Registrar(
+                cartao,
+                cartoesUsuario: [cartao],
+                importacoesFaturaMes: [],
+                fixture.Create<LayoutArquivoImportacao>(),
+                fixture.Create<Periodo>(),
+                cartao.VencimentoNoMes(primeiraParcela.PrimeiroMesVencimentoPossivel),
+                lidas: 1,
+                fixture.Create<DateTimeOffset>().ToUniversalTime())
+            .Value;
+
+        return await _banco.GravarFaturaComParceladaCobradaAsync(cartao, importacao, primeiraParcela);
+    }
+
+    /// <summary>
     /// Um cartão do usuário do servidor, a fatura dele importada com uma compra de 100,00 e uma saída da conta de 100,00 no
     /// dia do vencimento: o candidato único a pagamento da fatura.
     /// </summary>

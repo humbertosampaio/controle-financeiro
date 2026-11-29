@@ -20,5 +20,32 @@ public static class DespesaRepositoryExtensions
                 _ => throw Services.VinculoTransacaoService.TransacaoSemRegra(transacao),
             };
         }
+
+        /// <summary>
+        /// As despesas que já usam alguma das transações, pela origem de cada uma, pela mesma regra do
+        /// <see cref="ObterQueUsaAsync"/>: as compras do cartão, pelas despesas que cobraram, e as saídas da conta, pelas que
+        /// pagaram.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Quando o tipo de uma transação não tem regra.</exception>
+        public async Task<IReadOnlyList<Despesa>> ListarQueUsamAsync(IReadOnlyCollection<Transacao> transacoes, CancellationToken cancellationToken)
+        {
+            List<IdTransacao> saidasConta = [];
+            List<IdTransacao> compras = [];
+            foreach (Transacao transacao in transacoes)
+            {
+                List<IdTransacao> ids = transacao switch
+                {
+                    TransacaoConta => saidasConta,
+                    TransacaoCartao => compras,
+                    _ => throw Services.VinculoTransacaoService.TransacaoSemRegra(transacao),
+                };
+                ids.Add(transacao.Id);
+            }
+
+            IReadOnlyList<Despesa> pagas = await despesas.ListarPagasPorAsync(saidasConta, cancellationToken);
+            IReadOnlyList<Despesa> cobradas = await despesas.ListarCobradasPorAsync(compras, cancellationToken);
+
+            return pagas.UnionBy(cobradas, despesa => despesa.Id).ToArray();
+        }
     }
 }

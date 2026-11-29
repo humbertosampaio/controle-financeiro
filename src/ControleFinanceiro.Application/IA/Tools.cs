@@ -12,6 +12,9 @@ public static class Tools
     public const string ListarDespesasFixas = "listar_despesas_fixas";
     public const string BalancoMensal = "balanco_mensal";
 
+    public const string ListarTransacoesSemVinculo = "listar_transacoes_sem_vinculo";
+    public const string ListarDespesasPendentes = "listar_despesas_pendentes";
+
     public const string PreverVinculo = "prever_vinculo";
     public const string ConfirmarVinculo = "confirmar_vinculo";
 

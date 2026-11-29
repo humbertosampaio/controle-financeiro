@@ -115,7 +115,7 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
             fixture.CreateMany<LancamentoConta>(2).Select(lancamento => lancamento.SemCategoria().ComoSaida()).ToArray());
         (Transacao transacao, Transacao outraSaida) = (saidas[0], saidas[1]);
         string resumo = await PreverAsync(transacao, despesa);
-        await GravarVinculoAsync(outraSaida, despesa);
+        await _vinculo.GravarVinculoAsync(outraSaida, despesa);
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
 
@@ -133,7 +133,7 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
         (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         Despesa outra = await _vinculo.GravarDespesaAsync(fixture, mes);
         string resumo = await PreverAsync(transacao, despesa);
-        await GravarVinculoAsync(transacao, outra);
+        await _vinculo.GravarVinculoAsync(transacao, outra);
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
 
@@ -218,13 +218,5 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
     {
         CallToolResult previa = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
         return new VinculoLido(previa.Json).Resumo;
-    }
-
-    /// <summary>Grava um vínculo pelas duas etapas, como outra conversa faria entre a prévia e a confirmação do teste.</summary>
-    private async Task GravarVinculoAsync(Transacao transacao, Despesa despesa)
-    {
-        string resumo = await PreverAsync(transacao, despesa);
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
-        resultado.Json.Should().NotContainKey("erro");
     }
 }

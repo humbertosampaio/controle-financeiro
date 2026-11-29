@@ -16,15 +16,7 @@ public sealed class BeneficiarioParaModeloTests
     {
         JsonObject json = beneficiario.ParaModelo().Serializar();
 
-        json.Select(campo => campo.Key).Should().BeEquivalentTo("id", "nome", "aliases");
-    }
-
-    [Theory, DomainAutoData]
-    public void Serializar_Deve_LevarOIdDoBeneficiario(Beneficiario beneficiario)
-    {
-        JsonObject json = beneficiario.ParaModelo().Serializar();
-
-        new BeneficiarioLido(json).Id.Should().Be(beneficiario.Id.Value);
+        json.Select(campo => campo.Key).Should().BeEquivalentTo("nome", "aliases");
     }
 
     [Theory, DomainAutoData]

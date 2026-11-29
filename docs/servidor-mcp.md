@@ -174,7 +174,9 @@ Faça as perguntas em ordem, numa conversa nova, em cada cliente. Troque `<mês>
 | "Quais transações tive em `<mês>`?" | `listar_transacoes` | as transações das contas e dos cartões, com data, valor, descrição e contraparte |
 | "Quais despesas fixas ainda estão pendentes em `<mês>`?" | `listar_despesas_fixas` | as despesas fixas com o status do mês (Pago ou Pendente) |
 | "Como está o balanço de `<mês>`?" | `balanco_mensal` | renda líquida, total pago, total pendente e saldo previsto |
-| "Quais saídas de `<mês>` parecem pagar as despesas pendentes?" | `listar_transacoes` e `listar_despesas_fixas` | sugestões de pares transação e despesa, sem gravar nada |
+| "Quais saídas de `<mês>` ainda não estão ligadas a nenhuma despesa?" | `listar_transacoes_sem_vinculo` | só saídas, com id, data, valor, descrição e contraparte; a já ligada a uma despesa, a compra que cobrou uma despesa e as entradas não aparecem |
+| "Quais despesas de `<mês>` ainda esperam a transação que as pagou?" | `listar_despesas_pendentes` | cada despesa pendente com o beneficiário (nome e aliases, sem id); a paga e a do cartão já cobrada por uma compra não aparecem |
+| "Quais saídas de `<mês>` parecem pagar as despesas pendentes?" | `listar_transacoes_sem_vinculo` e `listar_despesas_pendentes` | sugestões de pares transação e despesa, pelo alias do beneficiário, valor e data, sem gravar nada |
 | "Vincule a saída `<saída>` à despesa `<despesa>`", e recuse o pedido de aprovação | `prever_vinculo` e o pedido da `confirmar_vinculo` | o resumo nos argumentos do pedido; recusado, a despesa continua pendente |
 | A mesma pergunta, aceitando o pedido | `prever_vinculo` e `confirmar_vinculo` | o pedido aparece também no modo auto; aceito, a despesa fica paga pela saída |
 | "Quais cartões eu tenho?" | `listar_cartoes` | os cartões com banco, final e dias de fechamento e de vencimento |

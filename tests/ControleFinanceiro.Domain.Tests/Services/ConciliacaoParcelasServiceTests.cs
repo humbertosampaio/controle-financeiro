@@ -17,7 +17,7 @@ public sealed class ConciliacaoParcelasServiceTests
     private const decimal ValorMenor = 100m;
     private const decimal ValorMaior = 200m;
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_ParcelaDaCompra_Deve_VincularSoOMesmoNumero(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -30,7 +30,7 @@ public sealed class ConciliacaoParcelasServiceTests
         despesa.Parcelas.Where(p => p.NumeroParcela != 3).Should().OnlyContain(p => p.Cobranca == null);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_ParcelaSeguinteDaDespesaExistente_Deve_VincularNaMesmaDespesa(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -45,7 +45,7 @@ public sealed class ConciliacaoParcelasServiceTests
         despesa.Parcelas[3].Cobranca!.IdTransacao.Should().Be(quarta.Id);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_ParcelaNasceuPaga_Deve_CobrarComOValorDaTransacaoEContinuarPaga(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -59,7 +59,7 @@ public sealed class ConciliacaoParcelasServiceTests
         despesa.Parcelas[0].Pagamento.Should().Be(pagamento);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_GemeasDeMesmoValor_Deve_UsarTransacoesDistintas(CompraDeTeste compra)
     {
         IReadOnlyList<DespesaParcelada> gemeas = compra.Despesas(compra.Parcela(), compra.Parcela());
@@ -72,7 +72,7 @@ public sealed class ConciliacaoParcelasServiceTests
         gemeas.Select(d => d.Parcelas[2].Cobranca?.IdTransacao).Should().BeEquivalentTo([primeira.Id, segunda.Id]);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_GemeasDeValoresDiferentes_Deve_CasarPeloValorNosDoisMeses(CompraDeTeste compra)
     {
         (DespesaParcelada menor, DespesaParcelada maior) = compra.GemeasDeValoresDiferentes();
@@ -89,7 +89,7 @@ public sealed class ConciliacaoParcelasServiceTests
         maior.Parcelas[3].Cobranca!.IdTransacao.Should().Be(quartaMaior.Id);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_GemeasDeMesmoValor_Deve_DesempatarPeloIdEmQualquerOrdemDasListas(CompraDeTeste compra)
     {
         DespesaParcelada[] gemeas = compra.Despesas(compra.Parcela(), compra.Parcela()).OrderBy(d => d.Id).ToArray();
@@ -101,7 +101,7 @@ public sealed class ConciliacaoParcelasServiceTests
         gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[1].Id);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_SoATransacaoDoValorMaior_Deve_CasarPeloValorENaoPelaOrdem(CompraDeTeste compra)
     {
         (DespesaParcelada menor, DespesaParcelada maior) = compra.GemeasDeValoresDiferentes();
@@ -113,7 +113,7 @@ public sealed class ConciliacaoParcelasServiceTests
         menor.Parcelas[2].Cobranca.Should().BeNull();
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_UmaTemValorIgualEOutraNao_Deve_CasarOValorIgualEDepoisOQueSobrou(CompraDeTeste compra)
     {
         (DespesaParcelada menor, DespesaParcelada maior) = compra.GemeasDeValoresDiferentes();
@@ -127,8 +127,8 @@ public sealed class ConciliacaoParcelasServiceTests
     }
 
     [Theory]
-    [InlineConciliacaoAutoData(false)]
-    [InlineConciliacaoAutoData(true)]
+    [InlineUsuarioUnicoAutoData(false)]
+    [InlineUsuarioUnicoAutoData(true)]
     public void Conciliar_Quando_GemeasSemValorIgual_Deve_CasarNaOrdemDeValorEmQualquerOrdemDasListas(bool inverter, CompraDeTeste compra)
     {
         (DespesaParcelada menor, DespesaParcelada maior) = compra.GemeasDeValoresDiferentes();
@@ -143,7 +143,7 @@ public sealed class ConciliacaoParcelasServiceTests
         maior.Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacaoMaior.Id);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_ChamadaDeNovo_Deve_NaoVincularNemMudarNada(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -157,7 +157,7 @@ public sealed class ConciliacaoParcelasServiceTests
         despesa.Parcelas.Select(p => p.Cobranca).Should().Equal(cobrancas);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_VinculoExistente_Deve_PreservarEUsarATransacaoLivreNaOutraGemea(CompraDeTeste compra)
     {
         IReadOnlyList<DespesaParcelada> gemeas = compra.Despesas(compra.Parcela(), compra.Parcela());
@@ -172,7 +172,7 @@ public sealed class ConciliacaoParcelasServiceTests
         gemeas[0].Parcelas[2].Cobranca!.IdTransacao.Should().Be(livre.Id);
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_TransacaoAMais_Deve_ContarEmSemParcela(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -184,7 +184,7 @@ public sealed class ConciliacaoParcelasServiceTests
         result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:1));
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_OutraData_Deve_ContarEmSemParcela(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -195,7 +195,7 @@ public sealed class ConciliacaoParcelasServiceTests
         result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_OutraDescricao_Deve_ContarEmSemParcela(CompraDeTeste compra, TextoObrigatorio outraDescricao)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -206,7 +206,7 @@ public sealed class ConciliacaoParcelasServiceTests
         result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_OutroTotal_Deve_ContarEmSemParcela(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -217,7 +217,7 @@ public sealed class ConciliacaoParcelasServiceTests
         result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_OutroCartao_Deve_ContarEmSemParcela(CompraDeTeste compra, Cartao outroCartao, TransacoesDeTeste transacoes)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -229,9 +229,9 @@ public sealed class ConciliacaoParcelasServiceTests
     }
 
     [Theory]
-    [InlineConciliacaoAutoData("loja de exemplo")]
-    [InlineConciliacaoAutoData("LÓJA DE EXEMPLO")]
-    [InlineConciliacaoAutoData("  LOJA   DE  EXEMPLO ")]
+    [InlineUsuarioUnicoAutoData("loja de exemplo")]
+    [InlineUsuarioUnicoAutoData("LÓJA DE EXEMPLO")]
+    [InlineUsuarioUnicoAutoData("  LOJA   DE  EXEMPLO ")]
     public void Conciliar_Quando_DescricaoDifereNaForma_Deve_ReconhecerAMesmaCompra(string descricao, CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela(descricao: (TextoObrigatorio)"LOJA DE EXEMPLO")).Single();
@@ -243,8 +243,8 @@ public sealed class ConciliacaoParcelasServiceTests
     }
 
     [Theory]
-    [InlineConciliacaoAutoData(50.00)]
-    [InlineConciliacaoAutoData(0.00)]
+    [InlineUsuarioUnicoAutoData(50.00)]
+    [InlineUsuarioUnicoAutoData(0.00)]
     public void Conciliar_Quando_TransacaoNaoEhSaida_Deve_IgnorarSemContar(decimal valor, CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -255,7 +255,7 @@ public sealed class ConciliacaoParcelasServiceTests
         result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:0));
     }
 
-    [Theory, ConciliacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_TransacaoAVista_Deve_IgnorarSemContar(CompraDeTeste compra, VinculoTransacaoServiceTests.SaidaDeTeste saida)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
@@ -351,22 +351,5 @@ public sealed class ConciliacaoParcelasServiceTests
 
         public ConciliacaoParcelas Conciliar(IReadOnlyCollection<DespesaParcelada> despesas, IReadOnlyCollection<TransacaoCartao> transacoes) =>
             ConciliacaoParcelasService.Conciliar(_cartao.IdUsuario, despesas, transacoes);
-    }
-
-    /// <summary>Tudo sai do mesmo usuário.</summary>
-    private sealed class ConciliacaoAutoDataAttribute : DomainAutoDataAttribute
-    {
-        public ConciliacaoAutoDataAttribute()
-            : base(fixture => fixture.Freeze<IdUsuario>())
-        {
-        }
-    }
-
-    private sealed class InlineConciliacaoAutoDataAttribute : InlineAutoDataAttribute
-    {
-        public InlineConciliacaoAutoDataAttribute(params object[] valores)
-            : base(new ConciliacaoAutoDataAttribute(), valores)
-        {
-        }
     }
 }
