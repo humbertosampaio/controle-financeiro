@@ -7,9 +7,6 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// <summary>O que o modelo vê de um beneficiário: quem ele é e como aparece nos arquivos.</summary>
 public sealed record BeneficiarioParaModelo : ISaidaModelo
 {
-    [JsonPropertyName("id")]
-    public Guid Id { get; }
-
     /// <summary>Vazio quando só havia documento nele.</summary>
     [JsonPropertyName("nome")]
     public string Nome { get; }
@@ -18,9 +15,8 @@ public sealed record BeneficiarioParaModelo : ISaidaModelo
     [JsonPropertyName("aliases")]
     public IReadOnlyList<string> Aliases { get; }
 
-    private BeneficiarioParaModelo(IdBeneficiario id, DocumentoMascarado nome, IReadOnlyList<DocumentoMascarado> aliases)
+    private BeneficiarioParaModelo(DocumentoMascarado nome, IReadOnlyList<DocumentoMascarado> aliases)
     {
-        Id = id.Value;
         Nome = nome.ConteudoOuVazio;
         Aliases = aliases
             .Where(alias => alias.TemConteudo)
@@ -32,7 +28,6 @@ public sealed record BeneficiarioParaModelo : ISaidaModelo
     public static BeneficiarioParaModelo De(Beneficiario beneficiario)
     {
         return new BeneficiarioParaModelo(
-            beneficiario.Id,
             (DocumentoMascarado)beneficiario.Nome,
             beneficiario.Aliases.Select(alias => (DocumentoMascarado)alias.Alias.TextoOriginal).ToArray());
     }
