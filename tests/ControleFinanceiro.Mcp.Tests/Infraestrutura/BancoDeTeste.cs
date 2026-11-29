@@ -11,6 +11,7 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Tests.Shared;
+using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
@@ -93,6 +94,38 @@ internal sealed class BancoDeTeste
         await dbContext.SaveChangesAsync();
 
         return transacoes;
+    }
+
+    /// <summary>
+    /// Grava a fatura com uma compra parcelada, como a importação: a transação da parcela, a despesa parcelada que a fatura
+    /// cria e a parcela cobrada por ela. O lançamento não pode ter categoria do banco.
+    /// </summary>
+    /// <param name="importacao">A importação do mesmo cartão, com o vencimento da fatura.</param>
+    /// <param name="parcela">A linha da compra parcelada.</param>
+    public async Task<(TransacaoCartao Compra, DespesaParcelada Parcelada)> GravarFaturaComParceladaCobradaAsync(
+        Cartao cartao,
+        ImportacaoFatura importacao,
+        LancamentoCartao parcela)
+    {
+        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, [parcela]);
+        TransacaoCartao compra = LoteTransacoesCartaoFactory
+            .Criar(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, importacao, [parcela])
+            .Value
+            .Single();
+        DespesaParcelada parcelada = DespesaParceladaFactory
+            .CriarDaFatura(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, cartao.FaturaCom(importacao.Vencimento, parcela), parceladasDoUsuario: [])
+            .Single();
+        VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(cartao.IdUsuario);
+        await dbContext.Cartoes.AddAsync(cartao);
+        await dbContext.Importacoes.AddAsync(importacao);
+        await dbContext.Beneficiarios.AddRangeAsync(beneficiarios);
+        await dbContext.Transacoes.AddAsync(compra);
+        await dbContext.Despesas.AddAsync(parcelada);
+        await dbContext.SaveChangesAsync();
+
+        return (compra, parcelada);
     }
 
     /// <summary>Grava a despesa e o beneficiário dela, montados pelo teste.</summary>
