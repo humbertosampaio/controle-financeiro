@@ -23,6 +23,7 @@ Se a tarefa for trivial (até 2 arquivos, sem classe, endpoint ou migration nova
    ```
 
    Leia cada `CLAUDE.md` listado: eles trazem os lembretes de cada camada (conversor do id Vogen, `DbSet` e migration na Persistence; as regras do `SaidaModeloArquiteturaTests` na saída para o modelo e no MCP; o espelho dos testes na WebApi).
+   Plano que acrescenta texto a um `CLAUDE.md` confere a folga do arquivo e a de cada cadeia que o carrega (24 KB), e não só a do arquivo.
 5. Se a tarefa envolve um formato de arquivo de banco, leia a fixture fictícia em `tests/**/Fixtures/`. Se precisar olhar `dados/`, descreva só a estrutura, nunca valores.
 
 ## Formato
