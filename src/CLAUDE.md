@@ -19,7 +19,6 @@ O build confere as regras com gate, e o texto delas fica no [catálogo dos anali
 - CF0013: sem `.Value` onde o operador implícito já basta;
 - CF0014: tipo sem membros vai sem corpo (`class C;`);
 - IDE0021: block body em construtor;
-- `dotnet format style`: ordem dos usings, com os `System.*` entre os demais;
 - só em `src/`, IDE0005 (using sem uso) e CA1851 (enumeração múltipla no mesmo método).
 
 O resto o `revisor-convencoes` cobra.
