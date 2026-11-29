@@ -40,6 +40,7 @@ public sealed class ServidorMcpTests
                 "balanco_mensal",
 
                 "listar_transacoes_sem_vinculo",
+                "listar_despesas_pendentes",
 
                 "prever_vinculo",
                 "confirmar_vinculo",

@@ -22,6 +22,7 @@ public static class DependencyInjection
                 .WithTools<ListarCartoesTool>()
                 .WithTools<ListarCandidatosPagamentoFaturaTool>()
                 .WithTools<ListarTransacoesSemVinculoTool>()
+                .WithTools<ListarDespesasPendentesTool>()
                 .ComFerramentasPrevia()
                 .ComFerramentasConfirmacao();
 
