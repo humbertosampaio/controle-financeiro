@@ -181,4 +181,6 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
 
     public override Maybe<Pagamento> PagamentoCobradoPor(IdTransacao idTransacao) =>
         Cobranca?.IdTransacao == idTransacao ? Pagamento : Maybe<Pagamento>.None;
+
+    protected override bool FoiCobradaEm(MesReferencia mesReferencia) => MesReferencia == mesReferencia && Cobranca is not null;
 }

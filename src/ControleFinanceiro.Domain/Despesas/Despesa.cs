@@ -69,4 +69,21 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
 
     /// <summary>Os pagamentos desta despesa que a transação realizou, vazio quando ela não pagou nenhum.</summary>
     public abstract IReadOnlyList<Pagamento> PagamentosRealizadosPor(IdTransacao idTransacao);
+
+    /// <summary>Verdadeiro quando a transação pagou um pagamento desta despesa ou, sendo compra do cartão, a cobrou.</summary>
+    public bool UsaTransacao(IdTransacao idTransacao) =>
+        PagamentosRealizadosPor(idTransacao).Count > 0 || PagamentoCobradoPor(idTransacao).HasValue;
+
+    /// <summary>
+    /// Verdadeiro quando o pagamento do mês está pendente e nenhuma compra do cartão o cobrou: falta a transação que liga
+    /// a despesa ao extrato. A despesa cobrada e pendente só da fatura já tem a dela.
+    /// </summary>
+    public bool AguardaVinculo(MesReferencia mesReferencia)
+    {
+        return PagamentoDoMes(mesReferencia).Map(p => !p.EstaPago).GetValueOrDefault(defaultValue: false)
+            && !FoiCobradaEm(mesReferencia);
+    }
+
+    /// <summary>Verdadeiro quando uma compra do cartão cobrou o pagamento que cai no mês.</summary>
+    protected abstract bool FoiCobradaEm(MesReferencia mesReferencia);
 }

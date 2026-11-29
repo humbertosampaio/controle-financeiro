@@ -132,12 +132,85 @@ public sealed class DespesaAdiadaTests
         sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, [cartaoOutroBanco], sut.MesReferencia)).Should().BeFalse();
     }
 
-    private static void CobrarEPagar(DespesaAdiada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra, SaidaDeTeste pagamento)
+    [Theory, PagaPelaFaturaAutoData]
+    public void UsaTransacao_Quando_CobradaPelaCompra_Deve_SerVerdadeiro(
+        [Frozen] Cartao cartao,
+        DespesaAdiada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra)
+    {
+        TransacaoCartao transacaoCompra = transacoes.DoCartao(cartao, compra.AVista());
+        Cobrar(sut, cartao, transacaoCompra);
+
+        sut.UsaTransacao(transacaoCompra.Id).Should().BeTrue();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void UsaTransacao_Quando_PagaPelaSaidaDaFatura_Deve_SerVerdadeiro(
+        [Frozen] Cartao cartao,
+        DespesaAdiada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        TransacaoConta saidaFatura = CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
+
+        sut.UsaTransacao(saidaFatura.Id).Should().BeTrue();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void UsaTransacao_Quando_OutraTransacao_Deve_SerFalso(
+        [Frozen] Cartao cartao,
+        DespesaAdiada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento,
+        IdTransacao outraTransacao)
+    {
+        CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
+
+        sut.UsaTransacao(outraTransacao).Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void AguardaVinculo_Quando_PendenteSemCobranca_Deve_SerVerdadeiro(DespesaAdiada sut)
+    {
+        sut.AguardaVinculo(sut.MesReferencia).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void AguardaVinculo_Quando_OutroMes_Deve_SerFalso(DespesaAdiada sut)
+    {
+        sut.AguardaVinculo(sut.MesReferencia.Anterior()).Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void AguardaVinculo_Quando_MesmoMesDeOutroAno_Deve_SerFalso(DespesaAdiada sut)
+    {
+        sut.AguardaVinculo(sut.MesReferencia.Posterior(meses: 12)).Should().BeFalse();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void AguardaVinculo_Quando_CobradaEPendenteDaFatura_Deve_SerFalso(
+        [Frozen] Cartao cartao,
+        DespesaAdiada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra)
+    {
+        Cobrar(sut, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+
+        sut.AguardaVinculo(sut.MesReferencia).Should().BeFalse();
+    }
+
+    /// <returns>A saída da conta que pagou a fatura.</returns>
+    private static TransacaoConta CobrarEPagar(DespesaAdiada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra, SaidaDeTeste pagamento)
     {
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+        TransacaoConta saidaFatura = transacoes.DaConta(pagamento.AVista());
         PagamentoFaturaService
-            .Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: [])
+            .Pagar(saidaFatura, cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: [])
             .Should().Succeed();
+        return saidaFatura;
     }
 
     private static void Cobrar(DespesaAdiada despesa, Cartao cartao, Transacao compra)

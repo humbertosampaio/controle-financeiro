@@ -104,6 +104,9 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
 
     public override Maybe<Pagamento> PagamentoCobradoPor(IdTransacao idTransacao) => ParcelaCobradaPor(idTransacao).Map(p => p.Pagamento);
 
+    protected override bool FoiCobradaEm(MesReferencia mesReferencia) =>
+        ParcelaDoMes(mesReferencia).Map(p => p.TemCobranca).GetValueOrDefault(defaultValue: false);
+
     /// <summary>As parcelas que a transação pagou, vazio quando ela não pagou nenhuma.</summary>
     public IReadOnlyList<ParcelaDespesa> ParcelasPagasPor(IdTransacao idTransacao) =>
         _parcelas.Where(p => p.Pagamento.IdTransacao == idTransacao).ToList();
