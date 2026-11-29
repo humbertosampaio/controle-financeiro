@@ -16,11 +16,11 @@ public sealed record TransacaoParaModelo : ISaidaModelo
     [JsonPropertyName("valor")]
     public decimal Valor { get; }
 
-    /// <summary>Vazia quando só havia documento nela.</summary>
+    /// <summary>Vazia quando não sobrou letra nem dígito nela.</summary>
     [JsonPropertyName("descricao")]
     public string Descricao { get; }
 
-    /// <summary>Omitida quando não há ou quando só havia documento nela. Nos Pix do C6, é ela que diz quem recebeu.</summary>
+    /// <summary>Omitida quando não há ou quando não sobrou letra nem dígito nela. Nos Pix do C6, é ela que diz quem recebeu.</summary>
     [JsonPropertyName("contraparte")]
     public string? Contraparte { get; }
 
