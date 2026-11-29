@@ -1,8 +1,8 @@
 # Atualizações de versão semanais. Correções de segurança chegam a qualquer momento, pelas
 # "Dependabot security updates" ativadas no repositório, e respeitam os bloqueios abaixo.
 #
-# Fora do alcance do Dependabot: a versão do SDK no .csproj do AppHost (Aspire.AppHost.Sdk/x.y.z)
-# e a Aspire CLI global. Para o Aspire, use `aspire update` e `dotnet tool update -g Aspire.Cli`.
+# Fora do alcance do Dependabot: a Aspire CLI global. Ao subir os pacotes do grupo `aspire`,
+# atualize também a CLI com `dotnet tool update -g Aspire.Cli --version <versão>`.
 version: 2
 
 updates:
