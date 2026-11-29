@@ -1,7 +1,6 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
@@ -9,7 +8,7 @@ namespace ControleFinanceiro.Domain.Tests.Transacoes;
 
 public sealed class TransacaoCartaoTests
 {
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhCompraAVista_Quando_SaidaSemParcelaNoCartao_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -17,7 +16,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhCompraAVista.Should().BeTrue();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhCompraAVista_Quando_Parcelada_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento, Parcela parcela)
     {
         LancamentoCartao compra = LancamentoCartao.Criar(
@@ -35,7 +34,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhCompraAVista.Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhCompraAVista_Quando_EntradaNoCartao_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         LancamentoCartao entrada = LancamentoCartao.Criar(
@@ -53,7 +52,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhCompraAVista.Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhCompraAVista_Quando_DescricaoNormalizaParaVazio_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         LancamentoConta semTexto = lancamento.SemCategoria().ComoSaida().ComTextos((TextoObrigatorio)"\u0301", contraparte: null);
@@ -63,7 +62,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhCompraAVista.Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void AliasTextoBeneficiario_Deve_SerODoLancamento(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         LancamentoCartao compra = lancamento.SemCategoria().ComoSaida().NoCartao();
@@ -73,7 +72,7 @@ public sealed class TransacaoCartaoTests
         transacao.AliasTextoBeneficiario.Should().Be(compra.AliasTextoBeneficiario);
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhPagamentoFaturaAnterior_Quando_LancamentoDePagamentoFatura_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoPagamentoFaturaAnterior());
@@ -81,7 +80,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhPagamentoFaturaAnterior.Should().BeTrue();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhPagamentoFaturaAnterior_Quando_CompraNoCartao_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -89,7 +88,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhPagamentoFaturaAnterior.Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhCompraAVista_Quando_PagamentoFatura_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoPagamentoFaturaAnterior());
@@ -97,7 +96,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhCompraAVista.Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void CompoeTotalFatura_Quando_CompraNoCartaoNoMesDaFatura_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -105,7 +104,7 @@ public sealed class TransacaoCartaoTests
         transacao.CompoeTotalFatura(FaturaTransacao(cartao, transacao)).Should().BeTrue();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void CompoeTotalFatura_Quando_EstornoNoCartao_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoEntrada());
@@ -113,7 +112,7 @@ public sealed class TransacaoCartaoTests
         transacao.CompoeTotalFatura(FaturaTransacao(cartao, transacao)).Should().BeTrue();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void CompoeTotalFatura_Quando_FaturaDeOutroMes_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -122,7 +121,7 @@ public sealed class TransacaoCartaoTests
         transacao.CompoeTotalFatura(faturaMesSeguinte).Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void CompoeTotalFatura_Quando_FaturaDeOutroCartao_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -130,7 +129,7 @@ public sealed class TransacaoCartaoTests
         transacao.CompoeTotalFatura(FaturaTransacao(cartao.EmOutroBanco(), transacao)).Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void CompoeTotalFatura_Quando_PagamentoFaturaAnterior_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoPagamentoFaturaAnterior());
@@ -138,7 +137,7 @@ public sealed class TransacaoCartaoTests
         transacao.CompoeTotalFatura(FaturaTransacao(cartao, transacao)).Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhParcelaPaga_Quando_SaidaParcelada_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -146,7 +145,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhParcelaPaga.Should().BeTrue();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhParcelaPaga_Quando_EntradaParcelada_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoEntrada());
@@ -154,7 +153,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhParcelaPaga.Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void EhParcelaPaga_Quando_AVista_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -162,7 +161,7 @@ public sealed class TransacaoCartaoTests
         transacao.EhParcelaPaga.Should().BeFalse();
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void TextoBeneficiario_Quando_Saida_Deve_SerADescricao(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -170,7 +169,7 @@ public sealed class TransacaoCartaoTests
         transacao.TextoBeneficiario.Should().Be(lancamento.Descricao);
     }
 
-    [Theory, TransacaoAutoData]
+    [Theory, UsuarioUnicoAutoData]
     public void TextoBeneficiario_Quando_Entrada_Deve_SerNulo(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoEntrada());
@@ -181,13 +180,4 @@ public sealed class TransacaoCartaoTests
     /// <summary>A fatura do <paramref name="cartao"/> no mês em que vence a fatura que trouxe a transação.</summary>
     private static FaturaCartao FaturaTransacao(Cartao cartao, TransacaoCartao transacao) =>
         FaturaCartao.DoCartao(cartao.Id, [cartao], transacao.MesVencimentoFatura);
-
-    /// <summary>Tudo sai do mesmo usuário.</summary>
-    private sealed class TransacaoAutoDataAttribute : DomainAutoDataAttribute
-    {
-        public TransacaoAutoDataAttribute()
-            : base(fixture => fixture.Freeze<IdUsuario>())
-        {
-        }
-    }
 }
