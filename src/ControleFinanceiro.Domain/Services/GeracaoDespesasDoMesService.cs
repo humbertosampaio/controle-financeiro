@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions.ValueTasks;
 
 namespace ControleFinanceiro.Domain.Services;
@@ -12,20 +13,23 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class GeracaoDespesasDoMesService
 {
+    /// <param name="recorrentes">As despesas recorrentes do usuário.</param>
     /// <param name="cartoesDoUsuario">Os cartões do usuário, entre eles o de cada recorrente no crédito.</param>
     /// <param name="despesasDoMes">As despesas do usuário no mês de referência, geradas ou não por uma recorrente.</param>
     /// <exception cref="ArgumentException">
-    /// Quando o cartão de uma recorrente no crédito não está na lista, ou uma despesa da lista é de outro usuário ou
-    /// de outro mês.
+    /// Quando uma das listas traz item de outro usuário, o cartão de uma recorrente no crédito não está na lista, ou
+    /// uma despesa da lista é de outro mês.
     /// </exception>
     public static Result<IReadOnlyList<Despesa>> GerarParaMes(
+        IdUsuario idUsuario,
         IReadOnlyCollection<DespesaRecorrente> recorrentes,
         IReadOnlyCollection<Cartao> cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
         MesReferencia mesReferencia)
     {
-        if (despesasDoMes.Any(d => recorrentes.Any(r => r.IdUsuario != d.IdUsuario)))
-            throw new ArgumentException("A lista traz uma despesa de outro usuário.", nameof(despesasDoMes));
+        recorrentes.ConferirDono(idUsuario, nameof(recorrentes));
+        cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
+        despesasDoMes.ConferirDono(idUsuario, nameof(despesasDoMes));
 
         if (despesasDoMes.OfType<DespesaInteira>().Any(d => d.MesReferencia != mesReferencia))
             throw new ArgumentException("A lista traz uma despesa de outro mês.", nameof(despesasDoMes));

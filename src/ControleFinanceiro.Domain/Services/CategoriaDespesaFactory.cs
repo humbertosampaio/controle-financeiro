@@ -34,7 +34,7 @@ public static class CategoriaDespesaFactory
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
         IEnumerable<IItemLoteCategorias> itens)
     {
-        GarantirDoUsuario(idUsuario, categoriasDoUsuario);
+        categoriasDoUsuario.ConferirDono(idUsuario, nameof(categoriasDoUsuario));
 
         List<CategoriaDespesa> novas = [];
         List<AtribuicaoAlias> atribuicoes = [];
@@ -72,7 +72,7 @@ public static class CategoriaDespesaFactory
         CategoriaDespesa categoria,
         TextoObrigatorio nome)
     {
-        GarantirDoUsuario(categoria.IdUsuario, categoriasDoUsuario);
+        categoriasDoUsuario.ConferirDono(categoria.IdUsuario, nameof(categoriasDoUsuario));
 
         if (categoriasDoUsuario.FirstOrDefault(c => c != categoria && c.PossuiNome(nome)) is CategoriaDespesa mesmoNome)
             return new ErroCategoriaJaCadastrada(mesmoNome.Id);
@@ -138,11 +138,5 @@ public static class CategoriaDespesaFactory
         }
 
         return null;
-    }
-
-    private static void GarantirDoUsuario(IdUsuario idUsuario, IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario)
-    {
-        if (categoriasDoUsuario.Any(c => c.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma categoria de outro usuário.", nameof(categoriasDoUsuario));
     }
 }

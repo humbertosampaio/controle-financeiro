@@ -40,20 +40,11 @@ public static class DespesaAdiadaFactory
         VencimentoFatura vencimento,
         IReadOnlyList<TransacaoCartao> transacoesNovas)
     {
-        if (beneficiariosDoUsuario.Any(b => b.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz um beneficiário de outro usuário.", nameof(beneficiariosDoUsuario));
-
-        if (categoriasDoUsuario.Any(c => c.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma categoria de outro usuário.", nameof(categoriasDoUsuario));
-
-        if (cartoesDoUsuario.Any(c => c.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz um cartão de outro usuário.", nameof(cartoesDoUsuario));
-
-        if (adiadasDoUsuario.Any(d => d.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma despesa de outro usuário.", nameof(adiadasDoUsuario));
-
-        if (transacoesNovas.Any(t => t.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma transação de outro usuário.", nameof(transacoesNovas));
+        beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
+        categoriasDoUsuario.ConferirDono(idUsuario, nameof(categoriasDoUsuario));
+        cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
+        adiadasDoUsuario.ConferirDono(idUsuario, nameof(adiadasDoUsuario));
+        transacoesNovas.ConferirDono(idUsuario, nameof(transacoesNovas));
 
         MesReferencia mesVencimento = vencimento.Mes;
         if (transacoesNovas.Any(t => t.MesVencimentoFatura != mesVencimento))

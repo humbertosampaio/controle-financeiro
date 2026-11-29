@@ -23,11 +23,8 @@ public static class ConciliacaoParcelasService
         IReadOnlyCollection<DespesaParcelada> parceladas,
         IReadOnlyCollection<TransacaoCartao> transacoesParceladas)
     {
-        if (parceladas.Any(d => d.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma despesa de outro usuário.", nameof(parceladas));
-
-        if (transacoesParceladas.Any(t => t.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma transação de outro usuário.", nameof(transacoesParceladas));
+        parceladas.ConferirDono(idUsuario, nameof(parceladas));
+        transacoesParceladas.ConferirDono(idUsuario, nameof(transacoesParceladas));
 
         // Transação com parcela só cobra parcela, então as parceladas bastam para saber quais já têm vínculo.
         HashSet<IdTransacao> jaVinculadas = parceladas.SelectMany(d => d.TransacoesCobranca).ToHashSet();

@@ -18,8 +18,7 @@ public static class BalancoMensalService
     /// </exception>
     public static BalancoMensal Calcular(Usuario usuario, IReadOnlyCollection<Despesa> despesasDoMes, MesReferencia mesReferencia)
     {
-        if (despesasDoMes.Any(d => d.IdUsuario != usuario.Id))
-            throw new ArgumentException("A lista traz uma despesa de outro usuário.", nameof(despesasDoMes));
+        despesasDoMes.ConferirDono(usuario.Id, nameof(despesasDoMes));
 
         if (despesasDoMes.Any(d => d.PagamentoDoMes(mesReferencia).HasNoValue))
             throw new ArgumentException("A lista traz uma despesa sem pagamento no mês.", nameof(despesasDoMes));

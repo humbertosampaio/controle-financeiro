@@ -36,8 +36,7 @@ public static class DespesaParceladaFactory
         Fatura fatura,
         IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario)
     {
-        if (cartao.IdUsuario != idUsuario)
-            throw new ArgumentException("O cartão é de outro usuário.", nameof(cartao));
+        cartao.ConferirDono(idUsuario, nameof(cartao));
 
         if (fatura.Banco != cartao.Banco)
             throw new ArgumentException("A fatura é de outro banco.", nameof(fatura));
@@ -45,14 +44,9 @@ public static class DespesaParceladaFactory
         if (!fatura.Sufixos.Contains(cartao.Sufixo))
             throw new ArgumentException("A fatura não traz o final do cartão.", nameof(fatura));
 
-        if (beneficiariosDoUsuario.Any(b => b.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz um beneficiário de outro usuário.", nameof(beneficiariosDoUsuario));
-
-        if (categoriasDoUsuario.Any(c => c.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma categoria de outro usuário.", nameof(categoriasDoUsuario));
-
-        if (parceladasDoUsuario.Any(d => d.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma despesa de outro usuário.", nameof(parceladasDoUsuario));
+        beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
+        categoriasDoUsuario.ConferirDono(idUsuario, nameof(categoriasDoUsuario));
+        parceladasDoUsuario.ConferirDono(idUsuario, nameof(parceladasDoUsuario));
 
         return fatura
             .LancamentosCartao(cartao.Sufixo)

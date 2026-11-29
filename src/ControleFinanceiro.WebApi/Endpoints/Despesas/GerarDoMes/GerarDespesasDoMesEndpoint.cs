@@ -13,17 +13,20 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 /// </summary>
 public sealed class GerarDespesasDoMesEndpoint : Endpoint<GerarDespesasDoMesRequest, GerarDespesasDoMesResponse>
 {
+    private readonly IUsuarioAtual _usuarioAtual;
     private readonly IDespesaRecorrenteRepository _despesaRecorrenteRepository;
     private readonly ICartaoRepository _cartaoRepository;
     private readonly IDespesaRepository _despesaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public GerarDespesasDoMesEndpoint(
+        IUsuarioAtual usuarioAtual,
         IDespesaRecorrenteRepository despesaRecorrenteRepository,
         ICartaoRepository cartaoRepository,
         IDespesaRepository despesaRepository,
         IUnitOfWork unitOfWork)
     {
+        _usuarioAtual = usuarioAtual;
         _despesaRecorrenteRepository = despesaRecorrenteRepository;
         _cartaoRepository = cartaoRepository;
         _despesaRepository = despesaRepository;
@@ -45,7 +48,7 @@ public sealed class GerarDespesasDoMesEndpoint : Endpoint<GerarDespesasDoMesRequ
 
         // A geração só falharia com uma recorrente no crédito sem cartão, que a factory da recorrente não deixa nascer.
         IReadOnlyList<Despesa> geradas = GeracaoDespesasDoMesService
-            .GerarParaMes(recorrentes, cartoes, despesasDoMes, mesReferencia)
+            .GerarParaMes(_usuarioAtual.Id, recorrentes, cartoes, despesasDoMes, mesReferencia)
             .Value;
 
         await _despesaRepository.AdicionarAsync(geradas, ct);

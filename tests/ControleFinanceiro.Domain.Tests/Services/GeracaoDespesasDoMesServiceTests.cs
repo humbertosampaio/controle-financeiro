@@ -22,7 +22,7 @@ public sealed class GeracaoDespesasDoMesServiceTests
         List<DespesaRecorrente> recorrentes = fixture.CreateMany<DespesaRecorrente>().ToList();
 
         Result<IReadOnlyList<Despesa>> result = GeracaoDespesasDoMesService.GerarParaMes(
-            recorrentes, cartoesDoUsuario: [], despesasDoMes: [], mesReferencia);
+            idUsuario, recorrentes, cartoesDoUsuario: [], despesasDoMes: [], mesReferencia);
 
         IReadOnlyList<Despesa> despesas = result.Should().Succeed().Which;
         despesas.Should().HaveSameCount(recorrentes);
@@ -45,7 +45,7 @@ public sealed class GeracaoDespesasDoMesServiceTests
         List<DespesaRecorrente> recorrentes = fixture.CreateMany<DespesaRecorrente>().ToList();
 
         Result<IReadOnlyList<Despesa>> result = GeracaoDespesasDoMesService.GerarParaMes(
-            recorrentes, [outroCartao, cartao], despesasDoMes: [], mesReferencia);
+            idUsuario, recorrentes, [outroCartao, cartao], despesasDoMes: [], mesReferencia);
 
         IReadOnlyList<Despesa> despesas = result.Should().Succeed().Which;
         despesas.Should().HaveSameCount(recorrentes);
@@ -66,13 +66,14 @@ public sealed class GeracaoDespesasDoMesServiceTests
         List<DespesaRecorrente> recorrentes = fixture.CreateMany<DespesaRecorrente>().ToList();
 
         Result<IReadOnlyList<Despesa>> result = GeracaoDespesasDoMesService.GerarParaMes(
-            recorrentes, cartoesDoUsuario: [], [parcelada], parcelada.Parcelas[0].MesReferencia);
+            idUsuario, recorrentes, cartoesDoUsuario: [], [parcelada], parcelada.Parcelas[0].MesReferencia);
 
         result.Should().Succeed().Which.Should().HaveSameCount(recorrentes).And.OnlyContain(d => d.IdUsuario == idUsuario);
     }
 
     [Theory, DomainAutoData]
     public void GerarParaMes_Quando_CartaoDaRecorrenteForaDaLista_Deve_LancarExcecao(
+        [Frozen] IdUsuario idUsuario,
         Cartao outroCartao,
         MesReferencia mesReferencia,
         Fixture fixture)
@@ -81,16 +82,20 @@ public sealed class GeracaoDespesasDoMesServiceTests
         DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
 
         Action act = () => GeracaoDespesasDoMesService.GerarParaMes(
-            [recorrente], [outroCartao], despesasDoMes: [], mesReferencia);
+            idUsuario, [recorrente], [outroCartao], despesasDoMes: [], mesReferencia);
 
-        act.Should().ThrowExactly<ArgumentException>();
+        act.Should()
+            .ThrowExactly<ArgumentException>()
+            .WithMessage("O cartão de uma despesa recorrente não está na lista.*");
     }
 
     [Theory, DomainAutoData]
-    public void GerarParaMes_Quando_SemDespesasRecorrentes_Deve_RetornarListaVazia(MesReferencia mesReferencia)
+    public void GerarParaMes_Quando_SemDespesasRecorrentes_Deve_RetornarListaVazia(
+        IdUsuario idUsuario,
+        MesReferencia mesReferencia)
     {
         Result<IReadOnlyList<Despesa>> result = GeracaoDespesasDoMesService.GerarParaMes(
-            recorrentes: [], cartoesDoUsuario: [], despesasDoMes: [], mesReferencia);
+            idUsuario, recorrentes: [], cartoesDoUsuario: [], despesasDoMes: [], mesReferencia);
 
         result.Should().Succeed()
             .Which.Should().BeEmpty();
@@ -108,7 +113,7 @@ public sealed class GeracaoDespesasDoMesServiceTests
         Despesa despesaExistente = GeracaoDespesasDoMesService.GerarComPagamentoImediato(comDespesa, mesReferencia).Value;
 
         Result<IReadOnlyList<Despesa>> result = GeracaoDespesasDoMesService.GerarParaMes(
-            [comDespesa, semDespesa], cartoesDoUsuario: [], [despesaExistente], mesReferencia);
+            idUsuario, [comDespesa, semDespesa], cartoesDoUsuario: [], [despesaExistente], mesReferencia);
 
         Despesa gerada = result.Should().Succeed()
             .Which.Should().ContainSingle().Subject;
@@ -132,7 +137,7 @@ public sealed class GeracaoDespesasDoMesServiceTests
             .Value;
 
         Result<IReadOnlyList<Despesa>> result = GeracaoDespesasDoMesService.GerarParaMes(
-            recorrentes, cartoesDoUsuario: [], [despesaAvulsa], mesReferencia);
+            idUsuario, recorrentes, cartoesDoUsuario: [], [despesaAvulsa], mesReferencia);
 
         result.Should().Succeed()
             .Which.Should().HaveSameCount(recorrentes);
@@ -140,6 +145,7 @@ public sealed class GeracaoDespesasDoMesServiceTests
 
     [Theory, DomainAutoData]
     public void GerarParaMes_Quando_JaneiroGeradoDeNovoNoCredito_Deve_RetornarListaVazia(
+        [Frozen] IdUsuario idUsuario,
         [Frozen] Cartao cartao,
         Fixture fixture)
     {
@@ -147,10 +153,10 @@ public sealed class GeracaoDespesasDoMesServiceTests
         fixture.Inject(FormaPagamento.Credito);
         List<DespesaRecorrente> recorrentes = fixture.CreateMany<DespesaRecorrente>().ToList();
         IReadOnlyList<Despesa> geradas = GeracaoDespesasDoMesService.GerarParaMes(
-            recorrentes, [cartao], despesasDoMes: [], janeiro).Value;
+            idUsuario, recorrentes, [cartao], despesasDoMes: [], janeiro).Value;
 
         Result<IReadOnlyList<Despesa>> result = GeracaoDespesasDoMesService.GerarParaMes(
-            recorrentes, [cartao], geradas.ToArray(), janeiro);
+            idUsuario, recorrentes, [cartao], geradas.ToArray(), janeiro);
 
         result.Should().Succeed()
             .Which.Should().BeEmpty();
@@ -171,7 +177,7 @@ public sealed class GeracaoDespesasDoMesServiceTests
             .Value;
 
         Action act = () => GeracaoDespesasDoMesService.GerarParaMes(
-            [recorrente], cartoesDoUsuario: [], [despesaDeOutroUsuario], mesReferencia);
+            recorrente.IdUsuario, [recorrente], cartoesDoUsuario: [], [despesaDeOutroUsuario], mesReferencia);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasDoMes");
     }
@@ -187,9 +193,33 @@ public sealed class GeracaoDespesasDoMesServiceTests
         Despesa despesaDeOutroMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, outroMes).Value;
 
         Action act = () => GeracaoDespesasDoMesService.GerarParaMes(
-            [recorrente], cartoesDoUsuario: [], [despesaDeOutroMes], mesReferencia);
+            recorrente.IdUsuario, [recorrente], cartoesDoUsuario: [], [despesaDeOutroMes], mesReferencia);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasDoMes");
+    }
+
+    [Theory, DomainAutoData]
+    public void GerarParaMes_Quando_RecorrenteDeOutroUsuario_Deve_LancarExcecao(
+        IdUsuario idUsuario,
+        DespesaRecorrente recorrenteOutroUsuario,
+        MesReferencia mesReferencia)
+    {
+        Action act = () => GeracaoDespesasDoMesService.GerarParaMes(
+            idUsuario, [recorrenteOutroUsuario], cartoesDoUsuario: [], despesasDoMes: [], mesReferencia);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("recorrentes");
+    }
+
+    [Theory, DomainAutoData]
+    public void GerarParaMes_Quando_CartaoDeOutroUsuario_Deve_LancarExcecao(
+        IdUsuario idUsuario,
+        Cartao cartaoOutroUsuario,
+        MesReferencia mesReferencia)
+    {
+        Action act = () => GeracaoDespesasDoMesService.GerarParaMes(
+            idUsuario, recorrentes: [], [cartaoOutroUsuario], despesasDoMes: [], mesReferencia);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesDoUsuario");
     }
 
     [Theory, DomainAutoData]
