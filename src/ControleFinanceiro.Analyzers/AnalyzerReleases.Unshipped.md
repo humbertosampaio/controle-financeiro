@@ -17,3 +17,4 @@ CF0007 | Convencoes | Warning | SiblingArgumentsAnalyzer
 CF0011 | Convencoes | Warning | NamedLiteralArgumentAnalyzer
 CF0012 | Convencoes | Warning | EmptyPropertyPatternAnalyzer
 CF0013 | Convencoes | Warning | UnnecessaryValueAnalyzer
+CF0014 | Convencoes | Warning | EmptyBodyAnalyzer
