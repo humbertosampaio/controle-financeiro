@@ -144,9 +144,9 @@ public sealed class SaidaModeloArquiteturaTests
 
     /// <summary>A verificação do servidor só pergunta se o banco responde; as demais ferramentas passam pelos tipos de saída.</summary>
     [Fact]
-    public void QuemFalaComOModelo_Deve_UsarODbContextSoNaVerificacaoDoServidor()
+    public void ServidorMcp_Deve_UsarODbContextSoNaVerificacaoDoServidor()
     {
-        TiposDeQuemFala()
+        TiposDoServidor()
             .And().DoNotHaveFullName("ControleFinanceiro.Mcp.Ferramentas.VerificarServidorTool")
             .And().DoNotHaveFullName("ControleFinanceiro.Mcp.Ferramentas.VerificarServidorTool+<Verificar>d__0")
             .Should().NotDependOnAny(typeof(ControleFinanceiroDbContext))
@@ -203,7 +203,7 @@ public sealed class SaidaModeloArquiteturaTests
     [Fact]
     public void Ferramentas_Deve_DevolverSoTiposDeSaida()
     {
-        IEnumerable<MethodInfo> ferramentas = MetodosDeQuemFala()
+        IEnumerable<MethodInfo> ferramentas = MetodosDoServidor()
             .Where(metodo => metodo.GetCustomAttribute<McpServerToolAttribute>() is not null);
 
         ferramentas.Should().NotBeEmpty();
@@ -228,7 +228,7 @@ public sealed class SaidaModeloArquiteturaTests
     /// saída. O <see cref="McpServer"/> da requisição abre todos eles, e nenhuma ferramenta precisa dele.
     /// </summary>
     [Fact]
-    public void QuemFalaComOModelo_Deve_NaoUsarOutrosCanaisDoSdk()
+    public void ServidorMcp_Deve_NaoUsarOutrosCanaisDoSdk()
     {
         Type[] proibidos = TiposDe(_sdkMcp)
             .Where(tipo => tipo.IsAssignableTo(typeof(Exception))
@@ -237,14 +237,14 @@ public sealed class SaidaModeloArquiteturaTests
                 || tipo == typeof(ProgressNotificationValue))
             .ToArray();
 
-        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+        TiposDoServidor().Should().NotDependOnAny(proibidos).Check(_arquitetura);
     }
 
     /// <summary>Prompts e resources também mandam conteúdo ao modelo, e o retorno deles não passa pela fronteira.</summary>
     [Fact]
-    public void QuemFalaComOModelo_Deve_NaoTerPromptNemResource()
+    public void ServidorMcp_Deve_NaoTerPromptNemResource()
     {
-        MetodosDeQuemFala()
+        MetodosDoServidor()
             .Where(metodo => metodo.GetCustomAttribute<McpServerPromptAttribute>() is not null
                 || metodo.GetCustomAttribute<McpServerResourceAttribute>() is not null)
             .Select(metodo => metodo.Name)
@@ -271,10 +271,16 @@ public sealed class SaidaModeloArquiteturaTests
     private static ArchUnitNET.Fluent.Syntax.Elements.Types.GivenTypesConjunction TiposDeQuemFala() =>
         Types().That().ResideInAssembly(_falamComOModelo[0], _falamComOModelo[1..]);
 
-    private static IEnumerable<MethodInfo> MetodosDeQuemFala()
+    /// <summary>
+    /// As regras do servidor MCP olham só para ele: o cliente MCP do agente é um <see cref="McpSession"/>, e o agente
+    /// não tem ferramenta <see cref="McpServerToolAttribute"/>, prompt nem banco.
+    /// </summary>
+    private static ArchUnitNET.Fluent.Syntax.Elements.Types.GivenTypesConjunction TiposDoServidor() => Types().That().ResideInAssembly(_mcp);
+
+    private static IEnumerable<MethodInfo> MetodosDoServidor()
     {
-        return _falamComOModelo
-            .SelectMany(projeto => projeto.GetTypes())
+        return _mcp
+            .GetTypes()
             .SelectMany(tipo => tipo.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic));
     }
 
