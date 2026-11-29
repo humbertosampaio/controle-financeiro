@@ -29,10 +29,11 @@
     <ProjectReference Include="..\ControleFinanceiro.Tests.Shared\ControleFinanceiro.Tests.Shared.csproj" />
   </ItemGroup>
 
-  <!-- A imagem do Postgres é a mesma do AppHost. O Dockerfile vai junto para o teste que confere a coerência. -->
+  <!-- A imagem do Postgres é a mesma do AppHost. O Dockerfile e o dependabot.yml vão junto para os testes que conferem a coerência. -->
   <ItemGroup>
     <Compile Include="..\..\src\ControleFinanceiro.AppHost\Resources\PostgresImagem.cs" Link="Infraestrutura\PostgresImagem.cs" />
     <None Include="..\..\src\ControleFinanceiro.AppHost\Resources\postgres.Dockerfile" Link="Infraestrutura\postgres.Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\.github\dependabot.yml" Link="Infraestrutura\dependabot.yml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Os arquivos fictícios são os mesmos dos testes do leitor: cada endpoint é testado com o arquivo que o leitor já conhece. -->

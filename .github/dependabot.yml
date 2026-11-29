@@ -88,8 +88,11 @@ updates:
       prefix: build
       include: scope
     ignore:
-      # Uma major nova não sobe sobre o volume com os dados reais sem pg_upgrade: é decisão manual.
-      - dependency-name: "postgres"
+      # O Dependabot nomeia a imagem oficial com o prefixo library/, e só esse nome casa a condição
+      # (um teste confere que ele é o de PostgresImagem.cs). Uma major nova não sobe sobre o volume
+      # local da anterior: subir é recriar o volume, ou migrar os dados quando houver dados a
+      # preservar. É decisão manual; ver a seção Dependabot do docs/harness.md.
+      - dependency-name: "library/postgres"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
