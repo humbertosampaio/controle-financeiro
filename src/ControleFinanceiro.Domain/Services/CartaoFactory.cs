@@ -21,7 +21,7 @@ public static class CartaoFactory
         DiaVencimentoCartao diaVencimento,
         DiaFechamentoCartao diaFechamento)
     {
-        GarantirDoUsuario(idUsuario, cartoesDoUsuario);
+        cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
 
         if (DoFinal(cartoesDoUsuario, banco, sufixo).HasValue)
             return new ErroCartaoJaCadastrado(banco, sufixo);
@@ -41,7 +41,7 @@ public static class CartaoFactory
         Banco banco,
         IEnumerable<SufixoCartao> sufixos)
     {
-        GarantirDoUsuario(idUsuario, cartoesDoUsuario);
+        cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
 
         Maybe<Cartao>[] cartoes = sufixos
             .Distinct()
@@ -65,18 +65,12 @@ public static class CartaoFactory
         Banco banco,
         SufixoCartao sufixo)
     {
-        GarantirDoUsuario(idUsuario, cartoesDoUsuario);
+        cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
         return DoFinal(cartoesDoUsuario, banco, sufixo);
     }
 
     private static Maybe<Cartao> DoFinal(IReadOnlyCollection<Cartao> cartoes, Banco banco, SufixoCartao sufixo)
     {
         return cartoes.TryFirst(c => c.PossuiBancoESufixo(banco, sufixo));
-    }
-
-    private static void GarantirDoUsuario(IdUsuario idUsuario, IReadOnlyCollection<Cartao> cartoesDoUsuario)
-    {
-        if (cartoesDoUsuario.Any(c => c.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz um cartão de outro usuário.", nameof(cartoesDoUsuario));
     }
 }

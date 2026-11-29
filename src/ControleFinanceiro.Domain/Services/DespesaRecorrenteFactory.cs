@@ -34,7 +34,7 @@ public static class DespesaRecorrenteFactory
         ReaisPositivo valor,
         DiaOcorrenciaRecorrente diaOcorrencia)
     {
-        GarantirDoUsuario(idUsuario, cartao, nameof(cartao));
+        cartao.ConferirDono(idUsuario, nameof(cartao));
 
         return Criar(
             idUsuario,
@@ -89,9 +89,8 @@ public static class DespesaRecorrenteFactory
         ReaisPositivo valor,
         DiaOcorrenciaRecorrente diaOcorrencia)
     {
-        GarantirDoUsuario(idUsuario, beneficiario, nameof(beneficiario));
-        GarantirDoUsuario(idUsuario, categoria, nameof(categoria));
-
+        beneficiario.ConferirDono(idUsuario, nameof(beneficiario));
+        categoria.ConferirDono(idUsuario, nameof(categoria));
         recorrentesDoUsuario.ConferirDono(idUsuario, nameof(recorrentesDoUsuario));
 
         if (recorrentesDoUsuario.FirstOrDefault(r => r.PossuiBeneficiarioEDescricao(beneficiario.Id, descricao)) is DespesaRecorrente repetida)
@@ -106,11 +105,5 @@ public static class DespesaRecorrenteFactory
             idCartao,
             valor,
             diaOcorrencia);
-    }
-
-    private static void GarantirDoUsuario(IdUsuario idUsuario, IPertenceAoUsuario agregado, string parametro)
-    {
-        if (agregado.IdUsuario != idUsuario)
-            throw new ArgumentException("O agregado é de outro usuário.", parametro);
     }
 }

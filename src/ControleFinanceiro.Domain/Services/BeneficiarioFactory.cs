@@ -34,7 +34,7 @@ public static class BeneficiarioFactory
         IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
         IEnumerable<IItemLoteBeneficiarios> itens)
     {
-        GarantirDoUsuario(idUsuario, beneficiariosDoUsuario);
+        beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
 
         List<Beneficiario> novos = [];
         List<AtribuicaoAlias> atribuicoes = [];
@@ -95,11 +95,5 @@ public static class BeneficiarioFactory
         }
 
         return null;
-    }
-
-    private static void GarantirDoUsuario(IdUsuario idUsuario, IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario)
-    {
-        if (beneficiariosDoUsuario.Any(b => b.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz um beneficiário de outro usuário.", nameof(beneficiariosDoUsuario));
     }
 }

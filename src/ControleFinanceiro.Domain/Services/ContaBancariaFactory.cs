@@ -24,8 +24,7 @@ public static class ContaBancariaFactory
         TipoConta tipo,
         SufixoConta sufixo)
     {
-        if (contasDoUsuario.Any(c => c.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma conta de outro usuário.", nameof(contasDoUsuario));
+        contasDoUsuario.ConferirDono(idUsuario, nameof(contasDoUsuario));
 
         ContaBancaria? existente = contasDoUsuario.FirstOrDefault(c => c.PossuiBancoESufixo(banco, sufixo));
         if (existente is null)
