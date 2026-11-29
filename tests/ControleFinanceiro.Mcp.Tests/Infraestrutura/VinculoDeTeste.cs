@@ -6,6 +6,8 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Respostas;
+using ModelContextProtocol.Protocol;
 
 namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
 
@@ -63,6 +65,16 @@ internal sealed class VinculoDeTeste
         fixture.Inject(fixture.Create<DateTimeOffset>().ToUniversalTime());
 
         return await _banco.GravarExtratoAsync(conta, fixture.Create<ImportacaoExtrato>(), lancamentos);
+    }
+
+    /// <summary>Grava um vínculo pelas duas etapas, como outra conversa faria antes da chamada do teste.</summary>
+    public async Task GravarVinculoAsync(Transacao transacao, Despesa despesa)
+    {
+        CallToolResult previa = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
+        string resumo = new VinculoLido(previa.Json).Resumo;
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
+        resultado.Json.Should().NotContainKey("erro");
     }
 
     public async Task DeveEstarPendenteAsync(Despesa despesa, MesReferencia mes)
