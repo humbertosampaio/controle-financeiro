@@ -106,3 +106,12 @@ Este catálogo é a fonte do texto das regras que têm gate: o `src/CLAUDE.md` e
 
 - Fora: o enum, que não admite a forma sem corpo, e o corpo com comentário ou diretiva, dentro das chaves ou entre o cabeçalho e o `{`, que costuma marcar um tipo que ainda vai ganhar membros.
 - Por quê: o `{ }` vazio ocupa duas linhas sem dizer nada, e a forma com `;` diz de cara que o tipo não tem membros.
+
+## CF0015
+
+**Id na API pública do domínio é o tipo Vogen, nunca um primitivo.** Aponta o membro público ou protegido cujo nome é de id e cujo tipo é `Guid`, `long`, `int` ou `string`, também anulável, em array ou como argumento genérico (`IEnumerable<Guid>`, `Result<long>`): o tipo da propriedade ou do campo, o retorno do método e o parâmetro de método, operador ou construtor. Nome de id é `Id`, o que termina em `Id` (`CartaoId`) e o que começa por `Id` seguido de maiúscula (`IdUsuario`, `idExterno`), também no plural (`Ids`, `IdsCartoes`); `Identificador` e `Identificacao` não são.
+
+- Só no Domain: vem desligado e o `.editorconfig` o liga na seção `[src/ControleFinanceiro.Domain/**.cs]`. Na WebApi, o `Request` com `Guid` é legítimo.
+- Fora: o código gerado (o Vogen), o membro `override` e o parâmetro de método estático de um value object (herdeiro de `ValueObject`, `ComparableValueObject` ou `SimpleValueObject<T>` do CSharpFunctionalExtensions) que devolve o próprio tipo ou o `Result` dele: a factory que recebe o primitivo, como o `IdentidadeLancamento.Unica(idExterno)`. O id Vogen não herda dessas bases: o `From` dele fica de fora por ser gerado, e um método estático escrito à mão na parte `partial` dele é apontado.
+- Só vê o nome: o primitivo usado como id sob outro nome (`Guid usuario`) fica com o `revisor-dominio`.
+- Por quê: o id Vogen impede trocar o id de um agregado pelo de outro, e a regra 6 do `CLAUDE.md` da raiz só tinha o revisor para cobrá-la.
