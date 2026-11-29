@@ -25,8 +25,7 @@ public static class AliasesCategoriaPendentes
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
         IEnumerable<Lancamento> lancamentos)
     {
-        if (categoriasDoUsuario.Any(c => c.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz uma categoria de outro usuário.", nameof(categoriasDoUsuario));
+        categoriasDoUsuario.ConferirDono(idUsuario, nameof(categoriasDoUsuario));
 
         return lancamentos
             .Select(l => l.AliasCategoriaBanco)

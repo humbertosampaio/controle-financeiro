@@ -25,8 +25,7 @@ public static class AliasesBeneficiarioPendentes
         IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
         IEnumerable<Lancamento> lancamentos)
     {
-        if (beneficiariosDoUsuario.Any(b => b.IdUsuario != idUsuario))
-            throw new ArgumentException("A lista traz um beneficiário de outro usuário.", nameof(beneficiariosDoUsuario));
+        beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
 
         return lancamentos
             .Select(l => l.AliasTextoBeneficiario)

@@ -96,9 +96,7 @@ public static class PagamentoFaturaService
         IReadOnlyCollection<Despesa> despesasDoMes,
         IReadOnlyCollection<Despesa> despesasPagasPelaSaida)
     {
-        if (cartao.IdUsuario != saida.IdUsuario)
-            throw new ArgumentException("O cartão é de outro usuário.", nameof(cartao));
-
+        cartao.ConferirDono(saida.IdUsuario, nameof(cartao));
         cartoesDoUsuario.ConferirDono(saida.IdUsuario, nameof(cartoesDoUsuario));
         despesasDoMes.ConferirDono(saida.IdUsuario, nameof(despesasDoMes));
         despesasPagasPelaSaida.ConferirDono(saida.IdUsuario, nameof(despesasPagasPelaSaida));

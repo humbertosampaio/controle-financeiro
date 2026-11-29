@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Services;
 
@@ -32,14 +33,12 @@ public static class VinculoTransacaoService
         Maybe<Despesa> despesaQueUsaATransacao,
         IReadOnlyCollection<Cartao> cartoesDoUsuario)
     {
-        if (transacao.IdUsuario != despesa.IdUsuario)
-            throw new ArgumentException("A transação é de outro usuário.", nameof(transacao));
+        transacao.ConferirDono(despesa.IdUsuario, nameof(transacao));
 
-        if (despesaQueUsaATransacao.HasValue && despesaQueUsaATransacao.Value.IdUsuario != despesa.IdUsuario)
-            throw new ArgumentException("A despesa que usa a transação é de outro usuário.", nameof(despesaQueUsaATransacao));
+        if (despesaQueUsaATransacao.HasValue)
+            despesaQueUsaATransacao.Value.ConferirDono(despesa.IdUsuario, nameof(despesaQueUsaATransacao));
 
-        if (cartoesDoUsuario.Any(c => c.IdUsuario != despesa.IdUsuario))
-            throw new ArgumentException("A lista traz um cartão de outro usuário.", nameof(cartoesDoUsuario));
+        cartoesDoUsuario.ConferirDono(despesa.IdUsuario, nameof(cartoesDoUsuario));
 
         if (despesaQueUsaATransacao.HasValue)
             return new ErroTransacaoJaVinculada(despesaQueUsaATransacao.Value.Id);
@@ -129,8 +128,7 @@ public static class VinculoTransacaoService
     /// <exception cref="ArgumentException">Quando a transação é de outro usuário: é bug de quem chama.</exception>
     public static UnitResult<Erro> Desvincular(Transacao transacao, Despesa despesa)
     {
-        if (transacao.IdUsuario != despesa.IdUsuario)
-            throw new ArgumentException("A transação é de outro usuário.", nameof(transacao));
+        transacao.ConferirDono(despesa.IdUsuario, nameof(transacao));
 
         return transacao switch
         {
