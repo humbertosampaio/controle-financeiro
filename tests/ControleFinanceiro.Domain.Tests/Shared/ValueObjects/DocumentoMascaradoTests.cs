@@ -15,37 +15,86 @@ public sealed class DocumentoMascaradoTests
     [InlineDomainAutoData(FormaDocumento.CnpjComEspacos)]
     [InlineDomainAutoData(FormaDocumento.CnpjComLetras)]
     [InlineDomainAutoData(FormaDocumento.CnpjComLetrasComPontuacao)]
-    public void Criar_Quando_DocumentoValido_Deve_TrocarPeloRotulo(FormaDocumento forma, DocumentosDeTeste documentos)
+    public void Criar_Quando_DocumentoValido_Deve_MascararParcialmente(FormaDocumento forma, DocumentosDeTeste documentos)
     {
         DocumentoMascarado result = DocumentoMascarado.Criar($"LOJA FICTICIA {documentos.Em(forma)}");
 
-        result.Value.Should().Be($"LOJA FICTICIA {DocumentosDeTeste.Rotulo(forma)}");
+        result.Value.Should().Be($"LOJA FICTICIA {documentos.Mascarado(forma)}");
     }
 
     [Theory]
     [InlineDomainAutoData(FormaDocumento.CpfPuro)]
     [InlineDomainAutoData(FormaDocumento.CnpjPuro)]
-    public void Criar_Quando_DocumentoNumericoColadoALetras_Deve_TrocarPeloRotulo(FormaDocumento forma, DocumentosDeTeste documentos)
+    public void Criar_Quando_DocumentoNumericoColadoALetras_Deve_MascararParcialmente(FormaDocumento forma, DocumentosDeTeste documentos)
     {
         DocumentoMascarado result = DocumentoMascarado.Criar($"LOJA FICTICIA{documentos.Em(forma)}");
 
-        result.Value.Should().Be($"LOJA FICTICIA{DocumentosDeTeste.Rotulo(forma)}");
+        result.Value.Should().Be($"LOJA FICTICIA{documentos.Mascarado(forma)}");
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_CnpjComLetrasMinusculas_Deve_TrocarPeloRotulo(Cnpj cnpj)
+    public void Criar_Quando_CnpjComLetrasMinusculas_Deve_MascararComARaizEmMaiusculas(DocumentosDeTeste documentos)
     {
-        DocumentoMascarado result = DocumentoMascarado.Criar($"LOJA FICTICIA {cnpj.Value.ToLowerInvariant()}");
+        string cnpjMinusculo = documentos.Em(FormaDocumento.CnpjComLetras).ToLowerInvariant();
 
-        result.Value.Should().Be("LOJA FICTICIA [CNPJ]");
+        DocumentoMascarado result = DocumentoMascarado.Criar($"LOJA FICTICIA {cnpjMinusculo}");
+
+        result.Value.Should().Be($"LOJA FICTICIA {documentos.Mascarado(FormaDocumento.CnpjComLetras)}");
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_DoisDocumentos_Deve_TrocarOsDois(Cpf cpf, Cnpj cnpj)
+    public void Criar_Quando_DoisDocumentos_Deve_MascararOsDois(DocumentosDeTeste documentos)
     {
-        DocumentoMascarado result = DocumentoMascarado.Criar($"{cpf} LOJA FICTICIA {cnpj}");
+        DocumentoMascarado result = DocumentoMascarado.Criar(
+            $"{documentos.Em(FormaDocumento.CpfPuro)} LOJA FICTICIA {documentos.Em(FormaDocumento.CnpjComLetras)}");
 
-        result.Value.Should().Be("[CPF] LOJA FICTICIA [CNPJ]");
+        result.Value.Should().Be(
+            $"{documentos.Mascarado(FormaDocumento.CpfPuro)} LOJA FICTICIA {documentos.Mascarado(FormaDocumento.CnpjComLetras)}");
+    }
+
+    [Fact]
+    public void Criar_Quando_CpfMascaradoBanco_Deve_NormalizarParaAMascaraParcial()
+    {
+        DocumentoMascarado result = DocumentoMascarado.Criar("FULANO FICTICIO ***.456.789-**");
+
+        result.Value.Should().Be("FULANO FICTICIO ***.456.78*-**");
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_CpfCompletoEMascaradoBanco_Deve_SairIguais(DocumentosDeTeste documentos)
+    {
+        DocumentoMascarado completo = DocumentoMascarado.Criar(documentos.Em(FormaDocumento.CpfComPontuacao));
+
+        DocumentoMascarado result = DocumentoMascarado.Criar(documentos.Em(FormaDocumento.CpfMascaradoBanco));
+
+        result.Should().Be(completo);
+    }
+
+    /// <summary>Formatos de CPF mascarado sem exemplo nos bancos: ficam crus, como diz o sumário da classe.</summary>
+    [Theory]
+    [InlineData("FULANO FICTICIO ***456789**")]
+    [InlineData("FULANO FICTICIO XXX.456.789-XX")]
+    [InlineData("FULANO FICTICIO •••.456.789-••")]
+    [InlineData("FULANO FICTICIO ****.456.789-**")]
+    public void Criar_Quando_CpfMascaradoDeOutraForma_Deve_ManterOTexto(string texto)
+    {
+        DocumentoMascarado result = DocumentoMascarado.Criar(texto);
+
+        result.Value.Should().Be(texto);
+    }
+
+    [Theory]
+    [InlineDomainAutoData(FormaDocumento.CpfPuro)]
+    [InlineDomainAutoData(FormaDocumento.CpfMascaradoBanco)]
+    [InlineDomainAutoData(FormaDocumento.CnpjPuro)]
+    [InlineDomainAutoData(FormaDocumento.CnpjComLetras)]
+    public void Criar_Deve_SerIdempotente(FormaDocumento forma, DocumentosDeTeste documentos)
+    {
+        DocumentoMascarado mascarado = DocumentoMascarado.Criar($"LOJA FICTICIA {documentos.Em(forma)}");
+
+        DocumentoMascarado result = DocumentoMascarado.Criar(mascarado);
+
+        result.Should().Be(mascarado);
     }
 
     /// <summary>
@@ -56,7 +105,6 @@ public sealed class DocumentoMascaradoTests
     [InlineData("FULANO FICTICIO 12345678900")]
     [InlineData("LOJA FICTICIA 11222333000182")]
     [InlineData("LOJA FICTICIA 12.ABC.345/01DE-99")]
-    [InlineData("FULANO FICTICIO ***.456.789-**")]
     [InlineData("PEDIDO 1234567890912")]
     [InlineData("CONTA 987654")]
     [InlineData("TELEFONE 11 91234-5678")]
@@ -103,11 +151,11 @@ public sealed class DocumentoMascaradoTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_DocumentoEntreEspacos_Deve_ApararOTexto(Cpf cpf)
+    public void Criar_Quando_DocumentoEntreEspacos_Deve_ApararOTexto(DocumentosDeTeste documentos)
     {
-        DocumentoMascarado result = DocumentoMascarado.Criar($" {cpf} ");
+        DocumentoMascarado result = DocumentoMascarado.Criar($" {documentos.Em(FormaDocumento.CpfPuro)} ");
 
-        result.Value.Should().Be("[CPF]");
+        result.Value.Should().Be(documentos.Mascarado(FormaDocumento.CpfPuro));
     }
 
     [Fact]
@@ -119,21 +167,21 @@ public sealed class DocumentoMascaradoTests
     }
 
     [Theory, DomainAutoData]
-    public void OperadorExplicito_Deve_MascararComoOCriar(Cnpj cnpj)
+    public void OperadorExplicito_Deve_MascararComoOCriar(DocumentosDeTeste documentos)
     {
-        DocumentoMascarado result = (DocumentoMascarado)$"LOJA FICTICIA {cnpj}";
+        DocumentoMascarado result = (DocumentoMascarado)$"LOJA FICTICIA {documentos.Em(FormaDocumento.CnpjComLetras)}";
 
-        result.Value.Should().Be("LOJA FICTICIA [CNPJ]");
+        result.Value.Should().Be($"LOJA FICTICIA {documentos.Mascarado(FormaDocumento.CnpjComLetras)}");
     }
 
     [Theory, DomainAutoData]
-    public void OperadorExplicito_Quando_TextoObrigatorio_Deve_MascararComoOCriar(Cnpj cnpj)
+    public void OperadorExplicito_Quando_TextoObrigatorio_Deve_MascararComoOCriar(DocumentosDeTeste documentos)
     {
-        TextoObrigatorio texto = (TextoObrigatorio)$"LOJA FICTICIA {cnpj}";
+        TextoObrigatorio texto = (TextoObrigatorio)$"LOJA FICTICIA {documentos.Em(FormaDocumento.CnpjComLetras)}";
 
         DocumentoMascarado result = (DocumentoMascarado)texto;
 
-        result.Value.Should().Be("LOJA FICTICIA [CNPJ]");
+        result.Value.Should().Be($"LOJA FICTICIA {documentos.Mascarado(FormaDocumento.CnpjComLetras)}");
     }
 
     [Theory]
@@ -148,11 +196,12 @@ public sealed class DocumentoMascaradoTests
     }
 
     [Theory, DomainAutoData]
-    public void TemConteudo_Quando_SoRotulos_Deve_SerFalso(Cpf cpf, Cnpj cnpj)
+    public void TemConteudo_Quando_SoDocumentos_Deve_SerVerdadeiro(DocumentosDeTeste documentos)
     {
-        DocumentoMascarado result = DocumentoMascarado.Criar($"{cpf} - {cnpj}");
+        DocumentoMascarado result = DocumentoMascarado.Criar(
+            $"{documentos.Em(FormaDocumento.CpfPuro)} - {documentos.Em(FormaDocumento.CnpjComLetras)}");
 
-        result.TemConteudo.Should().BeFalse();
+        result.TemConteudo.Should().BeTrue();
     }
 
     [Theory, DomainAutoData]
@@ -164,18 +213,18 @@ public sealed class DocumentoMascaradoTests
     }
 
     [Theory, DomainAutoData]
-    public void ConteudoOuVazio_Quando_SoRotulo_Deve_SerVazio(Cpf cpf)
+    public void ConteudoOuVazio_Quando_SoDocumento_Deve_ManterODocumentoMascarado(DocumentosDeTeste documentos)
     {
-        DocumentoMascarado result = DocumentoMascarado.Criar(cpf);
+        DocumentoMascarado result = DocumentoMascarado.Criar(documentos.Em(FormaDocumento.CpfPuro));
 
-        result.ConteudoOuVazio.Should().BeEmpty();
+        result.ConteudoOuVazio.Should().Be(documentos.Mascarado(FormaDocumento.CpfPuro));
     }
 
     [Theory, DomainAutoData]
-    public void ConteudoOuVazio_Quando_SobraTexto_Deve_ManterORotulo(Cpf cpf)
+    public void ConteudoOuVazio_Quando_SobraTexto_Deve_ManterODocumentoMascarado(DocumentosDeTeste documentos)
     {
-        DocumentoMascarado result = DocumentoMascarado.Criar($"LOJA FICTICIA {cpf}");
+        DocumentoMascarado result = DocumentoMascarado.Criar($"LOJA FICTICIA {documentos.Em(FormaDocumento.CpfPuro)}");
 
-        result.ConteudoOuVazio.Should().Be("LOJA FICTICIA [CPF]");
+        result.ConteudoOuVazio.Should().Be($"LOJA FICTICIA {documentos.Mascarado(FormaDocumento.CpfPuro)}");
     }
 }

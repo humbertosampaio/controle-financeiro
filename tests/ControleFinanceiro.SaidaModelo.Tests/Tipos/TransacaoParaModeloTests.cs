@@ -58,7 +58,7 @@ public sealed class TransacaoParaModeloTests
 
         JsonObject json = transacao.ParaModelo().Serializar();
 
-        new TransacaoLida(json).Descricao.Should().Be($"LOJA {DocumentosDeTeste.Rotulo(forma)}");
+        new TransacaoLida(json).Descricao.Should().Be($"LOJA {documentos.Mascarado(forma)}");
     }
 
     [Theory, FormasDocumentoAutoData]
@@ -72,11 +72,11 @@ public sealed class TransacaoParaModeloTests
 
         JsonObject json = transacoes.DaConta(comDocumento).ParaModelo().Serializar();
 
-        new TransacaoLida(json).Contraparte.Should().Be($"FULANO {DocumentosDeTeste.Rotulo(forma)}");
+        new TransacaoLida(json).Contraparte.Should().Be($"FULANO {documentos.Mascarado(forma)}");
     }
 
     [Theory, FormasDocumentoAutoData]
-    public void Serializar_Quando_ContraparteSoComDocumento_Deve_OmitirOCampo(
+    public void Serializar_Quando_ContraparteSoComDocumento_Deve_SairODocumentoMascarado(
         FormaDocumento forma,
         DocumentosDeTeste documentos,
         TransacoesDeTeste transacoes,
@@ -86,7 +86,7 @@ public sealed class TransacaoParaModeloTests
 
         JsonObject json = transacoes.DaConta(comDocumento).ParaModelo().Serializar();
 
-        json.Should().NotContainKey("contraparte");
+        new TransacaoLida(json).Contraparte.Should().Be(documentos.Mascarado(forma));
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -100,7 +100,7 @@ public sealed class TransacaoParaModeloTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Serializar_Quando_DescricaoSoComDocumento_Deve_SairVazia(DocumentosDeTeste documentos, TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    public void Serializar_Quando_DescricaoSoComDocumento_Deve_SairODocumentoMascarado(DocumentosDeTeste documentos, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
         TextoObrigatorio descricao = (TextoObrigatorio)documentos.Em(FormaDocumento.CpfPuro);
 
@@ -108,7 +108,7 @@ public sealed class TransacaoParaModeloTests
 
         JsonObject json = transacao.ParaModelo().Serializar();
 
-        new TransacaoLida(json).Descricao.Should().BeEmpty();
+        new TransacaoLida(json).Descricao.Should().Be(documentos.Mascarado(FormaDocumento.CpfPuro));
     }
 
     [Theory, UsuarioUnicoAutoData]

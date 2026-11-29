@@ -129,7 +129,7 @@ public sealed class VinculoParaModeloTests
 
         string? resumo = VinculoParaModelo.De(transacao, despesa).Resumo;
 
-        resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"LOJA {DocumentosDeTeste.Rotulo(forma)}");
+        resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"LOJA {documentos.Mascarado(forma)}");
     }
 
     // O Reais formata com espaço não separável, e o resumo volta ao servidor nos argumentos da confirmação.

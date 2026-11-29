@@ -74,7 +74,7 @@ public sealed class PagamentoFaturaParaModeloTests
 
         string? resumo = fixture.Create<FaturaPagaDeTeste>().ParaModelo().Resumo;
 
-        resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"PIX {DocumentosDeTeste.Rotulo(forma)}");
+        resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"PIX {documentos.Mascarado(forma)}");
     }
 
     [Theory, PagamentoFaturaAutoData]

@@ -13,7 +13,7 @@ public sealed record DespesaParaModelo : ISaidaModelo
     [JsonPropertyName("id")]
     public Guid Id { get; }
 
-    /// <summary>Vazia quando só havia documento nela.</summary>
+    /// <summary>Vazia quando não sobrou letra nem dígito nela.</summary>
     [JsonPropertyName("descricao")]
     public string Descricao { get; }
 

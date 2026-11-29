@@ -20,13 +20,13 @@ public sealed class BeneficiarioParaModeloTests
     }
 
     [Theory, DomainAutoData]
-    public void Serializar_Quando_NomeSoComDocumento_Deve_SairVazio(DocumentosDeTeste documentos, Beneficiario beneficiario)
+    public void Serializar_Quando_NomeSoComDocumento_Deve_SairODocumentoMascarado(DocumentosDeTeste documentos, Beneficiario beneficiario)
     {
         beneficiario.Renomear((TextoObrigatorio)documentos.Em(FormaDocumento.CpfPuro));
 
         JsonObject json = beneficiario.ParaModelo().Serializar();
 
-        new BeneficiarioLido(json).Nome.Should().BeEmpty();
+        new BeneficiarioLido(json).Nome.Should().Be(documentos.Mascarado(FormaDocumento.CpfPuro));
     }
 
     [Theory]
@@ -38,7 +38,7 @@ public sealed class BeneficiarioParaModeloTests
 
         JsonObject json = beneficiario.ParaModelo().Serializar();
 
-        new BeneficiarioLido(json).Nome.Should().Be($"FULANO {DocumentosDeTeste.Rotulo(forma)}");
+        new BeneficiarioLido(json).Nome.Should().Be($"FULANO {documentos.Mascarado(forma)}");
     }
 
     [Theory]
@@ -50,30 +50,46 @@ public sealed class BeneficiarioParaModeloTests
 
         JsonObject json = fixture.Create<Beneficiario>().ParaModelo().Serializar();
 
-        Aliases(json).Should().Equal($"FULANO {DocumentosDeTeste.Rotulo(forma)}");
+        Aliases(json).Should().Equal($"FULANO {documentos.Mascarado(forma)}");
     }
 
     [Theory, DomainAutoData]
-    public void Serializar_Quando_AliasSoComDocumento_Deve_TirarDaLista(DocumentosDeTeste documentos, Fixture fixture)
+    public void Serializar_Quando_AliasSoComDocumento_Deve_SairODocumentoMascarado(DocumentosDeTeste documentos, Fixture fixture)
     {
         fixture.Inject((Alias)documentos.Em(FormaDocumento.CpfPuro));
 
         JsonObject json = fixture.Create<Beneficiario>().ParaModelo().Serializar();
 
-        Aliases(json).Should().BeEmpty();
+        Aliases(json).Should().Equal(documentos.Mascarado(FormaDocumento.CpfPuro));
     }
 
     [Theory, DomainAutoData]
-    public void Serializar_Quando_AliasesIguaisDepoisDaMascara_Deve_SairUmSo(Cpf cpf, Cpf outroCpf, Fixture fixture)
+    public void Serializar_Quando_AliasesIguaisDepoisDaMascara_Deve_SairUmSo(DocumentosDeTeste documentos, Fixture fixture)
     {
-        fixture.Inject((Alias)$"FULANO {cpf}");
+        fixture.Inject((Alias)$"FULANO {documentos.Em(FormaDocumento.CpfComPontuacao)}");
         Beneficiario beneficiario = fixture.Create<Beneficiario>();
-        Alias outro = (Alias)$"FULANO {outroCpf}";
+        Alias mascaradoBanco = (Alias)$"FULANO {documentos.Em(FormaDocumento.CpfMascaradoBanco)}";
+        BeneficiarioFactory.Resolver(beneficiario.IdUsuario, [beneficiario], [new AliasBeneficiarioExistente(beneficiario, mascaradoBanco)]).Should().Succeed();
+
+        JsonObject json = beneficiario.ParaModelo().Serializar();
+
+        Aliases(json).Should().Equal($"FULANO {documentos.Mascarado(FormaDocumento.CpfComPontuacao)}");
+    }
+
+    [Theory, DomainAutoData]
+    public void Serializar_Quando_AliasesComCpfsDiferentes_Deve_SairOsDois(Generator<Cpf> cpfs, Fixture fixture)
+    {
+        Cpf primeiro = cpfs.First();
+        string visiveisPrimeiro = primeiro.Value[3..8];
+        Cpf segundo = cpfs.First(cpf => cpf.Value[3..8] != visiveisPrimeiro);
+        fixture.Inject((Alias)$"FULANO {primeiro}");
+        Beneficiario beneficiario = fixture.Create<Beneficiario>();
+        Alias outro = (Alias)$"FULANO {segundo}";
         BeneficiarioFactory.Resolver(beneficiario.IdUsuario, [beneficiario], [new AliasBeneficiarioExistente(beneficiario, outro)]).Should().Succeed();
 
         JsonObject json = beneficiario.ParaModelo().Serializar();
 
-        Aliases(json).Should().Equal("FULANO [CPF]");
+        Aliases(json).Should().HaveCount(2).And.OnlyHaveUniqueItems();
     }
 
     private static IReadOnlyList<string> Aliases(JsonObject json) => new BeneficiarioLido(json).Aliases;

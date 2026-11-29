@@ -99,8 +99,8 @@ public sealed class ListarTransacoesToolTests : IAsyncLifetime
 
         TransacaoLida transacao = (await ListarAsync(mes)).Transacoes.Single();
 
-        transacao.Descricao.Should().Be($"PIX {DocumentosDeTeste.Rotulo(forma)}");
-        transacao.Contraparte.Should().Be($"FULANO {DocumentosDeTeste.Rotulo(forma)}");
+        transacao.Descricao.Should().Be($"PIX {documentos.Mascarado(forma)}");
+        transacao.Contraparte.Should().Be($"FULANO {documentos.Mascarado(forma)}");
     }
 
     [Theory, DomainAutoData]

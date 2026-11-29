@@ -140,17 +140,17 @@ public sealed class ImportacaoParaModeloTests
     }
 
     [Theory, DomainAutoData]
-    public void Serializar_Quando_AvisoComDocumento_Deve_MascararODocumento(Fatura fatura, FaturaImportadaDto importada, Cpf cpf)
+    public void Serializar_Quando_AvisoComDocumento_Deve_MascararODocumento(Fatura fatura, FaturaImportadaDto importada, DocumentosDeTeste documentos)
     {
         FaturaImportadaDto comAviso = importada with
         {
-            PagamentoFaturaAnterior = Result.Failure($"Aviso com o CPF {cpf}."),
+            PagamentoFaturaAnterior = Result.Failure($"Aviso com o CPF {documentos.Em(FormaDocumento.CpfPuro)}."),
             VencimentoCicloCartoes = Result.Success(),
         };
 
         JsonObject json = ImportacaoParaModelo.DaFatura(LayoutArquivoImportacao.C6CartaoCsv, fatura, comAviso).Serializar();
 
-        json["avisos"]!.AsArray().Select(aviso => aviso!.GetValue<string>()).Should().Equal("Aviso com o CPF [CPF].");
+        json["avisos"]!.AsArray().Select(aviso => aviso!.GetValue<string>()).Should().Equal($"Aviso com o CPF {documentos.Mascarado(FormaDocumento.CpfPuro)}.");
     }
 
     [Theory, UsuarioUnicoAutoData]

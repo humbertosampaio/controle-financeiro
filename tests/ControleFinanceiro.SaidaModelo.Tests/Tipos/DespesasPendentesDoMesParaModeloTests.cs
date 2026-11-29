@@ -68,8 +68,8 @@ public sealed class DespesasPendentesDoMesParaModeloTests
         JsonObject json = Serializar(despesa, beneficiario);
 
         BeneficiarioLido lido = new DespesasPendentesDoMesLidas(json).DespesasPendentes.Single().Beneficiario;
-        lido.Nome.Should().Be($"FULANO {DocumentosDeTeste.Rotulo(forma)}");
-        lido.Aliases.Should().Equal($"PIX FULANO {DocumentosDeTeste.Rotulo(forma)}");
+        lido.Nome.Should().Be($"FULANO {documentos.Mascarado(forma)}");
+        lido.Aliases.Should().Equal($"PIX FULANO {documentos.Mascarado(forma)}");
     }
 
     [Fact]
