@@ -11,6 +11,7 @@ O build confere as regras com gate, e o texto delas fica no [catálogo dos anali
 - CF0005: `.ToArray()` em vez de spread;
 - CF0006: duas conversões seguidas, só em `src/`;
 - CF0007: argumentos irmãos no mesmo grau;
+- CF0008: ordem dos usings;
 - CF0009: nome de teste;
 - CF0009b: sufixo `Result`;
 - CF0011: argumento literal nomeado;

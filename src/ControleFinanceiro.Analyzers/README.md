@@ -45,6 +45,16 @@ Este catálogo é a fonte do texto das regras que têm gate: o `src/CLAUDE.md` e
 - Só em `src/`: vem desligado e o `.editorconfig` o liga na seção `[src/**/*.cs]`. Nos testes, as duas conversões ficam quando o assunto é a passagem pelo tipo do meio, como num teste que monta um `TextoObrigatorio` de um literal.
 - Por quê: a conversão pelo tipo do meio repete em cada lugar o caminho que o operador direto diria uma vez.
 
+## CF0008
+
+**Usings em ordem alfabética, com os `System.*` entre os demais**: a mesma ordem do formatador de imports do Roslyn com as duas opções do `.editorconfig` (`dotnet_sort_system_directives_first = false` e `dotnet_separate_import_directive_groups = false`). Cada unidade de compilação e cada namespace tem a sua lista, com os `extern alias` e os usings juntos, e o diagnóstico aponta a primeira diretiva fora de ordem.
+
+- Como compara: primeiro o tipo da diretiva (`extern alias`, `global using`, `global using static`, `global using X =`, `using`, `using static`, `using X =`); depois os nomes, parte a parte, sem diferenciar maiúsculas e, no empate, com a caixa, por cultura e não ordinal (`Ab` < `AC`, `ab` < `Ab`, `A10` < `A2`); o mais curto vem antes (`System.Collections` < `System.Collections.Generic`), e o `global::` conta como a parte `global`. O alias compara pelo nome dele, e não pelo alvo.
+- Fora: a lista com diretiva de pré-processador (`#region`, `#pragma`, `#if`) entre os usings, que o formatador também não ordena, o código gerado e o par `C`/`C<T>` de mesmo nome, em que o comparador do Roslyn não define a ordem.
+- Corrige: o "Remove and Sort Usings" da IDE ou o `dotnet format style`.
+- O `OrdemUsings` porta a ordem dos comparadores do Roslyn, que são internos ao Workspaces: mudar uma das opções do `.editorconfig` pede mudar o `OrdemUsings`.
+- Por quê: o build não conferia a ordem, e o `dotnet format style` custava um passo de ~22 s no CI, no `pre-push` e na `revisar-mudanca`.
+
 ## CF0009
 
 **Nome de teste no formato `Metodo_Quando_Cenario_Deve_Resultado`**, ou `Metodo_Deve_Resultado` quando não há cenário. Vale para todo método com `[Fact]`, `[Theory]` ou um atributo que derive deles, e confere o nome com `^[A-Z][A-Za-z0-9]*(_Quando_[A-Za-z0-9]+)?_Deve_[A-Za-z0-9]+$`.

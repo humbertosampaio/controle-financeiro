@@ -32,6 +32,7 @@ dotnet_search_reference_assemblies = true
 #### .NET Coding Conventions ####
 
 # Organize usings
+# O CF0008 (UsingDirectiveOrderAnalyzer) fixa a ordem destas duas opções: mudar uma delas pede mudar o OrdemUsings.
 dotnet_separate_import_directive_groups = false
 dotnet_sort_system_directives_first = false
 file_header_template = unset
