@@ -17,7 +17,7 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence |
 | `src/ControleFinanceiro.Mcp` | Servidor MCP local por stdio, iniciado pelo cliente MCP | Application, Persistence, Importacao (só o registro dos leitores e da origem dos arquivos) |
 | `src/ControleFinanceiro.Worker` | Processo que trata as mensagens do outbox pelos tratadores dos eventos | Application, Persistence |
-| `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres, a API e o worker localmente | WebApi, Worker |
+| `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres, a API e o worker localmente | — |
 | `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | — |
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Testes de domínio (xUnit + AutoFixture + FluentAssertions) | Domain |
@@ -96,7 +96,7 @@ O servidor MCP não abre porta nem sobe pelo AppHost: quem o inicia é o cliente
 Os testes de integração, o `pre-push` e a cobertura precisam do **Docker** rodando: sem ele, a suíte de integração falha (não é pulada).
 
 Antes de rodar o AppHost pela primeira vez:
-- instale a Aspire CLI na mesma versão do `Aspire.AppHost.Sdk`: `dotnet tool install -g Aspire.Cli --version <versão>` (ao atualizar o Aspire, atualize também a CLI com `dotnet tool update -g Aspire.Cli`);
+- instale a Aspire CLI na mesma versão do `Aspire.Hosting.AppHost`: `dotnet tool install -g Aspire.Cli --version <versão>` (ao atualizar o Aspire, rode `dotnet tool update -g Aspire.Cli --version <versão>`);
 - defina a senha do Postgres: `dotnet user-secrets set "Parameters:PostgresPassword" "<senha>" --project src/ControleFinanceiro.AppHost`.
 
 ## Harness

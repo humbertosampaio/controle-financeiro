@@ -1,4 +1,4 @@
-﻿<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -7,21 +7,16 @@
     <Nullable>enable</Nullable>
     <UserSecretsId>158ce70b-07af-4594-be28-125a3ed8240c</UserSecretsId>
     <!-- Orquestrador e dashboard vêm da Aspire CLI (dotnet tool install -g Aspire.Cli). Sem a CLI
-         no PATH, como no CI, o build usa a versão pareada com o SDK via dnx. -->
+         no PATH, como no CI, o build usa a versão pareada com o Aspire.Hosting.AppHost via dnx. -->
     <AspireUseCliBundle>true</AspireUseCliBundle>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
-    <!-- Corrige GHSA-qhrr-8q5h-9q3h: o StreamJsonRpc do Aspire ainda traz o MessagePack 2.5.302 -->
-    <PackageReference Include="MessagePack" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\ControleFinanceiro.WebApi\ControleFinanceiro.WebApi.csproj" />
-    <ProjectReference Include="..\ControleFinanceiro.Worker\ControleFinanceiro.Worker.csproj" />
   </ItemGroup>
 
 </Project>

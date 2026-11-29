@@ -1,8 +1,8 @@
 # Atualizações de versão semanais. Correções de segurança chegam a qualquer momento, pelas
 # "Dependabot security updates" ativadas no repositório, e respeitam os bloqueios abaixo.
 #
-# Fora do alcance do Dependabot: a versão do SDK no .csproj do AppHost (Aspire.AppHost.Sdk/x.y.z)
-# e a Aspire CLI global. Para o Aspire, use `aspire update` e `dotnet tool update -g Aspire.Cli`.
+# Fora do alcance do Dependabot: a Aspire CLI global. Ao subir os pacotes do grupo `aspire`,
+# atualize também a CLI com `dotnet tool update -g Aspire.Cli --version <versão>`.
 version: 2
 
 updates:
@@ -48,10 +48,6 @@ updates:
       # Hoje ele trava o FluentAssertions na 7.2.0; uma major nova pode exigir a 8.
       - dependency-name: "CSharpFunctionalExtensions.FluentAssertions"
         update-types: ["version-update:semver-major"]
-      # O StreamJsonRpc do Aspire é compilado contra a 2.x; o pino só existe para corrigir uma
-      # vulnerabilidade, que a 2.5.307 já resolve.
-      - dependency-name: "MessagePack"
-        versions: [">= 3.0.0"]
       # O AutoFixture.AutoNSubstitute 4.18.1 aceita só o NSubstitute abaixo da 6, e o restore falha
       # com a 6 (NU1608). Libere quando um AutoNSubstitute novo aceitar a 6.
       - dependency-name: "NSubstitute"
