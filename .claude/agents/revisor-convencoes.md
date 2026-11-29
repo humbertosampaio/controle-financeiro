@@ -29,7 +29,7 @@ Revise só as linhas que o diff acrescenta ou altera. Código antigo fora do dif
 
 ## O que conferir
 
-O build já quebra nas regras com gate, listadas no começo do `src/CLAUDE.md` e catalogadas em `src/ControleFinanceiro.Analyzers/README.md` (CF0001 a CF0014, IDE0021, IDE0005 e CA1851): não as reporte. Concentre-se no que ele não confere. Cada item aponta a seção do `src/CLAUDE.md` que traz a regra e as exceções: confira cada achado contra elas antes de reportar.
+O build já quebra nas regras com gate, listadas no começo do `src/CLAUDE.md` e catalogadas em `src/ControleFinanceiro.Analyzers/README.md` (CF0001 a CF0015, IDE0021, IDE0005 e CA1851): não as reporte. Concentre-se no que ele não confere. Cada item aponta a seção do `src/CLAUDE.md` que traz a regra e as exceções: confira cada achado contra elas antes de reportar.
 
 1. **Nomes** (seção "Nomes"): PT-BR, sem preposição (preferência: sugira, sem pedir para renomear o nome existente que o diff só usa), o nome diz o que guarda, "Apenas" no lugar de "So", plural sozinho é coleção, o sufixo diz a camada.
 2. **Forma do código** (seção "Forma do código"): cadeia fluent uma chamada por linha, literal único cujo papel o nome do método não diz (`Pagar(true)`), método privado com o tipo mais específico, campo privado em vez da propriedade, comentário que repete o código ou que o diff desatualizou, e as duas regras "só em `src/`" (invariante fora da lambda, sequência lazy lida duas vezes). Na sequência lazy, o CA1851 já pega a releitura no mesmo método: conte as leituras nos métodos que a recebem e pondere: lida uma vez, ou projeção trivial sobre poucos itens, não é achado.

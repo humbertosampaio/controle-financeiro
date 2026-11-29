@@ -294,3 +294,8 @@ generated_code = true
 dotnet_diagnostic.IDE0005.severity = warning
 dotnet_diagnostic.CA1851.severity = warning
 dotnet_diagnostic.CF0006.severity = warning
+
+# Só no Domain: id tipado como primitivo (CF0015). Fora dele, o Request da WebApi e o mapeamento recebem o Guid.
+
+[src/ControleFinanceiro.Domain/**.cs]
+dotnet_diagnostic.CF0015.severity = warning
