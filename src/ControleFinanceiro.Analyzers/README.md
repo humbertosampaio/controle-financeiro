@@ -1,6 +1,6 @@
 # Analisadores das convenções
 
-Os analisadores deste projeto conferem no build as convenções de C# que o Roslyn não confere. O `Directory.Build.props` da raiz os liga em todo projeto da solução, menos neste e no dos testes deles, e o `TreatWarningsAsErrors` faz de cada diagnóstico um erro. O código gerado fica de fora: as Migrations (`generated_code = true` no `.editorconfig`) e o que o Vogen e o FastEndpoints geram.
+Os analisadores deste projeto conferem no build as convenções de C# que o Roslyn não confere. O `Directory.Build.props` da raiz os liga em todo projeto da solução, menos neste e no dos testes deles, e o `TreatWarningsAsErrors` faz de cada diagnóstico um erro. O código gerado fica de fora: as Migrations (`generated_code = true` no `.editorconfig`) e o que o Vogen e o FastEndpoints geram. Nenhum analisador tem code fix: a mensagem do diagnóstico diz a correção, e quem lê o build, gente ou agente, a faz.
 
 Este catálogo é a fonte do texto das regras que têm gate: o `src/CLAUDE.md` e o `revisor-convencoes` só apontam para cá. Os testes ficam em `tests/ControleFinanceiro.Analyzers.Tests`, com um caso que aponta, um que não aponta e um por exceção.
 
@@ -44,6 +44,16 @@ Este catálogo é a fonte do texto das regras que têm gate: o `src/CLAUDE.md` e
 
 - Só em `src/`: vem desligado e o `.editorconfig` o liga na seção `[src/**/*.cs]`. Nos testes, as duas conversões ficam quando o assunto é a passagem pelo tipo do meio, como num teste que monta um `TextoObrigatorio` de um literal.
 - Por quê: a conversão pelo tipo do meio repete em cada lugar o caminho que o operador direto diria uma vez.
+
+## CF0008
+
+**Usings em ordem alfabética, com os `System.*` entre os demais**: a mesma ordem do formatador de imports do Roslyn com as duas opções do `.editorconfig` (`dotnet_sort_system_directives_first = false` e `dotnet_separate_import_directive_groups = false`). Cada unidade de compilação e cada namespace tem a sua lista, com os `extern alias` e os usings juntos, e o diagnóstico aponta a primeira diretiva fora de ordem.
+
+- Como compara: primeiro o tipo da diretiva (`extern alias`, `global using`, `global using static`, `global using X =`, `using`, `using static`, `using X =`); depois os nomes, parte a parte, sem diferenciar maiúsculas e, no empate, com a caixa, por cultura e não ordinal (`Ab` < `AC`, `ab` < `Ab`, `A10` < `A2`); o mais curto vem antes (`System.Collections` < `System.Collections.Generic`), e o `global::` conta como a parte `global`. O alias compara pelo nome dele, e não pelo alvo.
+- Fora: a lista com diretiva de pré-processador (`#region`, `#pragma`, `#if`) entre os usings, que o formatador também não ordena, o código gerado e o par `C`/`C<T>` de mesmo nome, em que o comparador do Roslyn não define a ordem.
+- Corrige: o "Remove and Sort Usings" da IDE ou o `dotnet format style`.
+- O `OrdemUsings` porta a ordem dos comparadores do Roslyn, que são internos ao Workspaces: mudar uma das opções do `.editorconfig` pede mudar o `OrdemUsings`.
+- Por quê: o build não conferia a ordem, e o `dotnet format style` custava um passo de ~22 s no CI, no `pre-push` e na `revisar-mudanca`.
 
 ## CF0009
 
@@ -89,3 +99,10 @@ Este catálogo é a fonte do texto das regras que têm gate: o `src/CLAUDE.md` e
 - Na interpolação, que chama o `ToString()`, só o `SimpleValueObject<T>` dispensa o `.Value` (`{sufixo}`). O `ToString()` do SmartEnum devolve o `Name`: o SmartEnum sem `.Value` serve para citá-lo pelo nome, e o `{layout.Value}`, para citar o valor.
 - Fora: o `x.Value` que é a origem de outro acesso (`sufixo.Value.Length`), o que está numa expression tree, porque o EF não traduz a chamada ao operador implícito numa query nem no `HasConversion`, e o do corpo de um operador de conversão, onde a conversão implícita se define.
 - Por quê: o `.Value` abre o value object sem necessidade, e o leitor procura um motivo que não existe.
+
+## CF0014
+
+**Tipo sem membros vai sem corpo**: `public static class WorkerAssemblyMarker;`, e não com `{ }`. Vale para classe, struct, interface, record e record struct, inclusive o record com parâmetros (`record R(int A);`), o `partial` e o tipo aninhado.
+
+- Fora: o enum, que não admite a forma sem corpo, e o corpo com comentário ou diretiva, dentro das chaves ou entre o cabeçalho e o `{`, que costuma marcar um tipo que ainda vai ganhar membros.
+- Por quê: o `{ }` vazio ocupa duas linhas sem dizer nada, e a forma com `;` diz de cara que o tipo não tem membros.

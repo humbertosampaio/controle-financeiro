@@ -16,7 +16,13 @@ internal static class Analise
         .Select(caminho => MetadataReference.CreateFromFile(caminho))
         .ToArray();
 
-    public static async Task<Diagnostic[]> ApontarAsync(DiagnosticAnalyzer analisador, string codigo)
+    /// <param name="aliasesExternos">
+    /// Os aliases de uma referência a mais, a este assembly, para que o trecho compile com <c>extern alias</c>.
+    /// </param>
+    public static async Task<Diagnostic[]> ApontarAsync(
+        DiagnosticAnalyzer analisador,
+        string codigo,
+        params string[] aliasesExternos)
     {
         SyntaxTree arvore = CSharpSyntaxTree.ParseText(
             codigo,
@@ -28,7 +34,7 @@ internal static class Analise
         CSharpCompilation compilacao = CSharpCompilation.Create(
             "Analise",
             [arvore],
-            _referencias,
+            ComAliasesExternos(aliasesExternos),
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable,
@@ -42,5 +48,16 @@ internal static class Analise
             .WithAnalyzers([analisador])
             .GetAnalyzerDiagnosticsAsync();
         return apontados.ToArray();
+    }
+
+    private static MetadataReference[] ComAliasesExternos(string[] aliasesExternos)
+    {
+        if (aliasesExternos.Length == 0)
+            return _referencias;
+
+        MetadataReference comAliases = MetadataReference.CreateFromFile(
+            typeof(Analise).Assembly.Location,
+            new MetadataReferenceProperties(aliases: aliasesExternos.ToImmutableArray()));
+        return [.. _referencias, comAliases];
     }
 }

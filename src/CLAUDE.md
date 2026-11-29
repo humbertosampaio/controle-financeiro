@@ -11,13 +11,14 @@ O build confere as regras com gate, e o texto delas fica no [catálogo dos anali
 - CF0005: `.ToArray()` em vez de spread;
 - CF0006: duas conversões seguidas, só em `src/`;
 - CF0007: argumentos irmãos no mesmo grau;
+- CF0008: ordem dos usings;
 - CF0009: nome de teste;
 - CF0009b: sufixo `Result`;
 - CF0011: argumento literal nomeado;
 - CF0012: `is T x`, e não `is { } x`, para desembrulhar nullable;
 - CF0013: sem `.Value` onde o operador implícito já basta;
+- CF0014: tipo sem membros vai sem corpo (`class C;`);
 - IDE0021: block body em construtor;
-- `dotnet format style`: ordem dos usings, com os `System.*` entre os demais;
 - só em `src/`, IDE0005 (using sem uso) e CA1851 (enumeração múltipla no mesmo método).
 
 O resto o `revisor-convencoes` cobra.
@@ -36,8 +37,8 @@ O resto o `revisor-convencoes` cobra.
 - **Parâmetro genérico, retorno específico**, sem abstração vazada: o parâmetro genérico aceita mais tipos, e o retorno específico dá mais a quem chama. Quem serve às duas origens recebe a `Transacao`; quem só serve à conta, a `TransacaoConta`. Na coleção, o parâmetro público é o mais genérico que o algoritmo aceita (`IEnumerable<T>` só com LINQ, `IReadOnlyCollection<T>` com `Count`, `IReadOnlyList<T>` com índice), e ele devolve `IReadOnlyList<T>` ou `IReadOnlyCollection<T>`. O privado recebe o tipo de quem chama e devolve o mais específico que monta: `T[]` se quem chama não a altera, `List<T>` se um método dela (`Add`, `Find`) lhe serve.
 - **Dentro da própria classe, o campo privado** (`_cartoes.Exists(...)`), e não a propriedade exposta.
 - **Comentário que repete o código, ou que o diff desatualizou**, sai.
-- Só em `src/`: **chamada que não depende do elemento da lambda ou do laço é feita antes dela**, para não se repetir a cada iteração (o `IdBeneficiario.From(guid)` antes do `FirstOrDefault`). Vale para método e conversão; ler na lambda uma propriedade ou um índice já calculados fica. Nos testes, a conversão pode ficar dentro da lambda.
-- Só em `src/`: **sequência lazy lida mais de uma vez é materializada antes** com `.ToArray()`. O CA1851 pega a releitura no mesmo método; conte também as leituras nos métodos que a recebem. Lida uma vez, pode ficar lazy.
+- Só em `src/`: **chamada que não depende do elemento da lambda ou do laço é feita antes dela**, para não se repetir a cada iteração (o `IdBeneficiario.From(guid)` antes do `FirstOrDefault`). Vale para método e conversão; ler na lambda uma propriedade ou um índice já calculados fica.
+- Só em `src/`: **sequência lazy lida mais de uma vez é materializada antes** com `.ToArray()`. O CA1851 pega a releitura no mesmo método; conte também as leituras nos métodos que a recebem.
 
 ## Value objects, nulos e conversões
 
