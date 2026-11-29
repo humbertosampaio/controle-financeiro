@@ -137,7 +137,7 @@ node scripts/harness/testes-afetados.test.mjs
 
 ## Dependabot
 
-O `.github/dependabot.yml` abre PRs de atualização de pacotes. Eles não nascem de issue nem seguem o nome de branch `<tipo>/<issue>-<slug>`; o `pre-push` aceita `dependabot/...` para quem precisar ajustar um deles. O CI roda neles como em qualquer PR, e o changelog dos pacotes é revisado antes do merge. As atualizações bloqueadas de propósito (FluentAssertions 8+, que é pago; MessagePack 3+; a major do Postgres) estão justificadas no próprio arquivo.
+O `.github/dependabot.yml` abre PRs de atualização de pacotes. Eles não nascem de issue nem seguem o nome de branch `<tipo>/<issue>-<slug>`; o `pre-push` aceita `dependabot/...` para quem precisar ajustar um deles. O CI roda neles como em qualquer PR, e o changelog dos pacotes é revisado antes do merge. As atualizações bloqueadas de propósito (FluentAssertions 8+, que é pago; a major do Postgres) estão justificadas no próprio arquivo.
 
 A major do Postgres fica bloqueada porque a nova não lê o diretório de dados da anterior: o container sai com erro sobre o volume `postgres-volume`. Enquanto o banco local não tiver dados a preservar, subir de major é trocar a tag no `postgres.Dockerfile` e no `PostgresImagem.cs`, parar todo AppHost em execução, inclusive o de outra sessão num worktree, que recriaria o container e o volume na tag dela, e recriar os dois (`docker rm -f database` e `docker volume rm postgres-volume`, rodados pelo dono); a WebApi aplica as migrations na partida. Quando houver dados a preservar, a próxima major ganha issue própria com o procedimento de migração (`pg_dump` e restore, ou `pg_upgrade`).
 

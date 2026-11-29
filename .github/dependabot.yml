@@ -48,10 +48,6 @@ updates:
       # Hoje ele trava o FluentAssertions na 7.2.0; uma major nova pode exigir a 8.
       - dependency-name: "CSharpFunctionalExtensions.FluentAssertions"
         update-types: ["version-update:semver-major"]
-      # O StreamJsonRpc do Aspire é compilado contra a 2.x; o pino só existe para corrigir uma
-      # vulnerabilidade, que a 2.5.307 já resolve.
-      - dependency-name: "MessagePack"
-        versions: [">= 3.0.0"]
       # O AutoFixture.AutoNSubstitute 4.18.1 aceita só o NSubstitute abaixo da 6, e o restore falha
       # com a 6 (NU1608). Libere quando um AutoNSubstitute novo aceitar a 6.
       - dependency-name: "NSubstitute"
