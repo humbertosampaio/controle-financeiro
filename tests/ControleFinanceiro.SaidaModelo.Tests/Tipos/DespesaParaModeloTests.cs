@@ -70,17 +70,17 @@ public sealed class DespesaParaModeloTests
 
         JsonObject json = despesa.ParaModelo(despesa.Parcelas[0].MesReferencia).Serializar();
 
-        new DespesaDoMesLida(json).Descricao.Should().Be($"LOJA {DocumentosDeTeste.Rotulo(forma)}");
+        new DespesaDoMesLida(json).Descricao.Should().Be($"LOJA {documentos.Mascarado(forma)}");
     }
 
     [Theory, DomainAutoData]
-    public void Serializar_Quando_DescricaoSoComDocumento_Deve_SairVazia(DocumentosDeTeste documentos, Fixture fixture)
+    public void Serializar_Quando_DescricaoSoComDocumento_Deve_SairODocumentoMascarado(DocumentosDeTeste documentos, Fixture fixture)
     {
         fixture.Inject((TextoObrigatorio)documentos.Em(FormaDocumento.CpfPuro));
         DespesaParcelada despesa = fixture.Create<DespesaParcelada>();
 
         JsonObject json = despesa.ParaModelo(despesa.Parcelas[0].MesReferencia).Serializar();
 
-        new DespesaDoMesLida(json).Descricao.Should().BeEmpty();
+        new DespesaDoMesLida(json).Descricao.Should().Be(documentos.Mascarado(FormaDocumento.CpfPuro));
     }
 }

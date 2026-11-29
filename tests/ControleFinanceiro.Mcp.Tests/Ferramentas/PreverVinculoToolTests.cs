@@ -144,6 +144,6 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
 
         new VinculoLido(resultado.Json).Resumo
             .Should().NotContain(documentos.Em(forma))
-            .And.Contain($"LOJA {DocumentosDeTeste.Rotulo(forma)}");
+            .And.Contain($"LOJA {documentos.Mascarado(forma)}");
     }
 }

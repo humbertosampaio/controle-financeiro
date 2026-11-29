@@ -29,10 +29,6 @@ public sealed class DocumentosDeTeste
         _cnpjComLetras = cnpjComLetras;
     }
 
-    /// <returns>O rótulo que a máscara dá ao documento nessa forma.</returns>
-    public static string Rotulo(FormaDocumento forma) =>
-        forma is FormaDocumento.CpfPuro or FormaDocumento.CpfComPontuacao or FormaDocumento.CpfComEspacos ? "[CPF]" : "[CNPJ]";
-
     /// <returns>
     /// O documento como a máscara o deixa nessa forma: o CPF com os dígitos 4 a 8 e o CNPJ com a raiz. Montado por
     /// fatiamento, e não pelo domínio, para o teste não conferir o código com ele mesmo.

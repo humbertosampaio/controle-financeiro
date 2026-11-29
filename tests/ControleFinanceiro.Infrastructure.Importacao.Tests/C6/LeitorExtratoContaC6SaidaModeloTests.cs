@@ -32,17 +32,17 @@ public sealed class LeitorExtratoContaC6SaidaModeloTests
         TransacaoParaModelo saida = await LerAsync(transacoes, $"Pix enviado para LOJA FICTICIA {documentos.Em(forma)}", descricao: string.Empty);
 
         saida.Descricao.Should().Be("Pix enviado para");
-        saida.Contraparte.Should().Be($"LOJA FICTICIA {DocumentosDeTeste.Rotulo(forma)}");
+        saida.Contraparte.Should().Be($"LOJA FICTICIA {documentos.Mascarado(forma)}");
     }
 
     [Theory]
     [InlineUsuarioUnicoAutoData(FormaDocumento.CpfComPontuacao)]
     [InlineUsuarioUnicoAutoData(FormaDocumento.CnpjPuro)]
-    public async Task ParaModelo_Quando_TituloSoComDocumentoDepoisDoPrefixo_Deve_OmitirAContraparte(FormaDocumento forma, DocumentosDeTeste documentos, TransacoesDeTeste transacoes)
+    public async Task ParaModelo_Quando_TituloSoComDocumentoDepoisDoPrefixo_Deve_SairODocumentoMascaradoNaContraparte(FormaDocumento forma, DocumentosDeTeste documentos, TransacoesDeTeste transacoes)
     {
         TransacaoParaModelo saida = await LerAsync(transacoes, $"Pix enviado para {documentos.Em(forma)}", descricao: string.Empty);
 
-        saida.Contraparte.Should().BeNull();
+        saida.Contraparte.Should().Be(documentos.Mascarado(forma));
     }
 
     [Theory]
@@ -52,18 +52,17 @@ public sealed class LeitorExtratoContaC6SaidaModeloTests
     {
         TransacaoParaModelo saida = await LerAsync(transacoes, "Pix enviado para LOJA FICTICIA", $"Aluguel {documentos.Em(forma)}");
 
-        saida.Descricao.Should().Be($"Pix enviado para · Aluguel {DocumentosDeTeste.Rotulo(forma)}");
+        saida.Descricao.Should().Be($"Pix enviado para · Aluguel {documentos.Mascarado(forma)}");
     }
 
-    /// <summary>O rótulo solto no fim é um limite aceito: o texto de antes dele ainda tem conteúdo.</summary>
     [Theory]
     [InlineUsuarioUnicoAutoData(FormaDocumento.CpfPuro)]
     [InlineUsuarioUnicoAutoData(FormaDocumento.CnpjComPontuacao)]
-    public async Task ParaModelo_Quando_ColunaDescricaoSoComDocumento_Deve_SairSoORotulo(FormaDocumento forma, DocumentosDeTeste documentos, TransacoesDeTeste transacoes)
+    public async Task ParaModelo_Quando_ColunaDescricaoSoComDocumento_Deve_SairSoODocumentoMascarado(FormaDocumento forma, DocumentosDeTeste documentos, TransacoesDeTeste transacoes)
     {
         TransacaoParaModelo saida = await LerAsync(transacoes, "Pix enviado para LOJA FICTICIA", documentos.Em(forma));
 
-        saida.Descricao.Should().Be($"Pix enviado para · {DocumentosDeTeste.Rotulo(forma)}");
+        saida.Descricao.Should().Be($"Pix enviado para · {documentos.Mascarado(forma)}");
     }
 
     [Theory]
@@ -73,7 +72,7 @@ public sealed class LeitorExtratoContaC6SaidaModeloTests
     {
         TransacaoParaModelo saida = await LerAsync(transacoes, $"Pagamento LOJA FICTICIA {documentos.Em(forma)}", descricao: string.Empty);
 
-        saida.Descricao.Should().Be($"Pagamento LOJA FICTICIA {DocumentosDeTeste.Rotulo(forma)}");
+        saida.Descricao.Should().Be($"Pagamento LOJA FICTICIA {documentos.Mascarado(forma)}");
         saida.Contraparte.Should().BeNull();
     }
 

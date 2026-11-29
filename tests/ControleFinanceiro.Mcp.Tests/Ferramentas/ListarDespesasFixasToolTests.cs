@@ -112,7 +112,7 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
 
         DespesaFixaLida fixa = (await ListarAsync(mes)).DespesasFixas.Single();
 
-        string esperada = $"ALUGUEL {DocumentosDeTeste.Rotulo(forma)}";
+        string esperada = $"ALUGUEL {documentos.Mascarado(forma)}";
         fixa.Descricao.Should().Be(esperada);
         fixa.DespesaDoMes!.Descricao.Should().Be(esperada);
     }

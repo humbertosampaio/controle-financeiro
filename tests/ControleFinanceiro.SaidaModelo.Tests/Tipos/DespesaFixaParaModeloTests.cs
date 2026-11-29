@@ -64,7 +64,7 @@ public sealed class DespesaFixaParaModeloTests
 
         JsonObject json = recorrente.ParaModelo(despesaDoMes, mes).Serializar();
 
-        string esperada = $"ALUGUEL {DocumentosDeTeste.Rotulo(forma)}";
+        string esperada = $"ALUGUEL {documentos.Mascarado(forma)}";
         DespesaFixaLida despesaFixa = new(json);
         despesaFixa.Descricao.Should().Be(esperada);
         despesaFixa.DespesaDoMes!.Descricao.Should().Be(esperada);
