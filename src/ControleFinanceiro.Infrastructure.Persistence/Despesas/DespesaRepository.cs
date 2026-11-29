@@ -62,6 +62,20 @@ internal sealed class DespesaRepository : IDespesaRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Despesa>> ListarCobradasPorAsync(IReadOnlyCollection<IdTransacao> idsTransacao, CancellationToken cancellationToken)
+    {
+        if (idsTransacao.Count == 0)
+            return [];
+
+        // O id é anulável na coluna: a lista vai como IdTransacao?, para o Contains comparar o mesmo tipo.
+        IdTransacao?[] ids = idsTransacao.Select(id => (IdTransacao?)id).ToArray();
+
+        return await _dbSet
+            .Where(d => (d is DespesaAdiada && ids.Contains(((DespesaAdiada)d).Cobranca!.IdTransacao))
+                || (d is DespesaParcelada && ((DespesaParcelada)d).Parcelas.Any(p => ids.Contains(p.Cobranca!.IdTransacao))))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AdicionarAsync(IEnumerable<Despesa> despesas, CancellationToken cancellationToken) =>
         await _dbSet.AddRangeAsync(despesas, cancellationToken);
 }
