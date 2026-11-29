@@ -74,7 +74,7 @@ Valem no repositório inteiro:
 
 - **PT-BR em tudo**: domínio, identificadores (`Usuario`, `Despesa`, `MesReferencia`), mensagens, commits, issues, PRs e comentários. Termos técnicos consagrados ficam em inglês (`Result`, `Repository`, `Endpoint`, `AggregateRoot`, `DomainEvent`, `EventHandler`, `Dispatcher`).
 - **Linha de comando ou MCP antes do navegador** para ver estado, logs ou dados (`gh`; `aspire describe` e `aspire logs`, no Git Bash por `cmd //c`).
-- **Siga o exemplo existente**: antes de criar algo, leia o análogo mais próximo e cite-o no plano. Não invente API nem pacote. Dependência nova pede justificativa e confirmação.
+- **Siga o exemplo existente**: antes de criar algo, inclusive helper de teste, procure o análogo mais próximo e cite-o no plano. Não invente API nem pacote. Dependência nova que simplifique uma operação: sugira, justifique e peça confirmação.
 
 ## Comandos
 
@@ -107,4 +107,4 @@ O guardrail (`scripts/harness/guardrail.mjs`) bloqueia o erro caro, os agentes d
 
 ## GitHub
 
-Repositório público `humbertosampaio/controle-financeiro`, sob a licença MIT (`LICENSE`). Trabalho organizado em Issues (labels `tipo:*`, `fase:*`, `area:*`), sub-issues sob um épico por fase e um GitHub Project. Use o `gh` CLI. Toda issue é sub-issue de um épico de fase, e só os épicos ficam sem pai: a label `fase:*` sozinha não vincula (`gh api repos/{owner}/{repo}/issues/<epico>/sub_issues -X POST -F sub_issue_id=<id numérico>`).
+Repositório público `humbertosampaio/controle-financeiro`, sob a licença MIT (`LICENSE`). Trabalho organizado em Issues (labels `tipo:*`, `fase:*`, `area:*`) e num GitHub Project. Toda issue é sub-issue de um épico de fase, e só os épicos ficam sem pai: a label `fase:*` sozinha não vincula (`gh api repos/{owner}/{repo}/issues/<epico>/sub_issues -X POST -F sub_issue_id=<id numérico>`).
