@@ -169,6 +169,17 @@ classDiagram
         }
     }
 
+    namespace Sugestoes {
+        class SugestaoVinculo {
+            <<ValueObject>>
+            IdTransacao
+            IdDespesa
+            NivelConfianca Confianca
+            CriterioSugestao[] Criterios
+            TextoObrigatorio Motivo
+        }
+    }
+
     namespace Beneficiarios {
         class Beneficiario {
             <<AggregateRoot>>
@@ -287,6 +298,8 @@ classDiagram
     ChaveCompraParcelada ..> LancamentoCartao : DoLancamento
     Despesa ..> TransacaoConta : IdTransacao (no Pagamento, a saída que pagou: o débito na simples, o pagamento da fatura na do cartão)
     Cobranca ..> TransacaoCartao : IdTransacao (a compra do cartão)
+    SugestaoVinculo ..> Transacao : IdTransacao (a saída sem vínculo)
+    SugestaoVinculo ..> Despesa : IdDespesa (a pendente sugerida)
 
     Beneficiario "1" *-- "*" AliasBeneficiario
     AliasBeneficiario *-- Alias
@@ -588,6 +601,7 @@ Cada value object mora na pasta do agregado dono, mesmo quando outro agregado o 
 - `Cartoes`: `SufixoCartao`, `DiaVencimentoCartao`, `DiaFechamentoCartao`, `VencimentoFatura` (a data de vencimento de uma fatura: a exata do arquivo, pelo `Criar`, ou a projetada pelo dia do cartão, pelo `Projetado`; um `SimpleValueObject<DateOnly>`, ordenado pela data, que a `Fatura`, a `ImportacaoFatura`, o `Cartao.ConferirVencimento` e as factories da adiada e da parcelada recebem no lugar da data solta; a janela de pagamento, `AceitaPagamentoEm`, vai de `DiasAntesVencimento` a `DiasDepoisVencimento` em torno da data, o `MesesVencimentoFaturasPagaveisEm` parte das saídas de um período e dá os meses de vencimento das faturas que elas podem ter pago, e o `MesesPagamentoFaturasVencendoEm` faz o caminho contrário, da fatura que vence num mês aos meses em que podem estar as saídas que a pagaram, e o `MesesVencimentoFaturasConcorrentes` junta os dois: os meses das faturas que disputam as saídas da fatura de um mês) e `FaturaCartao` (os cartões que constam na mesma fatura, o banco, que o layout define na fatura importada, e o vencimento dela; a igualdade não depende da ordem dos cartões) e `FaturaCartaoAberta` (a fatura que uma importação trouxe, com o vencimento real e o total positivo que ela cobra, à espera da saída que a paga).
 - `Contas`: `SufixoConta` e o SmartEnum `TipoConta`.
 - `Despesas`: `DiaOcorrenciaRecorrente`, `Pagamento` (valores projetado e efetivo, `StatusPagamento`, data projetada, sempre presente, e efetiva, o mês de referência, que é o da data projetada e não muda ao pagar nem ao reabrir, e a transação que o pagou; o `CK_despesas_pagamento_mes` e o `CK_parcelas_despesa_pagamento_mes` repetem o mês no banco), `Cobranca` (a compra do cartão que cobrou a despesa adiada ou a parcela e o valor que ela fixou; os CHECKs fazem as duas colunas andarem juntas, só na adiada e na parcela, e exigem a cobrança na despesa do cartão paga por transação), `ChaveCompraParcelada`, `ParcelaDaCompra` (a chave e o número, que agrupam a conciliação), `CandidatoPagamentoFatura` (a saída, pelo id, e a `FaturaCartaoAberta` que ela paga, que só o `CandidatosPagamentoFaturaService` monta) e os SmartEnums `FormaPagamento` e `StatusPagamento`.
+- `Sugestoes`: `SugestaoVinculo` (a despesa que o agente de conciliação sugere para uma transação sem vínculo, pelos ids, com o SmartEnum `NivelConfianca`, `Baixa`, `Media` e `Alta`, em ordem, os `CriterioSugestao` que pesaram, `Beneficiario`, `AliasExtrato`, `Valor` e `Data`, ao menos um e sem repetição, e o motivo; só o `Criar` a monta, e sugerir não vincula). A pasta é própria porque ainda não há agregado dono: a sugestão não é gravada.
 - `Importacoes`: `Extrato`, `LancamentoContabilizado`, `Fatura`, `LancamentoFatura`, `SaldoDiario` e o SmartEnum `LayoutArquivoImportacao`, com os grupos `Extratos`, dividido em `ExtratosContaNoArquivo` e `ExtratosContaInformada` (o usuário informa o sufixo, numa rota própria do layout), e `Faturas`, dividido em `FaturasVencimentoNoArquivo` e `FaturasVencimentoInformado` (o usuário informa o vencimento, que o arquivo não traz). Os dois grupos dividem a lista dos layouts, e cada um é dividido pelos seus subgrupos, sem sobra nem repetição.
 - `Transacoes`: o `Lancamento` abstrato, com o `LancamentoConta` e o `LancamentoCartao`, `Parcela`, `IdentidadeLancamento` e `ChaveDeduplicacao` (o `CalcularLote` e o `Calcular` têm uma sobrecarga pelo `IdConta` e outra pelo `IdCartao`, e o texto canônico leva o rótulo `conta` ou `cartao`).
 
