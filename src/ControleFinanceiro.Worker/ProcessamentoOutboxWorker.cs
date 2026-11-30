@@ -5,19 +5,19 @@ using Microsoft.Extensions.Options;
 namespace ControleFinanceiro.Worker;
 
 /// <summary>
-/// Trata as mensagens pendentes do outbox a cada <see cref="OpcoesProcessamentoOutbox.Intervalo"/>, a primeira volta já na
+/// Trata as mensagens pendentes do outbox a cada <see cref="ProcessamentoOutboxOptions.Intervalo"/>, a primeira volta já na
 /// subida. Cada mensagem tem o seu escopo de DI, e uma volta para na primeira falha, que espera a próxima.
 /// </summary>
 internal sealed class ProcessamentoOutboxWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _serviceScopeFactory;
-    private readonly OpcoesProcessamentoOutbox _opcoes;
+    private readonly ProcessamentoOutboxOptions _opcoes;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ProcessamentoOutboxWorker> _logger;
 
     public ProcessamentoOutboxWorker(
         IServiceScopeFactory serviceScopeFactory,
-        IOptions<OpcoesProcessamentoOutbox> opcoes,
+        IOptions<ProcessamentoOutboxOptions> opcoes,
         TimeProvider timeProvider,
         ILogger<ProcessamentoOutboxWorker> logger)
     {

@@ -15,10 +15,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Respawn;
 using System.Net;
-using System.Net.Http.Json;
 using Testcontainers.PostgreSql;
 using worker::ControleFinanceiro.Worker;
 
@@ -75,6 +75,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
             throw new InvalidOperationException("A API dos testes não está usando o Postgres do container.");
 
         _servicosWorker = MontarServicosWorker();
+        // Como na partida do worker: as opções ligadas à configuração e os validadores achados pela varredura.
+        await _servicosWorker.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
 
         await using NpgsqlConnection conexao = await AbrirConexaoAsync();
         _respawner = await Respawner.CreateAsync(conexao, new RespawnerOptions
@@ -218,16 +220,17 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:controlefinanceiro"] = ConexaoDoContainer,
-                [$"{OpcoesProcessamentoOutbox.Secao}:{nameof(OpcoesProcessamentoOutbox.Intervalo)}"] = IntervaloWorkerCurto,
+                [$"{ProcessamentoOutboxOptions.Secao}:{nameof(ProcessamentoOutboxOptions.Intervalo)}"] = IntervaloWorkerCurto,
             })
             .Build();
 
         ServiceCollection servicos = new();
         servicos
+            .AddSingleton(configuracao)
             .AddLogging()
             .AddApplication()
             .AddInfrastructurePersistence(configuracao)
-            .AddWorker(configuracao);
+            .AddWorker();
 
         return servicos.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

@@ -1,6 +1,5 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Infrastructure.Persistence;
-using ControleFinanceiro.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -48,15 +47,16 @@ public sealed class ProcessamentoOutboxWorkerTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:controlefinanceiro"] = "Host=localhost;Database=nunca-aberto",
-                [$"{OpcoesProcessamentoOutbox.Secao}:{nameof(OpcoesProcessamentoOutbox.Intervalo)}"] = IntervaloCurto,
+                [$"{ProcessamentoOutboxOptions.Secao}:{nameof(ProcessamentoOutboxOptions.Intervalo)}"] = IntervaloCurto,
             })
             .Build();
 
         ServiceCollection servicos = new();
         servicos
+            .AddSingleton(configuracao)
             .AddLogging()
             .AddInfrastructurePersistence(configuracao)
-            .AddWorker(configuracao)
+            .AddWorker()
             .Replace(ServiceDescriptor.Singleton(unitOfWork));
 
         return servicos.BuildServiceProvider();

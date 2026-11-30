@@ -8,6 +8,6 @@ builder.AddServiceDefaults();
 builder.Services
     .AddApplication()
     .AddInfrastructurePersistence(builder.Configuration)
-    .AddWorker(builder.Configuration);
+    .AddWorker();
 
 await builder.Build().RunAsync();
