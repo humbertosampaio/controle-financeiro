@@ -1,5 +1,7 @@
+using Anthropic;
 using ArchUnitNET.xUnit;
 using Ardalis.SmartEnum;
+using ControleFinanceiro.Agente;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain;
@@ -9,6 +11,7 @@ using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.AI;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.Reflection;
@@ -25,6 +28,7 @@ using LayoutArquivoImportacao = ControleFinanceiro.Domain.Importacoes.LayoutArqu
 using Periodo = ControleFinanceiro.Domain.Shared.ValueObjects.Periodo;
 using SufixoCartao = ControleFinanceiro.Domain.Cartoes.SufixoCartao;
 using SufixoConta = ControleFinanceiro.Domain.Contas.SufixoConta;
+using SugestaoVinculo = ControleFinanceiro.Domain.Sugestoes.SugestaoVinculo;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
 
@@ -36,6 +40,7 @@ namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
 public sealed class SaidaModeloArquiteturaTests
 {
     private static readonly Assembly _mcp = typeof(McpAssemblyMarker).Assembly;
+    private static readonly Assembly _agente = typeof(AgenteAssemblyMarker).Assembly;
     private static readonly Assembly _application = typeof(ApplicationAssemblyMarker).Assembly;
     private static readonly Assembly _domain = typeof(DomainAssemblyMarker).Assembly;
     private static readonly Assembly _persistence = typeof(PersistenceAssemblyMarker).Assembly;
@@ -43,15 +48,28 @@ public sealed class SaidaModeloArquiteturaTests
     private static readonly Assembly _efCore = typeof(DbContext).Assembly;
     private static readonly Assembly _efRelational = typeof(RelationalDatabaseFacadeExtensions).Assembly;
     private static readonly Assembly _sdkMcp = typeof(McpServer).Assembly;
+    private static readonly Assembly _abstracoesIA = typeof(IChatClient).Assembly;
+    private static readonly Assembly _sdkAnthropic = typeof(AnthropicClient).Assembly;
 
     private static readonly Architecture _arquitetura = new ArchLoader()
-        .LoadAssemblies(_mcp, _application, _domain, _persistence, _importacao, _efCore, _efRelational, _sdkMcp)
+        .LoadAssemblies(
+            _mcp,
+            _agente,
+            _application,
+            _domain,
+            _persistence,
+            _importacao,
+            _efCore,
+            _efRelational,
+            _sdkMcp,
+            _abstracoesIA,
+            _sdkAnthropic)
         .Build();
 
     private const string NomeVerificacaoServidor = "ControleFinanceiro.Mcp.Ferramentas.VerificacaoServidor";
 
     /// <summary>Os projetos de <c>src/</c> que falam com o modelo: as regras desta classe valem para eles.</summary>
-    private static readonly Assembly[] _falamComOModelo = [_mcp];
+    private static readonly Assembly[] _falamComOModelo = [_mcp, _agente];
 
     private static readonly string[] _naoFalamComOModelo =
     [
@@ -96,13 +114,16 @@ public sealed class SaidaModeloArquiteturaTests
 
     /// <remarks>
     /// O <see cref="LayoutArquivoImportacao"/> é a exceção: cada ferramenta de importação passa o seu layout fixo ao
-    /// serviço. É um SmartEnum de valores fixos, sem dado do usuário, e o código dele já vai ao modelo na saída.
+    /// serviço. É um SmartEnum de valores fixos, sem dado do usuário, e o código dele já vai ao modelo na saída. Os tipos
+    /// da pasta da <see cref="SugestaoVinculo"/> também: o agente os monta a partir da resposta do modelo, sem dado do banco.
     /// </remarks>
     [Fact]
-    public void QuemFalaComOModelo_Deve_UsarDoDomainSoIdsVogenEOLayoutImportacao()
+    public void QuemFalaComOModelo_Deve_UsarDoDomainSoIdsVogenOLayoutImportacaoEASugestao()
     {
         Type[] proibidos = TiposDe(_domain)
-            .Where(tipo => !EhIdVogen(tipo) && tipo != typeof(LayoutArquivoImportacao))
+            .Where(tipo => !EhIdVogen(tipo)
+                && tipo != typeof(LayoutArquivoImportacao)
+                && tipo.Namespace != typeof(SugestaoVinculo).Namespace)
             .ToArray();
 
         TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
