@@ -31,6 +31,16 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     /// <summary>O caminho do arquivo de log, dentro do sink <c>Async</c> da chave <c>Arquivo</c> do <c>appsettings.json</c>.</summary>
     private const string VariavelCaminhoLog = "Serilog__WriteTo__Arquivo__Args__configure__0__Args__path";
 
+    /// <summary>O endpoint do Seq, no sink <c>SeqOtlp</c> da chave <c>Seq</c> do <c>appsettings.Development.json</c>.</summary>
+    private const string VariavelEndpointSeq = "Serilog__WriteTo__Seq__Args__endpoint";
+
+    /// <summary>
+    /// Vence o endpoint do Seq do desenvolvedor, que o servidor lê sempre do <c>appsettings.Development.json</c>, e não
+    /// registra o sink. É um espaço, e não o texto vazio: o <see cref="Environment.SetEnvironmentVariable(string, string?)"/>
+    /// apaga a variável com o vazio, e o servidor que o agente sobe pelo <see cref="AmbienteProcesso"/> voltaria ao Seq.
+    /// </summary>
+    private const string SemSeq = " ";
+
     /// <summary>A meta com que a ferramenta pede ao cliente a aprovação do usuário a cada chamada.</summary>
     public const string MetaInteracaoDoUsuario = "anthropic/requiresUserInteraction";
 
@@ -125,25 +135,27 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     /// </summary>
     /// <param name="idUsuario">O usuário do servidor, ou nulo para iniciá-lo sem um usuário válido.</param>
     /// <param name="caminhoLog">O caminho do arquivo de log, ou nulo para uma pasta nova em <see cref="PastaLogs"/>.</param>
-    public static Task<McpClient> IniciarClienteMcpAsync(string conexao, IdUsuario? idUsuario, string? caminhoLog = null)
+    /// <param name="endpointSeq">O endpoint de logs do Seq, ou nulo para não mandar o log a Seq nenhum.</param>
+    public static Task<McpClient> IniciarClienteMcpAsync(string conexao, IdUsuario? idUsuario, string? caminhoLog = null, string? endpointSeq = null)
     {
         StdioClientTransport transporte = new(new StdioClientTransportOptions
         {
             Command = "dotnet",
             Arguments = [DllServidor],
-            EnvironmentVariables = AmbienteServidor(conexao, idUsuario, caminhoLog),
+            EnvironmentVariables = AmbienteServidor(conexao, idUsuario, caminhoLog, endpointSeq),
         });
 
         return McpClient.CreateAsync(transporte);
     }
 
     /// <summary>
-    /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, a pasta de origem e o
-    /// log de teste vencem os User Secrets da máquina.
+    /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, a pasta de origem, o
+    /// log de teste e o Seq vencem o <c>appsettings.Development.json</c> e os User Secrets da máquina.
     /// </summary>
     /// <param name="idUsuario">O usuário do servidor, ou nulo para iniciá-lo sem um usuário válido.</param>
     /// <param name="caminhoLog">O caminho do arquivo de log, ou nulo para uma pasta nova em <see cref="PastaLogs"/>.</param>
-    public static Dictionary<string, string?> AmbienteServidor(string conexao, IdUsuario? idUsuario, string? caminhoLog = null)
+    /// <param name="endpointSeq">O endpoint de logs do Seq, ou nulo para não mandar o log a Seq nenhum.</param>
+    public static Dictionary<string, string?> AmbienteServidor(string conexao, IdUsuario? idUsuario, string? caminhoLog = null, string? endpointSeq = null)
     {
         return new Dictionary<string, string?>
         {
@@ -152,6 +164,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
             [VariavelIdUsuario] = idUsuario?.ToString() ?? SemIdUsuario,
             [VariavelOrigemImportacao] = PastaOrigemImportacao,
             [VariavelCaminhoLog] = caminhoLog ?? NovoCaminhoLog(),
+            [VariavelEndpointSeq] = endpointSeq ?? SemSeq,
         };
     }
 
@@ -161,7 +174,12 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     /// </summary>
     /// <param name="caminhoLog">O caminho do arquivo de log, ou nulo para uma pasta nova em <see cref="PastaLogs"/>.</param>
     /// <param name="diretorioTrabalho">O diretório de trabalho do processo, ou nulo para o do processo de teste.</param>
-    public static async Task<BufferedCommandResult> ExecutarSemClienteMcpAsync(string conexao, string? caminhoLog = null, string? diretorioTrabalho = null)
+    /// <param name="endpointSeq">O endpoint de logs do Seq, ou nulo para não mandar o log a Seq nenhum.</param>
+    public static async Task<BufferedCommandResult> ExecutarSemClienteMcpAsync(
+        string conexao,
+        string? caminhoLog = null,
+        string? diretorioTrabalho = null,
+        string? endpointSeq = null)
     {
         using CancellationTokenSource limite = new(_tempoMaximoExecucao);
 
@@ -172,6 +190,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
                 ["DOTNET_ENVIRONMENT"] = "Production",
                 [VariavelConexao] = conexao,
                 [VariavelCaminhoLog] = caminhoLog ?? NovoCaminhoLog(),
+                [VariavelEndpointSeq] = endpointSeq ?? SemSeq,
             })
             .WithWorkingDirectory(diretorioTrabalho ?? Directory.GetCurrentDirectory())
             .WithStandardInputPipe(PipeSource.Null)

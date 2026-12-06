@@ -15,9 +15,11 @@ HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicati
     ContentRootPath = AppContext.BaseDirectory,
 });
 
-// O cliente MCP inicia o processo fora de Development, onde o host não carrega User Secrets.
-// As variáveis de ambiente vêm depois para continuarem vencendo o secret.
+// O cliente MCP inicia o processo fora de Development, onde o host não carrega o appsettings.Development.json nem os
+// User Secrets, e o servidor só roda na máquina de desenvolvimento. As variáveis de ambiente vêm depois para
+// continuarem vencendo os dois.
 builder.Configuration
+    .AddJsonFile("appsettings.Development.json", optional: true)
     .AddUserSecrets<Program>(optional: true)
     .AddEnvironmentVariables();
 
