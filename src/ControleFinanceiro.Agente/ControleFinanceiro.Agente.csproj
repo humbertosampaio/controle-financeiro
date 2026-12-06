@@ -10,6 +10,7 @@
     <PackageReference Include="Anthropic" />
     <PackageReference Include="Ardalis.SmartEnum" />
     <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="ModelContextProtocol" />
   </ItemGroup>
 

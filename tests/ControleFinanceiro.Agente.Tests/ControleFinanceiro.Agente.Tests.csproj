@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ControleFinanceiro.Agente\ControleFinanceiro.Agente.csproj" />
+    <!-- O host da linha de comando, para as linhas JSON da saída (SaidaConsole). -->
+    <ProjectReference Include="..\..\src\ControleFinanceiro.Agente.Cli\ControleFinanceiro.Agente.Cli.csproj" />
     <!-- Traz o FluentAssertions e o NSubstitute, nas versões que o repositório trava. -->
     <ProjectReference Include="..\ControleFinanceiro.Tests.Shared\ControleFinanceiro.Tests.Shared.csproj" />
   </ItemGroup>

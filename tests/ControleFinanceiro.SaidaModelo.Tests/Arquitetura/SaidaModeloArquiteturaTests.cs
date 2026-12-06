@@ -2,6 +2,7 @@ using Anthropic;
 using ArchUnitNET.xUnit;
 using Ardalis.SmartEnum;
 using ControleFinanceiro.Agente;
+using ControleFinanceiro.Agente.Cli;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain;
@@ -41,6 +42,7 @@ public sealed class SaidaModeloArquiteturaTests
 {
     private static readonly Assembly _mcp = typeof(McpAssemblyMarker).Assembly;
     private static readonly Assembly _agente = typeof(AgenteAssemblyMarker).Assembly;
+    private static readonly Assembly _agenteCli = typeof(DestinoSugestoesConsole).Assembly;
     private static readonly Assembly _application = typeof(ApplicationAssemblyMarker).Assembly;
     private static readonly Assembly _domain = typeof(DomainAssemblyMarker).Assembly;
     private static readonly Assembly _persistence = typeof(PersistenceAssemblyMarker).Assembly;
@@ -55,6 +57,7 @@ public sealed class SaidaModeloArquiteturaTests
         .LoadAssemblies(
             _mcp,
             _agente,
+            _agenteCli,
             _application,
             _domain,
             _persistence,
@@ -69,7 +72,7 @@ public sealed class SaidaModeloArquiteturaTests
     private const string NomeVerificacaoServidor = "ControleFinanceiro.Mcp.Ferramentas.VerificacaoServidor";
 
     /// <summary>Os projetos de <c>src/</c> que falam com o modelo: as regras desta classe valem para eles.</summary>
-    private static readonly Assembly[] _falamComOModelo = [_mcp, _agente];
+    private static readonly Assembly[] _falamComOModelo = [_mcp, _agente, _agenteCli];
 
     private static readonly string[] _naoFalamComOModelo =
     [
