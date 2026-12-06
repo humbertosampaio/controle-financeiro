@@ -127,8 +127,8 @@ public sealed class AgenteArquiteturaTests
     }
 
     /// <summary>
-    /// A lista fechada só tem ferramentas de leitura do servidor, conferidas pelo atributo, sem Docker. O agente também as
-    /// recusa na partida quando o servidor não as anuncia como só leitura.
+    /// A lista fechada só tem ferramentas de leitura do servidor, gabarito incluído, conferidas pelo atributo, sem Docker. O
+    /// agente também as recusa na partida quando o servidor não as anuncia como só leitura.
     /// </summary>
     [Fact]
     public void FerramentasPermitidas_Deve_SerSoLeituraDoServidor()
@@ -139,7 +139,10 @@ public sealed class AgenteArquiteturaTests
             .Select(metodo => metodo.GetCustomAttribute<McpServerToolAttribute>())
             .OfType<McpServerToolAttribute>()
             .ToDictionary(atributo => atributo.Name!);
-        string[] permitidas = FerramentasPermitidas.Leitura.Append(FerramentasPermitidas.PreverVinculo).ToArray();
+        string[] permitidas = FerramentasPermitidas.Leitura
+            .Append(FerramentasPermitidas.PreverVinculo)
+            .Append(FerramentasPermitidas.Gabarito)
+            .ToArray();
 
         permitidas.Should().OnlyContain(nome => doServidor.ContainsKey(nome) && doServidor[nome].ReadOnly);
         permitidas.Should().NotContain(nome => nome.StartsWith("confirmar_", StringComparison.Ordinal));
