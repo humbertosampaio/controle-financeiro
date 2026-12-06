@@ -23,7 +23,7 @@ Leia dois testes vizinhos antes do primeiro. `Result` se verifica com `result.Sh
 
 ## Docker
 
-A `WebApi.Tests` e a `Mcp.Tests` sobem um Postgres do Testcontainers: sem o Docker, elas falham, e não são puladas. Com ele parado, diga isso em vez de reportar os testes como falhos.
+A `WebApi.Tests` e a `Mcp.Tests` precisam dele (`CLAUDE.md` da raiz). Com ele parado, diga isso em vez de reportar os testes como falhos.
 
 ## Dados de teste
 

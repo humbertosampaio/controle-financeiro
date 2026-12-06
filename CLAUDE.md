@@ -22,8 +22,8 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Testes de domínio (xUnit + AutoFixture + FluentAssertions) | Domain |
 | `tests/ControleFinanceiro.Infrastructure.Importacao.Tests` | Testes dos leitores de extrato com arquivos fictícios em `Fixtures/` | Importacao, Tests.Shared |
-| `tests/ControleFinanceiro.WebApi.Tests` | Testes de integração dos endpoints e do processamento do outbox: API em memória + Postgres do Testcontainers (precisa do Docker) | WebApi, Worker, Tests.Shared |
-| `tests/ControleFinanceiro.Mcp.Tests` | Testes do servidor MCP: processo real + Postgres do Testcontainers (precisa do Docker) | Mcp, Tests.Shared |
+| `tests/ControleFinanceiro.WebApi.Tests` | Testes de integração dos endpoints e do processamento do outbox: API em memória + Postgres do Testcontainers | WebApi, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.Mcp.Tests` | Testes do servidor MCP: processo real + Postgres do Testcontainers | Mcp, Tests.Shared |
 | `tests/ControleFinanceiro.Worker.Tests` | Laço do worker com dublês, sem banco; sem Docker | Worker, Tests.Shared |
 | `tests/ControleFinanceiro.SaidaModelo.Tests` | Payload dos tipos de saída para o modelo, regras de arquitetura da fronteira (ArchUnitNET) e dependências entre camadas; sem Docker | Mcp, Importacao, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Analyzers.Tests` | Testes dos analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
@@ -56,7 +56,7 @@ O manual do ciclo está em [docs/trabalhando-com-ia.md](docs/trabalhando-com-ia.
 
 ## Onde estão as regras
 
-O Claude Code carrega o `CLAUDE.md` da pasta do arquivo que lê. Os agentes e a `implementar-issue` não dependem disso: leem os que valem pelo `scripts/harness/claude-md-aplicaveis.mjs`.
+Os agentes e a `implementar-issue` leem os que valem pelo `scripts/harness/claude-md-aplicaveis.mjs`.
 
 | Assunto | Onde |
 |---|---|
@@ -80,9 +80,9 @@ Valem no repositório inteiro:
 
 ```bash
 dotnet build ControleFinanceiro.slnx
-dotnet test ControleFinanceiro.slnx                   # unidade + integração (precisa do Docker)
+dotnet test ControleFinanceiro.slnx                   # unidade + integração
 dotnet test tests/ControleFinanceiro.WebApi.Tests --filter "FullyQualifiedName~ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar."   # um endpoint
-dotnet test tests/ControleFinanceiro.Mcp.Tests        # servidor MCP (precisa do Docker)
+dotnet test tests/ControleFinanceiro.Mcp.Tests        # servidor MCP
 dotnet run --project src/ControleFinanceiro.AppHost   # Postgres, API e worker; dashboard do Aspire no console
 dotnet run --project src/ControleFinanceiro.Worker    # só o worker, contra o banco dos User Secrets
 pwsh scripts/CoverageReport.ps1                       # relatório de cobertura em coveragereport/
@@ -91,13 +91,9 @@ dotnet tool restore                                   # dotnet-ef local, na vers
 dotnet ef migrations has-pending-model-changes --project src/ControleFinanceiro.Infrastructure.Persistence   # modelo mudou sem migration?
 ```
 
-O servidor MCP não abre porta nem sobe pelo AppHost: quem o inicia é o cliente MCP (`.mcp.json`), a partir da cópia que `pwsh scripts/PublicarMcp.ps1` publica; ver [docs/servidor-mcp.md](docs/servidor-mcp.md).
-
 Os testes de integração, o `pre-push` e a cobertura precisam do **Docker** rodando: sem ele, a suíte de integração falha (não é pulada).
 
-Antes de rodar o AppHost pela primeira vez:
-- instale a Aspire CLI na mesma versão do `Aspire.Hosting.AppHost`: `dotnet tool install -g Aspire.Cli --version <versão>` (ao atualizar o Aspire, rode `dotnet tool update -g Aspire.Cli --version <versão>`);
-- defina a senha do Postgres: `dotnet user-secrets set "Parameters:PostgresPassword" "<senha>" --project src/ControleFinanceiro.AppHost`.
+Antes de rodar o AppHost pela primeira vez: [docs/ambiente-local.md](docs/ambiente-local.md).
 
 ## Harness
 
