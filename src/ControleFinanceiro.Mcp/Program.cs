@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application;
+using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
@@ -34,12 +35,15 @@ try
     string origemImportacao = builder.Configuration["Mcp:OrigemArquivoImportacao"]
         ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "dados"));
 
+    // Só o agente liga o modo de avaliação, pela variável de ambiente do processo que ele inicia.
+    bool reabrirConciliacao = builder.Configuration.GetValue<bool>(ModoAvaliacao.Chave);
+
     builder.Services
-        .AddApplication()
+        .AddApplication(reabrirConciliacao)
         .AddInfrastructurePersistence(builder.Configuration)
         .AddInfrastructureImportacao()
         .AddOrigemArquivoImportacao(origemImportacao)
-        .AddMcp();
+        .AddMcp(reabrirConciliacao);
 
     await builder.Build().RunAsync();
 }

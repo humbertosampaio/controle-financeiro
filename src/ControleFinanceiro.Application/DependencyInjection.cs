@@ -11,11 +11,15 @@ public static class DependencyInjection
         /// <summary>
         /// Registra por varredura, como transientes, os serviços da Application (<c>*AppService</c> e
         /// <c>*ParaModeloService</c>) e cada <see cref="IEventHandler{TEvent}"/>, para que serviço ou tratador novo não
-        /// peça registro à mão em cada host. A <see cref="IVisaoConciliacao"/> é a do estado gravado.
+        /// peça registro à mão em cada host. A <see cref="IVisaoConciliacao"/> é a do estado gravado, menos no modo de
+        /// avaliação do servidor MCP (<see cref="ModoAvaliacao"/>), o único que pede a reaberta.
         /// </summary>
-        public IServiceCollection AddApplication()
+        public IServiceCollection AddApplication(bool reabrirConciliacao = false)
         {
-            services.AddTransient<IVisaoConciliacao, VisaoConciliacaoAtual>();
+            if (reabrirConciliacao)
+                services.AddTransient<IVisaoConciliacao, VisaoConciliacaoReaberta>();
+            else
+                services.AddTransient<IVisaoConciliacao, VisaoConciliacaoAtual>();
 
             return services.Scan(varredura => varredura
                 .FromAssemblies(typeof(ApplicationAssemblyMarker).Assembly)

@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Mcp.Autenticacao;
 using ControleFinanceiro.Mcp.Ferramentas;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,10 +10,14 @@ public static class DependencyInjection
 {
     extension(IServiceCollection services)
     {
-        /// <summary>Registra o servidor MCP, as ferramentas, uma a uma, e o usuário atual configurado.</summary>
-        public IServiceCollection AddMcp()
+        /// <summary>
+        /// Registra o servidor MCP, as ferramentas, uma a uma, e o usuário atual configurado. No modo de avaliação
+        /// (<see cref="ModoAvaliacao"/>), o servidor não tem nenhuma ferramenta que grave; a visão reaberta da conciliação
+        /// vem do <c>AddApplication</c>.
+        /// </summary>
+        public IServiceCollection AddMcp(bool reabrirConciliacao)
         {
-            services
+            IMcpServerBuilder servidor = services
                 .AddMcpServer()
                 .WithStdioServerTransport()
                 .WithTools<VerificarServidorTool>()
@@ -23,8 +28,10 @@ public static class DependencyInjection
                 .WithTools<ListarCandidatosPagamentoFaturaTool>()
                 .WithTools<ListarTransacoesSemVinculoTool>()
                 .WithTools<ListarDespesasPendentesTool>()
-                .ComFerramentasPrevia()
-                .ComFerramentasConfirmacao();
+                .ComFerramentasPrevia();
+
+            if (!reabrirConciliacao)
+                servidor.ComFerramentasConfirmacao();
 
             return services
                 .AddTransient<IUsuarioAtual, UsuarioAtualConfigurado>()

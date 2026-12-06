@@ -1,0 +1,143 @@
+using AutoFixture;
+using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Application.IA.Saida;
+using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Mcp.Tests.Infraestrutura;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Respostas;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
+
+/// <summary>
+/// O servidor em modo de avaliação, num processo próprio ligado pela chave do <see cref="ModoAvaliacao"/>, contra o banco
+/// da fixture. O vínculo do cenário é gravado pelo servidor da fixture, no modo normal, como a conciliação de verdade.
+/// </summary>
+[Collection(ServidorMcpCollection.Nome)]
+public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
+{
+    private readonly ServidorMcpFixture _servidor;
+    private readonly VinculoDeTeste _vinculo;
+    private readonly PagamentoFaturaDeTeste _fatura;
+    private readonly BancoDeTeste _banco;
+    private McpClient _clienteAvaliacao = null!;
+
+    public ModoAvaliacaoToolsTests(ServidorMcpFixture servidor)
+    {
+        _servidor = servidor;
+        _vinculo = new VinculoDeTeste(servidor);
+        _fatura = new PagamentoFaturaDeTeste(servidor);
+        _banco = new BancoDeTeste(servidor);
+    }
+
+    public async Task InitializeAsync()
+    {
+        await _servidor.ResetarBancoAsync();
+
+        Dictionary<string, string?> ambiente = ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id);
+        ambiente[ModoAvaliacao.VariavelAmbiente] = bool.TrueString;
+
+        _clienteAvaliacao = await McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
+        {
+            Command = "dotnet",
+            Arguments = [ServidorMcpFixture.DllServidor],
+            EnvironmentVariables = ambiente,
+        }));
+    }
+
+    public async Task DisposeAsync() => await _clienteAvaliacao.DisposeAsync();
+
+    [Fact]
+    public async Task Ferramentas_Deve_SerApenasDeLeitura()
+    {
+        IList<McpClientTool> ferramentas = await _clienteAvaliacao.ListToolsAsync();
+
+        ferramentas.Should().NotBeEmpty();
+        ferramentas.Should().OnlyContain(f => f.ProtocolTool.Annotations!.ReadOnlyHint == true);
+        ferramentas.Select(f => f.Name).Should().NotContain(nome => nome.StartsWith("confirmar_", StringComparison.Ordinal));
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ListarTransacoesSemVinculo_Quando_SaidaConciliada_Deve_TrazerASaida(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoAsync(saida, despesa);
+        MesReferencia mesSaida = saida.Data;
+
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mesSaida.Ano, mesSaida.Mes);
+
+        new TransacoesDoMesLidas(resultado.Json).Transacoes.Select(t => t.Id).Should().Equal(saida.Id.Value);
+    }
+
+    // A compra cobrou a adiada lançada sem recorrente: esse vínculo não é da conciliação da despesa prevista.
+    [Theory, DomainAutoData]
+    public async Task ListarTransacoesSemVinculo_Quando_CompraCobrouDespesaSemRecorrente_Deve_OmitirACompra(Fixture fixture)
+    {
+        FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);
+        MesReferencia mes = fatura.Saida.Data;
+
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mes.Ano, mes.Mes);
+
+        new TransacoesDoMesLidas(resultado.Json).Transacoes.Select(t => t.Id).Should().Equal(fatura.Saida.Id.Value);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ListarDespesasPendentes_Quando_DespesaConciliada_Deve_TrazerADespesa(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoAsync(saida, despesa);
+
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarDespesasPendentes, mes.Ano, mes.Mes);
+
+        new DespesasPendentesDoMesLidas(resultado.Json).DespesasPendentes.Select(d => d.Despesa.Id).Should().Equal(despesa.Id.Value);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task PreverVinculo_Quando_ParConciliado_Deve_AceitarOParSemGravar(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoAsync(saida, despesa);
+
+        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida.Id.Value, despesa.Id.Value);
+
+        VinculoLido vinculo = new(resultado.Json);
+        vinculo.Transacao.Id.Should().Be(saida.Id.Value);
+        vinculo.Despesa.Id.Should().Be(despesa.Id.Value);
+        await DeveContinuarPagaPelaSaidaAsync(despesa, saida);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task PreverVinculo_Quando_SaidaConciliadaComOutraDespesa_Deve_AceitarOParSemGravar(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao saida, Despesa despesaConciliada) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoAsync(saida, despesaConciliada);
+        Despesa outraDespesa = await _vinculo.GravarDespesaAsync(fixture, mes);
+
+        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida.Id.Value, outraDespesa.Id.Value);
+
+        new VinculoLido(resultado.Json).Despesa.Id.Should().Be(outraDespesa.Id.Value);
+        await DeveContinuarPagaPelaSaidaAsync(despesaConciliada, saida);
+        await _vinculo.DeveEstarPendenteAsync(outraDespesa, mes);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task PreverVinculo_Quando_CompraCobrouDespesaSemRecorrente_Deve_DevolverTransacaoJaVinculada(MesReferencia mes, Fixture fixture)
+    {
+        FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);
+        Despesa despesa = await _vinculo.GravarDespesaAsync(fixture, mes);
+
+        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(fatura.Adiada.Cobranca!.IdTransacao.Value, despesa.Id.Value);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoJaVinculada.Mensagem);
+    }
+
+    private async Task DeveContinuarPagaPelaSaidaAsync(Despesa despesa, Transacao saida)
+    {
+        Despesa gravada = await _banco.LerDespesaAsync(despesa);
+        gravada.TransacaoConciliada.Should().HaveValue(saida.Id);
+    }
+}
