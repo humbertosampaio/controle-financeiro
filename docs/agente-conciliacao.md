@@ -6,7 +6,7 @@ Como rodar o agente de conciliação (`src/ControleFinanceiro.Agente`, com o hos
 
 O agente é um cliente MCP do servidor publicado: sobe o processo do servidor por stdio e recebe os dados só pelas ferramentas dele, que já entregam a projeção mínima e a máscara dos documentos. Ao modelo, pela Claude API, são oferecidas só:
 
-- as listagens `listar_transacoes_sem_vinculo` e `listar_despesas_pendentes`, sempre com o ano e o mês da conciliação;
+- as listagens `listar_transacoes_sem_vinculo` e `listar_despesas_pendentes`, sempre com o mês e o ano da conciliação;
 - as ferramentas locais `registrar_sugestao` e `registrar_sem_sugestao`, com que o modelo registra a decisão de cada transação.
 
 A ferramenta local aceita só transações e despesas das listagens da conversa, uma despesa por transação e cada despesa para uma transação só, e confere o par na `prever_vinculo` do servidor, cujo resultado não vai ao modelo. O modelo recebe só se o registro foi aceito e, na recusa, o motivo (um código fixo). A conversa termina quando o modelo responde sem chamar ferramenta, ou falha ao passar do `Agente:MaximoIteracoes`.
@@ -26,7 +26,7 @@ A ferramenta local aceita só transações e despesas das listagens da conversa,
 A partir da raiz do repositório, de onde parte o `Agente:Servidor:CaminhoDll` do `appsettings.Development.json`:
 
 ```bash
-dotnet run --project src/ControleFinanceiro.Agente.Cli -- <ano> <mes>
+dotnet run --project src/ControleFinanceiro.Agente.Cli -- <mes> <ano>
 ```
 
 As opções são validadas na partida: sem a `ApiKey`, sem o `Modelo`, com limites que não sejam positivos, sem a DLL do servidor ou com a `Url` preenchida (o transporte HTTP ainda não é suportado), o host não sobe e escreve no stderr a chave da configuração e o problema, sem o valor. O modelo e os limites ficam no `appsettings.json` do host (`Agente:Modelo`, `Agente:MaximoIteracoes`, `Agente:MaximoTokens`).
@@ -50,6 +50,6 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 
 ## O que vai à Claude API
 
-O prompt de sistema fixo, o ano e o mês, os resultados das duas listagens (os tipos de saída do servidor: da transação, id, data, valor, descrição e contraparte mascaradas; da despesa pendente, os campos da despesa e o nome e os aliases do beneficiário) e a resposta das ferramentas locais. Não vão o resultado da `prever_vinculo`, a sugestão, mensagem de exceção, conta, agência, saldo, categoria nem forma de pagamento. As regras estão em [`src/ControleFinanceiro.Agente/CLAUDE.md`](../src/ControleFinanceiro.Agente/CLAUDE.md) e são conferidas pelo `AgenteArquiteturaTests` e pelo `SaidaModeloArquiteturaTests`.
+O prompt de sistema fixo, o mês e o ano, os resultados das duas listagens (os tipos de saída do servidor: da transação, id, data, valor, descrição e contraparte mascaradas; da despesa pendente, os campos da despesa e o nome e os aliases do beneficiário) e a resposta das ferramentas locais. Não vão o resultado da `prever_vinculo`, a sugestão, mensagem de exceção, conta, agência, saldo, categoria nem forma de pagamento. As regras estão em [`src/ControleFinanceiro.Agente/CLAUDE.md`](../src/ControleFinanceiro.Agente/CLAUDE.md) e são conferidas pelo `AgenteArquiteturaTests` e pelo `SaidaModeloArquiteturaTests`.
 
 O motivo da sugestão é texto do modelo e pode citar o que ele leu (o nome do beneficiário, o valor): ele sai só no stdout local, nunca volta à API, e a saída do agente sobre dados reais não entra em issue, PR nem commit.

@@ -13,10 +13,10 @@ internal sealed class ListarTransacoesSemVinculoTool
     [Description($"Lista as saídas de um mês, das contas e dos cartões, que ainda não pagaram nem cobraram nenhuma despesa, em ordem de data: id, data, valor (negativo), descrição e contraparte. Entradas ficam de fora. Cada uma pode ser ligada a uma despesa pela {Tools.PreverVinculo}.")]
     public static Task<TransacoesDoMesParaModelo> Listar(
         ConciliacaoParaModeloService conciliacao,
-        [Description("O ano, com quatro dígitos.")] int ano,
         [Description("O mês, de 1 a 12.")] int mes,
+        [Description("O ano, com quatro dígitos.")] int ano,
         CancellationToken cancellationToken)
     {
-        return conciliacao.ListarTransacoesSemVinculoAsync(ano, mes, cancellationToken);
+        return conciliacao.ListarTransacoesSemVinculoAsync(mes, ano, cancellationToken);
     }
 }

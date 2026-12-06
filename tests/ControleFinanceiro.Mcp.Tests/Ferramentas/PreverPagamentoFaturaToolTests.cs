@@ -39,7 +39,7 @@ public sealed class PreverPagamentoFaturaToolTests : IAsyncLifetime
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
-            .Should().BeEquivalentTo("idTransacao", "idCartao", "ano", "mes");
+            .Should().BeEquivalentTo("idTransacao", "idCartao", "mes", "ano");
     }
 
     [Fact]

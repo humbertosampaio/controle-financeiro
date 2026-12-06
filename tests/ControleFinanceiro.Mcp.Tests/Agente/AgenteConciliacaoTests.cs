@@ -158,7 +158,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         MesReferencia mes = saida.Data;
         using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
-        return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes.Ano, mes.Mes, CancellationToken.None);
+        return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes.Mes, mes.Ano, CancellationToken.None);
     }
 
     /// <summary>

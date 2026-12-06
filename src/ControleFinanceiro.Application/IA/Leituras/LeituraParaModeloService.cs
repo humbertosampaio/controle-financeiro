@@ -44,7 +44,7 @@ public sealed class LeituraParaModeloService
         _candidatosPagamentoFaturaAppService = candidatosPagamentoFaturaAppService;
     }
 
-    public async Task<TransacoesDoMesParaModelo> ListarTransacoesAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<TransacoesDoMesParaModelo> ListarTransacoesAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
         if (mesValido.IsFailure)
@@ -63,7 +63,7 @@ public sealed class LeituraParaModeloService
     /// Toda despesa recorrente do usuário, com a despesa que ela gerou no mês, quando já gerou: um mês ainda não gerado
     /// mostra as recorrentes sem despesa, e não uma lista vazia.
     /// </summary>
-    public async Task<DespesasFixasDoMesParaModelo> ListarDespesasFixasAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<DespesasFixasDoMesParaModelo> ListarDespesasFixasAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
         if (mesValido.IsFailure)
@@ -90,7 +90,7 @@ public sealed class LeituraParaModeloService
     /// O balanço do mês pela renda líquida atual do usuário e pelos pagamentos das despesas do mês, inclusive a parcela
     /// da parcelada que cai nele. Só totais: nem o nome do usuário nem os descontos vão ao modelo.
     /// </summary>
-    public async Task<BalancoMensalParaModelo> ObterBalancoAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<BalancoMensalParaModelo> ObterBalancoAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
         if (mesValido.IsFailure)
@@ -124,7 +124,7 @@ public sealed class LeituraParaModeloService
     /// As saídas da conta que provavelmente pagaram as faturas que vencem no mês e que ainda não foram ligadas a elas, pela
     /// <see cref="CandidatosPagamentoFaturaAppService.ListarCandidatosMesVencimentoAsync"/>. Nada é gravado.
     /// </summary>
-    public async Task<CandidatosPagamentoFaturaParaModelo> ListarCandidatosPagamentoFaturaAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<CandidatosPagamentoFaturaParaModelo> ListarCandidatosPagamentoFaturaAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
         if (mesValido.IsFailure)

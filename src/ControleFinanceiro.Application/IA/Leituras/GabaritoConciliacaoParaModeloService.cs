@@ -30,7 +30,7 @@ public sealed class GabaritoConciliacaoParaModeloService
         _beneficiarios = beneficiarios;
     }
 
-    public async Task<VinculosConciliadosDoMesParaModelo> ListarAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<VinculosConciliadosDoMesParaModelo> ListarAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
         if (mesValido.IsFailure)

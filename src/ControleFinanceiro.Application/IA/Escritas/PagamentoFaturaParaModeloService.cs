@@ -37,33 +37,33 @@ public sealed class PagamentoFaturaParaModeloService
 
     /// <param name="idTransacao">Vem do modelo: um id que não é de transação vira erro, e não exceção.</param>
     /// <param name="idCartao">Vem do modelo: um id que não é de cartão vira erro, e não exceção.</param>
-    /// <param name="ano">O ano do vencimento da fatura; inválido, vira erro.</param>
     /// <param name="mes">O mês do vencimento da fatura; inválido, vira erro.</param>
+    /// <param name="ano">O ano do vencimento da fatura; inválido, vira erro.</param>
     public async Task<PagamentoFaturaParaModelo> PreverAsync(
         Guid idTransacao,
         Guid idCartao,
-        int ano,
         int mes,
+        int ano,
         CancellationToken cancellationToken)
     {
-        return await AplicarAsync(idTransacao, idCartao, ano, mes, cancellationToken)
+        return await AplicarAsync(idTransacao, idCartao, mes, ano, cancellationToken)
             .Match(previa => previa, PagamentoFaturaParaModelo.Falha);
     }
 
     /// <param name="idTransacao">Vem do modelo: um id que não é de transação vira erro, e não exceção.</param>
     /// <param name="idCartao">Vem do modelo: um id que não é de cartão vira erro, e não exceção.</param>
-    /// <param name="ano">O ano do vencimento da fatura; inválido, vira erro.</param>
     /// <param name="mes">O mês do vencimento da fatura; inválido, vira erro.</param>
+    /// <param name="ano">O ano do vencimento da fatura; inválido, vira erro.</param>
     /// <param name="resumo">O resumo da prévia que o usuário aprovou, nos argumentos da chamada.</param>
     public async Task<PagamentoFaturaParaModelo> ConfirmarAsync(
         Guid idTransacao,
         Guid idCartao,
-        int ano,
         int mes,
+        int ano,
         string resumo,
         CancellationToken cancellationToken)
     {
-        return await AplicarAsync(idTransacao, idCartao, ano, mes, cancellationToken)
+        return await AplicarAsync(idTransacao, idCartao, mes, ano, cancellationToken)
             .Ensure(pagamento => pagamento.ConfereResumo(resumo), ErrosParaModelo.PagamentoFatura.ResumoDivergente)
             .Tap(() => _unitOfWork.CommitAsync(cancellationToken))
             .Match(pagamento => pagamento, PagamentoFaturaParaModelo.Falha);
@@ -72,8 +72,8 @@ public sealed class PagamentoFaturaParaModeloService
     private async Task<Result<PagamentoFaturaParaModelo, ErroParaModelo>> AplicarAsync(
         Guid idTransacao,
         Guid idCartao,
-        int ano,
         int mes,
+        int ano,
         CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);

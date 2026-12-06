@@ -43,7 +43,7 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
-            .Should().Equal("resumo", "idTransacao", "idCartao", "ano", "mes");
+            .Should().Equal("resumo", "idTransacao", "idCartao", "mes", "ano");
     }
 
     [Fact]

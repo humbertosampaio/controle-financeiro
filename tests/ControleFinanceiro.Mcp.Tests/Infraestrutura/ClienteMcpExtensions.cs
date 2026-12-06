@@ -8,14 +8,14 @@ using System.Text.Json.Nodes;
 namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
 
 /// <summary>
-/// Chama as ferramentas como o modelo chamaria: as de leitura só com o ano e o mês, as do vínculo com os ids, e as do
+/// Chama as ferramentas como o modelo chamaria: as de leitura só com o mês e o ano, as do vínculo com os ids, e as do
 /// pagamento da fatura com os ids e o mês de vencimento.
 /// </summary>
 internal static class ClienteMcpExtensions
 {
     extension(McpClient clienteMcp)
     {
-        public ValueTask<CallToolResult> ChamarDoMesAsync(string ferramenta, int ano, int mes)
+        public ValueTask<CallToolResult> ChamarDoMesAsync(string ferramenta, int mes, int ano)
         {
             return clienteMcp.CallToolAsync(ferramenta, new Dictionary<string, object?> { ["ano"] = ano, ["mes"] = mes });
         }
@@ -47,7 +47,7 @@ internal static class ClienteMcpExtensions
         public ValueTask<CallToolResult> ListarCartoesAsync() => clienteMcp.CallToolAsync(Tools.ListarCartoes, new Dictionary<string, object?>());
 
         public ValueTask<CallToolResult> ListarCandidatosPagamentoFaturaAsync(MesReferencia mesVencimento) =>
-            clienteMcp.ChamarDoMesAsync(Tools.ListarCandidatosPagamentoFatura, mesVencimento.Ano, mesVencimento.Mes);
+            clienteMcp.ChamarDoMesAsync(Tools.ListarCandidatosPagamentoFatura, mesVencimento.Mes, mesVencimento.Ano);
 
         public ValueTask<CallToolResult> PreverPagamentoFaturaAsync(Guid idTransacao, Guid idCartao, MesReferencia mesVencimento)
         {

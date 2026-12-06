@@ -42,7 +42,7 @@ public sealed class ListarCandidatosPagamentoFaturaToolTests : IAsyncLifetime
     {
         McpClientTool ferramenta = await _servidor.ClienteMcp.ObterFerramentaAsync(Tools.ListarCandidatosPagamentoFatura);
 
-        ferramenta.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("ano", "mes");
+        ferramenta.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("mes", "ano");
     }
 
     [Theory, DomainAutoData]
@@ -78,7 +78,7 @@ public sealed class ListarCandidatosPagamentoFaturaToolTests : IAsyncLifetime
     [Fact]
     public async Task Listar_Quando_MesInvalido_Deve_DevolverApenasOErroSemRepetirOMes()
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarCandidatosPagamentoFatura, ano: 2026, mes: 13);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarCandidatosPagamentoFatura, mes: 13, ano: 2026);
 
         resultado.IsError.Should().NotBe(true);
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");

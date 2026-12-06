@@ -153,7 +153,7 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
         await using ServiceProvider servicos = MontarAgente(modelo);
 
         using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
-        return await servicos.GetRequiredService<AvaliacaoConciliacao>().AvaliarAsync(mes.Ano, mes.Mes, CancellationToken.None);
+        return await servicos.GetRequiredService<AvaliacaoConciliacao>().AvaliarAsync(mes.Mes, mes.Ano, CancellationToken.None);
     }
 
     /// <summary>O container do host, com a DLL do servidor da fixture e uma chave fictícia; o destino da conciliação não é usado.</summary>

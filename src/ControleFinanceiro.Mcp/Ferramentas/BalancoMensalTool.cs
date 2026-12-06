@@ -13,10 +13,10 @@ internal sealed class BalancoMensalTool
     [Description("Mostra o balanço de um mês: a renda líquida atual, o total já pago e o total pendente das despesas do mês (o pendente inclui a despesa do cartão cobrada na fatura e ainda não paga, pelo valor cobrado) e o saldo previsto (renda líquida menos pago e pendente). A renda é a de hoje, também para meses passados.")]
     public static Task<BalancoMensalParaModelo> Obter(
         LeituraParaModeloService leitura,
-        [Description("O ano, com quatro dígitos.")] int ano,
         [Description("O mês, de 1 a 12.")] int mes,
+        [Description("O ano, com quatro dígitos.")] int ano,
         CancellationToken cancellationToken)
     {
-        return leitura.ObterBalancoAsync(ano, mes, cancellationToken);
+        return leitura.ObterBalancoAsync(mes, ano, cancellationToken);
     }
 }

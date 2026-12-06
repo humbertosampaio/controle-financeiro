@@ -44,7 +44,7 @@ public sealed class ListarTransacoesToolTests : IAsyncLifetime
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
-            .Should().BeEquivalentTo("ano", "mes");
+            .Should().BeEquivalentTo("mes", "ano");
     }
 
     [Theory, DomainAutoData]
@@ -70,7 +70,7 @@ public sealed class ListarTransacoesToolTests : IAsyncLifetime
         IReadOnlyList<TransacaoConta> transacoes = await GravarExtratoAsync(fixture, NaData(fixture, mes.Inicio));
         TransacaoConta transacao = transacoes.Single();
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, mes.Ano, mes.Mes);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, mes.Mes, mes.Ano);
 
         resultado.Json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "transacoes");
         resultado.Json["transacoes"]![0]!.AsObject()
@@ -110,7 +110,7 @@ public sealed class ListarTransacoesToolTests : IAsyncLifetime
         LancamentoConta lancamento = NaData(fixture, mes.Inicio);
         await GravarExtratoAsync(fixture, lancamento.ComTextos(lancamento.Descricao, contraparte: null));
 
-        JsonObject json = (await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, mes.Ano, mes.Mes)).Json;
+        JsonObject json = (await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, mes.Mes, mes.Ano)).Json;
 
         json["transacoes"]![0]!.AsObject().Should().NotContainKey("contraparte");
     }
@@ -130,7 +130,7 @@ public sealed class ListarTransacoesToolTests : IAsyncLifetime
     [Fact]
     public async Task Listar_Quando_MesInvalido_Deve_DevolverSoOErroSemRepetirOMes()
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, ano: 2026, mes: 13);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, mes: 13, ano: 2026);
 
         resultado.IsError.Should().NotBe(true);
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
@@ -142,7 +142,7 @@ public sealed class ListarTransacoesToolTests : IAsyncLifetime
     {
         await using McpClient clienteMcp = await ServidorMcpFixture.IniciarClienteMcpAsync(_servidor.ConexaoDoContainer, idUsuario: null);
 
-        CallToolResult resultado = await clienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, ano: 2026, mes: 3);
+        CallToolResult resultado = await clienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, mes: 3, ano: 2026);
 
         resultado.IsError.Should().BeTrue();
         resultado.Texto.Should().NotContain("Mcp:IdUsuario")
@@ -152,7 +152,7 @@ public sealed class ListarTransacoesToolTests : IAsyncLifetime
 
     private async Task<TransacoesDoMesLidas> ListarAsync(MesReferencia mes)
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, mes.Ano, mes.Mes);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoes, mes.Mes, mes.Ano);
         return new TransacoesDoMesLidas(resultado.Json);
     }
 

@@ -34,7 +34,7 @@ public sealed class ConciliacaoParaModeloService
     }
 
     /// <summary>As saídas do mês, da conta e do cartão, que nenhuma despesa pagou nem cobrou. Entradas ficam de fora.</summary>
-    public async Task<TransacoesDoMesParaModelo> ListarTransacoesSemVinculoAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<TransacoesDoMesParaModelo> ListarTransacoesSemVinculoAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
         if (mesValido.IsFailure)
@@ -58,7 +58,7 @@ public sealed class ConciliacaoParaModeloService
     /// As despesas do mês, de qualquer tipo, que aguardam a transação que as liga ao extrato, cada uma com o beneficiário.
     /// A recorrente que ainda não gerou a despesa do mês fica de fora, e a do cartão já cobrada também.
     /// </summary>
-    public async Task<DespesasPendentesDoMesParaModelo> ListarDespesasPendentesAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<DespesasPendentesDoMesParaModelo> ListarDespesasPendentesAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
         if (mesValido.IsFailure)

@@ -15,10 +15,10 @@ internal sealed class PreverPagamentoFaturaTool
         PagamentoFaturaParaModeloService pagamento,
         [Description("O id da transação, uma saída da conta.")] Guid idTransacao,
         [Description("O id de um cartão da fatura.")] Guid idCartao,
-        [Description("O ano em que a fatura vence, com quatro dígitos.")] int ano,
         [Description("O mês em que a fatura vence, de 1 a 12.")] int mes,
+        [Description("O ano em que a fatura vence, com quatro dígitos.")] int ano,
         CancellationToken cancellationToken)
     {
-        return pagamento.PreverAsync(idTransacao, idCartao, ano, mes, cancellationToken);
+        return pagamento.PreverAsync(idTransacao, idCartao, mes, ano, cancellationToken);
     }
 }

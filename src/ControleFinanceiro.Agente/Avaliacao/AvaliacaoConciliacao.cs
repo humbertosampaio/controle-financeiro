@@ -28,7 +28,7 @@ public sealed class AvaliacaoConciliacao
     /// Avalia o mês. Falha quando o servidor não anuncia as ferramentas permitidas, não devolve o gabarito ou a conversa
     /// não termina.
     /// </summary>
-    public async Task<Result<RelatorioAvaliacao>> AvaliarAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<Result<RelatorioAvaliacao>> AvaliarAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         await using McpClient cliente = await _servidorConciliacao.ConectarReabertoAsync(cancellationToken);
         IList<McpClientTool> anunciadas = await cliente.ListToolsAsync(cancellationToken: cancellationToken);
@@ -37,7 +37,7 @@ public sealed class AvaliacaoConciliacao
         if (ferramentas.IsFailure)
             return Result.Failure<RelatorioAvaliacao>(ferramentas.Error);
 
-        AIFunctionArguments mesAvaliado = new() { [Tools.Parametros.Ano] = ano, [Tools.Parametros.Mes] = mes };
+        AIFunctionArguments mesAvaliado = new() { [Tools.Parametros.Mes] = mes, [Tools.Parametros.Ano] = ano };
         Result<IReadOnlyList<VinculoEsperado>> gabarito = GabaritoConciliacao.Ler(
             await ferramentas.Value.Gabarito.InvokeAsync(mesAvaliado, cancellationToken));
         if (gabarito.IsFailure)
@@ -45,8 +45,8 @@ public sealed class AvaliacaoConciliacao
 
         SugestoesColetadas sugestoes = new();
         Result<RelatoConciliacao> relato = await _conversaConciliacao.ConciliarAsync(
-            ano,
             mes,
+            ano,
             ferramentas.Value.Conciliacao,
             sugestoes,
             cancellationToken);

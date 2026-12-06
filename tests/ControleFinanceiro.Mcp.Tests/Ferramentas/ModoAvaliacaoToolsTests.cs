@@ -69,7 +69,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         await _vinculo.GravarVinculoAsync(saida, despesa);
         MesReferencia mesSaida = saida.Data;
 
-        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mesSaida.Ano, mesSaida.Mes);
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mesSaida.Mes, mesSaida.Ano);
 
         new TransacoesDoMesLidas(resultado.Json).Transacoes.Select(t => t.Id).Should().Equal(saida.Id.Value);
     }
@@ -81,7 +81,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);
         MesReferencia mes = fatura.Saida.Data;
 
-        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mes.Ano, mes.Mes);
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mes.Mes, mes.Ano);
 
         new TransacoesDoMesLidas(resultado.Json).Transacoes.Select(t => t.Id).Should().Equal(fatura.Saida.Id.Value);
     }
@@ -92,7 +92,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         await _vinculo.GravarVinculoAsync(saida, despesa);
 
-        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarDespesasPendentes, mes.Ano, mes.Mes);
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarDespesasPendentes, mes.Mes, mes.Ano);
 
         new DespesasPendentesDoMesLidas(resultado.Json).DespesasPendentes.Select(d => d.Despesa.Id).Should().Equal(despesa.Id.Value);
     }
@@ -200,14 +200,14 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     [Fact]
     public async Task ListarVinculosConciliados_Quando_MesInvalido_Deve_DevolverApenasOErro()
     {
-        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarVinculosConciliados, ano: 2026, mes: 13);
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarVinculosConciliados, mes: 13, ano: 2026);
 
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
     }
 
     private async Task<VinculosConciliadosDoMesLidos> ListarGabaritoAsync(MesReferencia mes)
     {
-        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarVinculosConciliados, mes.Ano, mes.Mes);
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarVinculosConciliados, mes.Mes, mes.Ano);
         return new VinculosConciliadosDoMesLidos(resultado.Json);
     }
 

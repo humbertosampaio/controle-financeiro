@@ -67,8 +67,8 @@ try
     }
 
     Result<IReadOnlyList<string>> linhas = avaliar
-        ? await AvaliarAsync(host.Services, ano, mes, cancelamento.Token)
-        : await ConciliarAsync(host.Services, ano, mes, cancelamento.Token);
+        ? await AvaliarAsync(host.Services, mes, ano, cancelamento.Token)
+        : await ConciliarAsync(host.Services, mes, ano, cancelamento.Token);
 
     await host.StopAsync(CancellationToken.None);
 
@@ -104,20 +104,20 @@ static string[] FalhasConfiguracao(Exception excecao)
 }
 
 // As sugestões saem durante a conversa, pelo destino do console; aqui, só o relato.
-static async Task<Result<IReadOnlyList<string>>> ConciliarAsync(IServiceProvider servicos, int ano, int mes, CancellationToken cancellationToken)
+static async Task<Result<IReadOnlyList<string>>> ConciliarAsync(IServiceProvider servicos, int mes, int ano, CancellationToken cancellationToken)
 {
     Result<RelatoConciliacao> relato = await servicos
         .GetRequiredService<AgenteConciliacao>()
-        .ConciliarAsync(ano, mes, cancellationToken);
+        .ConciliarAsync(mes, ano, cancellationToken);
 
     return relato.Map(r => (IReadOnlyList<string>)[SaidaConsole.Linha(r)]);
 }
 
-static async Task<Result<IReadOnlyList<string>>> AvaliarAsync(IServiceProvider servicos, int ano, int mes, CancellationToken cancellationToken)
+static async Task<Result<IReadOnlyList<string>>> AvaliarAsync(IServiceProvider servicos, int mes, int ano, CancellationToken cancellationToken)
 {
     Result<RelatorioAvaliacao> relatorio = await servicos
         .GetRequiredService<AvaliacaoConciliacao>()
-        .AvaliarAsync(ano, mes, cancellationToken);
+        .AvaliarAsync(mes, ano, cancellationToken);
 
     return relatorio.Map(r => (IReadOnlyList<string>)r.Transacoes
         .Select(SaidaConsole.Linha)
