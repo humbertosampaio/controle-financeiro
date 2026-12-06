@@ -2,6 +2,7 @@ using ControleFinanceiro.Agente;
 using ControleFinanceiro.Agente.Cli;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Observabilidade;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

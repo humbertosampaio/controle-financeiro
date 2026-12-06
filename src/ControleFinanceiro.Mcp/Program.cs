@@ -2,6 +2,7 @@ using ControleFinanceiro.Application;
 using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
+using ControleFinanceiro.Observabilidade;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
