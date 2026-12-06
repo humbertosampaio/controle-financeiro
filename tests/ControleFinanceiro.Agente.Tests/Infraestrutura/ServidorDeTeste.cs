@@ -25,6 +25,23 @@ internal static class ServidorDeTeste
         return new JsonObject { ["despesasPendentes"] = new JsonArray(despesas) };
     }
 
+    /// <summary>O gabarito com um par por item, com as marcas de cada um.</summary>
+    public static JsonObject VinculosConciliados(params (Guid IdTransacao, Guid IdDespesa, bool DespesaNoMes, bool TransacaoNoMes, bool ApenasDocumento)[] pares)
+    {
+        JsonNode[] vinculos = pares
+            .Select(par => (JsonNode)new JsonObject
+            {
+                ["idTransacao"] = par.IdTransacao,
+                ["idDespesa"] = par.IdDespesa,
+                ["despesaNoMes"] = par.DespesaNoMes,
+                ["transacaoNoMes"] = par.TransacaoNoMes,
+                ["apenasDocumento"] = par.ApenasDocumento,
+            })
+            .ToArray();
+
+        return new JsonObject { ["vinculos"] = new JsonArray(vinculos) };
+    }
+
     /// <summary>A prévia que aceita o par: devolve o vínculo, sem o erro.</summary>
     public static AIFunction PreverVinculoAceito() => Ferramenta(Tools.PreverVinculo, new JsonObject { ["resumo"] = "resumo" });
 
