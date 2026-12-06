@@ -1,11 +1,12 @@
+using ControleFinanceiro.Observabilidade;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Serilog;
 
 namespace Microsoft.Extensions.Hosting;
 
@@ -16,11 +17,14 @@ public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
+    private const string VariavelEndpointOtlp = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
     extension<TBuilder>(TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         public TBuilder AddServiceDefaults()
         {
+            builder.ConfigureLogging();
+
             builder.ConfigureOpenTelemetry();
 
             builder.AddDefaultHealthChecks();
@@ -45,14 +49,29 @@ public static class Extensions
             return builder;
         }
 
-        public TBuilder ConfigureOpenTelemetry()
+        /// <summary>
+        /// O log vai pelo Serilog, com os sinks e os níveis da seção <c>Serilog</c> da configuração. Com o AppHost no ar,
+        /// vai também ao dashboard do Aspire, pelas variáveis <c>OTEL_*</c> que ele injeta (endereço, protocolo, chave e
+        /// recurso); o <c>TraceId</c> e o <c>SpanId</c> vêm do <see cref="System.Diagnostics.Activity.Current"/>. Traces e
+        /// métricas ficam no OpenTelemetry.
+        /// </summary>
+        public TBuilder ConfigureLogging()
         {
-            builder.Logging.AddOpenTelemetry(logging =>
+            builder.AddLogging(configuracao =>
             {
-                logging.IncludeFormattedMessage = true;
-                logging.IncludeScopes = true;
+                if (string.IsNullOrWhiteSpace(builder.Configuration[VariavelEndpointOtlp]))
+                    return;
+
+                configuracao.WriteTo.OpenTelemetry(
+                    opcoes => opcoes.OnBeginSuppressInstrumentation = SuppressInstrumentationScope.Begin,
+                    variavel => builder.Configuration[variavel]);
             });
 
+            return builder;
+        }
+
+        public TBuilder ConfigureOpenTelemetry()
+        {
             builder.Services.AddOpenTelemetry()
                 .WithMetrics(metrics =>
                 {
@@ -81,7 +100,7 @@ public static class Extensions
 
         private TBuilder AddOpenTelemetryExporters()
         {
-            var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+            var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration[VariavelEndpointOtlp]);
 
             if (useOtlpExporter)
             {

@@ -33,6 +33,9 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 {
     private static readonly Uri _rotaCadastro = new("/api/usuarios", UriKind.Relative);
 
+    /// <summary>O endpoint do Seq, no sink <c>SeqOtlp</c> da chave <c>Seq</c> do <c>appsettings.Development.json</c>.</summary>
+    private const string ChaveEndpointSeq = "Serilog:WriteTo:Seq:Args:endpoint";
+
     /// <summary>O intervalo do laço do worker, curto para o teste que o sobe não esperar.</summary>
     private const string IntervaloWorkerCurto = "00:00:00.100";
 
@@ -63,7 +66,9 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         _factory = new WebApplicationFactory<webapi::Program>()
             .WithWebHostBuilder(builder => builder
                 .UseEnvironment("Development")
-                .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer));
+                .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer)
+                // Vence o endpoint do appsettings.Development.json e deixa o sink do Seq sem destino.
+                .UseSetting(ChaveEndpointSeq, string.Empty));
 
         // Criar o client sobe a API e, com ela, aplica as migrations.
         Client = _factory.CreateClient();
@@ -73,6 +78,12 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         string? conexaoDaApi = await ConsultarAsync(db => Task.FromResult(db.Database.GetConnectionString()));
         if (!MesmoBanco(conexaoDaApi, ConexaoDoContainer))
             throw new InvalidOperationException("A API dos testes não está usando o Postgres do container.");
+
+        // Pela mesma razão, o log dos testes não pode chegar ao Seq do desenvolvedor. O logger nasce antes do Build e
+        // esta leitura vem depois: ela vale porque o UseSetting chega antes do Build, como a conexão acima, que a
+        // Persistence lê no registro.
+        if (!string.IsNullOrWhiteSpace(Factory.Services.GetRequiredService<IConfiguration>()[ChaveEndpointSeq]))
+            throw new InvalidOperationException("A API dos testes está mandando o log ao Seq.");
 
         _servicosWorker = MontarServicosWorker();
         // Como na partida do worker: as opções ligadas à configuração e os validadores achados pela varredura.

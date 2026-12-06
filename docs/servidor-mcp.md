@@ -94,12 +94,12 @@ O arquivo pode trazer dados do arquivo importado (a mensagem de uma exceção do
 
 ### Seq
 
-O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e do [agente](agente-conciliacao.md#saída), que não aparecem no dashboard do Aspire.
+O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e do [agente](agente-conciliacao.md#saída), que não aparecem no dashboard do Aspire, e o da [API e do worker](ambiente-local.md#log-da-api-e-do-worker).
 
 - **Subir:** o AppHost (`dotnet run --project src/ControleFinanceiro.AppHost`) sobe o container `seq`, persistente como o Postgres: ele continua no ar com o AppHost parado, e os dados ficam no volume `seq-volume`. Com o Seq fora do ar, o servidor roda e encerra como antes, e o arquivo continua sendo gravado.
 - **Onde ver:** http://localhost:5341, presa em `127.0.0.1`, com o usuário `admin`. Filtre pelo `service.name` e separe os processos pelo `IdProcesso`.
 - **Senha de admin:** escolhida por você e gravada nos User Secrets do AppHost (`Parameters:SeqAdminPassword`, em [ambiente local](ambiente-local.md)). Ela só vale na primeira subida: depois fica no volume, e a troca é pela interface do Seq.
-- **Chave de ingestão:** o login da interface não protege a ingestão. Uma vez, ligue em Settings → API Keys a exigência de chave na ingestão, para o Seq recusar evento sem chave, e crie uma chave só de ingestão. Grave-a nos User Secrets do servidor e do agente, nunca em `appsettings*.json` (o `pre-commit` barra):
+- **Chave de ingestão:** o login da interface não protege a ingestão. Uma vez, ligue em Settings → API Keys a exigência de chave na ingestão, para o Seq recusar evento sem chave, e crie uma chave só de ingestão. Grave-a nos User Secrets do servidor, do agente, da API e do worker, nunca em `appsettings*.json` (o `pre-commit` barra):
 
   ```powershell
   dotnet user-secrets set "Serilog:WriteTo:Seq:Args:apiKey" "<chave>" --project src/ControleFinanceiro.Mcp
