@@ -238,6 +238,143 @@ public sealed class DespesaSimplesTests
         sut.AguardaVinculo(sut.MesReferencia).Should().BeFalse();
     }
 
+    [Theory, DomainAutoData]
+    public void PassaPelaConciliacao_Quando_GeradaPelaRecorrente_Deve_SerVerdadeiro(DespesaSimples sut)
+    {
+        sut.PassaPelaConciliacao.Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void PassaPelaConciliacao_Quando_SemRecorrente_Deve_SerFalso(DespesaSimples modelo)
+    {
+        DespesaSimples sut = modelo.SemRecorrente();
+
+        sut.PassaPelaConciliacao.Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TransacaoConciliada_Quando_PagaPelaSaida_Deve_SerASaida(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
+
+        sut.TransacaoConciliada.Should().HaveValue(saidaConta.Id);
+    }
+
+    [Theory, DomainAutoData]
+    public void TransacaoConciliada_Quando_Pendente_Deve_SerVazia(DespesaSimples sut)
+    {
+        sut.TransacaoConciliada.Should().HaveNoValue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TransacaoConciliada_Quando_SemRecorrente_Deve_SerVazia(DespesaSimples modelo, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        DespesaSimples sut = modelo.SemRecorrente();
+        Pagar(sut, transacoes, saida);
+
+        sut.TransacaoConciliada.Should().HaveNoValue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void FoiConciliada_Quando_PagaPelaSaida_Deve_SerVerdadeiro(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        Pagar(sut, transacoes, saida);
+
+        sut.FoiConciliada.Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void FoiConciliada_Quando_Pendente_Deve_SerFalso(DespesaSimples sut)
+    {
+        sut.FoiConciliada.Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void UsaTransacaoConciliada_Quando_PagaPelaSaida_Deve_SerVerdadeiro(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
+
+        sut.UsaTransacaoConciliada(saidaConta.Id).Should().BeTrue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void UsaTransacaoConciliada_Quando_OutraTransacao_Deve_SerFalso(
+        DespesaSimples sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida,
+        IdTransacao outraTransacao)
+    {
+        Pagar(sut, transacoes, saida);
+
+        sut.UsaTransacaoConciliada(outraTransacao).Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void TemPagamentoNoMes_Quando_MesDoPagamento_Deve_SerVerdadeiro(DespesaSimples sut)
+    {
+        sut.TemPagamentoNoMes(sut.MesReferencia).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void TemPagamentoNoMes_Quando_OutroMes_Deve_SerFalso(DespesaSimples sut)
+    {
+        sut.TemPagamentoNoMes(sut.MesReferencia.Posterior()).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void UsaTransacaoForaConciliacao_Quando_PagaPelaSaida_Deve_SerFalso(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
+
+        sut.UsaTransacaoForaConciliacao(saidaConta.Id).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void UsaTransacaoForaConciliacao_Quando_SemRecorrentePagaPelaSaida_Deve_SerVerdadeiro(
+        DespesaSimples modelo,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        DespesaSimples sut = modelo.SemRecorrente();
+        TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
+
+        sut.UsaTransacaoForaConciliacao(saidaConta.Id).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void AguardaVinculoReaberto_Quando_PendenteNoMes_Deve_SerVerdadeiro(DespesaSimples sut)
+    {
+        sut.AguardaVinculoReaberto(sut.MesReferencia).Should().BeTrue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void AguardaVinculoReaberto_Quando_PagaPelaSaida_Deve_SerVerdadeiro(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        Pagar(sut, transacoes, saida);
+
+        sut.AguardaVinculoReaberto(sut.MesReferencia).Should().BeTrue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void AguardaVinculoReaberto_Quando_PagaPelaSaidaEOutroMes_Deve_SerFalso(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        Pagar(sut, transacoes, saida);
+
+        sut.AguardaVinculoReaberto(sut.MesReferencia.Posterior()).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void AguardaVinculoReaberto_Quando_SemRecorrentePagaPelaSaida_Deve_SerFalso(
+        DespesaSimples modelo,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        DespesaSimples sut = modelo.SemRecorrente();
+        Pagar(sut, transacoes, saida);
+
+        sut.AguardaVinculoReaberto(sut.MesReferencia).Should().BeFalse();
+    }
+
     private static TransacaoConta Pagar(DespesaSimples despesa, TransacoesDeTeste transacoes, SaidaDeTeste saida)
     {
         TransacaoConta saidaConta = transacoes.DaConta(saida.AVista());

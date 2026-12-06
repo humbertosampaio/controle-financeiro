@@ -86,4 +86,47 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
 
     /// <summary>Verdadeiro quando uma compra do cartão cobrou o pagamento que cai no mês.</summary>
     protected abstract bool FoiCobradaEm(MesReferencia mesReferencia);
+
+    /// <summary>
+    /// Verdadeiro quando a despesa passa pela conciliação da despesa prevista: a gerada pela recorrente nasce pendente, à
+    /// espera do vínculo com a transação do extrato, que o agente sugere. A lançada avulsa também pode ganhar vínculo (a
+    /// adiada cobrada depois por uma compra), mas fica fora, assim como as parcelas, que a conciliação automática vincula.
+    /// </summary>
+    public bool PassaPelaConciliacao => IdDespesaRecorrente is not null;
+
+    /// <summary>
+    /// A transação vinculada à despesa prevista pela recorrente: a saída que pagou a simples ou a compra que cobrou a
+    /// adiada. Nada quando a despesa não <see cref="PassaPelaConciliacao"/> ou ainda não tem vínculo.
+    /// </summary>
+    public Maybe<IdTransacao> TransacaoConciliada => PassaPelaConciliacao ? TransacaoVinculada : Maybe<IdTransacao>.None;
+
+    /// <summary>
+    /// Verdadeiro quando a conciliação da despesa prevista já a vinculou a uma transação (<see cref="TransacaoConciliada"/>).
+    /// </summary>
+    public bool FoiConciliada => TransacaoConciliada.HasValue;
+
+    /// <summary>
+    /// A transação vinculada à despesa inteira, viesse ela ou não de uma recorrente. A parcelada, vinculada parcela a
+    /// parcela, não tem uma só.
+    /// </summary>
+    protected abstract Maybe<IdTransacao> TransacaoVinculada { get; }
+
+    /// <summary>Verdadeiro quando a transação é a <see cref="TransacaoConciliada"/> da despesa.</summary>
+    public bool UsaTransacaoConciliada(IdTransacao idTransacao) => TransacaoConciliada == idTransacao;
+
+    /// <summary>
+    /// Verdadeiro quando a despesa usa a transação por outro caminho que não o vínculo da despesa prevista: o pagamento
+    /// da fatura, a cobrança de uma parcela ou o vínculo da despesa lançada avulsa.
+    /// </summary>
+    public bool UsaTransacaoForaConciliacao(IdTransacao idTransacao) => UsaTransacao(idTransacao) && !UsaTransacaoConciliada(idTransacao);
+
+    /// <summary>Verdadeiro quando a despesa tem um pagamento que cai no mês de referência.</summary>
+    public bool TemPagamentoNoMes(MesReferencia mesReferencia) => PagamentoDoMes(mesReferencia).HasValue;
+
+    /// <summary>
+    /// O <see cref="AguardaVinculo"/> do mês como se a conciliação da despesa prevista não tivesse acontecido: verdadeiro
+    /// também quando a despesa <see cref="TemPagamentoNoMes"/> e <see cref="FoiConciliada"/>.
+    /// </summary>
+    public bool AguardaVinculoReaberto(MesReferencia mesReferencia) =>
+        AguardaVinculo(mesReferencia) || (TemPagamentoNoMes(mesReferencia) && FoiConciliada);
 }

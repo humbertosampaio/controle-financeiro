@@ -107,6 +107,12 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     protected override bool FoiCobradaEm(MesReferencia mesReferencia) =>
         ParcelaDoMes(mesReferencia).Map(p => p.TemCobranca).GetValueOrDefault(defaultValue: false);
 
+    /// <summary>
+    /// Sempre nada: cada parcela tem o próprio vínculo, criado pela conciliação automática, e nenhuma espera o vínculo da
+    /// conciliação da despesa prevista.
+    /// </summary>
+    protected override Maybe<IdTransacao> TransacaoVinculada => Maybe<IdTransacao>.None;
+
     /// <summary>As parcelas que a transação pagou, vazio quando ela não pagou nenhuma.</summary>
     public IReadOnlyList<ParcelaDespesa> ParcelasPagasPor(IdTransacao idTransacao) =>
         _parcelas.Where(p => p.Pagamento.IdTransacao == idTransacao).ToList();

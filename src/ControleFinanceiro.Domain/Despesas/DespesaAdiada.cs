@@ -183,4 +183,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         Cobranca?.IdTransacao == idTransacao ? Pagamento : Maybe<Pagamento>.None;
 
     protected override bool FoiCobradaEm(MesReferencia mesReferencia) => MesReferencia == mesReferencia && Cobranca is not null;
+
+    /// <summary>A compra que cobrou a adiada. A saída que pagou a fatura não conta: ela paga a fatura inteira.</summary>
+    protected override Maybe<IdTransacao> TransacaoVinculada =>
+        Cobranca is null ? Maybe<IdTransacao>.None : Cobranca.IdTransacao;
 }
