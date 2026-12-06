@@ -100,11 +100,13 @@ public static class Extensions
 
         private TBuilder AddOpenTelemetryExporters()
         {
-            var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration[VariavelEndpointOtlp]);
-
-            if (useOtlpExporter)
+            // Um exportador por sinal, e não o UseOtlpExporter, que não aceita outro AddOtlpExporter no mesmo container.
+            // Os dois leem as variáveis OTEL_* que o AppHost injeta. O log vai ao dashboard pelo Serilog.
+            if (!string.IsNullOrWhiteSpace(builder.Configuration[VariavelEndpointOtlp]))
             {
-                builder.Services.AddOpenTelemetry().UseOtlpExporter();
+                builder.Services.AddOpenTelemetry()
+                    .WithMetrics(metrics => metrics.AddOtlpExporter())
+                    .WithTracing(tracing => tracing.AddOtlpExporter());
             }
 
             // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)
