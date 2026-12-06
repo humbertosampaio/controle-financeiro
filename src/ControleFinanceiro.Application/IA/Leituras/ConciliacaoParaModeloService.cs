@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Despesas;
@@ -9,20 +10,27 @@ namespace ControleFinanceiro.Application.IA.Leituras;
 
 /// <summary>
 /// As leituras de que a conciliação precisa, já como tipos de saída: as saídas do mês ainda sem vínculo e as despesas do
-/// mês que as esperam, com o beneficiário. Os repositórios enxergam só o usuário atual. O mês vem do modelo e pode ser
-/// inválido: a falha volta no envelope, com mensagem fixa.
+/// mês que as esperam, com o beneficiário. O que conta como já vinculado é a <see cref="IVisaoConciliacao"/> que decide.
+/// Os repositórios enxergam só o usuário atual. O mês vem do modelo e pode ser inválido: a falha volta no envelope, com
+/// mensagem fixa.
 /// </summary>
 public sealed class ConciliacaoParaModeloService
 {
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRepository _despesas;
     private readonly IBeneficiarioRepository _beneficiarios;
+    private readonly IVisaoConciliacao _visaoConciliacao;
 
-    public ConciliacaoParaModeloService(ITransacaoRepository transacoes, IDespesaRepository despesas, IBeneficiarioRepository beneficiarios)
+    public ConciliacaoParaModeloService(
+        ITransacaoRepository transacoes,
+        IDespesaRepository despesas,
+        IBeneficiarioRepository beneficiarios,
+        IVisaoConciliacao visaoConciliacao)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _beneficiarios = beneficiarios;
+        _visaoConciliacao = visaoConciliacao;
     }
 
     /// <summary>As saídas do mês, da conta e do cartão, que nenhuma despesa pagou nem cobrou. Entradas ficam de fora.</summary>
@@ -41,7 +49,7 @@ public sealed class ConciliacaoParaModeloService
         return TransacoesDoMesParaModelo.De(
             mesReferencia,
             saidas
-                .Where(saida => !despesasQueUsam.Any(despesa => despesa.UsaTransacao(saida.Id)))
+                .Where(saida => _visaoConciliacao.TransacaoAguardaVinculo(saida, despesasQueUsam))
                 .Select(saida => saida.ParaModelo())
                 .ToArray());
     }
@@ -65,7 +73,7 @@ public sealed class ConciliacaoParaModeloService
         return DespesasPendentesDoMesParaModelo.De(
             mesReferencia,
             despesasMes
-                .Where(despesa => despesa.AguardaVinculo(mesReferencia))
+                .Where(despesa => _visaoConciliacao.DespesaAguardaVinculo(despesa, mesReferencia))
                 .Select(despesa => despesa.ParaModelo(beneficiariosPorId[despesa.IdBeneficiario], mesReferencia))
                 .ToArray());
     }
