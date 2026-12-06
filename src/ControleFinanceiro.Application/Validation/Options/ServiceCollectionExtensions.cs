@@ -13,6 +13,12 @@ public static class ServiceCollectionExtensions
         /// para elas: configuração inválida impede o host de subir. As mensagens saem em pt-BR, a cultura do app, qualquer
         /// que seja a da máquina, como na WebApi.
         /// </summary>
+        /// <remarks>
+        /// A opção é a classe <c>&lt;Nome&gt;Options</c>, com a constante <c>Secao</c>, e o validador, o
+        /// <c>&lt;Nome&gt;OptionsValidator</c>, que o host registra pela varredura do assembly dele
+        /// (<c>AddValidatorsFromAssembly</c>, transiente). A propriedade que o validador obriga é <c>required</c>, e as
+        /// mensagens são as padrão do FluentValidation, com <c>WithMessage</c> só onde não há padrão equivalente.
+        /// </remarks>
         public IServiceCollection AddValidatedOptions<TOptions>(string secao)
             where TOptions : class
         {

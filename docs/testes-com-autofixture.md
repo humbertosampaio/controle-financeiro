@@ -190,7 +190,7 @@ Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada
 
 Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio.
 
-**Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca vai para um teste de unidade (`Worker.Tests`), e não se cria interface só para trocar a implementação no teste.
+**Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca vai para um teste de unidade (`Worker.Tests`). O `src` não ganha interface, opção nem parâmetro que só o teste usa: o teste troca o que a aplicação leria pela configuração dele, como um `appsettings` próprio, valores acrescentados ao `IConfiguration` ou variáveis de ambiente que um processo filho herda.
 
 **Dublê, só se for necessário.** Antes de usar um, confira se o teste não passa pelo código real: cada dublê troca comportamento por suposição e enfraquece o teste. Quando é necessário, o de interface é NSubstitute, montado no teste; classe de dublê só quando o NSubstitute não alcança (`AggregateRootStub`).
 
