@@ -21,6 +21,7 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.Worker` | Processo que trata as mensagens do outbox pelos tratadores dos eventos | Application, Persistence |
 | `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres, a API e o worker localmente | — |
 | `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | — |
+| `src/ControleFinanceiro.Observabilidade` | Serilog dos hosts e o envio ao Seq, com a exceção sanitizada | — |
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Testes de domínio (xUnit + AutoFixture + FluentAssertions) | Domain |
 | `tests/ControleFinanceiro.Infrastructure.Importacao.Tests` | Testes dos leitores de extrato com arquivos fictícios em `Fixtures/` | Importacao, Tests.Shared |

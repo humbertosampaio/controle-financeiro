@@ -82,6 +82,7 @@ public sealed class SaidaModeloArquiteturaTests
         "ControleFinanceiro.Domain",
         "ControleFinanceiro.Infrastructure.Importacao",
         "ControleFinanceiro.Infrastructure.Persistence",
+        "ControleFinanceiro.Observabilidade",
         "ControleFinanceiro.ServiceDefaults",
         "ControleFinanceiro.Worker",
         "ControleFinanceiro.WebApi"
