@@ -93,7 +93,7 @@ public sealed class FaturaTests
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(5)), outroSufixo),
             ]).Value;
 
-        sut.PeriodoCartao(sufixo).Should().Be(new Periodo(dia.AddDays(-270), dia));
+        sut.PeriodoCartao(sufixo).Should().Be(Periodo.Criar(dia.AddDays(-270), dia).Value);
     }
 
     [Theory, DomainAutoData]
@@ -114,7 +114,7 @@ public sealed class FaturaTests
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(5)), outroSufixo),
             ]).Value;
 
-        sut.Periodo.Should().Be(new Periodo(dia.AddDays(-400), dia.AddDays(5)));
+        sut.Periodo.Should().Be(Periodo.Criar(dia.AddDays(-400), dia.AddDays(5)).Value);
     }
 
     [Theory, DomainAutoData]

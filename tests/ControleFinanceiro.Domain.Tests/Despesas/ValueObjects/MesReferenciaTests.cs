@@ -345,7 +345,7 @@ public sealed class MesReferenciaTests
     [Fact]
     public void Entre_Quando_IntervaloViraOAno_Deve_ListarCadaMesEmOrdem()
     {
-        IReadOnlyList<MesReferencia> result = MesReferencia.Entre(new Periodo(new DateOnly(2026, 11, 30), new DateOnly(2027, 1, 1)));
+        IReadOnlyList<MesReferencia> result = MesReferencia.Entre(Periodo.Criar(new DateOnly(2026, 11, 30), new DateOnly(2027, 1, 1)).Value);
 
         result.Should().Equal((MesReferencia)(11, 2026), (MesReferencia)(12, 2026), (MesReferencia)(1, 2027));
     }
@@ -353,6 +353,6 @@ public sealed class MesReferenciaTests
     [Theory, DomainAutoData]
     public void Periodo_Deve_IrDoPrimeiroAoUltimoDiaDoMes(MesReferencia sut)
     {
-        sut.Periodo.Should().Be(new Periodo(sut.Inicio, sut.Fim));
+        sut.Periodo.Should().Be(Periodo.Criar(sut.Inicio, sut.Fim).Value);
     }
 }

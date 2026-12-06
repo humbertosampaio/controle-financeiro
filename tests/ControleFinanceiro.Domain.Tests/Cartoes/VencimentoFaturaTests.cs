@@ -104,7 +104,7 @@ public sealed class VencimentoFaturaTests
     [Fact]
     public void MesesVencimentoFaturasPagaveisEm_Quando_JanelaDentroDoMes_Deve_SerApenasOMes()
     {
-        Periodo periodoPagamentos = new Periodo(new DateOnly(2026, 3, 8), new DateOnly(2026, 3, 24));
+        Periodo periodoPagamentos = Periodo.Criar(new DateOnly(2026, 3, 8), new DateOnly(2026, 3, 24)).Value;
 
         IReadOnlyList<MesReferencia> result = VencimentoFatura.MesesVencimentoFaturasPagaveisEm(periodoPagamentos);
 
@@ -115,7 +115,7 @@ public sealed class VencimentoFaturaTests
     [Fact]
     public void MesesVencimentoFaturasPagaveisEm_Quando_InicioMenosDiasDepoisNoMesAnterior_Deve_ComecarNoMesAnterior()
     {
-        Periodo periodoPagamentos = new Periodo(new DateOnly(2026, 3, 7), new DateOnly(2026, 3, 24));
+        Periodo periodoPagamentos = Periodo.Criar(new DateOnly(2026, 3, 7), new DateOnly(2026, 3, 24)).Value;
 
         IReadOnlyList<MesReferencia> result = VencimentoFatura.MesesVencimentoFaturasPagaveisEm(periodoPagamentos);
 
@@ -126,7 +126,7 @@ public sealed class VencimentoFaturaTests
     [Fact]
     public void MesesVencimentoFaturasPagaveisEm_Quando_FimMaisDiasAntesNoMesSeguinte_Deve_TerminarNoMesSeguinte()
     {
-        Periodo periodoPagamentos = new Periodo(new DateOnly(2026, 3, 8), new DateOnly(2026, 3, 25));
+        Periodo periodoPagamentos = Periodo.Criar(new DateOnly(2026, 3, 8), new DateOnly(2026, 3, 25)).Value;
 
         IReadOnlyList<MesReferencia> result = VencimentoFatura.MesesVencimentoFaturasPagaveisEm(periodoPagamentos);
 
@@ -144,7 +144,7 @@ public sealed class VencimentoFaturaTests
         int mesFim,
         int diaFim)
     {
-        Periodo periodoPagamentos = new Periodo(new DateOnly(anoInicio, mesInicio, diaInicio), new DateOnly(anoFim, mesFim, diaFim));
+        Periodo periodoPagamentos = Periodo.Criar(new DateOnly(anoInicio, mesInicio, diaInicio), new DateOnly(anoFim, mesFim, diaFim)).Value;
 
         IReadOnlyList<MesReferencia> result = VencimentoFatura.MesesVencimentoFaturasPagaveisEm(periodoPagamentos);
 

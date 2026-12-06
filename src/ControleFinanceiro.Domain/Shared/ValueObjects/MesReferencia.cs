@@ -109,7 +109,7 @@ public sealed class MesReferencia : ComparableValueObject
     }
 
     /// <summary>Os dias do mês, do primeiro ao último.</summary>
-    public Periodo Periodo => new Periodo(Inicio, Fim);
+    public Periodo Periodo => Periodo.Criar(Inicio, Fim).Value;
 
     public bool Contem(DateOnly data) => Periodo.Contem(data);
     public bool Contem(DateTimeOffset data) => Contem(data.ToDateOnly());

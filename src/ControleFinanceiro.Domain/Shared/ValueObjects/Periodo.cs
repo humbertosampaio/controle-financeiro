@@ -11,16 +11,8 @@ public sealed class Periodo : ValueObject
     public DateOnly Inicio { get; }
     public DateOnly Fim { get; }
 
-    /// <summary>
-    /// O período de datas sabidamente válidas, como as de um teste ou as que o próprio código calculou. A entrada que pode
-    /// ser inválida, como o cabeçalho de um arquivo, passa pelo <see cref="Criar"/>.
-    /// </summary>
-    /// <exception cref="ArgumentException">Quando o início é depois do fim: é bug de quem chama.</exception>
-    public Periodo(DateOnly inicio, DateOnly fim)
+    private Periodo(DateOnly inicio, DateOnly fim)
     {
-        if (inicio > fim)
-            throw new ArgumentException(ErroInicioDepoisFim, nameof(fim));
-
         Inicio = inicio;
         Fim = fim;
     }

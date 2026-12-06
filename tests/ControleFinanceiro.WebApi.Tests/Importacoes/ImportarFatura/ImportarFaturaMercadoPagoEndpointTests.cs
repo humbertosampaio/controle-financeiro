@@ -54,7 +54,7 @@ public sealed class ImportarFaturaMercadoPagoEndpointTests : IAsyncLifetime
         ((Guid)importacao.Id).Should().Be(linha.IdImportacao);
         importacao.Layout.Should().BeSameAs(LayoutArquivoImportacao.MercadoPagoCartaoCsv);
         importacao.IdCartao.Should().Be(cartao.Id);
-        importacao.Periodo.Should().Be(new Periodo(FaturaCartaoMercadoPago.PrimeiraData, FaturaCartaoMercadoPago.UltimaData));
+        importacao.Periodo.Should().Be(Periodo.Criar(FaturaCartaoMercadoPago.PrimeiraData, FaturaCartaoMercadoPago.UltimaData).Value);
         importacao.Vencimento.Should().Be((VencimentoFatura)FaturaCartaoMercadoPago.Vencimento);
 
         List<TransacaoCartao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>());

@@ -10,6 +10,6 @@ internal sealed class PeriodoCustomization : ICustomization
     public void Customize(IFixture fixture)
     {
         fixture.Register((DateOnly inicio, byte diasAlemDoInicio) =>
-            new Periodo(inicio, inicio.AddDays(diasAlemDoInicio)));
+            Periodo.Criar(inicio, inicio.AddDays(diasAlemDoInicio)).Value);
     }
 }
