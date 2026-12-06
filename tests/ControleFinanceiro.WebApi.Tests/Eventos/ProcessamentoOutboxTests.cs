@@ -1,9 +1,13 @@
+extern alias worker;
+
+using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
@@ -11,9 +15,14 @@ using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using OpenTelemetry.Trace;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using worker::ControleFinanceiro.Worker;
 
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
@@ -215,6 +224,84 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task ProcessarProxima_Quando_FaturaImportada_Deve_AbrirSpanApenasComIdETipoMensagem(CadastrarUsuarioRequest cadastro)
+    {
+        await ImportarFaturaAsync(cadastro);
+        ConcurrentQueue<Activity> spans = [];
+        using ActivityListener ouvinte = OuvinteAtividades.Ouvir(OutboxTelemetria.NomeFonte, spans);
+
+        await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
+        await escopo.ServiceProvider
+            .GetRequiredService<ProcessadorOutbox>()
+            .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
+
+        MensagemOutbox processada = (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Single(m => m.FoiProcessada);
+        Activity span = spans.Should().ContainSingle().Subject;
+        span.OperationName.Should().Be("ProcessarMensagem");
+        span.Status.Should().Be(ActivityStatusCode.Unset);
+        span.Tags.Should().BeEquivalentTo(new Dictionary<string, string?>
+        {
+            ["IdMensagem"] = processada.Id.ToString(),
+            ["TipoEvento"] = "fatura-cartao-importada",
+        });
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarProxima_Quando_ParcelaBloqueada_Deve_MarcarOSpanComOErro(CadastrarUsuarioRequest cadastro)
+    {
+        await ImportarFaturaAsync(cadastro);
+        await using NpgsqlConnection bloqueio = await BloquearParcelasAsync();
+        ConcurrentQueue<Activity> spans = [];
+        using ActivityListener ouvinte = OuvinteAtividades.Ouvir(OutboxTelemetria.NomeFonte, spans);
+
+        await using AsyncServiceScope escopo = CriarEscopoTimeoutCurto();
+        await escopo.ServiceProvider
+            .GetRequiredService<ProcessadorOutbox>()
+            .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
+
+        await bloqueio.CloseAsync();
+        Activity span = spans.Should().ContainSingle().Subject;
+        span.Status.Should().Be(ActivityStatusCode.Error);
+        span.StatusDescription.Should().Be(typeof(DbUpdateException).FullName);
+        span.Tags.Select(tag => tag.Key).Should().BeEquivalentTo(["IdMensagem", "TipoEvento"]);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarProxima_Quando_TracesNoSeq_Deve_MandarOSpanDaMensagem(CadastrarUsuarioRequest cadastro)
+    {
+        await ImportarFaturaAsync(cadastro);
+        using SeqFalso seq = new();
+        using IHost worker = MontarWorkerComTracesNoSeq(seq);
+        // Na partida do host, o OpenTelemetry cria o TracerProvider; sem partida, ele nasce aqui, antes do span.
+        TracerProvider tracerProvider = worker.Services.GetRequiredService<TracerProvider>();
+
+        await using (AsyncServiceScope escopo = worker.Services.CreateAsyncScope())
+        {
+            await escopo.ServiceProvider
+                .GetRequiredService<ProcessadorOutbox>()
+                .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
+        }
+
+        tracerProvider.ForceFlush();
+        seq.RecebeuAtributo("service.name", "worker").Should().BeTrue();
+        seq.Texto.Should().Contain("ProcessarMensagem");
+    }
+
+    [Fact]
+    public async Task ProcessarProxima_Quando_SemPendente_Deve_NaoAbrirSpan()
+    {
+        ConcurrentQueue<Activity> spans = [];
+        using ActivityListener ouvinte = OuvinteAtividades.Ouvir(OutboxTelemetria.NomeFonte, spans);
+
+        await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
+        await escopo.ServiceProvider
+            .GetRequiredService<ProcessadorOutbox>()
+            .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
+
+        spans.Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
     public async Task ProcessamentoOutboxWorker_Quando_Iniciado_Deve_MarcarAsPendentesProcessadas(CadastrarUsuarioRequest cadastro)
     {
         await ImportarFaturaAsync(cadastro);
@@ -246,6 +333,33 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         await _api.ImportarFaturaC6Async(idUsuario);
 
         return idUsuario;
+    }
+
+    /// <summary>
+    /// O worker montado como o <c>Program.cs</c> dele, com o OpenTelemetry do ServiceDefaults mandando os traces ao
+    /// <paramref name="seq"/> e o <c>OTEL_SERVICE_NAME</c> que o AppHost injetaria. O host não é iniciado: o laço não
+    /// disputa as mensagens com o teste.
+    /// </summary>
+    private IHost MontarWorkerComTracesNoSeq(SeqFalso seq)
+    {
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            EnvironmentName = "Testes",
+        });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:controlefinanceiro"] = _api.ConexaoDoContainer,
+            ["OpenTelemetry:Traces:Seq:Endpoint"] = seq.UrlTraces,
+            ["OTEL_SERVICE_NAME"] = "worker",
+        });
+
+        builder.ConfigureOpenTelemetry();
+        builder.Services
+            .AddApplication()
+            .AddInfrastructurePersistence(builder.Configuration)
+            .AddWorker();
+
+        return builder.Build();
     }
 
     /// <summary>
