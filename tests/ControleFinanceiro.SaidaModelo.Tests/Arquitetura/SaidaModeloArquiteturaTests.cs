@@ -384,7 +384,7 @@ public sealed class SaidaModeloArquiteturaTests
     /// Olha dentro de <c>Task</c>, <c>ValueTask</c> e coleções, em todos os argumentos genéricos. A verificação do servidor
     /// é interna, e o repositório não usa <c>InternalsVisibleTo</c>: por isso, o nome completo.
     /// </summary>
-    private static bool DevolveSaida(Type tipo)
+    internal static bool DevolveSaida(Type tipo)
     {
         if (tipo.IsAssignableTo(typeof(ISaidaModelo)) || tipo.FullName == NomeVerificacaoServidor)
             return true;

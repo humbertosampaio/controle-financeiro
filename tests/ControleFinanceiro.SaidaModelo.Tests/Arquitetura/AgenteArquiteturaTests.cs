@@ -1,0 +1,173 @@
+using Anthropic;
+using ArchUnitNET.Fluent.Syntax.Elements.Types;
+using ArchUnitNET.xUnit;
+using ControleFinanceiro.Agente;
+using ControleFinanceiro.Agente.Ferramentas;
+using ControleFinanceiro.Application;
+using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Application.IA.Saida;
+using ControleFinanceiro.Application.Validation.Options;
+using ControleFinanceiro.Domain;
+using ControleFinanceiro.Domain.Sugestoes;
+using ControleFinanceiro.Mcp;
+using Microsoft.Extensions.AI;
+using ModelContextProtocol.Server;
+using System.Reflection;
+using static ArchUnitNET.Fluent.ArchRuleDefinition;
+using Architecture = ArchUnitNET.Domain.Architecture;
+using ArchLoader = ArchUnitNET.Loader.ArchLoader;
+
+namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
+
+/// <summary>
+/// O que o agente manda à Claude API: os dados chegam só pelo servidor MCP, só a conversa fala com o modelo, só o registro
+/// conhece o SDK da Anthropic, e a sugestão nunca volta ao modelo. As regras comuns a quem fala com o modelo estão no
+/// <see cref="SaidaModeloArquiteturaTests"/>.
+/// </summary>
+public sealed class AgenteArquiteturaTests
+{
+    private static readonly Assembly _agente = typeof(AgenteAssemblyMarker).Assembly;
+    private static readonly Assembly _application = typeof(ApplicationAssemblyMarker).Assembly;
+    private static readonly Assembly _domain = typeof(DomainAssemblyMarker).Assembly;
+    private static readonly Assembly _mcp = typeof(McpAssemblyMarker).Assembly;
+    private static readonly Assembly _abstracoesIA = typeof(IChatClient).Assembly;
+    private static readonly Assembly _sdkAnthropic = typeof(AnthropicClient).Assembly;
+
+    private static readonly Architecture _arquitetura = new ArchLoader()
+        .LoadAssemblies(_agente, _application, _domain, _abstracoesIA, _sdkAnthropic)
+        .Build();
+
+    /// <summary>O único tipo que monta a conversa e chama o modelo.</summary>
+    private const string NomeConversa = "ControleFinanceiro.Agente.Conversa.ConversaConciliacao";
+
+    /// <summary>O único tipo que conhece o SDK da Anthropic: monta o <see cref="IChatClient"/> dele.</summary>
+    private const string NomeRegistro = "ControleFinanceiro.Agente.DependencyInjection";
+
+    /// <summary>
+    /// Nenhum serviço da Application, como o <c>ConciliacaoParaModeloService</c>: um dado que chegasse ao modelo por eles
+    /// não passaria pelo servidor. Ficam os nomes das ferramentas, os tipos de saída, a porta de destino e a validação.
+    /// </summary>
+    [Fact]
+    public void Agente_Deve_UsarDaApplicationSoToolsSaidaModeloPortaEValidacao()
+    {
+        Type[] proibidos = TiposDe(_application)
+            .Where(tipo => tipo != typeof(Tools)
+                && tipo != typeof(ISaidaModelo)
+                && tipo != typeof(IDestinoSugestoes)
+                && tipo.Namespace != typeof(ServiceCollectionExtensions).Namespace)
+            .ToArray();
+
+        TiposDoAgente().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+    }
+
+    [Theory]
+    [InlineData("ControleFinanceiro.Infrastructure.Persistence")]
+    [InlineData("ControleFinanceiro.Infrastructure.Importacao")]
+    public void Agente_Deve_NaoReferenciarPersistenceNemImportacao(string assembly)
+    {
+        _agente.GetReferencedAssemblies().Select(referencia => referencia.Name).Should().NotContain(assembly);
+    }
+
+    [Fact]
+    public void Agente_Deve_FalarComOModeloSoPelaConversa()
+    {
+        TiposDoAgenteMenos(NomeConversa)
+            .Should().NotDependOnAny(typeof(ChatMessage), typeof(FunctionResultContent))
+            .Check(_arquitetura);
+    }
+
+    /// <summary>O registro monta o <see cref="IChatClient"/> da Claude API, e só a conversa o chama.</summary>
+    [Fact]
+    public void Agente_Deve_UsarOIChatClientSoNaConversaENoRegistro()
+    {
+        TiposDoAgenteMenos(NomeConversa, NomeRegistro)
+            .Should().NotDependOnAny(typeof(IChatClient))
+            .Check(_arquitetura);
+    }
+
+    /// <summary>
+    /// A ferramenta do servidor devolve o texto como <see cref="TextContent"/>, e o <see cref="ResultadoFerramentaServidor"/>
+    /// o lê sem montar mensagem: é a única exceção.
+    /// </summary>
+    [Fact]
+    public void Agente_Deve_LerTextContentSoNaConversaENaLeituraDoServidor()
+    {
+        TiposDoAgenteMenos(NomeConversa, typeof(ResultadoFerramentaServidor).FullName!)
+            .Should().NotDependOnAny(typeof(TextContent))
+            .Check(_arquitetura);
+    }
+
+    [Fact]
+    public void Agente_Deve_UsarOSdkAnthropicSoNoRegistro()
+    {
+        Type[] sdk = TiposDe(_sdkAnthropic).ToArray();
+
+        TiposDoAgenteMenos(NomeRegistro).Should().NotDependOnAny(sdk).Check(_arquitetura);
+    }
+
+    /// <summary>
+    /// O retorno das ferramentas locais vai ao modelo: como as ferramentas do servidor, elas devolvem só tipos de saída. O
+    /// que elas expõem ao modelo são os métodos públicos de instância.
+    /// </summary>
+    [Fact]
+    public void FerramentasLocais_Deve_DevolverSoTiposDeSaida()
+    {
+        IEnumerable<MethodInfo> ferramentas = _agente
+            .GetTypes()
+            .Where(tipo => tipo.Name.EndsWith("Ferramenta", StringComparison.Ordinal))
+            .SelectMany(tipo => tipo.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
+            .Where(metodo => !metodo.IsSpecialName);
+
+        ferramentas.Should().NotBeEmpty();
+        ferramentas
+            .Where(ferramenta => !SaidaModeloArquiteturaTests.DevolveSaida(ferramenta.ReturnType))
+            .Select(ferramenta => ferramenta.Name)
+            .Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A lista fechada só tem ferramentas de leitura do servidor, conferidas pelo atributo, sem Docker. O agente também as
+    /// recusa na partida quando o servidor não as anuncia como só leitura.
+    /// </summary>
+    [Fact]
+    public void FerramentasPermitidas_Deve_SerSoLeituraDoServidor()
+    {
+        Dictionary<string, McpServerToolAttribute> doServidor = _mcp
+            .GetTypes()
+            .SelectMany(tipo => tipo.GetMethods(BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            .Select(metodo => metodo.GetCustomAttribute<McpServerToolAttribute>())
+            .OfType<McpServerToolAttribute>()
+            .ToDictionary(atributo => atributo.Name!);
+        string[] permitidas = FerramentasPermitidas.Leitura.Append(FerramentasPermitidas.PreverVinculo).ToArray();
+
+        permitidas.Should().OnlyContain(nome => doServidor.ContainsKey(nome) && doServidor[nome].ReadOnly);
+        permitidas.Should().NotContain(nome => nome.StartsWith("confirmar_", StringComparison.Ordinal));
+    }
+
+    /// <summary>A sugestão é texto do modelo que vai só ao destino local: nenhum tipo de saída a leva de volta à API.</summary>
+    [Fact]
+    public void TiposDeSaida_Deve_NaoDependerDaSugestao()
+    {
+        Type[] sugestao = TiposDe(_domain).Where(tipo => tipo.Namespace == typeof(SugestaoVinculo).Namespace).ToArray();
+
+        Types().That().ImplementInterface(typeof(ISaidaModelo))
+            .Should().NotDependOnAny(sugestao)
+            .Check(_arquitetura);
+    }
+
+    private static GivenTypesConjunction TiposDoAgente() => Types().That().ResideInAssembly(_agente);
+
+    /// <summary>Os tipos do agente, menos os <paramref name="nomes"/> e os que o compilador gera dentro deles, como o do <c>async</c>.</summary>
+    private static GivenTypesConjunction TiposDoAgenteMenos(params string[] nomes)
+    {
+        GivenTypesConjunction tipos = TiposDoAgente();
+        foreach (Type excluido in _agente.GetTypes().Where(tipo => nomes.Any(nome => tipo.FullName == nome || tipo.FullName!.StartsWith(nome + "+", StringComparison.Ordinal))))
+            tipos = tipos.And().DoNotHaveFullName(excluido.FullName!);
+
+        return tipos;
+    }
+
+    /// <summary>Sem os tipos que o compilador gera, que o ArchUnitNET não carrega.</summary>
+    private static IEnumerable<Type> TiposDe(Assembly assembly) => assembly.GetTypes().Where(tipo => tipo.FullName?.Contains('<') == false);
+}
