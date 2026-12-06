@@ -44,5 +44,6 @@
   <Folder Name="/tests/4. Infrastructure/">
     <Project Path="tests/ControleFinanceiro.Analyzers.Tests/ControleFinanceiro.Analyzers.Tests.csproj" />
     <Project Path="tests/ControleFinanceiro.Infrastructure.Importacao.Tests/ControleFinanceiro.Infrastructure.Importacao.Tests.csproj" />
+    <Project Path="tests/ControleFinanceiro.Observabilidade.Tests/ControleFinanceiro.Observabilidade.Tests.csproj" />
   </Folder>
 </Solution>
