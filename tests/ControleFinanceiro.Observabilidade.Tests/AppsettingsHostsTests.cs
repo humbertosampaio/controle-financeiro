@@ -14,6 +14,16 @@ public sealed class AppsettingsHostsTests : IDisposable
     private const string ChaveEndpointSeq = "Serilog:WriteTo:Seq:Args:endpoint";
     private const string ChaveCaminhoArquivo = "Serilog:WriteTo:Arquivo:Args:configure:0:Args:path";
 
+    public static readonly TheoryData<string> Hosts = ["Mcp", "Agente.Cli", "WebApi", "Worker"];
+
+    public static readonly TheoryData<string, string> HostsNomeServico = new()
+    {
+        { "Mcp", "mcp" },
+        { "Agente.Cli", "agente" },
+        { "WebApi", "webapi" },
+        { "Worker", "worker" },
+    };
+
     private readonly SeqFalso _seq = new();
     private readonly string _pastaLogs = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
 
@@ -25,17 +35,18 @@ public sealed class AppsettingsHostsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Mcp", "mcp")]
-    [InlineData("Agente.Cli", "agente")]
+    [MemberData(nameof(HostsNomeServico))]
     public async Task ReadFromConfiguration_Deve_MandarAoSeqComONomeServico(string host, string nomeServico)
     {
+        IConfiguration configuracaoHost = Configuracao(host);
+        Dictionary<string, string?> sobrescritas = new() { [ChaveEndpointSeq] = _seq.UrlLogs };
+        // A API e o worker não gravam arquivo: a chave sem o sink viraria um sink sem nome.
+        if (configuracaoHost[ChaveCaminhoArquivo] is not null)
+            sobrescritas[ChaveCaminhoArquivo] = Path.Combine(_pastaLogs, "log-.log");
+
         IConfiguration configuracao = new ConfigurationBuilder()
-            .AddConfiguration(Configuracao(host))
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [ChaveEndpointSeq] = _seq.UrlLogs,
-                [ChaveCaminhoArquivo] = Path.Combine(_pastaLogs, "log-.log"),
-            })
+            .AddConfiguration(configuracaoHost)
+            .AddInMemoryCollection(sobrescritas)
             .Build();
 
         await using (Logger logger = new LoggerConfiguration().ReadFrom.Configuration(configuracao).CreateLogger())
@@ -46,16 +57,14 @@ public sealed class AppsettingsHostsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Mcp")]
-    [InlineData("Agente.Cli")]
+    [MemberData(nameof(Hosts))]
     public void Configuracao_Deve_ApontarOEndpointDoSeqParaARotaDeLogs(string host)
     {
         Configuracao(host)[ChaveEndpointSeq].Should().EndWith(SeqFalso.RotaLogs);
     }
 
     [Theory]
-    [InlineData("Mcp")]
-    [InlineData("Agente.Cli")]
+    [MemberData(nameof(Hosts))]
     public void Configuracao_Deve_NaoTerApiKey(string host)
     {
         Configuracao(host)
@@ -66,8 +75,7 @@ public sealed class AppsettingsHostsTests : IDisposable
 
     // O sink do pacote, por nome, mandaria ao Seq sem o piso de nível e com as variáveis OTEL_* do ambiente.
     [Theory]
-    [InlineData("Mcp")]
-    [InlineData("Agente.Cli")]
+    [MemberData(nameof(Hosts))]
     public void Configuracao_Deve_TerOSeqOtlpComoUnicoSinkOtlp(string host)
     {
         string?[] sinks = Configuracao(host)
