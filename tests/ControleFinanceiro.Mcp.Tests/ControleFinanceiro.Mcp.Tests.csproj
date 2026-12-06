@@ -23,6 +23,7 @@
 
   <!-- A referência ao executável copia a DLL, o .deps.json e o .runtimeconfig.json do servidor para o bin do teste. -->
   <ItemGroup>
+    <ProjectReference Include="..\..\src\ControleFinanceiro.Agente\ControleFinanceiro.Agente.csproj" />
     <ProjectReference Include="..\..\src\ControleFinanceiro.Mcp\ControleFinanceiro.Mcp.csproj" />
     <ProjectReference Include="..\ControleFinanceiro.Tests.Shared\ControleFinanceiro.Tests.Shared.csproj" />
   </ItemGroup>
