@@ -41,4 +41,24 @@ public sealed class TextoNormalizadoTests
 
         result.Value.Should().Be("SAUDE");
     }
+
+    [Theory]
+    [InlineData("PIX ENVIADO LOJA FICTICIA", "loja fictícia")]
+    [InlineData("LOJA FICTICIA", "LOJA FICTICIA")]
+    public void Contem_Quando_OutroNoTexto_Deve_SerVerdadeiro(string texto, string outro)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.Contem((TextoNormalizado)outro).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("PIX ENVIADO LOJA", "LOJA FICTICIA")]
+    [InlineData("LOJA", "LOJA FICTICIA")]
+    public void Contem_Quando_OutroForaDoTexto_Deve_SerFalso(string texto, string outro)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.Contem((TextoNormalizado)outro).Should().BeFalse();
+    }
 }

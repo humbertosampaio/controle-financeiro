@@ -1,6 +1,7 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
 namespace ControleFinanceiro.Domain.Tests.Beneficiarios;
@@ -52,5 +53,37 @@ public sealed class BeneficiarioTests
 
         beneficiario.Nome.Should().Be(nome);
         beneficiario.Aliases.Should().Equal(antes);
+    }
+
+    [Theory, DomainAutoData]
+    public void NomesSemDocumentos_Deve_TrazerONomeEOsAliasesNaFormaDeComparar([Frozen] Alias alias, Beneficiario beneficiario)
+    {
+        IReadOnlyList<TextoNormalizado> result = beneficiario.NomesSemDocumentos();
+
+        result.Should().Equal((TextoNormalizado)beneficiario.Nome, (TextoNormalizado)alias.TextoOriginal);
+    }
+
+    [Theory, DomainAutoData]
+    public void NomesSemDocumentos_Quando_NomeComDocumento_Deve_TirarODocumento(
+        Beneficiario beneficiario,
+        TextoObrigatorio nome,
+        DocumentosDeTeste documentos)
+    {
+        beneficiario.Renomear((TextoObrigatorio)$"{nome} {documentos.Em(FormaDocumento.CnpjComPontuacao)}");
+
+        IReadOnlyList<TextoNormalizado> result = beneficiario.NomesSemDocumentos();
+
+        result[0].Should().Be((TextoNormalizado)nome);
+    }
+
+    [Theory, DomainAutoData]
+    public void NomesSemDocumentos_Quando_AliasApenasDocumento_Deve_DeixarOAliasDeFora(DocumentosDeTeste documentos, Fixture fixture)
+    {
+        fixture.Inject((Alias)documentos.Em(FormaDocumento.CpfMascaradoBanco));
+        Beneficiario beneficiario = fixture.Create<Beneficiario>();
+
+        IReadOnlyList<TextoNormalizado> result = beneficiario.NomesSemDocumentos();
+
+        result.Should().Equal((TextoNormalizado)beneficiario.Nome);
     }
 }

@@ -52,6 +52,17 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     public TextoObrigatorio Descricao { get; private set; } = null!;
     public string? Contraparte { get; private set; }
 
+    /// <summary>Se a descrição ou a contraparte traz um CPF ou CNPJ, que a máscara deixa reconhecível.</summary>
+    public bool TemDocumento => DescricaoMascarada.TemDocumento || ContraparteMascarada.TemDocumento;
+
+    /// <summary>A descrição e a contraparte mascaradas e sem os documentos, juntas, na forma de comparar.</summary>
+    public TextoNormalizado DescricaoEContraparteSemDocumentos =>
+        (TextoNormalizado)$"{DescricaoMascarada.SemDocumentos.ConteudoOuVazio} {ContraparteMascarada.SemDocumentos.ConteudoOuVazio}";
+
+    private DocumentoMascarado DescricaoMascarada => (DocumentoMascarado)Descricao;
+
+    private DocumentoMascarado ContraparteMascarada => (DocumentoMascarado)Contraparte;
+
     /// <summary>O <see cref="Valor"/> sem o sinal.</summary>
     public ReaisPositivo ValorAbsoluto => (ReaisPositivo)decimal.Abs(Valor);
 

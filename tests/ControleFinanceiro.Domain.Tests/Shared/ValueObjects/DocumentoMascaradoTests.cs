@@ -227,4 +227,59 @@ public sealed class DocumentoMascaradoTests
 
         result.ConteudoOuVazio.Should().Be($"LOJA FICTICIA {documentos.Mascarado(FormaDocumento.CpfPuro)}");
     }
+
+    [Theory]
+    [InlineDomainAutoData(FormaDocumento.CpfPuro)]
+    [InlineDomainAutoData(FormaDocumento.CpfMascaradoBanco)]
+    [InlineDomainAutoData(FormaDocumento.CnpjPuro)]
+    [InlineDomainAutoData(FormaDocumento.CnpjComLetras)]
+    public void TemDocumento_Quando_DocumentoNoTexto_Deve_SerVerdadeiro(FormaDocumento forma, DocumentosDeTeste documentos)
+    {
+        DocumentoMascarado sut = DocumentoMascarado.Criar($"PIX ENVIADO {documentos.Em(forma)} LOJA FICTICIA");
+
+        sut.TemDocumento.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("PIX ENVIADO LOJA FICTICIA")]
+    [InlineData("PEDIDO 12345678901")]
+    [InlineData("FULANO ***.456.7**-**")]
+    public void TemDocumento_Quando_SemDocumentoMascarado_Deve_SerFalso(string texto)
+    {
+        DocumentoMascarado sut = DocumentoMascarado.Criar(texto);
+
+        sut.TemDocumento.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineDomainAutoData(FormaDocumento.CpfPuro)]
+    [InlineDomainAutoData(FormaDocumento.CpfMascaradoBanco)]
+    [InlineDomainAutoData(FormaDocumento.CnpjPuro)]
+    [InlineDomainAutoData(FormaDocumento.CnpjComLetras)]
+    public void SemDocumentos_Quando_DocumentoNoMeio_Deve_TirarApenasODocumento(FormaDocumento forma, DocumentosDeTeste documentos)
+    {
+        DocumentoMascarado sut = DocumentoMascarado.Criar($"PIX ENVIADO {documentos.Em(forma)} LOJA FICTICIA");
+
+        DocumentoMascarado result = sut.SemDocumentos;
+
+        result.TemDocumento.Should().BeFalse();
+        result.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Should().Equal("PIX", "ENVIADO", "LOJA", "FICTICIA");
+    }
+
+    [Theory, DomainAutoData]
+    public void SemDocumentos_Quando_ApenasDocumentos_Deve_FicarSemConteudo(DocumentosDeTeste documentos)
+    {
+        DocumentoMascarado sut = DocumentoMascarado.Criar(
+            $"{documentos.Em(FormaDocumento.CpfComPontuacao)} {documentos.Em(FormaDocumento.CnpjComPontuacao)}");
+
+        sut.SemDocumentos.TemConteudo.Should().BeFalse();
+    }
+
+    [Fact]
+    public void SemDocumentos_Quando_SemDocumento_Deve_ManterOTexto()
+    {
+        DocumentoMascarado sut = DocumentoMascarado.Criar("PIX ENVIADO LOJA FICTICIA");
+
+        sut.SemDocumentos.Should().Be(sut);
+    }
 }
