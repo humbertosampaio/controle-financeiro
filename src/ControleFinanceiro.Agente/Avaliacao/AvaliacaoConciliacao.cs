@@ -1,0 +1,56 @@
+using ControleFinanceiro.Agente.Conversa;
+using ControleFinanceiro.Agente.Ferramentas;
+using ControleFinanceiro.Agente.Servidor;
+using ControleFinanceiro.Application.IA;
+using CSharpFunctionalExtensions;
+using Microsoft.Extensions.AI;
+using ModelContextProtocol.Client;
+
+namespace ControleFinanceiro.Agente.Avaliacao;
+
+/// <summary>
+/// A entrada da avaliação do agente para qualquer host: conecta ao servidor em modo de avaliação, lê o gabarito do mês,
+/// conduz a mesma conversa da conciliação com as sugestões guardadas em memória e compara as duas. Nada é gravado: o
+/// servidor nesse modo não tem ferramenta que grave, e o gabarito nunca vai ao modelo.
+/// </summary>
+public sealed class AvaliacaoConciliacao
+{
+    private readonly ServidorConciliacao _servidorConciliacao;
+    private readonly ConversaConciliacao _conversaConciliacao;
+
+    public AvaliacaoConciliacao(ServidorConciliacao servidorConciliacao, ConversaConciliacao conversaConciliacao)
+    {
+        _servidorConciliacao = servidorConciliacao;
+        _conversaConciliacao = conversaConciliacao;
+    }
+
+    /// <summary>
+    /// Avalia o mês. Falha quando o servidor não anuncia as ferramentas permitidas, não devolve o gabarito ou a conversa
+    /// não termina.
+    /// </summary>
+    public async Task<Result<RelatorioAvaliacao>> AvaliarAsync(int ano, int mes, CancellationToken cancellationToken)
+    {
+        await using McpClient cliente = await _servidorConciliacao.ConectarReabertoAsync(cancellationToken);
+        IList<McpClientTool> anunciadas = await cliente.ListToolsAsync(cancellationToken: cancellationToken);
+
+        Result<FerramentasAvaliacao> ferramentas = FerramentasPermitidas.SelecionarParaAvaliacao(anunciadas);
+        if (ferramentas.IsFailure)
+            return Result.Failure<RelatorioAvaliacao>(ferramentas.Error);
+
+        AIFunctionArguments mesAvaliado = new() { [Tools.Parametros.Ano] = ano, [Tools.Parametros.Mes] = mes };
+        Result<IReadOnlyList<VinculoEsperado>> gabarito = GabaritoConciliacao.Ler(
+            await ferramentas.Value.Gabarito.InvokeAsync(mesAvaliado, cancellationToken));
+        if (gabarito.IsFailure)
+            return Result.Failure<RelatorioAvaliacao>(gabarito.Error);
+
+        SugestoesColetadas sugestoes = new();
+        Result<RelatoConciliacao> relato = await _conversaConciliacao.ConciliarAsync(
+            ano,
+            mes,
+            ferramentas.Value.Conciliacao,
+            sugestoes,
+            cancellationToken);
+
+        return relato.Map(r => ComparacaoGabarito.Comparar(gabarito.Value, sugestoes.Sugestoes, r));
+    }
+}
