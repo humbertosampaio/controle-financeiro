@@ -7,7 +7,13 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// <summary>O que o modelo vê de uma transação. O <see cref="Id"/> é gerado por nós, e não vem do banco emissor.</summary>
 public sealed record TransacaoParaModelo : ISaidaModelo
 {
-    [JsonPropertyName("id")]
+    /// <summary>As chaves do JSON que o agente lê da resposta do servidor.</summary>
+    public static class Campos
+    {
+        public const string Id = "id";
+    }
+
+    [JsonPropertyName(Campos.Id)]
     public Guid Id { get; }
 
     [JsonPropertyName("data")]

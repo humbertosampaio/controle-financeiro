@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
@@ -28,7 +29,8 @@ public sealed class EstadoConciliacao
     {
         if (ferramenta == Tools.ListarTransacoesSemVinculo)
         {
-            foreach (Guid id in Ids(conteudo?["transacoes"], item => item?["id"]))
+            JsonNode? transacoes = conteudo?[TransacoesDoMesParaModelo.Campos.Transacoes];
+            foreach (Guid id in Ids(transacoes, item => item?[TransacaoParaModelo.Campos.Id]))
             {
                 IdTransacao idTransacao = IdTransacao.From(id);
                 if (!_transacoesListadas.Contains(idTransacao))
@@ -37,7 +39,8 @@ public sealed class EstadoConciliacao
         }
         else if (ferramenta == Tools.ListarDespesasPendentes)
         {
-            foreach (Guid id in Ids(conteudo?["despesasPendentes"], item => item?["despesa"]?["id"]))
+            JsonNode? despesasPendentes = conteudo?[DespesasPendentesDoMesParaModelo.Campos.DespesasPendentes];
+            foreach (Guid id in Ids(despesasPendentes, item => item?[DespesaPendenteParaModelo.Campos.Despesa]?[DespesaParaModelo.Campos.Id]))
                 _despesasListadas.Add(IdDespesa.From(id));
         }
     }

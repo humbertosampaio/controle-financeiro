@@ -1,6 +1,7 @@
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
@@ -137,7 +138,7 @@ public sealed class RegistrarSugestaoFerramenta
         object? resultado = await _preverVinculo.InvokeAsync(argumentos, cancellationToken);
         JsonObject? vinculo = ResultadoFerramentaServidor.Ler(resultado);
 
-        return vinculo is not null && vinculo["erro"] is null;
+        return vinculo is not null && vinculo[VinculoParaModelo.Campos.Erro] is null;
     }
 
     private static AIFunctionFactoryOptions Opcoes(string nome, string descricao)

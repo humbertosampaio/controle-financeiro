@@ -11,7 +11,13 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// </summary>
 public sealed record DespesaPendenteParaModelo : ISaidaModelo
 {
-    [JsonPropertyName("despesa")]
+    /// <summary>As chaves do JSON que o agente lê da resposta do servidor.</summary>
+    public static class Campos
+    {
+        public const string Despesa = "despesa";
+    }
+
+    [JsonPropertyName(Campos.Despesa)]
     public DespesaParaModelo Despesa { get; }
 
     [JsonPropertyName("beneficiario")]
