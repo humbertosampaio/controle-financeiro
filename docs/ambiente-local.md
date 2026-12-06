@@ -16,4 +16,4 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Parameters:PostgresPassword" "<senha>" --project src/ControleFinanceiro.AppHost
    ```
 
-O servidor MCP não sobe pelo AppHost: os pré-requisitos dele estão no [docs/servidor-mcp.md](servidor-mcp.md).
+O servidor MCP e o agente de conciliação não sobem pelo AppHost: os pré-requisitos deles estão no [docs/servidor-mcp.md](servidor-mcp.md) e no [docs/agente-conciliacao.md](agente-conciliacao.md).
