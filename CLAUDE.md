@@ -20,7 +20,7 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.Agente.Cli` | Host de linha de comando do agente | Agente, Observabilidade |
 | `src/ControleFinanceiro.Worker` | Processo que trata as mensagens do outbox pelos tratadores dos eventos | Application, Persistence |
 | `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres, o Seq, a API e o worker localmente | — |
-| `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | — |
+| `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | Observabilidade |
 | `src/ControleFinanceiro.Observabilidade` | Serilog dos hosts e envio do log ao Seq | — |
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Testes de domínio | Domain |
@@ -30,7 +30,7 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `tests/ControleFinanceiro.Agente.Tests` | Agente com modelo dublê; sem Docker | Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Worker.Tests` | Laço do worker com dublês, sem banco; sem Docker | Worker, Tests.Shared |
 | `tests/ControleFinanceiro.SaidaModelo.Tests` | Payload dos tipos de saída para o modelo, regras de arquitetura da fronteira (ArchUnitNET) e dependências entre camadas; sem Docker | Mcp, Agente, Agente.Cli, Importacao, Worker, Tests.Shared |
-| `tests/ControleFinanceiro.Observabilidade.Tests` | Envio ao Seq, contra um Seq falso; sem Docker | Observabilidade, Tests.Shared |
+| `tests/ControleFinanceiro.Observabilidade.Tests` | Envio ao Seq e ao dashboard, contra um Seq falso; sem Docker | Observabilidade, ServiceDefaults, Tests.Shared |
 | `tests/ControleFinanceiro.Analyzers.Tests` | Testes dos analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
 | `tests/ControleFinanceiro.Tests.Shared` | Customizações do AutoFixture e o Seq falso | Domain |
 

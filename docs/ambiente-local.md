@@ -22,4 +22,21 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Parameters:SeqAdminPassword" "<senha>" --project src/ControleFinanceiro.AppHost
    ```
 
+4. **Chave de ingestão do Seq** nos User Secrets da API e do worker, a mesma chave do servidor MCP e do agente (como criá-la está em [docs/servidor-mcp.md](servidor-mcp.md#seq)):
+
+   ```bash
+   dotnet user-secrets set "Serilog:WriteTo:Seq:Args:apiKey" "<chave>" --project src/ControleFinanceiro.WebApi
+   dotnet user-secrets set "Serilog:WriteTo:Seq:Args:apiKey" "<chave>" --project src/ControleFinanceiro.Worker
+   ```
+
+## Log da API e do worker
+
+A API e o worker logam pelo Serilog, configurado na seção `Serilog` do `appsettings.json` de cada um, em três lugares:
+
+- **no console**, que o dashboard do Aspire mostra em Console;
+- **no dashboard do Aspire**, em Structured Logs, ligado aos traces pelo `TraceId` e pelo `SpanId`. O endereço, o protocolo, a chave e o nome do recurso vêm das variáveis `OTEL_*` que o AppHost injeta; rodando fora dele, esse destino não existe. Traces e métricas continuam no OpenTelemetry e só vão ao dashboard;
+- **no Seq local**, com o `service.name` `webapi` e `worker`, do mesmo jeito que o do [servidor MCP](servidor-mcp.md#seq): `Information` ou mais grave, com a exceção inteira, e o endpoint no `appsettings.Development.json`.
+
+Os testes de integração tiram o endpoint do Seq da API em memória e conferem que ele ficou vazio: o log deles não chega ao Seq do desenvolvedor.
+
 O servidor MCP e o agente de conciliação não sobem pelo AppHost: os pré-requisitos deles estão no [docs/servidor-mcp.md](servidor-mcp.md) e no [docs/agente-conciliacao.md](agente-conciliacao.md).
