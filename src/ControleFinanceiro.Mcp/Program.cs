@@ -24,6 +24,17 @@ builder.Configuration
     .AddUserSecrets<Program>(optional: true)
     .AddEnvironmentVariables();
 
+// Sem logger ainda, a configuração inválida do log sai no stderr, que o cliente MCP mostra, e o servidor não sobe.
+IReadOnlyList<string> falhasLog = ConfiguracaoLog.Falhas(builder.Configuration);
+if (falhasLog.Count > 0)
+{
+    foreach (string falha in falhasLog)
+        await Console.Error.WriteLineAsync(falha);
+
+    Environment.ExitCode = 1;
+    return;
+}
+
 // O stdout é do protocolo: o appsettings.json manda o log para o stderr e para um arquivo na pasta do servidor.
 builder.AddLogging();
 

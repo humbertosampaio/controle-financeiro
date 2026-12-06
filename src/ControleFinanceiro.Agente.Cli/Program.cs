@@ -37,6 +37,16 @@ builder.Configuration
     .AddUserSecrets<Program>(optional: true)
     .AddEnvironmentVariables();
 
+// Sem logger ainda, a configuração inválida do log sai no stderr, como a das opções.
+IReadOnlyList<string> falhasLog = ConfiguracaoLog.Falhas(builder.Configuration);
+if (falhasLog.Count > 0)
+{
+    foreach (string falha in falhasLog)
+        await Console.Error.WriteLineAsync(falha);
+
+    return 1;
+}
+
 // O stdout é das linhas JSON: o appsettings.json manda o log para o stderr e para um arquivo na pasta do host.
 builder.AddLogging();
 

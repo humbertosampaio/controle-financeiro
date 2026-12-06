@@ -7,7 +7,6 @@ namespace ControleFinanceiro.Observabilidade;
 
 public static class LoggingExtensions
 {
-    private const string SecaoSinks = "Serilog:WriteTo";
     private const string ChaveCaminho = "path";
     private const string PropriedadeIdProcesso = "IdProcesso";
 
@@ -56,7 +55,7 @@ public static class LoggingExtensions
         /// </summary>
         private static void AncorarCaminhosRelativos(IConfiguration configuracao, string raiz)
         {
-            KeyValuePair<string, string?>[] caminhosRelativos = configuracao.GetSection(SecaoSinks)
+            KeyValuePair<string, string?>[] caminhosRelativos = configuracao.GetSection(ConfiguracaoLog.SecaoSinks)
                 .AsEnumerable()
                 .Where(item => string.Equals(ConfigurationPath.GetSectionKey(item.Key), ChaveCaminho, StringComparison.OrdinalIgnoreCase))
                 .Where(item => !string.IsNullOrWhiteSpace(item.Value) && !Path.IsPathFullyQualified(item.Value))
