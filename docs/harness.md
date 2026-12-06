@@ -79,7 +79,7 @@ git config core.hooksPath .githooks
 
 | Gate | O que confere |
 |---|---|
-| `pre-commit` | `scan-staged.sh`: arquivo de `dados/`, log do servidor (`*.log` ou pasta `logs/`), extrato fora de Fixtures, chave da Anthropic, token do GitHub, chave privada, senha em appsettings ou `.mcp.json` |
+| `pre-commit` | `scan-staged.sh`: arquivo de `dados/`, log do servidor (`*.log` ou pasta `logs/`), extrato fora de Fixtures, chave da Anthropic, token do GitHub, chave privada, senha ou API key em appsettings ou `.mcp.json` |
 | `commit-msg` | Conventional Commits em PT-BR, descrição com maiúscula e sem ponto final |
 | `pre-push` | nada vai para a `main`; branch `<tipo>/<issue>-<slug>` ou `dependabot/...` (para ajustar um PR do Dependabot, como acompanhar no código a versão que ele subiu); testes do guardrail, de `testes-afetados.mjs` e de `claude-md-aplicaveis.mjs`; espelho dos testes de integração dos endpoints (`espelho-endpoints.test.mjs`); tetos e referências das instruções (`instrucoes.test.mjs`); build; testes de unidade; testes de integração dos endpoints afetados e do servidor MCP, se afetado (precisam do Docker) |
 | Teste de arquitetura (`SaidaModeloArquiteturaTests`) | quem fala com o modelo só devolve `ISaidaModelo` (a exceção é a `VerificacaoServidor`, só com o estado do banco), não usa agregados, responses da WebApi, SQL direto, prompts, resources nem os outros canais do SDK, e projeto novo em `src/` precisa ser classificado; roda na suíte de unidade, no `pre-push` e no CI |
@@ -169,6 +169,6 @@ Exemplo: no desfazer do pagamento da fatura (#149), a entidade devolvia `bool` e
 
 ### Revisão das instruções
 
-As regras crescem uma de cada vez, e cada uma cabe sozinha; juntas, repetem-se, envelhecem e deixam de caber. O `instrucoes.test.mjs` põe teto no tamanho dos `CLAUDE.md` (12 KB na raiz, 9 KB no `src/CLAUDE.md`, 4 KB nos outros, 24 KB na cadeia que uma pasta carrega) e confere que links, âncoras, `@imports` e caminhos citados existem.
+As regras crescem uma de cada vez, e cada uma cabe sozinha; juntas, repetem-se, envelhecem e deixam de caber. O `instrucoes.test.mjs` põe teto no tamanho dos `CLAUDE.md` (12 KB na raiz, 9 KB no `src/CLAUDE.md`, 4 KB nos outros, 25 KB na cadeia que uma pasta carrega) e confere que links, âncoras, `@imports` e caminhos citados existem.
 
 Por isso, ao fim de cada issue, antes do PR, a `implementar-issue` revisa as instruções que valem para o diff, e não todas: limitada ao diff, a revisão fica barata e acompanha cada regra nova. O escopo, o caso do teto estourado e o que conferir estão no [passo dela](../.claude/skills/implementar-issue/SKILL.md#revisão-das-instruções). O que mudar vira um commit `docs(harness)` na branch da issue, sem issue própria.

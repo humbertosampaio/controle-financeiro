@@ -2,6 +2,8 @@
 
 internal sealed class ControleFinanceiroDatabase
 {
+    private const string NomeContainer = "database";
+
     internal IResourceBuilder<PostgresDatabaseResource> Resource { get; }
 
     public ControleFinanceiroDatabase(IDistributedApplicationBuilder builder)
@@ -24,9 +26,8 @@ internal sealed class ControleFinanceiroDatabase
             .WithImageRegistry(PostgresImagem.Registro)
             .WithImage(PostgresImagem.Imagem)
             .WithImageTag(PostgresImagem.Tag)
-            .WithContainerName("database")
-            // O Docker Desktop agrupa os containers pelo projeto do Compose.
-            .WithContainerRuntimeArgs("--label", "com.docker.compose.project=controle-financeiro", "--label", "com.docker.compose.service=database")
+            .WithContainerName(NomeContainer)
+            .WithContainerRuntimeArgs(ProjetoCompose.Labels(NomeContainer))
             .WithUserName(postgresUser)
             .WithPassword(postgresPassword)
             .WithEndpoint(

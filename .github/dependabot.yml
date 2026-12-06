@@ -70,8 +70,8 @@ updates:
       prefix: build
       include: scope
 
-  # A imagem do Postgres do AppHost e dos testes de integração, fixada em
-  # src/ControleFinanceiro.AppHost/Resources/postgres.Dockerfile.
+  # As imagens do AppHost: a do Postgres, também dos testes de integração, fixada em
+  # src/ControleFinanceiro.AppHost/Resources/postgres.Dockerfile, e a do Seq, em seq.Dockerfile.
   - package-ecosystem: docker
     directory: "/src/ControleFinanceiro.AppHost/Resources"
     schedule:

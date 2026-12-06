@@ -5,6 +5,9 @@ IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(ar
 
 ControleFinanceiroDatabase controleFinanceiroDatabase = new(builder);
 
+// Recebe o log do servidor MCP e do agente, que não sobem pelo AppHost: nenhum projeto o referencia.
+builder.AddServidorSeq();
+
 IResourceBuilder<DotnetProjectResource> webApi = builder.AddDotnetProject(
     "controlefinanceiro-webapi",
     "../ControleFinanceiro.WebApi/ControleFinanceiro.WebApi.csproj")

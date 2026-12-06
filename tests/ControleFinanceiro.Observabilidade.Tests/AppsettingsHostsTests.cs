@@ -1,0 +1,92 @@
+using ControleFinanceiro.Tests.Shared;
+using Microsoft.Extensions.Configuration;
+using Serilog;
+using Serilog.Core;
+
+namespace ControleFinanceiro.Observabilidade.Tests;
+
+/// <summary>
+/// Os <c>appsettings</c> dos hosts que mandam o log ao Seq, lidos como o host os lê: o <c>appsettings.json</c> e o
+/// <c>appsettings.Development.json</c>, que o host carrega sempre.
+/// </summary>
+public sealed class AppsettingsHostsTests : IDisposable
+{
+    private const string ChaveEndpointSeq = "Serilog:WriteTo:Seq:Args:endpoint";
+    private const string ChaveCaminhoArquivo = "Serilog:WriteTo:Arquivo:Args:configure:0:Args:path";
+
+    private readonly SeqFalso _seq = new();
+    private readonly string _pastaLogs = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+
+    public void Dispose()
+    {
+        _seq.Dispose();
+        if (Directory.Exists(_pastaLogs))
+            Directory.Delete(_pastaLogs, recursive: true);
+    }
+
+    [Theory]
+    [InlineData("Mcp", "mcp")]
+    [InlineData("Agente.Cli", "agente")]
+    public async Task ReadFromConfiguration_Deve_MandarAoSeqComONomeServico(string host, string nomeServico)
+    {
+        IConfiguration configuracao = new ConfigurationBuilder()
+            .AddConfiguration(Configuracao(host))
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [ChaveEndpointSeq] = _seq.UrlLogs,
+                [ChaveCaminhoArquivo] = Path.Combine(_pastaLogs, "log-.log"),
+            })
+            .Build();
+
+        await using (Logger logger = new LoggerConfiguration().ReadFrom.Configuration(configuracao).CreateLogger())
+            logger.Warning("Aviso do host");
+
+        _seq.Texto.Should().Contain("Aviso do host");
+        _seq.RecebeuAtributo("service.name", nomeServico).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Mcp")]
+    [InlineData("Agente.Cli")]
+    public void Configuracao_Deve_ApontarOEndpointDoSeqParaARotaDeLogs(string host)
+    {
+        Configuracao(host)[ChaveEndpointSeq].Should().EndWith(SeqFalso.RotaLogs);
+    }
+
+    [Theory]
+    [InlineData("Mcp")]
+    [InlineData("Agente.Cli")]
+    public void Configuracao_Deve_NaoTerApiKey(string host)
+    {
+        Configuracao(host)
+            .AsEnumerable()
+            .Select(item => item.Key)
+            .Should().NotContain(chave => ConfigurationPath.GetSectionKey(chave).Equals("apiKey", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // O sink do pacote, por nome, mandaria ao Seq sem o piso de nível e com as variáveis OTEL_* do ambiente.
+    [Theory]
+    [InlineData("Mcp")]
+    [InlineData("Agente.Cli")]
+    public void Configuracao_Deve_TerOSeqOtlpComoUnicoSinkOtlp(string host)
+    {
+        string?[] sinks = Configuracao(host)
+            .AsEnumerable()
+            .Where(item => ConfigurationPath.GetSectionKey(item.Key) == "Name")
+            .Select(item => item.Value)
+            .ToArray();
+
+        sinks.Should().ContainSingle(sink => sink == nameof(SeqOtlpExtensions.SeqOtlp))
+            .And.NotContain(["OpenTelemetry", "Seq"]);
+    }
+
+    private static IConfiguration Configuracao(string host)
+    {
+        string pasta = Path.Combine(AppContext.BaseDirectory, "Hosts", host);
+
+        return new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(pasta, "appsettings.json"), optional: false)
+            .AddJsonFile(Path.Combine(pasta, "appsettings.Development.json"), optional: false)
+            .Build();
+    }
+}

@@ -61,7 +61,8 @@ for f in $files; do
   # O Windows não diferencia maiúsculas no nome do arquivo.
   case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in
     *appsettings*.json|.mcp.json|*/.mcp.json)
-      echo "$texto" | grep -qiE '(Password|Pwd|PSW)[[:space:]]*=[[:space:]]*[^;"[:space:]]+|PGPASSWORD"[[:space:]]*:[[:space:]]*"[^"]+' && erro "$f: senha em appsettings ou .mcp.json (use User Secrets)" ;;
+      echo "$texto" | grep -qiE '(Password|Pwd|PSW)[[:space:]]*=[[:space:]]*[^;"[:space:]]+|PGPASSWORD"[[:space:]]*:[[:space:]]*"[^"]+' && erro "$f: senha em appsettings ou .mcp.json (use User Secrets)"
+      echo "$texto" | grep -qiE '[":_](apiKey|X-Seq-ApiKey)"[[:space:]]*:[[:space:]]*"[^"]+' && erro "$f: API key em appsettings ou .mcp.json (use User Secrets)" ;;
   esac
 done
 
