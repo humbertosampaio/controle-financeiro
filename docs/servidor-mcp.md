@@ -72,10 +72,11 @@ O Claude Desktop pede permissão a cada chamada de ferramenta, mostra os argumen
 
 ## Log do servidor
 
-O servidor grava o próprio log com o Serilog, configurado pelo [`appsettings.json`](../src/ControleFinanceiro.Mcp/appsettings.json) do projeto, em dois lugares:
+O servidor grava o próprio log com o Serilog, configurado pelo [`appsettings.json`](../src/ControleFinanceiro.Mcp/appsettings.json) do projeto e pelo [`appsettings.Development.json`](../src/ControleFinanceiro.Mcp/appsettings.Development.json), que ele carrega sempre, em três lugares:
 
 - **no arquivo** `artifacts/mcp/logs/mcp-AAAAMMDD.log`, ao lado da DLL publicada, seja qual for o diretório de trabalho do cliente. Ele vira um arquivo novo a cada dia e a cada 10 MB, e só os 14 mais recentes ficam. O Claude Code e o Claude Desktop podem subir a mesma cópia ao mesmo tempo e dividem o arquivo: as linhas "Application started" e "Application is shutting down" separam os processos;
-- **no stderr**, que vai para o log do cliente (seções acima). O stdout é do protocolo e não recebe log.
+- **no stderr**, que vai para o log do cliente (seções acima). O stdout é do protocolo e não recebe log;
+- **no Seq local**, por OTLP, com o `service.name` `mcp` e o `IdProcesso` de cada processo, para separar o Claude Code, o Claude Desktop e o agente quando estão no ar ao mesmo tempo. Veja [Seq](#seq) abaixo.
 
 Fica registrado o que for `Warning` ou mais grave, além do início e da parada do processo. A exceção de uma ferramenta aparece em `Error`, com o tipo e a pilha, enquanto o modelo recebe só "An error occurred invoking '<ferramenta>'.". Uma falha na partida, como a connection string ausente, aparece em `Fatal`.
 
@@ -90,6 +91,24 @@ A variável continua no terminal depois que o `claude` fecha: remova-a com `Remo
 Em `Debug` ou `Verbose` (o Serilog não tem `Trace`), o SDK pode registrar as mensagens JSON-RPC inteiras, com os argumentos e as respostas das ferramentas, ou seja, as transações que o modelo viu. Elas vão para o arquivo e para o stderr que o cliente guarda. Ao terminar a investigação, remova a variável e apague os arquivos de `artifacts/mcp/logs/` gravados durante ela.
 
 O arquivo pode trazer dados do arquivo importado (a mensagem de uma exceção do leitor cita o registro), além do host e do nome do banco. Ele fica só na máquina: o `.gitignore` o ignora, o `pre-commit` barra um `*.log` ou uma pasta `logs/` no stage, e nenhuma ferramenta o lê. Pode ser apagado à vontade.
+
+### Seq
+
+O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e do [agente](agente-conciliacao.md#saída), que não aparecem no dashboard do Aspire.
+
+- **Subir:** o AppHost (`dotnet run --project src/ControleFinanceiro.AppHost`) sobe o container `seq`, persistente como o Postgres: ele continua no ar com o AppHost parado, e os dados ficam no volume `seq-volume`. Com o Seq fora do ar, o servidor roda e encerra como antes, e o arquivo continua sendo gravado.
+- **Onde ver:** http://localhost:5341, presa em `127.0.0.1`, com o usuário `admin`. Filtre pelo `service.name` e separe os processos pelo `IdProcesso`.
+- **Senha de admin:** escolhida por você e gravada nos User Secrets do AppHost (`Parameters:SeqAdminPassword`, em [ambiente local](ambiente-local.md)). Ela só vale na primeira subida: depois fica no volume, e a troca é pela interface do Seq.
+- **Chave de ingestão:** o login da interface não protege a ingestão. Uma vez, ligue em Settings → API Keys a exigência de chave na ingestão, para o Seq recusar evento sem chave, e crie uma chave só de ingestão. Grave-a nos User Secrets do servidor e do agente, nunca em `appsettings*.json` (o `pre-commit` barra):
+
+  ```powershell
+  dotnet user-secrets set "Serilog:WriteTo:Seq:Args:apiKey" "<chave>" --project src/ControleFinanceiro.Mcp
+  ```
+
+  Sem a chave, o Seq recusa cada lote e nada avisa: o processo roda normalmente, e só o Seq fica vazio. Se ele estiver vazio, confira a chave antes de tudo.
+
+- **Retenção:** 14 dias, a mesma do arquivo, numa política de retenção criada pela interface do Seq.
+- **O que vai ao Seq:** os eventos `Information` ou mais graves, com o template, as propriedades e a exceção inteira, como no arquivo: a mensagem de uma exceção do leitor pode citar o registro importado. Nada abaixo de `Information` sai para ele, mesmo com o nível subido por variável: o JSON-RPC do `Debug` fica só no arquivo e no stderr. O endpoint fica no `appsettings.Development.json`, com `127.0.0.1`, e não `localhost`: o .NET tentaria antes o `::1`, onde o Seq não escuta, e cada processo levaria uns 2 s a mais. As variáveis `OTEL_*` do ambiente não o mudam.
 
 ## Vínculo em duas etapas
 
