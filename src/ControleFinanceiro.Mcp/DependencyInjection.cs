@@ -30,7 +30,9 @@ public static class DependencyInjection
                 .WithTools<ListarDespesasPendentesTool>()
                 .ComFerramentasPrevia();
 
-            if (!reabrirConciliacao)
+            if (reabrirConciliacao)
+                servidor.WithTools<ListarVinculosConciliadosTool>();
+            else
                 servidor.ComFerramentasConfirmacao();
 
             return services
