@@ -26,6 +26,7 @@ public sealed class AppsettingsHostsTests : IDisposable
 
     [Theory]
     [InlineData("Mcp", "mcp")]
+    [InlineData("Agente.Cli", "agente")]
     public async Task ReadFromConfiguration_Deve_MandarAoSeqComONomeServico(string host, string nomeServico)
     {
         IConfiguration configuracao = new ConfigurationBuilder()
@@ -46,6 +47,7 @@ public sealed class AppsettingsHostsTests : IDisposable
 
     [Theory]
     [InlineData("Mcp")]
+    [InlineData("Agente.Cli")]
     public void Configuracao_Deve_ApontarOEndpointDoSeqParaARotaDeLogs(string host)
     {
         Configuracao(host)[ChaveEndpointSeq].Should().EndWith(SeqFalso.RotaLogs);
@@ -53,6 +55,7 @@ public sealed class AppsettingsHostsTests : IDisposable
 
     [Theory]
     [InlineData("Mcp")]
+    [InlineData("Agente.Cli")]
     public void Configuracao_Deve_NaoTerApiKey(string host)
     {
         Configuracao(host)
@@ -64,6 +67,7 @@ public sealed class AppsettingsHostsTests : IDisposable
     // O sink do pacote, por nome, mandaria ao Seq sem o piso de nível e com as variáveis OTEL_* do ambiente.
     [Theory]
     [InlineData("Mcp")]
+    [InlineData("Agente.Cli")]
     public void Configuracao_Deve_TerOSeqOtlpComoUnicoSinkOtlp(string host)
     {
         string?[] sinks = Configuracao(host)

@@ -31,6 +31,7 @@
   <!-- Os appsettings dos hosts, conferidos sem subir os processos. -->
   <ItemGroup>
     <None Include="..\..\src\ControleFinanceiro.Mcp\appsettings*.json" Link="Hosts\Mcp\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\ControleFinanceiro.Agente.Cli\appsettings*.json" Link="Hosts\Agente.Cli\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

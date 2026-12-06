@@ -23,7 +23,7 @@ A ferramenta local aceita só transações e despesas das listagens da conversa,
 
 ## Como rodar
 
-A partir da raiz do repositório, de onde parte o `Agente:Servidor:CaminhoDll` do `appsettings.json`:
+A partir da raiz do repositório, de onde parte o `Agente:Servidor:CaminhoDll` do `appsettings.Development.json`:
 
 ```bash
 dotnet run --project src/ControleFinanceiro.Agente.Cli -- <ano> <mes>

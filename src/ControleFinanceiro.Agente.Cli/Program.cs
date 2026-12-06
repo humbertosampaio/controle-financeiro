@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 using Serilog;
 
 // dotnet run --project src/ControleFinanceiro.Agente.Cli -- <ano> <mes>, a partir da raiz do repositório, de onde parte o
-// caminho do servidor publicado no appsettings.json.
+// caminho do servidor publicado no appsettings.Development.json.
 if (args.Length != 2 || !int.TryParse(args[0], out int ano) || !int.TryParse(args[1], out int mes))
 {
     await Console.Error.WriteLineAsync("Uso: ControleFinanceiro.Agente.Cli <ano> <mes>");
@@ -24,9 +24,11 @@ HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicati
     ContentRootPath = AppContext.BaseDirectory,
 });
 
-// Fora de Development, o host não carrega User Secrets, onde fica a Anthropic:ApiKey. As variáveis de ambiente vêm
-// depois para continuarem vencendo o secret.
+// Fora de Development, o host não carrega o appsettings.Development.json nem os User Secrets, onde fica a
+// Anthropic:ApiKey, e o agente só roda na máquina de desenvolvimento. As variáveis de ambiente vêm depois para
+// continuarem vencendo os dois.
 builder.Configuration
+    .AddJsonFile("appsettings.Development.json", optional: true)
     .AddUserSecrets<Program>(optional: true)
     .AddEnvironmentVariables();
 
