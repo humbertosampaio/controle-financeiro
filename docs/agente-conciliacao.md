@@ -1,6 +1,6 @@
 # Agente de conciliação
 
-Como rodar o agente de conciliação (`src/ControleFinanceiro.Agente`, com o host de linha de comando `src/ControleFinanceiro.Agente.Cli`) e ler a saída dele. Para cada saída de um mês ainda sem vínculo, o agente sugere a despesa pendente mais provável, com um nível de confiança, os critérios e o motivo. **Nada é gravado**: as sugestões saem no stdout.
+Como rodar o agente de conciliação (`src/ControleFinanceiro.Agente`, com o host de linha de comando `src/ControleFinanceiro.Agente.Cli`), ler a saída dele e [medir a taxa de acerto](#avaliar-a-taxa-de-acerto). Para cada saída de um mês ainda sem vínculo, o agente sugere a despesa pendente mais provável, com um nível de confiança, os critérios e o motivo. **Nada é gravado**: as sugestões saem no stdout.
 
 ## Como funciona
 
@@ -29,7 +29,7 @@ A partir da raiz do repositório, de onde parte o `Agente:Servidor:CaminhoDll` d
 dotnet run --project src/ControleFinanceiro.Agente.Cli -- <mes> <ano>
 ```
 
-As opções são validadas na partida: sem a `ApiKey`, sem o `Modelo`, com limites que não sejam positivos, sem a DLL do servidor ou com a `Url` preenchida (o transporte HTTP ainda não é suportado), o host não sobe e escreve no stderr a chave da configuração e o problema, sem o valor. O modelo e os limites ficam no `appsettings.json` do host (`Agente:Modelo`, `Agente:MaximoIteracoes`, `Agente:MaximoTokens`).
+As opções são validadas na partida, e também os sinks do Serilog: sem a `ApiKey`, sem o `Modelo`, com limites que não sejam positivos, sem a DLL do servidor ou com a `Url` preenchida (o transporte HTTP ainda não é suportado), o host não sobe e escreve no stderr a chave da configuração e o problema, sem o valor. O modelo e os limites ficam no `appsettings.json` do host (`Agente:Modelo`, `Agente:MaximoIteracoes`, `Agente:MaximoTokens`).
 
 ## Saída
 
@@ -47,6 +47,41 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 - `confianca`: `Baixa`, `Media` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
 - `naoAvaliadas`: transações listadas que o modelo não tratou. Vazio é o esperado.
 - Código de saída: `0` com o relato, `1` com configuração inválida ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados.
+
+## Avaliar a taxa de acerto
+
+O subcomando `avaliar` mede o agente num mês já conciliado, comparando cada decisão dele com os vínculos que você confirmou:
+
+```bash
+dotnet run --project src/ControleFinanceiro.Agente.Cli -- avaliar <mes> <ano>
+```
+
+O agente sobe o servidor em **modo de avaliação** (a chave `Mcp:ReabrirConciliacao`, que ele passa por variável de ambiente ao processo): só leitura, sem nenhuma ferramenta `confirmar_*`, e com a conciliação do mês reaberta em memória. As listagens trazem as saídas e as despesas como se os vínculos da conciliação não existissem, e a conversa com o modelo é a mesma da conciliação: as mesmas ferramentas, com o mesmo schema e a mesma descrição. **Nada é gravado**, e o banco segue vinculado depois.
+
+**O gabarito** é lido na hora, a cada avaliação, pela `listar_vinculos_conciliados`, que só existe no modo de avaliação e que o agente chama sem mandar o resultado ao modelo. Ele traz os vínculos confirmados das despesas geradas pelas recorrentes (a simples paga por uma saída e a adiada cobrada por uma compra). Ficam de fora as parcelas, que a conciliação automática vincula, e as despesas lançadas avulsas. Um vínculo confirmado errado conta como erro do agente.
+
+Cada transação listada cai num grupo e ganha um resultado:
+
+| Grupo | Quando | Resultados |
+|---|---|---|
+| `ComVinculoNoMes` | o gabarito tem o par, com a despesa no mês | `Acerto` (a despesa do gabarito), `Erro` (outra), `SemSugestao`, `NaoAvaliada` |
+| `SemVinculo` | o gabarito não tem par | `SemSugestao` (o certo), `SugestaoIndevida`, `NaoAvaliada` |
+| `ForaDoMes` | o par existe, mas a despesa é de outro mês, como a compra do cartão que vence no mês seguinte | os mesmos do `ComVinculoNoMes`, contados à parte |
+
+A **taxa de acerto** é a dos acertos sobre o grupo `ComVinculoNoMes`. O **efeito da máscara** sai no recorte `apenasDocumento`: as transações em que só o documento mascarado liga a saída ao beneficiário, sem o nome nem um alias dele no texto.
+
+A saída é JSON Lines, só com ids, resultados e números: uma linha por transação avaliada e os agregados na última.
+
+```json
+{"tipo":"transacaoAvaliada","idTransacao":"…","idDespesaEsperada":"…","idDespesaSugerida":"…","confianca":"Alta","grupo":"ComVinculoNoMes","resultado":"Acerto","apenasDocumento":false}
+{"tipo":"avaliacao","taxaAcerto":1,"comVinculoNoMes":{"acerto":1,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":1},"semVinculo":{…},"foraDoMes":{…},"porConfianca":{"Baixa":{…},"Media":{…},"Alta":{…}},"apenasDocumento":{…},"taxaAcertoApenasDocumento":null,"despesasComTransacaoForaDoMes":0,"tokensEntrada":23294,"tokensSaida":4463}
+```
+
+- `porConfianca`: os grupos `ComVinculoNoMes` e `SemVinculo` por nível da sugestão; sem sugestão e não avaliada não têm nível.
+- `despesasComTransacaoForaDoMes`: despesas do mês cuja transação do gabarito é de outro mês, que a avaliação do mês não alcança.
+- Cada avaliação gasta tokens reais, como uma conciliação.
+
+**Só os números agregados saem da máquina.** A saída da avaliação sobre dados reais não entra em issue, PR nem commit, nem as linhas por transação: só a linha `avaliacao`.
 
 ## O que vai à Claude API
 

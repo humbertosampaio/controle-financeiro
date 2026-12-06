@@ -129,6 +129,8 @@ Quem pede a aprovação é o cliente, por duas travas na `confirmar_vinculo`, na
 
 Em `dontAsk` e com `--permission-prompt-tool`, o Claude Code nega a chamada, e o vínculo não acontece.
 
+**Modo de avaliação.** Com a chave `Mcp:ReabrirConciliacao` igual a `true`, o servidor sobe só de leitura, sem nenhuma ferramenta `confirmar_*`, lê a conciliação do mês como reaberta em memória e anuncia a `listar_vinculos_conciliados`, o gabarito. Só o agente o liga, pela variável de ambiente do processo que ele inicia, para [avaliar a taxa de acerto](agente-conciliacao.md#avaliar-a-taxa-de-acerto); nunca o ponha na configuração do servidor que o Claude Code usa.
+
 ## Pagamento da fatura em duas etapas
 
 A saída da conta que pagou a fatura do cartão paga, de uma vez, as despesas já cobradas e pendentes de todos os cartões da mesma fatura (mesmo banco e mesmos dias de fechamento e de vencimento, como os finais do C6) no mês em que ela vence, com o valor cobrado. Como no vínculo, só a segunda chamada grava, e com as mesmas travas de aprovação:
