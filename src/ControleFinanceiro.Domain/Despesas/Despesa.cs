@@ -129,4 +129,10 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// </summary>
     public bool AguardaVinculoReaberto(MesReferencia mesReferencia) =>
         AguardaVinculo(mesReferencia) || (TemPagamentoNoMes(mesReferencia) && FoiConciliada);
+
+    /// <summary>
+    /// Desfaz o que impede o vínculo da despesa prevista de sair: por padrão, nada. Interno porque só o
+    /// <see cref="Services.ReaberturaConciliacaoService"/> reabre, e só em memória.
+    /// </summary>
+    internal virtual UnitResult<Erro> PrepararReabertura() => UnitResult.Success<Erro>();
 }
