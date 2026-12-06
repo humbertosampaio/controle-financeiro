@@ -1,4 +1,5 @@
 using ControleFinanceiro.Agente;
+using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Cli;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Application.Conciliacao;
@@ -10,15 +11,19 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Serilog;
 
-// dotnet run --project src/ControleFinanceiro.Agente.Cli -- <ano> <mes>, a partir da raiz do repositório, de onde parte o
-// caminho do servidor publicado no appsettings.Development.json.
-if (args.Length != 2 || !int.TryParse(args[0], out int ano) || !int.TryParse(args[1], out int mes))
+// dotnet run --project src/ControleFinanceiro.Agente.Cli -- [avaliar] <mes> <ano>, a partir da raiz do repositório, de
+// onde parte o caminho do servidor publicado no appsettings.Development.json. Sem o subcomando, concilia; com ele, avalia
+// o agente sobre o mês já conciliado, sem gravar nada.
+const string ComandoAvaliar = "avaliar";
+bool avaliar = args.Length == 3 && args[0] == ComandoAvaliar;
+string[] mesAno = avaliar ? args[1..] : args;
+if (mesAno.Length != 2 || !int.TryParse(mesAno[0], out int mes) || !int.TryParse(mesAno[1], out int ano))
 {
-    await Console.Error.WriteLineAsync("Uso: ControleFinanceiro.Agente.Cli <ano> <mes>");
+    await Console.Error.WriteLineAsync($"Uso: ControleFinanceiro.Agente.Cli [{ComandoAvaliar}] <mes> <ano>");
     return 2;
 }
 
-// Os argumentos não vão à configuração: são o ano e o mês, e não pares chave=valor.
+// Os argumentos não vão à configuração: são o mês e o ano, e não pares chave=valor.
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 {
     ContentRootPath = AppContext.BaseDirectory,
@@ -61,19 +66,21 @@ try
         return 1;
     }
 
-    Result<RelatoConciliacao> relato = await host.Services
-        .GetRequiredService<AgenteConciliacao>()
-        .ConciliarAsync(ano, mes, cancelamento.Token);
+    Result<IReadOnlyList<string>> linhas = avaliar
+        ? await AvaliarAsync(host.Services, ano, mes, cancelamento.Token)
+        : await ConciliarAsync(host.Services, ano, mes, cancelamento.Token);
 
     await host.StopAsync(CancellationToken.None);
 
-    if (relato.IsFailure)
+    if (linhas.IsFailure)
     {
-        await Console.Error.WriteLineAsync(relato.Error);
+        await Console.Error.WriteLineAsync(linhas.Error);
         return 1;
     }
 
-    await Console.Out.WriteLineAsync(SaidaConsole.Linha(relato.Value));
+    foreach (string linha in linhas.Value)
+        await Console.Out.WriteLineAsync(linha);
+
     return 0;
 }
 catch (Exception excecao)
@@ -94,4 +101,26 @@ static string[] FalhasConfiguracao(Exception excecao)
         .OfType<OptionsValidationException>()
         .SelectMany(validacao => validacao.Failures)
         .ToArray();
+}
+
+// As sugestões saem durante a conversa, pelo destino do console; aqui, só o relato.
+static async Task<Result<IReadOnlyList<string>>> ConciliarAsync(IServiceProvider servicos, int ano, int mes, CancellationToken cancellationToken)
+{
+    Result<RelatoConciliacao> relato = await servicos
+        .GetRequiredService<AgenteConciliacao>()
+        .ConciliarAsync(ano, mes, cancellationToken);
+
+    return relato.Map(r => (IReadOnlyList<string>)[SaidaConsole.Linha(r)]);
+}
+
+static async Task<Result<IReadOnlyList<string>>> AvaliarAsync(IServiceProvider servicos, int ano, int mes, CancellationToken cancellationToken)
+{
+    Result<RelatorioAvaliacao> relatorio = await servicos
+        .GetRequiredService<AvaliacaoConciliacao>()
+        .AvaliarAsync(ano, mes, cancellationToken);
+
+    return relatorio.Map(r => (IReadOnlyList<string>)r.Transacoes
+        .Select(SaidaConsole.Linha)
+        .Append(SaidaConsole.Linha(r))
+        .ToArray());
 }

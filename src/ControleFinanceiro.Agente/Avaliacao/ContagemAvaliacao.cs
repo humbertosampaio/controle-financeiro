@@ -5,7 +5,10 @@ public sealed record ContagemAvaliacao(int Acerto, int Erro, int SemSugestao, in
 {
     public int Total => Acerto + Erro + SemSugestao + NaoAvaliada + SugestaoIndevida;
 
-    /// <summary>Os acertos sobre o total, ou nulo no recorte vazio.</summary>
+    /// <summary>
+    /// Os acertos sobre o total, ou nulo no recorte vazio. Só tem sentido nos recortes do grupo com vínculo no mês: no sem
+    /// vínculo, o certo é o sem sugestão.
+    /// </summary>
     public decimal? TaxaAcerto => Total == 0 ? null : (decimal)Acerto / Total;
 
     public static ContagemAvaliacao De(IEnumerable<TransacaoAvaliada> transacoes)
