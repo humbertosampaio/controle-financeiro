@@ -10,7 +10,7 @@ public static class LoggingExtensions
     private const string ChaveCaminho = "path";
     private const string PropriedadeIdProcesso = "IdProcesso";
 
-    extension(HostApplicationBuilder builder)
+    extension(IHostApplicationBuilder builder)
     {
         /// <summary>
         /// Registra o Serilog com os sinks e os níveis da seção <c>Serilog</c> da configuração. O logger nasce antes dos
@@ -19,14 +19,17 @@ public static class LoggingExtensions
         /// <c>IdProcesso</c>: o servidor MCP pode estar no ar mais de uma vez ao mesmo tempo (Claude Code, Claude Desktop e
         /// o agente).
         /// </summary>
-        public HostApplicationBuilder AddLogging()
+        /// <param name="configurar">O que a configuração não diz, como um sink que só existe com uma variável do ambiente.</param>
+        public IHostApplicationBuilder AddLogging(Action<LoggerConfiguration>? configurar = null)
         {
             AncorarCaminhosRelativos(builder.Configuration, builder.Environment.ContentRootPath);
 
-            Log.Logger = new LoggerConfiguration()
+            LoggerConfiguration configuracao = new LoggerConfiguration()
                 .ReadFrom.Configuration(builder.Configuration)
-                .Enrich.WithProperty(PropriedadeIdProcesso, Environment.ProcessId)
-                .CreateLogger();
+                .Enrich.WithProperty(PropriedadeIdProcesso, Environment.ProcessId);
+            configurar?.Invoke(configuracao);
+
+            Log.Logger = configuracao.CreateLogger();
             builder.Services.AddSerilog();
 
             return builder;

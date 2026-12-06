@@ -9,6 +9,7 @@ using FastEndpoints;
 using FastEndpoints.Swagger;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 
 Result.Configuration.ErrorMessagesSeparator = "\n";
 ValidatorOptions.Global.LanguageManager.Culture = AppDefaults.CulturaPtBr;
@@ -16,36 +17,49 @@ ValidatorOptions.Global.LanguageManager.Culture = AppDefaults.CulturaPtBr;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.Services
-    .AddApplication()
-    .AddInfrastructurePersistence(builder.Configuration)
-    .AddInfrastructureImportacao()
-    .AddWebApi();
 
-WebApplication app = builder.Build();
-
-
-if (app.Environment.IsDevelopment())
+try
 {
-    await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
+    builder.Services
+        .AddApplication()
+        .AddInfrastructurePersistence(builder.Configuration)
+        .AddInfrastructureImportacao()
+        .AddWebApi();
+
+    WebApplication app = builder.Build();
+
+    if (app.Environment.IsDevelopment())
     {
-        ControleFinanceiroDbContext dbContext = scope.ServiceProvider.GetRequiredService<ControleFinanceiroDbContext>();
-        await dbContext.Database.MigrateAsync();
+        await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
+        {
+            ControleFinanceiroDbContext dbContext = scope.ServiceProvider.GetRequiredService<ControleFinanceiroDbContext>();
+            await dbContext.Database.MigrateAsync();
+        }
     }
+
+    app.MapDefaultEndpoints()
+        .UseFastEndpoints(c =>
+        {
+            c.Endpoints.RoutePrefix = "api";
+            // O Configurator é um delegate só: outra configuração global de endpoint se compõe aqui dentro.
+            c.Endpoints.Configurator = UsuarioRotaPreProcessor.Aplicar;
+            c.Errors.UseProblemDetails();
+        });
+
+    app.UseHttpsRedirection();
+
+    if (app.Environment.IsDevelopment())
+        app.UseSwaggerGen();
+
+    await app.RunAsync();
 }
-
-app.MapDefaultEndpoints()
-    .UseFastEndpoints(c =>
-    {
-        c.Endpoints.RoutePrefix = "api";
-        // O Configurator é um delegate só: outra configuração global de endpoint se compõe aqui dentro.
-        c.Endpoints.Configurator = UsuarioRotaPreProcessor.Aplicar;
-        c.Errors.UseProblemDetails();
-    });
-
-app.UseHttpsRedirection();
-
-if (app.Environment.IsDevelopment())
-    app.UseSwaggerGen();
-
-await app.RunAsync();
+// O WebApplicationFactory dos testes interrompe a partida com o HostAbortedException depois de montar o host.
+catch (Exception excecao) when (excecao is not HostAbortedException)
+{
+    Log.Fatal(excecao, "A API terminou com uma exceção.");
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
