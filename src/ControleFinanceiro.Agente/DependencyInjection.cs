@@ -1,0 +1,44 @@
+using Anthropic;
+using ControleFinanceiro.Agente.Conversa;
+using ControleFinanceiro.Agente.Options;
+using ControleFinanceiro.Agente.Servidor;
+using ControleFinanceiro.Application.Validation.Options;
+using FluentValidation;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace ControleFinanceiro.Agente;
+
+public static class DependencyInjection
+{
+    extension(IServiceCollection services)
+    {
+        /// <summary>
+        /// Registra o agente de conciliação: as opções validadas na partida, o <see cref="IChatClient"/> da Claude API e a
+        /// <see cref="AgenteConciliacao"/>. O host registra o <see cref="Application.Conciliacao.IDestinoSugestoes"/>. É o
+        /// único lugar que conhece o SDK da Anthropic.
+        /// </summary>
+        public IServiceCollection AddAgente()
+        {
+            return services
+                .AddValidatedOptions<AgenteOptions>(AgenteOptions.Secao)
+                .AddValidatedOptions<ServidorMcpOptions>(ServidorMcpOptions.Secao)
+                .AddValidatedOptions<AnthropicOptions>(AnthropicOptions.Secao)
+                .AddValidatorsFromAssembly(typeof(AgenteAssemblyMarker).Assembly, ServiceLifetime.Transient)
+                .AddSingleton(CriarChatClient)
+                .AddTransient<ServidorConciliacao>()
+                .AddTransient<ConversaConciliacao>()
+                .AddTransient<AgenteConciliacao>();
+        }
+    }
+
+    /// <summary>Singleton: o cliente guarda só o <see cref="HttpClient"/> da API, que se reaproveita entre as chamadas.</summary>
+    private static IChatClient CriarChatClient(IServiceProvider provider)
+    {
+        AgenteOptions agente = provider.GetRequiredService<IOptions<AgenteOptions>>().Value;
+        AnthropicOptions anthropic = provider.GetRequiredService<IOptions<AnthropicOptions>>().Value;
+
+        return new AnthropicClient { ApiKey = anthropic.ApiKey }.AsIChatClient(agente.Modelo, agente.MaximoTokens);
+    }
+}

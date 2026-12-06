@@ -6,11 +6,17 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// <summary>As despesas que aguardam vínculo num mês, ou só o erro que impediu de listá-las.</summary>
 public sealed record DespesasPendentesDoMesParaModelo : ISaidaModelo
 {
+    /// <summary>As chaves do JSON que o agente lê da resposta do servidor.</summary>
+    public static class Campos
+    {
+        public const string DespesasPendentes = "despesasPendentes";
+    }
+
     /// <summary>O mês, como <c>03/2026</c>.</summary>
     [JsonPropertyName("mes")]
     public string? Mes { get; }
 
-    [JsonPropertyName("despesasPendentes")]
+    [JsonPropertyName(Campos.DespesasPendentes)]
     public IReadOnlyList<DespesaPendenteParaModelo>? DespesasPendentes { get; }
 
     [JsonPropertyName("erro")]

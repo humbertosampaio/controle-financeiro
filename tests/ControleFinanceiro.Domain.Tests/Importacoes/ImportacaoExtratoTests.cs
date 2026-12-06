@@ -28,7 +28,7 @@ public sealed class ImportacaoExtratoTests
     {
         ImportacaoExtrato ultima = Com(fixture, conta, periodoAnterior);
         DateOnly inicio = ultima.Periodo.Fim.AddDays(diasDoFimAnteriorAoInicio);
-        ImportacaoExtrato sut = Com(fixture, conta, new Periodo(inicio, inicio.AddDays(30)));
+        ImportacaoExtrato sut = Com(fixture, conta, Periodo.Criar(inicio, inicio.AddDays(30)).Value);
 
         Maybe<Periodo> result = sut.PeriodoNaoImportado(ultima);
 
@@ -43,11 +43,11 @@ public sealed class ImportacaoExtratoTests
     {
         ImportacaoExtrato ultima = Com(fixture, conta, periodoAnterior);
         DateOnly inicio = ultima.Periodo.Fim.AddDays(4);
-        ImportacaoExtrato sut = Com(fixture, conta, new Periodo(inicio, inicio.AddDays(30)));
+        ImportacaoExtrato sut = Com(fixture, conta, Periodo.Criar(inicio, inicio.AddDays(30)).Value);
 
         Maybe<Periodo> result = sut.PeriodoNaoImportado(ultima);
 
-        result.Should().HaveValue(new Periodo(ultima.Periodo.Fim.AddDays(1), ultima.Periodo.Fim.AddDays(3)));
+        result.Should().HaveValue(Periodo.Criar(ultima.Periodo.Fim.AddDays(1), ultima.Periodo.Fim.AddDays(3)).Value);
     }
 
     [Theory, DomainAutoData]

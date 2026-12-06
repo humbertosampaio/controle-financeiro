@@ -29,23 +29,6 @@ public sealed class PeriodoTests
     }
 
     [Theory, DomainAutoData]
-    public void Construtor_Quando_FimNoInicioOuDepois_Deve_GuardarAsDatas(DateOnly inicio)
-    {
-        Periodo result = new(inicio, inicio.AddDays(1));
-
-        result.Inicio.Should().Be(inicio);
-        result.Fim.Should().Be(inicio.AddDays(1));
-    }
-
-    [Theory, DomainAutoData]
-    public void Construtor_Quando_FimAntesDoInicio_Deve_LancarExcecao(DateOnly inicio)
-    {
-        Func<Periodo> act = () => new Periodo(inicio, inicio.AddDays(-1));
-
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("fim");
-    }
-
-    [Theory, DomainAutoData]
     public void Contem_Quando_DataNasBordas_Deve_RetornarTrue(Periodo sut)
     {
         sut.Contem(sut.Inicio).Should().BeTrue();
@@ -63,11 +46,11 @@ public sealed class PeriodoTests
     [Fact]
     public void Ampliado_Deve_ComecarAntesETerminarDepois()
     {
-        Periodo sut = new Periodo(new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 20));
+        Periodo sut = Periodo.Criar(new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 20)).Value;
 
         Periodo result = sut.Ampliado(diasAntes: 5, diasDepois: 3);
 
-        result.Should().Be(new Periodo(new DateOnly(2026, 3, 5), new DateOnly(2026, 3, 23)));
+        result.Should().Be(Periodo.Criar(new DateOnly(2026, 3, 5), new DateOnly(2026, 3, 23)).Value);
     }
 
     [Theory, DomainAutoData]

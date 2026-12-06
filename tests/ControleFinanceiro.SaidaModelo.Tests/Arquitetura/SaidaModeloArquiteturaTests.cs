@@ -1,5 +1,8 @@
+using Anthropic;
 using ArchUnitNET.xUnit;
 using Ardalis.SmartEnum;
+using ControleFinanceiro.Agente;
+using ControleFinanceiro.Agente.Cli;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain;
@@ -9,6 +12,7 @@ using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.AI;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.Reflection;
@@ -25,6 +29,7 @@ using LayoutArquivoImportacao = ControleFinanceiro.Domain.Importacoes.LayoutArqu
 using Periodo = ControleFinanceiro.Domain.Shared.ValueObjects.Periodo;
 using SufixoCartao = ControleFinanceiro.Domain.Cartoes.SufixoCartao;
 using SufixoConta = ControleFinanceiro.Domain.Contas.SufixoConta;
+using SugestaoVinculo = ControleFinanceiro.Domain.Sugestoes.SugestaoVinculo;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
 
@@ -36,6 +41,8 @@ namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
 public sealed class SaidaModeloArquiteturaTests
 {
     private static readonly Assembly _mcp = typeof(McpAssemblyMarker).Assembly;
+    private static readonly Assembly _agente = typeof(AgenteAssemblyMarker).Assembly;
+    private static readonly Assembly _agenteCli = typeof(DestinoSugestoesConsole).Assembly;
     private static readonly Assembly _application = typeof(ApplicationAssemblyMarker).Assembly;
     private static readonly Assembly _domain = typeof(DomainAssemblyMarker).Assembly;
     private static readonly Assembly _persistence = typeof(PersistenceAssemblyMarker).Assembly;
@@ -43,15 +50,29 @@ public sealed class SaidaModeloArquiteturaTests
     private static readonly Assembly _efCore = typeof(DbContext).Assembly;
     private static readonly Assembly _efRelational = typeof(RelationalDatabaseFacadeExtensions).Assembly;
     private static readonly Assembly _sdkMcp = typeof(McpServer).Assembly;
+    private static readonly Assembly _abstracoesIA = typeof(IChatClient).Assembly;
+    private static readonly Assembly _sdkAnthropic = typeof(AnthropicClient).Assembly;
 
     private static readonly Architecture _arquitetura = new ArchLoader()
-        .LoadAssemblies(_mcp, _application, _domain, _persistence, _importacao, _efCore, _efRelational, _sdkMcp)
+        .LoadAssemblies(
+            _mcp,
+            _agente,
+            _agenteCli,
+            _application,
+            _domain,
+            _persistence,
+            _importacao,
+            _efCore,
+            _efRelational,
+            _sdkMcp,
+            _abstracoesIA,
+            _sdkAnthropic)
         .Build();
 
     private const string NomeVerificacaoServidor = "ControleFinanceiro.Mcp.Ferramentas.VerificacaoServidor";
 
     /// <summary>Os projetos de <c>src/</c> que falam com o modelo: as regras desta classe valem para eles.</summary>
-    private static readonly Assembly[] _falamComOModelo = [_mcp];
+    private static readonly Assembly[] _falamComOModelo = [_mcp, _agente, _agenteCli];
 
     private static readonly string[] _naoFalamComOModelo =
     [
@@ -95,17 +116,28 @@ public sealed class SaidaModeloArquiteturaTests
     }
 
     /// <remarks>
+    /// Os tipos da pasta da <see cref="SugestaoVinculo"/> e o <see cref="TextoObrigatorio"/> do motivo dela são a exceção
+    /// do agente: ele os monta a partir da resposta do modelo, sem dado do banco, e o <see cref="TextoObrigatorio"/>
+    /// continua fora dos tipos de saída. O servidor não os usa, como confere a regra seguinte.
+    /// </remarks>
+    [Fact]
+    public void QuemFalaComOModelo_Deve_UsarDoDomainApenasIdsVogenOLayoutImportacaoEASugestao()
+    {
+        Type[] proibidos = TiposDomainMenos(typeof(TextoObrigatorio))
+            .Where(tipo => tipo.Namespace != typeof(SugestaoVinculo).Namespace)
+            .ToArray();
+
+        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+    }
+
+    /// <remarks>
     /// O <see cref="LayoutArquivoImportacao"/> é a exceção: cada ferramenta de importação passa o seu layout fixo ao
     /// serviço. É um SmartEnum de valores fixos, sem dado do usuário, e o código dele já vai ao modelo na saída.
     /// </remarks>
     [Fact]
-    public void QuemFalaComOModelo_Deve_UsarDoDomainSoIdsVogenEOLayoutImportacao()
+    public void ServidorMcp_Deve_UsarDoDomainApenasIdsVogenEOLayoutImportacao()
     {
-        Type[] proibidos = TiposDe(_domain)
-            .Where(tipo => !EhIdVogen(tipo) && tipo != typeof(LayoutArquivoImportacao))
-            .ToArray();
-
-        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+        TiposDoServidor().Should().NotDependOnAny(TiposDomainMenos().ToArray()).Check(_arquitetura);
     }
 
     [Fact]
@@ -144,9 +176,9 @@ public sealed class SaidaModeloArquiteturaTests
 
     /// <summary>A verificação do servidor só pergunta se o banco responde; as demais ferramentas passam pelos tipos de saída.</summary>
     [Fact]
-    public void QuemFalaComOModelo_Deve_UsarODbContextSoNaVerificacaoDoServidor()
+    public void ServidorMcp_Deve_UsarODbContextSoNaVerificacaoDoServidor()
     {
-        TiposDeQuemFala()
+        TiposDoServidor()
             .And().DoNotHaveFullName("ControleFinanceiro.Mcp.Ferramentas.VerificarServidorTool")
             .And().DoNotHaveFullName("ControleFinanceiro.Mcp.Ferramentas.VerificarServidorTool+<Verificar>d__0")
             .Should().NotDependOnAny(typeof(ControleFinanceiroDbContext))
@@ -203,7 +235,7 @@ public sealed class SaidaModeloArquiteturaTests
     [Fact]
     public void Ferramentas_Deve_DevolverSoTiposDeSaida()
     {
-        IEnumerable<MethodInfo> ferramentas = MetodosDeQuemFala()
+        IEnumerable<MethodInfo> ferramentas = MetodosDoServidor()
             .Where(metodo => metodo.GetCustomAttribute<McpServerToolAttribute>() is not null);
 
         ferramentas.Should().NotBeEmpty();
@@ -228,7 +260,7 @@ public sealed class SaidaModeloArquiteturaTests
     /// saída. O <see cref="McpServer"/> da requisição abre todos eles, e nenhuma ferramenta precisa dele.
     /// </summary>
     [Fact]
-    public void QuemFalaComOModelo_Deve_NaoUsarOutrosCanaisDoSdk()
+    public void ServidorMcp_Deve_NaoUsarOutrosCanaisDoSdk()
     {
         Type[] proibidos = TiposDe(_sdkMcp)
             .Where(tipo => tipo.IsAssignableTo(typeof(Exception))
@@ -237,14 +269,14 @@ public sealed class SaidaModeloArquiteturaTests
                 || tipo == typeof(ProgressNotificationValue))
             .ToArray();
 
-        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+        TiposDoServidor().Should().NotDependOnAny(proibidos).Check(_arquitetura);
     }
 
     /// <summary>Prompts e resources também mandam conteúdo ao modelo, e o retorno deles não passa pela fronteira.</summary>
     [Fact]
-    public void QuemFalaComOModelo_Deve_NaoTerPromptNemResource()
+    public void ServidorMcp_Deve_NaoTerPromptNemResource()
     {
-        MetodosDeQuemFala()
+        MetodosDoServidor()
             .Where(metodo => metodo.GetCustomAttribute<McpServerPromptAttribute>() is not null
                 || metodo.GetCustomAttribute<McpServerResourceAttribute>() is not null)
             .Select(metodo => metodo.Name)
@@ -271,11 +303,24 @@ public sealed class SaidaModeloArquiteturaTests
     private static ArchUnitNET.Fluent.Syntax.Elements.Types.GivenTypesConjunction TiposDeQuemFala() =>
         Types().That().ResideInAssembly(_falamComOModelo[0], _falamComOModelo[1..]);
 
-    private static IEnumerable<MethodInfo> MetodosDeQuemFala()
+    /// <summary>
+    /// As regras do servidor MCP olham só para ele: o cliente MCP do agente é um <see cref="McpSession"/>, e o agente
+    /// não tem ferramenta <see cref="McpServerToolAttribute"/>, prompt nem banco.
+    /// </summary>
+    private static ArchUnitNET.Fluent.Syntax.Elements.Types.GivenTypesConjunction TiposDoServidor() => Types().That().ResideInAssembly(_mcp);
+
+    private static IEnumerable<MethodInfo> MetodosDoServidor()
     {
-        return _falamComOModelo
-            .SelectMany(projeto => projeto.GetTypes())
+        return _mcp
+            .GetTypes()
             .SelectMany(tipo => tipo.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic));
+    }
+
+    /// <summary>Os tipos do Domain, menos os ids Vogen, o <see cref="LayoutArquivoImportacao"/> e os <paramref name="permitidos"/>.</summary>
+    private static IEnumerable<Type> TiposDomainMenos(params Type[] permitidos)
+    {
+        return TiposDe(_domain)
+            .Where(tipo => !EhIdVogen(tipo) && tipo != typeof(LayoutArquivoImportacao) && !permitidos.Contains(tipo));
     }
 
     /// <summary>Sem os tipos que o compilador gera, que o ArchUnitNET não carrega.</summary>
@@ -342,7 +387,7 @@ public sealed class SaidaModeloArquiteturaTests
     /// Olha dentro de <c>Task</c>, <c>ValueTask</c> e coleções, em todos os argumentos genéricos. A verificação do servidor
     /// é interna, e o repositório não usa <c>InternalsVisibleTo</c>: por isso, o nome completo.
     /// </summary>
-    private static bool DevolveSaida(Type tipo)
+    internal static bool DevolveSaida(Type tipo)
     {
         if (tipo.IsAssignableTo(typeof(ISaidaModelo)) || tipo.FullName == NomeVerificacaoServidor)
             return true;

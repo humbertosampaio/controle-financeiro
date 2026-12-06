@@ -1,7 +1,7 @@
 namespace ControleFinanceiro.Worker;
 
 /// <summary>A seção <c>ProcessamentoOutbox</c> da configuração.</summary>
-public sealed class OpcoesProcessamentoOutbox
+public sealed class ProcessamentoOutboxOptions
 {
     public const string Secao = "ProcessamentoOutbox";
 

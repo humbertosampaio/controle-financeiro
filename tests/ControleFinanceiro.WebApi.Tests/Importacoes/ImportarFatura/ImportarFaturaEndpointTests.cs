@@ -97,7 +97,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         ImportacaoFatura importacaoFisico = importacoes.Single(i => i.IdCartao == fisico.Id);
         ((Guid)importacaoFisico.Id).Should().Be(linhaFisico.IdImportacao);
         importacaoFisico.Layout.Should().BeSameAs(LayoutArquivoImportacao.C6CartaoCsv);
-        importacaoFisico.Periodo.Should().Be(new Periodo(FaturaCartaoC6.PrimeiraCompraFisico, FaturaCartaoC6.UltimaCompraFisico));
+        importacaoFisico.Periodo.Should().Be(Periodo.Criar(FaturaCartaoC6.PrimeiraCompraFisico, FaturaCartaoC6.UltimaCompraFisico).Value);
         importacaoFisico.Lidas.Should().Be(FaturaCartaoC6.LancamentosPorCartao);
         VencimentoFatura vencimento = (VencimentoFatura)FaturaCartaoC6.Vencimento;
         importacoes.Should().OnlyContain(i => i.Vencimento == vencimento);

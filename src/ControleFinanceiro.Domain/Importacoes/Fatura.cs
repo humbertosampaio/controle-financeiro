@@ -131,7 +131,7 @@ public sealed class Fatura : ValueObject
 
     /// <param name="lancamentos">Pelo menos um.</param>
     private static Periodo PeriodoDe(IReadOnlyList<LancamentoCartao> lancamentos) =>
-        new Periodo(lancamentos.Min(l => l.Data), lancamentos.Max(l => l.Data));
+        Periodo.Criar(lancamentos.Min(l => l.Data), lancamentos.Max(l => l.Data)).Value;
 
     private void GarantirSufixo(SufixoCartao sufixo)
     {

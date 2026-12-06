@@ -10,7 +10,13 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// </summary>
 public sealed record DespesaParaModelo : ISaidaModelo
 {
-    [JsonPropertyName("id")]
+    /// <summary>As chaves do JSON que o agente lê da resposta do servidor.</summary>
+    public static class Campos
+    {
+        public const string Id = "id";
+    }
+
+    [JsonPropertyName(Campos.Id)]
     public Guid Id { get; }
 
     /// <summary>Vazia quando não sobrou letra nem dígito nela.</summary>

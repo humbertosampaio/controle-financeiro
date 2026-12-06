@@ -22,7 +22,7 @@ public sealed class ExtratoTests
 
         Result<Extrato> result = Criar(
             arquivo,
-            new Periodo(dia, diaSeguinte),
+            Periodo.Criar(dia, diaSeguinte).Value,
             [LancamentoContabilizado.Criar(primeiro, dia), LancamentoContabilizado.Criar(segundo, diaSeguinte), LancamentoContabilizado.Criar(terceiro, diaSeguinte)],
             [SaldoDiario.Criar(dia, saldoBase), SaldoDiario.Criar(diaSeguinte, saldoBase + segundo.Valor + terceiro.Valor)]);
 
@@ -41,7 +41,7 @@ public sealed class ExtratoTests
 
         Result<Extrato> result = Criar(
             arquivo,
-            new Periodo(dia, diaSeguinte),
+            Periodo.Criar(dia, diaSeguinte).Value,
             [LancamentoContabilizado.Criar(primeiro, dia), LancamentoContabilizado.Criar(segundo, diaSeguinte)],
             [SaldoDiario.Criar(dia, saldoBase), SaldoDiario.Criar(diaSeguinte, saldoBase + segundo.Valor + 0.01m)]);
 
@@ -69,7 +69,7 @@ public sealed class ExtratoTests
 
         Result<Extrato> result = Criar(
             arquivo,
-            new Periodo(sexta, segunda),
+            Periodo.Criar(sexta, segunda).Value,
             [LancamentoContabilizado.Criar(anterior, sexta), LancamentoContabilizado.Criar(pix, segunda)],
             [SaldoDiario.Criar(sexta, saldoBase), SaldoDiario.Criar(segunda, saldoBase + pix.Valor)]);
 
@@ -85,7 +85,7 @@ public sealed class ExtratoTests
     {
         Result<Extrato> result = Criar(
             arquivo,
-            new Periodo(dia, dia),
+            Periodo.Criar(dia, dia).Value,
             [LancamentoContabilizado.Criar(lancamento, dia)],
             [SaldoDiario.Criar(dia, saldo)]);
 
@@ -104,7 +104,7 @@ public sealed class ExtratoTests
 
         Result<Extrato> result = Criar(
             arquivo,
-            new Periodo(fim, fim),
+            Periodo.Criar(fim, fim).Value,
             [LancamentoContabilizado.Criar(noFim, fim), LancamentoContabilizado.Criar(depoisDoFim, diaUtilSeguinte)],
             [SaldoDiario.Criar(fim, saldoBase), SaldoDiario.Criar(diaUtilSeguinte, saldoBase + depoisDoFim.Valor + 0.01m)]);
 
@@ -123,7 +123,7 @@ public sealed class ExtratoTests
 
         Result<Extrato> result = Criar(
             arquivo,
-            new Periodo(dia, diaSeguinte),
+            Periodo.Criar(dia, diaSeguinte).Value,
             [LancamentoContabilizado.Criar(primeiro, dia), LancamentoContabilizado.Criar(segundo, diaSeguinte)],
             [SaldoDiario.Criar(dia, saldoBase)]);
 
@@ -142,7 +142,7 @@ public sealed class ExtratoTests
 
         Result<Extrato> result = Criar(
             arquivo,
-            new Periodo(dia, diaSeguinte),
+            Periodo.Criar(dia, diaSeguinte).Value,
             [LancamentoContabilizado.Criar(primeiro, dia), LancamentoContabilizado.Criar(segundo, diaSeguinte)],
             [SaldoDiario.Criar(diaSeguinte, saldo)]);
 
@@ -162,7 +162,7 @@ public sealed class ExtratoTests
 
         Result<Extrato> result = Criar(
             arquivo,
-            new Periodo(dia, outroDia),
+            Periodo.Criar(dia, outroDia).Value,
             [LancamentoContabilizado.Criar(lancamento, dia)],
             [
                 SaldoDiario.Criar(outroDia, saldo),

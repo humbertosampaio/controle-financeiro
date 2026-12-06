@@ -59,7 +59,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
     public static string PastaServidor => AppContext.BaseDirectory;
 
-    private static string DllServidor => Path.Combine(PastaServidor, "ControleFinanceiro.Mcp.dll");
+    public static string DllServidor => Path.Combine(PastaServidor, "ControleFinanceiro.Mcp.dll");
 
     public McpClient ClienteMcp { get; private set; } = null!;
 
@@ -131,17 +131,28 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
         {
             Command = "dotnet",
             Arguments = [DllServidor],
-            EnvironmentVariables = new Dictionary<string, string?>
-            {
-                ["DOTNET_ENVIRONMENT"] = "Production",
-                [VariavelConexao] = conexao,
-                [VariavelIdUsuario] = idUsuario?.ToString() ?? SemIdUsuario,
-                [VariavelOrigemImportacao] = PastaOrigemImportacao,
-                [VariavelCaminhoLog] = caminhoLog ?? NovoCaminhoLog(),
-            },
+            EnvironmentVariables = AmbienteServidor(conexao, idUsuario, caminhoLog),
         });
 
         return McpClient.CreateAsync(transporte);
+    }
+
+    /// <summary>
+    /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, a pasta de origem e o
+    /// log de teste vencem os User Secrets da máquina.
+    /// </summary>
+    /// <param name="idUsuario">O usuário do servidor, ou nulo para iniciá-lo sem um usuário válido.</param>
+    /// <param name="caminhoLog">O caminho do arquivo de log, ou nulo para uma pasta nova em <see cref="PastaLogs"/>.</param>
+    public static Dictionary<string, string?> AmbienteServidor(string conexao, IdUsuario? idUsuario, string? caminhoLog = null)
+    {
+        return new Dictionary<string, string?>
+        {
+            ["DOTNET_ENVIRONMENT"] = "Production",
+            [VariavelConexao] = conexao,
+            [VariavelIdUsuario] = idUsuario?.ToString() ?? SemIdUsuario,
+            [VariavelOrigemImportacao] = PastaOrigemImportacao,
+            [VariavelCaminhoLog] = caminhoLog ?? NovoCaminhoLog(),
+        };
     }
 
     /// <summary>

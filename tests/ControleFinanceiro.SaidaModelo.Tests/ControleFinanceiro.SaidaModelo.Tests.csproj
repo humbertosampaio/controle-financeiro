@@ -20,6 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\ControleFinanceiro.Agente\ControleFinanceiro.Agente.csproj" />
+    <ProjectReference Include="..\..\src\ControleFinanceiro.Agente.Cli\ControleFinanceiro.Agente.Cli.csproj" />
     <ProjectReference Include="..\..\src\ControleFinanceiro.Infrastructure.Importacao\ControleFinanceiro.Infrastructure.Importacao.csproj" />
     <ProjectReference Include="..\..\src\ControleFinanceiro.Mcp\ControleFinanceiro.Mcp.csproj" />
     <ProjectReference Include="..\..\src\ControleFinanceiro.Worker\ControleFinanceiro.Worker.csproj" />
