@@ -171,11 +171,8 @@ public sealed class ConversaConciliacaoTests
 
     private Task<Result<RelatoConciliacao>> Conciliar(ModeloDeTeste modelo, FerramentasConciliacao ferramentas, int maximoIteracoes = 30)
     {
-        ConversaConciliacao sut = new(
-            modelo.Cliente,
-            _destinoSugestoes,
-            Opcoes.Create(new AgenteOptions { Modelo = "modelo", MaximoIteracoes = maximoIteracoes }));
+        ConversaConciliacao sut = new(modelo.Cliente, Opcoes.Create(new AgenteOptions { Modelo = "modelo", MaximoIteracoes = maximoIteracoes }));
 
-        return sut.ConciliarAsync(Ano, Mes, ferramentas, CancellationToken.None);
+        return sut.ConciliarAsync(Ano, Mes, ferramentas, _destinoSugestoes, CancellationToken.None);
     }
 }

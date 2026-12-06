@@ -22,24 +22,29 @@ public sealed class ConversaConciliacao
     private const string RespostaFalhaFerramenta = "A ferramenta falhou. Siga com as demais transações.";
 
     private readonly IChatClient _chatClient;
-    private readonly IDestinoSugestoes _destinoSugestoes;
     private readonly AgenteOptions _opcoes;
 
-    public ConversaConciliacao(IChatClient chatClient, IDestinoSugestoes destinoSugestoes, IOptions<AgenteOptions> opcoes)
+    public ConversaConciliacao(IChatClient chatClient, IOptions<AgenteOptions> opcoes)
     {
         _chatClient = chatClient;
-        _destinoSugestoes = destinoSugestoes;
         _opcoes = opcoes.Value;
     }
 
     /// <summary>
-    /// Concilia o mês com as <paramref name="ferramentas"/> do servidor. As sugestões aceitas vão ao destino à medida que
-    /// o modelo as registra; o relato volta no fim. Falha quando o modelo passa do <see cref="AgenteOptions.MaximoIteracoes"/>.
+    /// Concilia o mês com as <paramref name="ferramentas"/> do servidor. As sugestões aceitas vão ao
+    /// <paramref name="destinoSugestoes"/> à medida que o modelo as registra; o relato volta no fim. Falha quando o modelo
+    /// passa do <see cref="AgenteOptions.MaximoIteracoes"/>.
     /// </summary>
-    public async Task<Result<RelatoConciliacao>> ConciliarAsync(int ano, int mes, FerramentasConciliacao ferramentas, CancellationToken cancellationToken)
+    /// <param name="destinoSugestoes">Vem a cada conciliação, para quem chama escolher onde as sugestões ficam.</param>
+    public async Task<Result<RelatoConciliacao>> ConciliarAsync(
+        int ano,
+        int mes,
+        FerramentasConciliacao ferramentas,
+        IDestinoSugestoes destinoSugestoes,
+        CancellationToken cancellationToken)
     {
         EstadoConciliacao estado = new();
-        RegistrarSugestaoFerramenta registrar = new(estado, ferramentas.PreverVinculo, _destinoSugestoes);
+        RegistrarSugestaoFerramenta registrar = new(estado, ferramentas.PreverVinculo, destinoSugestoes);
         Dictionary<string, AIFunction> oferecidas = ferramentas.Leitura
             .Concat(registrar.Funcoes)
             .ToDictionary(ferramenta => ferramenta.Name);
