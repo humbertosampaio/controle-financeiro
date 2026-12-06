@@ -113,20 +113,28 @@ public sealed class SaidaModeloArquiteturaTests
     }
 
     /// <remarks>
-    /// O <see cref="LayoutArquivoImportacao"/> é a exceção: cada ferramenta de importação passa o seu layout fixo ao
-    /// serviço. É um SmartEnum de valores fixos, sem dado do usuário, e o código dele já vai ao modelo na saída. Os tipos
-    /// da pasta da <see cref="SugestaoVinculo"/> também: o agente os monta a partir da resposta do modelo, sem dado do banco.
+    /// Os tipos da pasta da <see cref="SugestaoVinculo"/> e o <see cref="TextoObrigatorio"/> do motivo dela são a exceção
+    /// do agente: ele os monta a partir da resposta do modelo, sem dado do banco, e o <see cref="TextoObrigatorio"/>
+    /// continua fora dos tipos de saída. O servidor não os usa, como confere a regra seguinte.
     /// </remarks>
     [Fact]
-    public void QuemFalaComOModelo_Deve_UsarDoDomainSoIdsVogenOLayoutImportacaoEASugestao()
+    public void QuemFalaComOModelo_Deve_UsarDoDomainApenasIdsVogenOLayoutImportacaoEASugestao()
     {
-        Type[] proibidos = TiposDe(_domain)
-            .Where(tipo => !EhIdVogen(tipo)
-                && tipo != typeof(LayoutArquivoImportacao)
-                && tipo.Namespace != typeof(SugestaoVinculo).Namespace)
+        Type[] proibidos = TiposDomainMenos(typeof(TextoObrigatorio))
+            .Where(tipo => tipo.Namespace != typeof(SugestaoVinculo).Namespace)
             .ToArray();
 
         TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+    }
+
+    /// <remarks>
+    /// O <see cref="LayoutArquivoImportacao"/> é a exceção: cada ferramenta de importação passa o seu layout fixo ao
+    /// serviço. É um SmartEnum de valores fixos, sem dado do usuário, e o código dele já vai ao modelo na saída.
+    /// </remarks>
+    [Fact]
+    public void ServidorMcp_Deve_UsarDoDomainApenasIdsVogenEOLayoutImportacao()
+    {
+        TiposDoServidor().Should().NotDependOnAny(TiposDomainMenos().ToArray()).Check(_arquitetura);
     }
 
     [Fact]
@@ -303,6 +311,13 @@ public sealed class SaidaModeloArquiteturaTests
         return _mcp
             .GetTypes()
             .SelectMany(tipo => tipo.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic));
+    }
+
+    /// <summary>Os tipos do Domain, menos os ids Vogen, o <see cref="LayoutArquivoImportacao"/> e os <paramref name="permitidos"/>.</summary>
+    private static IEnumerable<Type> TiposDomainMenos(params Type[] permitidos)
+    {
+        return TiposDe(_domain)
+            .Where(tipo => !EhIdVogen(tipo) && tipo != typeof(LayoutArquivoImportacao) && !permitidos.Contains(tipo));
     }
 
     /// <summary>Sem os tipos que o compilador gera, que o ArchUnitNET não carrega.</summary>
