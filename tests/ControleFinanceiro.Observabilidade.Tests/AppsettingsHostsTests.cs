@@ -12,9 +12,13 @@ namespace ControleFinanceiro.Observabilidade.Tests;
 public sealed class AppsettingsHostsTests : IDisposable
 {
     private const string ChaveEndpointSeq = "Serilog:WriteTo:Seq:Args:endpoint";
+    private const string ChaveEndpointTracesSeq = "OpenTelemetry:Traces:Seq:Endpoint";
     private const string ChaveCaminhoArquivo = "Serilog:WriteTo:Arquivo:Args:configure:0:Args:path";
 
     public static readonly TheoryData<string> Hosts = ["Mcp", "Agente.Cli", "WebApi", "Worker"];
+
+    /// <summary>Os hosts com o ServiceDefaults, que mandam os traces ao Seq.</summary>
+    public static readonly TheoryData<string> HostsTraces = ["WebApi", "Worker"];
 
     public static readonly TheoryData<string, string> HostsNomeServico = new()
     {
@@ -61,6 +65,13 @@ public sealed class AppsettingsHostsTests : IDisposable
     public void Configuracao_Deve_ApontarOEndpointDoSeqParaARotaDeLogs(string host)
     {
         Configuracao(host)[ChaveEndpointSeq].Should().EndWith(SeqFalso.RotaLogs);
+    }
+
+    [Theory]
+    [MemberData(nameof(HostsTraces))]
+    public void Configuracao_Deve_ApontarOEndpointTracesDoSeqParaARotaDeTraces(string host)
+    {
+        Configuracao(host)[ChaveEndpointTracesSeq].Should().EndWith(SeqFalso.RotaTraces);
     }
 
     [Theory]

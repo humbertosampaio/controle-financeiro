@@ -36,6 +36,9 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     /// <summary>O endpoint do Seq, no sink <c>SeqOtlp</c> da chave <c>Seq</c> do <c>appsettings.Development.json</c>.</summary>
     private const string ChaveEndpointSeq = "Serilog:WriteTo:Seq:Args:endpoint";
 
+    /// <summary>O endpoint de traces do Seq, no <c>appsettings.Development.json</c>.</summary>
+    private const string ChaveEndpointTracesSeq = "OpenTelemetry:Traces:Seq:Endpoint";
+
     /// <summary>O intervalo do laço do worker, curto para o teste que o sobe não esperar.</summary>
     private const string IntervaloWorkerCurto = "00:00:00.100";
 
@@ -68,7 +71,9 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
                 .UseEnvironment("Development")
                 .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer)
                 // Vence o endpoint do appsettings.Development.json e deixa o sink do Seq sem destino.
-                .UseSetting(ChaveEndpointSeq, string.Empty));
+                .UseSetting(ChaveEndpointSeq, string.Empty)
+                // E deixa os traces sem o exportador do Seq.
+                .UseSetting(ChaveEndpointTracesSeq, string.Empty));
 
         // Criar o client sobe a API e, com ela, aplica as migrations.
         Client = _factory.CreateClient();
@@ -84,6 +89,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         // Persistence lê no registro.
         if (!string.IsNullOrWhiteSpace(Factory.Services.GetRequiredService<IConfiguration>()[ChaveEndpointSeq]))
             throw new InvalidOperationException("A API dos testes está mandando o log ao Seq.");
+        if (!string.IsNullOrWhiteSpace(Factory.Services.GetRequiredService<IConfiguration>()[ChaveEndpointTracesSeq]))
+            throw new InvalidOperationException("A API dos testes está mandando os traces ao Seq.");
 
         _servicosWorker = MontarServicosWorker();
         // Como na partida do worker: as opções ligadas à configuração e os validadores achados pela varredura.

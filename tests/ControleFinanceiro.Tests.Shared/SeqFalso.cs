@@ -14,6 +14,9 @@ public sealed class SeqFalso : IDisposable
     /// <summary>A rota de ingestão de logs OTLP do Seq.</summary>
     public const string RotaLogs = "/ingest/otlp/v1/logs";
 
+    /// <summary>A rota de ingestão de traces OTLP do Seq.</summary>
+    public const string RotaTraces = "/ingest/otlp/v1/traces";
+
     private const string CabecalhoApiKey = "X-Seq-ApiKey";
 
     // As tags protobuf (número do campo e tipo) do KeyValue e do AnyValue do OTLP.
@@ -36,6 +39,9 @@ public sealed class SeqFalso : IDisposable
 
     /// <summary>O endpoint de logs, como o <c>endpoint</c> do sink o recebe.</summary>
     public string UrlLogs => $"{Url}{RotaLogs}";
+
+    /// <summary>O endpoint de traces, como o exportador do ServiceDefaults o recebe.</summary>
+    public string UrlTraces => $"{Url}{RotaTraces}";
 
     public IReadOnlyCollection<RequisicaoSeq> Requisicoes => _requisicoes.ToArray();
 

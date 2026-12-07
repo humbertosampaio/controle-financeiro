@@ -102,7 +102,7 @@ O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e
 - **Chave de ingestão:** o login da interface não protege a ingestão. Uma vez, ligue em Settings → API Keys a exigência de chave na ingestão, para o Seq recusar evento sem chave, e crie uma chave só de ingestão. Grave-a nos User Secrets do servidor, do agente, da API e do worker, nunca em `appsettings*.json` (o `pre-commit` barra):
 
   ```powershell
-  dotnet user-secrets set "Serilog:WriteTo:Seq:Args:apiKey" "<chave>" --project src/ControleFinanceiro.Mcp
+  dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Mcp
   ```
 
   Sem a chave, o Seq recusa cada lote e nada avisa: o processo roda normalmente, e só o Seq fica vazio. Se ele estiver vazio, confira a chave antes de tudo.

@@ -1,9 +1,12 @@
 using ControleFinanceiro.Observabilidade;
+using ControleFinanceiro.Observabilidade.Options;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using OpenTelemetry;
+using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using Serilog;
@@ -18,6 +21,7 @@ public static class Extensions
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
     private const string VariavelEndpointOtlp = "OTEL_EXPORTER_OTLP_ENDPOINT";
+    private const string NomeExportadorSeq = "seq";
 
     extension<TBuilder>(TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
@@ -109,12 +113,38 @@ public static class Extensions
                     .WithTracing(tracing => tracing.AddOtlpExporter());
             }
 
+            builder.AddSeqTracesExporter();
+
             // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)
             //if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
             //{
             //    builder.Services.AddOpenTelemetry()
             //       .UseAzureMonitor();
             //}
+
+            return builder;
+        }
+
+        /// <summary>
+        /// Manda os traces também ao Seq local, por um exportador próprio, com o endpoint de
+        /// <see cref="SeqTracesOptions.Endpoint"/> e a chave de <see cref="SeqOptions.ApiKey"/>. Sem o endpoint,
+        /// o exportador não é registrado. O endpoint, o protocolo e os headers das variáveis <c>OTEL_*</c>, que apontam
+        /// para o dashboard, não valem para ele; com o Seq fora do ar, o lote é descartado sem bloquear o processo.
+        /// </summary>
+        private TBuilder AddSeqTracesExporter()
+        {
+            string? endpoint = builder.Configuration.GetSection(SeqTracesOptions.Secao).Get<SeqTracesOptions>()?.Endpoint;
+            if (string.IsNullOrWhiteSpace(endpoint))
+                return builder;
+
+            string? apiKey = builder.Configuration.GetSection(SeqOptions.Secao).Get<SeqOptions>()?.ApiKey;
+            builder.Services.AddOpenTelemetry()
+                .WithTracing(tracing => tracing.AddOtlpExporter(NomeExportadorSeq, opcoes =>
+                {
+                    opcoes.Endpoint = new Uri(endpoint);
+                    opcoes.Protocol = OtlpExportProtocol.HttpProtobuf;
+                    opcoes.Headers = string.IsNullOrWhiteSpace(apiKey) ? string.Empty : $"{SeqOptions.CabecalhoApiKey}={apiKey}";
+                }));
 
             return builder;
         }

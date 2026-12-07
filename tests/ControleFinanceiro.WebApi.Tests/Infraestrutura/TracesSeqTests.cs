@@ -1,0 +1,77 @@
+extern alias webapi;
+
+using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using OpenTelemetry.Trace;
+
+namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
+
+/// <summary>
+/// Os traces da API no Seq local: uma API em memória à parte, no ambiente <c>Testes</c> e no Postgres do container da
+/// suíte, com o endpoint de traces apontando para o <see cref="SeqFalso"/> e o <c>OTEL_SERVICE_NAME</c> que o AppHost
+/// injetaria.
+/// </summary>
+[Collection(ApiCollection.Nome)]
+public sealed class TracesSeqTests : IAsyncLifetime
+{
+    private const string NomeServico = "webapi";
+    private const string AmbienteTestes = "Testes";
+
+    private readonly ApiComPostgresFixture _api;
+    private readonly SeqFalso _seq = new();
+    private WebApplicationFactory<webapi::Program> _factory = null!;
+    private HttpClient _client = null!;
+
+    public TracesSeqTests(ApiComPostgresFixture api)
+    {
+        _api = api;
+    }
+
+    public Task InitializeAsync()
+    {
+        _factory = new WebApplicationFactory<webapi::Program>()
+            .WithWebHostBuilder(builder => builder
+                // Fora de Development, a API não lê o appsettings.Development.json nem os User Secrets: o Seq só recebe
+                // os traces pelo endpoint abaixo. As migrations já vieram da ApiComPostgresFixture.
+                .UseEnvironment(AmbienteTestes)
+                .UseSetting("ConnectionStrings:controlefinanceiro", _api.ConexaoDoContainer)
+                .UseSetting("OpenTelemetry:Traces:Seq:Endpoint", _seq.UrlTraces)
+                .UseSetting("OTEL_SERVICE_NAME", NomeServico));
+        _client = _factory.CreateClient();
+
+        return _api.ResetarBancoAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _factory.DisposeAsync();
+        _seq.Dispose();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Requisicao_Deve_MandarOTraceAoSeqComServicoERota(Guid idUsuario)
+    {
+        using HttpResponseMessage resposta = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
+
+        EsvaziarTraces();
+        _seq.Requisicoes.Should().NotBeEmpty().And.OnlyContain(requisicao => requisicao.Caminho == SeqFalso.RotaTraces);
+        _seq.RecebeuAtributo("service.name", NomeServico).Should().BeTrue();
+        _seq.RecebeuAtributo("http.route", "/api/usuarios/{idUsuario}/beneficiarios").Should().BeTrue();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Requisicao_Quando_QueryString_Deve_MandarOTraceSemOValor(Guid idUsuario, string marcador)
+    {
+        using HttpResponseMessage resposta = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios?filtro={marcador}", UriKind.Relative));
+
+        EsvaziarTraces();
+        _seq.RecebeuAtributo("url.query", "?filtro=Redacted").Should().BeTrue();
+        _seq.Texto.Should().NotContain(marcador);
+    }
+
+    private void EsvaziarTraces() => _factory.Services.GetRequiredService<TracerProvider>().ForceFlush();
+}

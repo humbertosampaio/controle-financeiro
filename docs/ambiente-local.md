@@ -25,8 +25,8 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
 4. **Chave de ingestão do Seq** nos User Secrets da API e do worker, a mesma chave do servidor MCP e do agente (como criá-la está em [docs/servidor-mcp.md](servidor-mcp.md#seq)):
 
    ```bash
-   dotnet user-secrets set "Serilog:WriteTo:Seq:Args:apiKey" "<chave>" --project src/ControleFinanceiro.WebApi
-   dotnet user-secrets set "Serilog:WriteTo:Seq:Args:apiKey" "<chave>" --project src/ControleFinanceiro.Worker
+   dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.WebApi
+   dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Worker
    ```
 
 ## Log da API e do worker

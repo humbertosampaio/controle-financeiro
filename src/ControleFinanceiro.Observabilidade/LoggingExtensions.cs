@@ -1,3 +1,4 @@
+using ControleFinanceiro.Observabilidade.Options;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Serilog;
@@ -23,6 +24,7 @@ public static class LoggingExtensions
         public IHostApplicationBuilder AddLogging(Action<LoggerConfiguration>? configurar = null)
         {
             AncorarCaminhosRelativos(builder.Configuration, builder.Environment.ContentRootPath);
+            CopiarApiKeySeq(builder.Configuration);
 
             LoggerConfiguration configuracao = new LoggerConfiguration()
                 .ReadFrom.Configuration(builder.Configuration)
@@ -33,6 +35,18 @@ public static class LoggingExtensions
             builder.Services.AddSerilog();
 
             return builder;
+        }
+
+        /// <summary>
+        /// A chave de ingestão fica numa chave só, <see cref="SeqOptions.ApiKey"/>, que vale também para os traces: o
+        /// sink a recebe por cópia, porque a configuração do Serilog não referencia outra chave. Sem ela, o sink fica sem
+        /// chave, mesmo que <see cref="ChavesSinkSeq.ApiKey"/> tenha sido gravada à parte. Sem o sink, nada é
+        /// copiado: a chave sozinha viraria um sink sem nome.
+        /// </summary>
+        private static void CopiarApiKeySeq(IConfiguration configuracao)
+        {
+            if (configuracao.GetSection(ChavesSinkSeq.SecaoSink).Exists())
+                configuracao[ChavesSinkSeq.ApiKey] = configuracao.GetSection(SeqOptions.Secao).Get<SeqOptions>()?.ApiKey;
         }
 
         /// <summary>
