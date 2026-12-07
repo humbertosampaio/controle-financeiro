@@ -1,11 +1,14 @@
 extern alias webapi;
 
 using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Trace;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
@@ -55,7 +58,7 @@ public sealed class TracesSeqTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Requisicao_Deve_MandarOTraceAoSeqComServicoERota(Guid idUsuario)
     {
-        using HttpResponseMessage resposta = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
+        using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
 
         EsvaziarTraces();
         _seq.Requisicoes.Should().NotBeEmpty().And.OnlyContain(requisicao => requisicao.Caminho == SeqFalso.RotaTraces);
@@ -66,11 +69,31 @@ public sealed class TracesSeqTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Requisicao_Quando_QueryString_Deve_MandarOTraceSemOValor(Guid idUsuario, string marcador)
     {
-        using HttpResponseMessage resposta = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios?filtro={marcador}", UriKind.Relative));
+        using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios?filtro={marcador}", UriKind.Relative));
 
         EsvaziarTraces();
         _seq.RecebeuAtributo("url.query", "?filtro=Redacted").Should().BeTrue();
         _seq.Texto.Should().NotContain(marcador);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Requisicao_Quando_GravaNoBanco_Deve_AbrirOSpanDoBancoComoFilhoDaRequisicao(CadastrarUsuarioRequest cadastro)
+    {
+        ConcurrentQueue<Activity> spansBanco = [];
+        using ActivityListener ouvinte = OuvinteAtividades.Ouvir("Npgsql", spansBanco);
+
+        using HttpResponseMessage _ = await _client.PostAsJsonAsync(new Uri("/api/usuarios", UriKind.Relative), cadastro);
+
+        spansBanco.Should().Contain(span => span.Parent != null && span.Parent.Source.Name == "Microsoft.AspNetCore");
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Requisicao_Quando_GravaNoBanco_Deve_MandarOSqlSemOsValores(CadastrarUsuarioRequest cadastro)
+    {
+        using HttpResponseMessage _ = await _client.PostAsJsonAsync(new Uri("/api/usuarios", UriKind.Relative), cadastro);
+
+        EsvaziarTraces();
+        _seq.Texto.Should().Contain("INSERT INTO").And.NotContain(cadastro.Nome);
     }
 
     private void EsvaziarTraces() => _factory.Services.GetRequiredService<TracerProvider>().ForceFlush();

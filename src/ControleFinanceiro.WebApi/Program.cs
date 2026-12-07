@@ -17,6 +17,8 @@ ValidatorOptions.Global.LanguageManager.Culture = AppDefaults.CulturaPtBr;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+// Só a API rastreia o banco: no worker, a consulta ao outbox a cada volta do laço viraria um trace raiz.
+builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddConsultasBanco());
 
 try
 {
