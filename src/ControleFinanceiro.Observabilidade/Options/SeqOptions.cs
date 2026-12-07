@@ -2,7 +2,7 @@ namespace ControleFinanceiro.Observabilidade.Options;
 
 /// <summary>
 /// A seção <c>Seq</c>: o que é do servidor Seq, e não de um sinal. A chave de ingestão fica só nos User Secrets e vale
-/// para o log e para os traces.
+/// para o log, para os traces e para as métricas.
 /// </summary>
 public sealed class SeqOptions
 {

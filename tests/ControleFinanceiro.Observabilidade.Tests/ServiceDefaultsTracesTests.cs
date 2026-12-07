@@ -30,8 +30,7 @@ public sealed class ServiceDefaultsTracesTests : IDisposable
     {
         RegistrarSpan(new Dictionary<string, string?>(), nomeSpan);
 
-        RequisicaoSeq requisicao = _dashboard.Requisicoes.Should().ContainSingle().Subject;
-        requisicao.Caminho.Should().Be(RotaTracesOtlp);
+        RequisicaoSeq requisicao = _dashboard.Requisicoes.Should().ContainSingle(requisicao => requisicao.Caminho == RotaTracesOtlp).Subject;
         requisicao.Texto.Should().Contain(nomeSpan);
         _dashboard.RecebeuAtributo("service.name", NomeServico).Should().BeTrue();
     }
@@ -65,14 +64,31 @@ public sealed class ServiceDefaultsTracesTests : IDisposable
             },
             nomeSpan);
 
-        RequisicaoSeq requisicao = _dashboard.Requisicoes.Should().ContainSingle().Subject;
+        RequisicaoSeq requisicao = _dashboard.Requisicoes.Should().ContainSingle(requisicao => requisicao.Caminho == RotaTracesOtlp).Subject;
         requisicao.Texto.Should().Contain(nomeSpan);
         requisicao.ApiKey.Should().BeNull();
     }
 
+    [Theory, AutoData]
+    public void ConfigureOpenTelemetry_Quando_EndpointsTracesEMetricasSeq_Deve_MandarOsTracesARotaDeTraces(string nomeSpan)
+    {
+        RegistrarSpan(
+            new Dictionary<string, string?>
+            {
+                ["OpenTelemetry:Traces:Seq:Endpoint"] = _seq.UrlTraces,
+                ["OpenTelemetry:Metrics:Seq:Endpoint"] = _seq.UrlMetricas,
+            },
+            nomeSpan);
+
+        _seq.Requisicoes
+            .Where(requisicao => requisicao.Texto.Contains(nomeSpan, StringComparison.Ordinal))
+            .Should().ContainSingle()
+            .Which.Caminho.Should().Be(SeqFalso.RotaTraces);
+    }
+
     /// <summary>
     /// Sobe o host com o dashboard nas variáveis <c>OTEL_*</c> e a <paramref name="configuracao"/> do caso, abre e fecha um
-    /// span na fonte do host e esvazia os exportadores.
+    /// span na fonte do host e esvazia os exportadores. O host é iniciado, como na partida da aplicação.
     /// </summary>
     private void RegistrarSpan(Dictionary<string, string?> configuracao, string nomeSpan)
     {
@@ -91,6 +107,8 @@ public sealed class ServiceDefaultsTracesTests : IDisposable
         builder.ConfigureOpenTelemetry();
 
         using IHost host = builder.Build();
+        // Como na partida da aplicação: o serviço do OpenTelemetry monta as métricas e os traces na ordem dele.
+        host.Start();
         TracerProvider tracerProvider = host.Services.GetRequiredService<TracerProvider>();
         using (ActivitySource fonte = new(builder.Environment.ApplicationName))
             fonte.StartActivity(nomeSpan)!.Dispose();

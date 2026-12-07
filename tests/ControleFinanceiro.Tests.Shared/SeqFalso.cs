@@ -17,6 +17,9 @@ public sealed class SeqFalso : IDisposable
     /// <summary>A rota de ingestão de traces OTLP do Seq.</summary>
     public const string RotaTraces = "/ingest/otlp/v1/traces";
 
+    /// <summary>A rota de ingestão de métricas OTLP do Seq.</summary>
+    public const string RotaMetricas = "/ingest/otlp/v1/metrics";
+
     private const string CabecalhoApiKey = "X-Seq-ApiKey";
 
     // As tags protobuf (número do campo e tipo) do KeyValue e do AnyValue do OTLP.
@@ -42,6 +45,9 @@ public sealed class SeqFalso : IDisposable
 
     /// <summary>O endpoint de traces, como o exportador do ServiceDefaults o recebe.</summary>
     public string UrlTraces => $"{Url}{RotaTraces}";
+
+    /// <summary>O endpoint de métricas, como o <c>OpenTelemetry:Metrics:Seq:Endpoint</c> o recebe.</summary>
+    public string UrlMetricas => $"{Url}{RotaMetricas}";
 
     public IReadOnlyCollection<RequisicaoSeq> Requisicoes => _requisicoes.ToArray();
 
