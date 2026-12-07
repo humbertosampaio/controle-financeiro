@@ -36,7 +36,7 @@ As opções são validadas na partida: sem a `ApiKey`, sem o `Modelo`, com limit
 O stdout é JSON Lines: uma linha por sugestão aceita, assim que o modelo a registra, e o relato na última. O log (Serilog) vai ao stderr, a `logs/agente-.log`, na pasta do host, e ao Seq local, com o `service.name` `agente`, do mesmo jeito que o do [servidor MCP](servidor-mcp.md#seq). O servidor que o agente sobe manda o próprio log com o `service.name` `mcp`. A chave de ingestão vai nos User Secrets do host:
 
 ```powershell
-dotnet user-secrets set "Serilog:WriteTo:Seq:Args:apiKey" "<chave>" --project src/ControleFinanceiro.Agente.Cli
+dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Agente.Cli
 ```
 
 ```json
