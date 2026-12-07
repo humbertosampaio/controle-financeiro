@@ -1,4 +1,5 @@
 using Anthropic;
+using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Options;
 using ControleFinanceiro.Agente.Servidor;
@@ -15,9 +16,10 @@ public static class DependencyInjection
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Registra o agente de conciliação: as opções validadas na partida, o <see cref="IChatClient"/> da Claude API e a
-        /// <see cref="AgenteConciliacao"/>. O host registra o <see cref="Application.Conciliacao.IDestinoSugestoes"/>. É o
-        /// único lugar que conhece o SDK da Anthropic.
+        /// Registra o agente de conciliação: as opções validadas na partida, o <see cref="IChatClient"/> da Claude API, a
+        /// <see cref="AgenteConciliacao"/> e a <see cref="AvaliacaoConciliacao"/>. O host registra o
+        /// <see cref="Application.Conciliacao.IDestinoSugestoes"/> da conciliação; a avaliação guarda as sugestões em
+        /// memória. É o único lugar que conhece o SDK da Anthropic.
         /// </summary>
         public IServiceCollection AddAgente()
         {
@@ -29,7 +31,8 @@ public static class DependencyInjection
                 .AddSingleton(CriarChatClient)
                 .AddTransient<ServidorConciliacao>()
                 .AddTransient<ConversaConciliacao>()
-                .AddTransient<AgenteConciliacao>();
+                .AddTransient<AgenteConciliacao>()
+                .AddTransient<AvaliacaoConciliacao>();
         }
     }
 

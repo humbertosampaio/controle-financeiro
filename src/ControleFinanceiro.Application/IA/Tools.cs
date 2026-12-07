@@ -18,6 +18,9 @@ public static class Tools
     public const string PreverVinculo = "prever_vinculo";
     public const string ConfirmarVinculo = "confirmar_vinculo";
 
+    /// <summary>O gabarito da avaliação do agente: só no modo de avaliação do servidor, e nunca vai ao modelo.</summary>
+    public const string ListarVinculosConciliados = "listar_vinculos_conciliados";
+
     public const string ListarCartoes = "listar_cartoes";
     public const string ListarCandidatosPagamentoFatura = "listar_candidatos_pagamento_fatura";
     public const string PreverPagamentoFatura = "prever_pagamento_fatura";

@@ -40,7 +40,7 @@ public sealed class BalancoMensalToolTests : IAsyncLifetime
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
-            .Should().BeEquivalentTo("ano", "mes");
+            .Should().BeEquivalentTo("mes", "ano");
     }
 
     [Theory, DomainAutoData]
@@ -50,7 +50,7 @@ public sealed class BalancoMensalToolTests : IAsyncLifetime
         DespesaRecorrente recorrente = await _banco.GravarRecorrenteAsync(fixture);
         await _banco.GravarDespesaDoMesAsync(recorrente, mes);
 
-        JsonObject json = (await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes.Ano, mes.Mes)).Json;
+        JsonObject json = (await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes.Mes, mes.Ano)).Json;
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "rendaLiquida", "pago", "pendente", "saldo");
         BalancoLido balanco = new(json);
@@ -64,7 +64,7 @@ public sealed class BalancoMensalToolTests : IAsyncLifetime
     [Fact]
     public async Task Obter_Deve_NaoTrazerONomeNemOsDescontos()
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, ano: 2026, mes: 3);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes: 3, ano: 2026);
 
         resultado.Texto.Should().NotContain(_servidor.Usuario.Nome);
         foreach (DescontoSalarial desconto in _servidor.Usuario.DescontosSalariais)
@@ -79,7 +79,7 @@ public sealed class BalancoMensalToolTests : IAsyncLifetime
         DespesaRecorrente recorrente = await _banco.GravarRecorrenteAsync(fixture);
         await _banco.GravarDespesaDoMesAsync(recorrente, mes);
 
-        BalancoLido balanco = new((await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes.Ano, mes.Mes)).Json);
+        BalancoLido balanco = new((await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes.Mes, mes.Ano)).Json);
 
         balanco.Pendente.Should().Be(0m);
     }
@@ -87,7 +87,7 @@ public sealed class BalancoMensalToolTests : IAsyncLifetime
     [Fact]
     public async Task Obter_Quando_MesInvalido_Deve_DevolverSoOErroSemRepetirOMes()
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, ano: 2026, mes: 13);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes: 13, ano: 2026);
 
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
         resultado.Texto.Should().NotContain("13");
@@ -98,7 +98,7 @@ public sealed class BalancoMensalToolTests : IAsyncLifetime
     {
         await using McpClient clienteMcp = await ServidorMcpFixture.IniciarClienteMcpAsync(_servidor.ConexaoDoContainer, usuarioInexistente);
 
-        CallToolResult resultado = await clienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, ano: 2026, mes: 3);
+        CallToolResult resultado = await clienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes: 3, ano: 2026);
 
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
         resultado.Texto.Should().NotContain(usuarioInexistente.Value.ToString());

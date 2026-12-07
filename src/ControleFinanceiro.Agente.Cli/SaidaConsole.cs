@@ -1,3 +1,4 @@
+using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Domain.Sugestoes;
 using System.Text.Encodings.Web;
@@ -7,7 +8,8 @@ using System.Text.Json.Nodes;
 namespace ControleFinanceiro.Agente.Cli;
 
 /// <summary>
-/// As linhas JSON da saída: uma por sugestão aceita e o relato na última (JSON Lines). O stdout é só delas; o log e os
+/// As linhas JSON da saída (JSON Lines): na conciliação, uma por sugestão aceita e o relato na última; na avaliação, uma
+/// por transação avaliada e os agregados na última, só com ids, resultados e números. O stdout é só delas; o log e os
 /// erros vão ao stderr.
 /// </summary>
 public static class SaidaConsole
@@ -26,6 +28,23 @@ public static class SaidaConsole
         public const string NaoAvaliadas = "naoAvaliadas";
         public const string TokensEntrada = "tokensEntrada";
         public const string TokensSaida = "tokensSaida";
+        public const string IdDespesaEsperada = "idDespesaEsperada";
+        public const string IdDespesaSugerida = "idDespesaSugerida";
+        public const string Grupo = "grupo";
+        public const string Resultado = "resultado";
+        public const string ApenasDocumento = "apenasDocumento";
+        public const string TaxaAcerto = "taxaAcerto";
+        public const string TaxaAcertoApenasDocumento = "taxaAcertoApenasDocumento";
+        public const string ComVinculoNoMes = "comVinculoNoMes";
+        public const string SemVinculo = "semVinculo";
+        public const string ForaDoMes = "foraDoMes";
+        public const string PorConfianca = "porConfianca";
+        public const string DespesasComTransacaoForaDoMes = "despesasComTransacaoForaDoMes";
+        public const string Acerto = "acerto";
+        public const string Erro = "erro";
+        public const string NaoAvaliada = "naoAvaliada";
+        public const string SugestaoIndevida = "sugestaoIndevida";
+        public const string Total = "total";
     }
 
     /// <summary>Os valores do <see cref="Campos.Tipo"/>, que dizem o que a linha traz.</summary>
@@ -33,6 +52,8 @@ public static class SaidaConsole
     {
         public const string Sugestao = "sugestao";
         public const string Relato = "relato";
+        public const string TransacaoAvaliada = "transacaoAvaliada";
+        public const string Avaliacao = "avaliacao";
     }
 
     /// <summary>Sem escapar os acentos do motivo: a saída é lida por gente e por script, e não vai a uma página.</summary>
@@ -79,5 +100,59 @@ public static class SaidaConsole
         };
 
         return linha.ToJsonString(_opcoes);
+    }
+
+    public static string Linha(TransacaoAvaliada transacao)
+    {
+        JsonObject linha = new()
+        {
+            [Campos.Tipo] = Tipos.TransacaoAvaliada,
+            [Campos.IdTransacao] = transacao.IdTransacao.Value,
+            [Campos.IdDespesaEsperada] = transacao.IdDespesaEsperada?.Value,
+            [Campos.IdDespesaSugerida] = transacao.IdDespesaSugerida?.Value,
+            [Campos.Confianca] = transacao.Confianca?.Name,
+            [Campos.Grupo] = transacao.Grupo.Name,
+            [Campos.Resultado] = transacao.Resultado.Name,
+            [Campos.ApenasDocumento] = transacao.ApenasDocumento,
+        };
+
+        return linha.ToJsonString(_opcoes);
+    }
+
+    public static string Linha(RelatorioAvaliacao relatorio)
+    {
+        JsonObject porConfianca = new();
+        foreach ((NivelConfianca nivel, ContagemAvaliacao contagem) in relatorio.PorConfianca.OrderBy(parNivel => parNivel.Key))
+            porConfianca[nivel.Name] = Contagem(contagem);
+
+        JsonObject linha = new()
+        {
+            [Campos.Tipo] = Tipos.Avaliacao,
+            [Campos.TaxaAcerto] = relatorio.TaxaAcerto,
+            [Campos.ComVinculoNoMes] = Contagem(relatorio.ComVinculoNoMes),
+            [Campos.SemVinculo] = Contagem(relatorio.SemVinculo),
+            [Campos.ForaDoMes] = Contagem(relatorio.ForaDoMes),
+            [Campos.PorConfianca] = porConfianca,
+            [Campos.ApenasDocumento] = Contagem(relatorio.ApenasDocumento),
+            [Campos.TaxaAcertoApenasDocumento] = relatorio.ApenasDocumento.TaxaAcerto,
+            [Campos.DespesasComTransacaoForaDoMes] = relatorio.QuantidadeDespesasComTransacaoForaDoMes,
+            [Campos.TokensEntrada] = relatorio.Uso.Entrada,
+            [Campos.TokensSaida] = relatorio.Uso.Saida,
+        };
+
+        return linha.ToJsonString(_opcoes);
+    }
+
+    private static JsonObject Contagem(ContagemAvaliacao contagem)
+    {
+        return new JsonObject
+        {
+            [Campos.Acerto] = contagem.Acerto,
+            [Campos.Erro] = contagem.Erro,
+            [Campos.SemSugestao] = contagem.SemSugestao,
+            [Campos.NaoAvaliada] = contagem.NaoAvaliada,
+            [Campos.SugestaoIndevida] = contagem.SugestaoIndevida,
+            [Campos.Total] = contagem.Total,
+        };
     }
 }

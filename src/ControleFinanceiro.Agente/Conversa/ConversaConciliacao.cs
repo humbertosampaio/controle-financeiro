@@ -22,24 +22,29 @@ public sealed class ConversaConciliacao
     private const string RespostaFalhaFerramenta = "A ferramenta falhou. Siga com as demais transações.";
 
     private readonly IChatClient _chatClient;
-    private readonly IDestinoSugestoes _destinoSugestoes;
     private readonly AgenteOptions _opcoes;
 
-    public ConversaConciliacao(IChatClient chatClient, IDestinoSugestoes destinoSugestoes, IOptions<AgenteOptions> opcoes)
+    public ConversaConciliacao(IChatClient chatClient, IOptions<AgenteOptions> opcoes)
     {
         _chatClient = chatClient;
-        _destinoSugestoes = destinoSugestoes;
         _opcoes = opcoes.Value;
     }
 
     /// <summary>
-    /// Concilia o mês com as <paramref name="ferramentas"/> do servidor. As sugestões aceitas vão ao destino à medida que
-    /// o modelo as registra; o relato volta no fim. Falha quando o modelo passa do <see cref="AgenteOptions.MaximoIteracoes"/>.
+    /// Concilia o mês com as <paramref name="ferramentas"/> do servidor. As sugestões aceitas vão ao
+    /// <paramref name="destinoSugestoes"/> à medida que o modelo as registra; o relato volta no fim. Falha quando o modelo
+    /// passa do <see cref="AgenteOptions.MaximoIteracoes"/>.
     /// </summary>
-    public async Task<Result<RelatoConciliacao>> ConciliarAsync(int ano, int mes, FerramentasConciliacao ferramentas, CancellationToken cancellationToken)
+    /// <param name="destinoSugestoes">Vem a cada conciliação, para quem chama escolher onde as sugestões ficam.</param>
+    public async Task<Result<RelatoConciliacao>> ConciliarAsync(
+        int mes,
+        int ano,
+        FerramentasConciliacao ferramentas,
+        IDestinoSugestoes destinoSugestoes,
+        CancellationToken cancellationToken)
     {
         EstadoConciliacao estado = new();
-        RegistrarSugestaoFerramenta registrar = new(estado, ferramentas.PreverVinculo, _destinoSugestoes);
+        RegistrarSugestaoFerramenta registrar = new(estado, ferramentas.PreverVinculo, destinoSugestoes);
         Dictionary<string, AIFunction> oferecidas = ferramentas.Leitura
             .Concat(registrar.Funcoes)
             .ToDictionary(ferramenta => ferramenta.Name);
@@ -49,7 +54,7 @@ public sealed class ConversaConciliacao
         List<ChatMessage> mensagens =
         [
             new(ChatRole.System, InstrucoesConciliacao.Sistema),
-            new(ChatRole.User, InstrucoesConciliacao.Inicial(ano, mes)),
+            new(ChatRole.User, InstrucoesConciliacao.Inicial(mes, ano)),
         ];
         long tokensEntrada = 0;
         long tokensSaida = 0;
@@ -72,7 +77,7 @@ public sealed class ConversaConciliacao
             {
                 bool ehLeitura = leitura.Contains(chamada.Name);
                 AIFunctionArguments argumentos = ehLeitura
-                    ? new AIFunctionArguments { [Tools.Parametros.Ano] = ano, [Tools.Parametros.Mes] = mes }
+                    ? new AIFunctionArguments { [Tools.Parametros.Mes] = mes, [Tools.Parametros.Ano] = ano }
                     : new AIFunctionArguments(chamada.Arguments);
 
                 object? resultado = await ExecutarAsync(oferecidas.GetValueOrDefault(chamada.Name), argumentos, cancellationToken);
@@ -88,7 +93,7 @@ public sealed class ConversaConciliacao
     }
 
     /// <summary>
-    /// Executa a ferramenta pedida, se foi oferecida. As listagens recebem sempre o ano e o mês da conciliação, quaisquer
+    /// Executa a ferramenta pedida, se foi oferecida. As listagens recebem sempre o mês e o ano da conciliação, quaisquer
     /// que sejam os argumentos do modelo. A exceção vira uma resposta fixa, sem a mensagem.
     /// </summary>
     private static async Task<object?> ExecutarAsync(AIFunction? ferramenta, AIFunctionArguments argumentos, CancellationToken cancellationToken)

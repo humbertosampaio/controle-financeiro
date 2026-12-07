@@ -43,7 +43,7 @@ public sealed class ListarTransacoesSemVinculoToolTests : IAsyncLifetime
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
-            .Should().BeEquivalentTo("ano", "mes");
+            .Should().BeEquivalentTo("mes", "ano");
     }
 
     [Theory, DomainAutoData]
@@ -103,7 +103,7 @@ public sealed class ListarTransacoesSemVinculoToolTests : IAsyncLifetime
     [Fact]
     public async Task Listar_Quando_MesInvalido_Deve_DevolverApenasOErroSemRepetirOMes()
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, ano: 2026, mes: 13);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mes: 13, ano: 2026);
 
         resultado.IsError.Should().NotBe(true);
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
@@ -112,7 +112,7 @@ public sealed class ListarTransacoesSemVinculoToolTests : IAsyncLifetime
 
     private async Task<TransacoesDoMesLidas> ListarAsync(MesReferencia mes)
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mes.Ano, mes.Mes);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mes.Mes, mes.Ano);
         return new TransacoesDoMesLidas(resultado.Json);
     }
 }

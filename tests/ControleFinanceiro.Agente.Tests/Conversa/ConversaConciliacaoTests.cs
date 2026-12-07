@@ -16,8 +16,8 @@ namespace ControleFinanceiro.Agente.Tests.Conversa;
 
 public sealed class ConversaConciliacaoTests
 {
-    private const int Ano = 2026;
     private const int Mes = 3;
+    private const int Ano = 2026;
 
     private readonly IDestinoSugestoes _destinoSugestoes = Substitute.For<IDestinoSugestoes>();
 
@@ -68,7 +68,7 @@ public sealed class ConversaConciliacaoTests
     {
         const string Segredo = "conta 12345-6";
         AIFunction listagemQueLanca = AIFunctionFactory.Create(
-            new Func<int, int, string>((ano, mes) => throw new InvalidOperationException(Segredo)),
+            new Func<int, int, string>((mes, ano) => throw new InvalidOperationException(Segredo)),
             Tools.ListarTransacoesSemVinculo);
         FerramentasConciliacao ferramentas = new(
             [listagemQueLanca, ServidorDeTeste.Ferramenta(Tools.ListarDespesasPendentes, ServidorDeTeste.DespesasListadas(idDespesa))],
@@ -97,23 +97,23 @@ public sealed class ConversaConciliacaoTests
     [Theory, AutoData]
     public async Task ConciliarAsync_Quando_ModeloPedeOutroMes_Deve_ListarOMesDaConciliacao(Guid idTransacao)
     {
-        List<(int Ano, int Mes)> pedidos = [];
+        List<(int Mes, int Ano)> pedidos = [];
         AIFunction listagem = AIFunctionFactory.Create(
-            (int ano, int mes) =>
+            (int mes, int ano) =>
             {
-                pedidos.Add((ano, mes));
+                pedidos.Add((mes, ano));
                 return ServidorDeTeste.TransacoesListadas(idTransacao).ToJsonString();
             },
             Tools.ListarTransacoesSemVinculo);
         FerramentasConciliacao ferramentas = new([listagem], ServidorDeTeste.PreverVinculoAceito());
-        Dictionary<string, object?> outroMes = new() { [Tools.Parametros.Ano] = Ano - 1, [Tools.Parametros.Mes] = Mes + 1 };
+        Dictionary<string, object?> outroMes = new() { [Tools.Parametros.Mes] = Mes + 1, [Tools.Parametros.Ano] = Ano - 1 };
         ModeloDeTeste modelo = new(
             ModeloDeTeste.Chamando((Tools.ListarTransacoesSemVinculo, outroMes)),
             ModeloDeTeste.Concluindo());
 
         await Conciliar(modelo, ferramentas);
 
-        pedidos.Should().Equal((Ano, Mes));
+        pedidos.Should().Equal((Mes, Ano));
     }
 
     [Theory, AutoData]
@@ -155,7 +155,7 @@ public sealed class ConversaConciliacaoTests
             ServidorDeTeste.PreverVinculoAceito());
     }
 
-    private static (string, Dictionary<string, object?>) Listagem(string nome) => (nome, new() { [Tools.Parametros.Ano] = Ano, [Tools.Parametros.Mes] = Mes });
+    private static (string, Dictionary<string, object?>) Listagem(string nome) => (nome, new() { [Tools.Parametros.Mes] = Mes, [Tools.Parametros.Ano] = Ano });
 
     private static Dictionary<string, object?> Sugestao(Guid idTransacao, Guid idDespesa)
     {
@@ -171,11 +171,8 @@ public sealed class ConversaConciliacaoTests
 
     private Task<Result<RelatoConciliacao>> Conciliar(ModeloDeTeste modelo, FerramentasConciliacao ferramentas, int maximoIteracoes = 30)
     {
-        ConversaConciliacao sut = new(
-            modelo.Cliente,
-            _destinoSugestoes,
-            Opcoes.Create(new AgenteOptions { Modelo = "modelo", MaximoIteracoes = maximoIteracoes }));
+        ConversaConciliacao sut = new(modelo.Cliente, Opcoes.Create(new AgenteOptions { Modelo = "modelo", MaximoIteracoes = maximoIteracoes }));
 
-        return sut.ConciliarAsync(Ano, Mes, ferramentas, CancellationToken.None);
+        return sut.ConciliarAsync(Mes, Ano, ferramentas, _destinoSugestoes, CancellationToken.None);
     }
 }

@@ -13,10 +13,10 @@ internal sealed class ListarDespesasFixasTool
     [Description("Lista as despesas fixas (recorrentes) com o valor e o dia em que ocorrem, cada uma com a despesa do mês pedido e o status do pagamento (Pago ou Pendente), quando a despesa do mês já foi gerada. A despesa do cartão cobrada na fatura e ainda não paga sai como Pendente, com o valor cobrado.")]
     public static Task<DespesasFixasDoMesParaModelo> Listar(
         LeituraParaModeloService leitura,
-        [Description("O ano, com quatro dígitos.")] int ano,
         [Description("O mês, de 1 a 12.")] int mes,
+        [Description("O ano, com quatro dígitos.")] int ano,
         CancellationToken cancellationToken)
     {
-        return leitura.ListarDespesasFixasAsync(ano, mes, cancellationToken);
+        return leitura.ListarDespesasFixasAsync(mes, ano, cancellationToken);
     }
 }

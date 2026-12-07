@@ -8,11 +8,8 @@ using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.AI;
-using ModelContextProtocol;
 using System.ComponentModel;
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 
 namespace ControleFinanceiro.Agente.Ferramentas;
 
@@ -23,15 +20,6 @@ namespace ControleFinanceiro.Agente.Ferramentas;
 /// </summary>
 public sealed class RegistrarSugestaoFerramenta
 {
-    /// <summary>
-    /// As opções do SDK do MCP sem as propriedades nulas: desde a 2.4.1, as do SDK escrevem os nulos, e o registro de uma
-    /// sugestão aceita levaria a recusa vazia junto.
-    /// </summary>
-    private static readonly JsonSerializerOptions _opcoesRegistro = new(McpJsonUtilities.DefaultOptions)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
-
     public const string NomeRegistrarSugestao = "registrar_sugestao";
     public const string NomeRegistrarSemSugestao = "registrar_sem_sugestao";
 
@@ -158,7 +146,7 @@ public sealed class RegistrarSugestaoFerramenta
         {
             Name = nome,
             Description = descricao,
-            SerializerOptions = _opcoesRegistro,
+            SerializerOptions = SerializacaoModelo.Opcoes,
         };
     }
 }

@@ -45,6 +45,13 @@ public sealed class TransacoesDeTeste
         return LoteTransacoesContaFactory.Criar(_idUsuario, beneficiarios, categoriasDoUsuario: [], _conta, importacao, [lancamento]).Value.Single();
     }
 
+    /// <summary>
+    /// Uma saída da conta com a descrição e a contraparte do caso, para o caso cujo assunto são esses textos. O resto da
+    /// linha vem do lançamento gerado, sem categoria do banco.
+    /// </summary>
+    public TransacaoConta SaidaDaConta(LancamentoConta linha, string descricao, string? contraparte) =>
+        DaConta(linha.SemCategoria().ComoSaida().ComTextos((TextoObrigatorio)descricao, contraparte));
+
     /// <param name="linha">Vira uma linha de fatura: os casos de origem incompatível usam a mesma saída na conta e no cartão.</param>
     public TransacaoCartao DoCartao(Cartao cartao, Lancamento linha)
     {

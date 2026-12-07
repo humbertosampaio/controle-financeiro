@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
@@ -21,17 +22,20 @@ public sealed class VinculoParaModeloService
     private readonly IDespesaRepository _despesas;
     private readonly ICartaoRepository _cartoes;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IVisaoConciliacao _visaoConciliacao;
 
     public VinculoParaModeloService(
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IVisaoConciliacao visaoConciliacao)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _cartoes = cartoes;
         _unitOfWork = unitOfWork;
+        _visaoConciliacao = visaoConciliacao;
     }
 
     /// <param name="idTransacao">Vem do modelo: um id que não é de transação vira erro, e não exceção.</param>
@@ -70,7 +74,12 @@ public sealed class VinculoParaModeloService
         if (despesa.HasNoValue)
             return ErrosParaModelo.Consulta.DespesaNaoEncontrada;
 
-        Maybe<Despesa> despesaQueUsaATransacao = await _despesas.ObterQueUsaAsync(transacao.Value, cancellationToken);
+        Maybe<Despesa> despesaQueUsaGravada = await _despesas.ObterQueUsaAsync(transacao.Value, cancellationToken);
+        Maybe<Despesa> despesaQueUsaATransacao = await _visaoConciliacao.PrepararVinculoAsync(
+            transacao.Value,
+            despesa.Value,
+            despesaQueUsaGravada,
+            cancellationToken);
         IReadOnlyList<Cartao> cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
 
         return VinculoTransacaoService

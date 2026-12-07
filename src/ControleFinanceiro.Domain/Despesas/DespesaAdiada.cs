@@ -173,6 +173,14 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
 
     UnitResult<Erro> IDespesaDoCartao.DesfazerPagamento(IdTransacao idSaida) => Pagamento.Reabrir(idSaida).Map(p => Pagamento = p);
 
+    /// <summary>A adiada paga pela fatura volta a pendente, para a cobrança poder sair; a que não foi paga fica como está.</summary>
+    internal override UnitResult<Erro> PrepararReabertura()
+    {
+        return Pagamento.IdTransacao is IdTransacao saidaFatura
+            ? ((IDespesaDoCartao)this).DesfazerPagamento(saidaFatura)
+            : UnitResult.Success<Erro>();
+    }
+
     /// <summary>
     /// Verdadeiro quando a despesa consta na <paramref name="fatura"/>: a compra foi num cartão dela e o pagamento
     /// adiado vence no mês de vencimento dela.
@@ -183,4 +191,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         Cobranca?.IdTransacao == idTransacao ? Pagamento : Maybe<Pagamento>.None;
 
     protected override bool FoiCobradaEm(MesReferencia mesReferencia) => MesReferencia == mesReferencia && Cobranca is not null;
+
+    /// <summary>A compra que cobrou a adiada. A saída que pagou a fatura não conta: ela paga a fatura inteira.</summary>
+    protected override Maybe<IdTransacao> TransacaoVinculada =>
+        Cobranca is null ? Maybe<IdTransacao>.None : Cobranca.IdTransacao;
 }

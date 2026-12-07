@@ -1,6 +1,7 @@
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Ferramentas;
 using ControleFinanceiro.Agente.Servidor;
+using ControleFinanceiro.Application.Conciliacao;
 using CSharpFunctionalExtensions;
 using ModelContextProtocol.Client;
 
@@ -14,24 +15,26 @@ public sealed class AgenteConciliacao
 {
     private readonly ServidorConciliacao _servidorConciliacao;
     private readonly ConversaConciliacao _conversaConciliacao;
+    private readonly IDestinoSugestoes _destinoSugestoes;
 
-    public AgenteConciliacao(ServidorConciliacao servidorConciliacao, ConversaConciliacao conversaConciliacao)
+    public AgenteConciliacao(ServidorConciliacao servidorConciliacao, ConversaConciliacao conversaConciliacao, IDestinoSugestoes destinoSugestoes)
     {
         _servidorConciliacao = servidorConciliacao;
         _conversaConciliacao = conversaConciliacao;
+        _destinoSugestoes = destinoSugestoes;
     }
 
     /// <summary>
-    /// Concilia o mês. As sugestões aceitas vão ao destino durante a conversa; falha quando o servidor não anuncia as
+    /// Concilia o mês. As sugestões aceitas vão ao destino que o host registrou, durante a conversa; falha quando o servidor não anuncia as
     /// ferramentas permitidas ou a conversa não termina.
     /// </summary>
-    public async Task<Result<RelatoConciliacao>> ConciliarAsync(int ano, int mes, CancellationToken cancellationToken)
+    public async Task<Result<RelatoConciliacao>> ConciliarAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         await using McpClient cliente = await _servidorConciliacao.ConectarAsync(cancellationToken);
         IList<McpClientTool> anunciadas = await cliente.ListToolsAsync(cancellationToken: cancellationToken);
 
         return await FerramentasPermitidas
             .Selecionar(anunciadas)
-            .Bind(ferramentas => _conversaConciliacao.ConciliarAsync(ano, mes, ferramentas, cancellationToken));
+            .Bind(ferramentas => _conversaConciliacao.ConciliarAsync(mes, ano, ferramentas, _destinoSugestoes, cancellationToken));
     }
 }

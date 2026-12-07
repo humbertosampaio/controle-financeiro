@@ -23,6 +23,17 @@ builder.Configuration
     .AddUserSecrets<Program>(optional: true)
     .AddEnvironmentVariables();
 
+// Sem logger ainda, a configuração inválida do log sai no stderr, que o cliente MCP mostra, e o servidor não sobe.
+IReadOnlyList<string> falhasLog = ConfiguracaoLog.Falhas(builder.Configuration);
+if (falhasLog.Count > 0)
+{
+    foreach (string falha in falhasLog)
+        await Console.Error.WriteLineAsync(falha);
+
+    Environment.ExitCode = 1;
+    return;
+}
+
 // O stdout é do protocolo: o appsettings.json manda o log para o stderr e para um arquivo na pasta do servidor.
 builder.AddLogging();
 
@@ -34,12 +45,15 @@ try
     string origemImportacao = builder.Configuration["Mcp:OrigemArquivoImportacao"]
         ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "dados"));
 
+    // A lista de ferramentas é fixada no registro, antes de haver o IServiceProvider: a flag é avaliada aqui, da configuração.
+    bool modoAvaliacao = await Features.IsEnabledAsync(builder.Configuration, Features.ModoAvaliacao);
+
     builder.Services
         .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
         .AddInfrastructureImportacao()
         .AddOrigemArquivoImportacao(origemImportacao)
-        .AddMcp();
+        .AddMcp(modoAvaliacao);
 
     await builder.Build().RunAsync();
 }

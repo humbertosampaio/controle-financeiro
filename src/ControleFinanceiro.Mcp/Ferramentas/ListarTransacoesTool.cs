@@ -13,10 +13,10 @@ internal sealed class ListarTransacoesTool
     [Description("Lista as transações de um mês, das contas e dos cartões, em ordem de data: id, data, valor (negativo é saída), descrição e contraparte.")]
     public static Task<TransacoesDoMesParaModelo> Listar(
         LeituraParaModeloService leitura,
-        [Description("O ano, com quatro dígitos.")] int ano,
         [Description("O mês, de 1 a 12.")] int mes,
+        [Description("O ano, com quatro dígitos.")] int ano,
         CancellationToken cancellationToken)
     {
-        return leitura.ListarTransacoesAsync(ano, mes, cancellationToken);
+        return leitura.ListarTransacoesAsync(mes, ano, cancellationToken);
     }
 }

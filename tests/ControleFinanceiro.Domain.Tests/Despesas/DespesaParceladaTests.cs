@@ -353,6 +353,43 @@ public sealed class DespesaParceladaTests
         sut.AguardaVinculo(sut.Parcelas[1].MesReferencia).Should().BeTrue();
     }
 
+    [Theory, PagaPelaFaturaAutoData]
+    public void TransacaoConciliada_Quando_ParcelaCobradaEPaga_Deve_SerVazia(
+        [Frozen] Cartao cartao,
+        DespesaParcelada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
+
+        sut.TransacaoConciliada.Should().HaveNoValue();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void UsaTransacaoForaConciliacao_Quando_ParcelaCobradaPelaCompra_Deve_SerVerdadeiro(
+        [Frozen] Cartao cartao,
+        DespesaParcelada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra)
+    {
+        TransacaoCartao parcela = CobrarPrimeira(sut, cartao, transacoes, compra);
+
+        sut.UsaTransacaoForaConciliacao(parcela.Id).Should().BeTrue();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void AguardaVinculoReaberto_Quando_ParcelaDoMesCobrada_Deve_SerFalso(
+        [Frozen] Cartao cartao,
+        DespesaParcelada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra)
+    {
+        CobrarPrimeira(sut, cartao, transacoes, compra);
+
+        sut.AguardaVinculoReaberto(sut.Parcelas[0].MesReferencia).Should().BeFalse();
+    }
+
     private static TransacaoCartao CobrarPrimeira(DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra)
     {
         TransacaoCartao parcela = transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 1));

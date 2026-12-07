@@ -58,4 +58,19 @@ public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsu
     public void Renomear(TextoObrigatorio nome) => Nome = nome;
 
     public bool PossuiAlias(Alias alias) => _aliases.Exists(a => a.Alias == alias);
+
+    /// <summary>
+    /// O nome e os aliases mascarados e sem os CPF e CNPJ, na forma de comparar. Fica de fora o que era só documento.
+    /// </summary>
+    /// <remarks>Método, e não propriedade, para o EF não tomar a lista como navegação.</remarks>
+    public IReadOnlyList<TextoNormalizado> NomesSemDocumentos()
+    {
+        return _aliases
+            .Select(a => a.Alias.TextoOriginal)
+            .Prepend(Nome)
+            .Select(texto => ((DocumentoMascarado)texto).SemDocumentos)
+            .Where(semDocumentos => semDocumentos.TemConteudo)
+            .Select(semDocumentos => TextoNormalizado.Criar(semDocumentos))
+            .ToArray();
+    }
 }

@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
@@ -27,6 +28,12 @@ public static class DependencyInjection
 {
     extension(IServiceCollection services)
     {
+        /// <summary>
+        /// Registra o <c>DbContext</c>, os repositórios e o <see cref="IUnitOfWork"/>, que recusa toda gravação com a
+        /// <see cref="ModoAvaliacao"/> ligada: o servidor MCP nesse modo muda agregados em memória. Pede o
+        /// <see cref="Application.DependencyInjection.AddApplication(IServiceCollection)"/>, que registra o
+        /// <see cref="Microsoft.FeatureManagement.IFeatureManager"/> com que a factory lê a flag.
+        /// </summary>
         public IServiceCollection AddInfrastructurePersistence(IConfiguration configuration)
         {
             string? connectionString = configuration.GetConnectionString("controlefinanceiro");
@@ -44,7 +51,9 @@ public static class DependencyInjection
             services.TryAddSingleton(TimeProvider.System);
 
             return services
-                .AddTransient<IUnitOfWork, EntityFrameworkUnitOfWork>()
+                .AddTransient<EntityFrameworkUnitOfWork>()
+                .AddTransient<UnitOfWorkSomenteLeitura>()
+                .AddTransient(UnitOfWork)
                 .AddTransient<MensagemOutboxRepository>()
                 .AddTransient<IUsuarioRepository, UsuarioRepository>()
                 .AddTransient<ICartaoRepository, CartaoRepository>()
@@ -68,5 +77,11 @@ public static class DependencyInjection
         {
             return services.AddTransient<ProcessadorOutbox>();
         }
+    }
+
+    private static IUnitOfWork UnitOfWork(IServiceProvider provider)
+    {
+        Type implementacao = ModoAvaliacao.EstaLigado(provider) ? typeof(UnitOfWorkSomenteLeitura) : typeof(EntityFrameworkUnitOfWork);
+        return (IUnitOfWork)provider.GetRequiredService(implementacao);
     }
 }

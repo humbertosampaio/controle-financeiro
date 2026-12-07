@@ -41,7 +41,7 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
-            .Should().BeEquivalentTo("ano", "mes");
+            .Should().BeEquivalentTo("mes", "ano");
     }
 
     [Theory, DomainAutoData]
@@ -50,7 +50,7 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
         fixture.Inject(_servidor.Usuario.Id);
         DespesaRecorrente recorrente = await _banco.GravarRecorrenteAsync(fixture);
 
-        JsonObject json = (await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasFixas, mes.Ano, mes.Mes)).Json;
+        JsonObject json = (await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasFixas, mes.Mes, mes.Ano)).Json;
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "despesasFixas");
         json["despesasFixas"]![0]!.AsObject()
@@ -69,7 +69,7 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
         DespesaRecorrente recorrente = await _banco.GravarRecorrenteAsync(fixture);
         Despesa despesa = await _banco.GravarDespesaDoMesAsync(recorrente, mes);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasFixas, mes.Ano, mes.Mes);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasFixas, mes.Mes, mes.Ano);
 
         resultado.Json["despesasFixas"]![0]!["despesaDoMes"]!.AsObject()
             .Select(campo => campo.Key)
@@ -132,7 +132,7 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
     [Fact]
     public async Task Listar_Quando_MesInvalido_Deve_DevolverSoOErroSemRepetirOMes()
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasFixas, ano: 2026, mes: 13);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasFixas, mes: 13, ano: 2026);
 
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
         resultado.Texto.Should().NotContain("13");
@@ -140,7 +140,7 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
 
     private async Task<DespesasFixasDoMesLidas> ListarAsync(MesReferencia mes)
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasFixas, mes.Ano, mes.Mes);
+        CallToolResult resultado = await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.ListarDespesasFixas, mes.Mes, mes.Ano);
         return new DespesasFixasDoMesLidas(resultado.Json);
     }
 }

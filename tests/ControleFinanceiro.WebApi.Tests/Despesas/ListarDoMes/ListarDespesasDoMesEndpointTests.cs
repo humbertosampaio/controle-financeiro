@@ -72,7 +72,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
             await ComItensDoUsuarioAsync(idOutroUsuario, beneficiarios, noPix));
         await GerarAsync(idOutroUsuario, mesReferencia);
 
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Ano, mesReferencia.Mes);
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
@@ -101,7 +101,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
         ParcelaDespesa parcelaDoMes = parcelada.Parcelas.Single(p => p.NumeroParcela == numeroEsperado);
 
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario, ano, mes);
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mes, ano);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
@@ -121,7 +121,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await ImportarFaturaComParceladaAsync(cadastro);
 
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario, ano: 2026, mes: 6);
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mes: 6, ano: 2026);
 
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         corpo!.Despesas.Should().BeEmpty();
@@ -141,7 +141,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.PixEnviado);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Ano, mesReferencia.Mes);
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
 
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle().Subject;
@@ -158,8 +158,8 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, parcelada.Id.Value, transacao.Id.Value);
 
-        using HttpResponseMessage noMes = await ListarAsync(idUsuario, mesDaNona.Ano, mesDaNona.Mes);
-        using HttpResponseMessage noMesSeguinte = await ListarAsync(idUsuario, mesDaNona.Posterior().Ano, mesDaNona.Posterior().Mes);
+        using HttpResponseMessage noMes = await ListarAsync(idUsuario, mesDaNona.Mes, mesDaNona.Ano);
+        using HttpResponseMessage noMesSeguinte = await ListarAsync(idUsuario, mesDaNona.Posterior().Mes, mesDaNona.Posterior().Ano);
 
         ListarDespesasDoMesResponse? corpo = await noMes.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         // A nona parcela vence com as compras à vista da fatura, que também viram despesas do mês.
@@ -182,7 +182,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, VinculoExtensions.CompraAVista);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraAVista);
 
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario, despesa.MesReferencia.Ano, despesa.MesReferencia.Mes);
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, despesa.MesReferencia.Mes, despesa.MesReferencia.Ano);
 
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle(d => d.Id == despesa.Id.Value).Subject;
@@ -195,7 +195,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
     {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty, ano: 0, mes: 13);
+        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty, mes: 13, ano: 0);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "ano", "mes");
@@ -258,6 +258,6 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    private Task<HttpResponseMessage> ListarAsync(Guid idUsuario, int ano, int mes) =>
+    private Task<HttpResponseMessage> ListarAsync(Guid idUsuario, int mes, int ano) =>
         _api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/despesas?ano={ano}&mes={mes}", UriKind.Relative));
 }

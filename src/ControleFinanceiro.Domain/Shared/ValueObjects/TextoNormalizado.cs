@@ -24,6 +24,9 @@ public sealed class TextoNormalizado : SimpleValueObject<string>
         return new TextoNormalizado(semAcentos.ToUpperInvariant().Normalize(NormalizationForm.FormC));
     }
 
+    /// <summary>Se o texto traz o outro inteiro, em qualquer posição.</summary>
+    public bool Contem(TextoNormalizado outro) => Value.Contains(outro, StringComparison.Ordinal);
+
     public static explicit operator TextoNormalizado(string? texto) => Criar(texto);
 
     public static explicit operator TextoNormalizado(TextoObrigatorio texto) => Criar(texto);

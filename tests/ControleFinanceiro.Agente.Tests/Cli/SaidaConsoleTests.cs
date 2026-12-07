@@ -1,4 +1,5 @@
 using AutoFixture;
+using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Cli;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Domain.Despesas;
@@ -95,6 +96,112 @@ public sealed class SaidaConsoleTests
               "naoAvaliadas": [],
               "tokensEntrada": 0,
               "tokensSaida": 0
+            }
+            """)!;
+        JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
+    }
+
+    [Theory, DomainAutoData]
+    public void Linha_Quando_TransacaoAvaliada_Deve_EscreverOsIdsOResultadoEAConfianca(
+        IdTransacao idTransacao,
+        IdDespesa despesaEsperada,
+        IdDespesa despesaSugerida,
+        NivelConfianca confianca)
+    {
+        TransacaoAvaliada transacao = new(
+            idTransacao,
+            GrupoAvaliacao.ComVinculoNoMes,
+            despesaEsperada,
+            despesaSugerida,
+            confianca,
+            ResultadoAvaliacao.Erro,
+            ApenasDocumento: true);
+
+        string linha = SaidaConsole.Linha(transacao);
+
+        JsonNode esperado = JsonNode.Parse($$"""
+            {
+              "tipo": "transacaoAvaliada",
+              "idTransacao": "{{idTransacao}}",
+              "idDespesaEsperada": "{{despesaEsperada}}",
+              "idDespesaSugerida": "{{despesaSugerida}}",
+              "confianca": "{{confianca.Name}}",
+              "grupo": "ComVinculoNoMes",
+              "resultado": "Erro",
+              "apenasDocumento": true
+            }
+            """)!;
+        JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
+    }
+
+    /// <summary>Sem par no gabarito e sem sugestão, as chaves ficam, com nulo: quem lê a saída não trata a chave ausente.</summary>
+    [Theory, DomainAutoData]
+    public void Linha_Quando_TransacaoSemParESemSugestao_Deve_EscreverNulos(IdTransacao idTransacao)
+    {
+        TransacaoAvaliada transacao = new(
+            idTransacao,
+            GrupoAvaliacao.SemVinculo,
+            IdDespesaEsperada: null,
+            IdDespesaSugerida: null,
+            Confianca: null,
+            ResultadoAvaliacao.NaoAvaliada,
+            ApenasDocumento: false);
+
+        string linha = SaidaConsole.Linha(transacao);
+
+        JsonNode esperado = JsonNode.Parse($$"""
+            {
+              "tipo": "transacaoAvaliada",
+              "idTransacao": "{{idTransacao}}",
+              "idDespesaEsperada": null,
+              "idDespesaSugerida": null,
+              "confianca": null,
+              "grupo": "SemVinculo",
+              "resultado": "NaoAvaliada",
+              "apenasDocumento": false
+            }
+            """)!;
+        JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
+    }
+
+    [Fact]
+    public void Linha_Quando_RelatorioAvaliacao_Deve_EscreverOsAgregados()
+    {
+        ContagemAvaliacao umAcertoUmErro = new(Acerto: 1, Erro: 1, SemSugestao: 0, NaoAvaliada: 0, SugestaoIndevida: 0);
+        ContagemAvaliacao vazia = new(Acerto: 0, Erro: 0, SemSugestao: 0, NaoAvaliada: 0, SugestaoIndevida: 0);
+        ContagemAvaliacao umaSemSugestao = new(Acerto: 0, Erro: 0, SemSugestao: 1, NaoAvaliada: 0, SugestaoIndevida: 0);
+        RelatorioAvaliacao relatorio = new(
+            umAcertoUmErro,
+            umaSemSugestao,
+            vazia,
+            new Dictionary<NivelConfianca, ContagemAvaliacao>
+            {
+                [NivelConfianca.Baixa] = vazia,
+                [NivelConfianca.Media] = vazia,
+                [NivelConfianca.Alta] = umAcertoUmErro,
+            },
+            vazia,
+            QuantidadeDespesasComTransacaoForaDoMes: 2,
+            Transacoes: [],
+            new UsoTokens(Entrada: 14000, Saida: 900));
+
+        string linha = SaidaConsole.Linha(relatorio);
+
+        const string Vazia = """{ "acerto": 0, "erro": 0, "semSugestao": 0, "naoAvaliada": 0, "sugestaoIndevida": 0, "total": 0 }""";
+        const string UmAcertoUmErro = """{ "acerto": 1, "erro": 1, "semSugestao": 0, "naoAvaliada": 0, "sugestaoIndevida": 0, "total": 2 }""";
+        JsonNode esperado = JsonNode.Parse($$"""
+            {
+              "tipo": "avaliacao",
+              "taxaAcerto": 0.5,
+              "comVinculoNoMes": {{UmAcertoUmErro}},
+              "semVinculo": { "acerto": 0, "erro": 0, "semSugestao": 1, "naoAvaliada": 0, "sugestaoIndevida": 0, "total": 1 },
+              "foraDoMes": {{Vazia}},
+              "porConfianca": { "Baixa": {{Vazia}}, "Media": {{Vazia}}, "Alta": {{UmAcertoUmErro}} },
+              "apenasDocumento": {{Vazia}},
+              "taxaAcertoApenasDocumento": null,
+              "despesasComTransacaoForaDoMes": 2,
+              "tokensEntrada": 14000,
+              "tokensSaida": 900
             }
             """)!;
         JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);

@@ -34,6 +34,12 @@ public sealed partial class DocumentoMascarado : SimpleValueObject<string>
     /// <summary>O texto, ou vazio quando só sobraram espaços e separadores.</summary>
     public string ConteudoOuVazio => TemConteudo ? Value : string.Empty;
 
+    /// <summary>Se o texto traz um CPF ou CNPJ mascarado, que a máscara deixa reconhecível.</summary>
+    public bool TemDocumento => DocumentoJaMascarado().IsMatch(Value);
+
+    /// <summary>O texto sem os CPF e CNPJ mascarados, com um espaço no lugar de cada um, aparado.</summary>
+    public DocumentoMascarado SemDocumentos => new(DocumentoJaMascarado().Replace(Value, " ").Trim());
+
     /// <param name="texto">Nulo vira um texto vazio.</param>
     public static DocumentoMascarado Criar(string? texto)
     {
@@ -64,6 +70,10 @@ public sealed partial class DocumentoMascarado : SimpleValueObject<string>
 
     // O banco mostra um dígito a mais que a máscara: ele sai, para o texto ficar igual ao do CPF completo.
     private static string NormalizarCpfMascaradoBanco(Match candidato) => $"***.{candidato.Groups[NomeGrupoVisiveis].Value}*-**";
+
+    // Os dois formatos que o Criar produz: o CPF com os dígitos 4 a 8 e o CNPJ com a raiz.
+    [GeneratedRegex(@"(?<![0-9*])\*{3}\.[0-9]{3}\.[0-9]{2}\*-\*{2}(?![0-9*])|(?<![0-9A-Za-z])[0-9A-Za-z]{2}\.[0-9A-Za-z]{3}\.[0-9A-Za-z]{3}/\*{4}-\*{2}(?![0-9*])")]
+    private static partial Regex DocumentoJaMascarado();
 
     // Sem verificador para conferir, qualquer texto neste formato exato é tratado como CPF.
     [GeneratedRegex(@"(?<![0-9*])\*{3}\.(?<visiveis>[0-9]{3}\.[0-9]{2})[0-9]-\*{2}(?![0-9*])")]

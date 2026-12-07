@@ -1,30 +1,24 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Mcp.Autenticacao;
 using ControleFinanceiro.Mcp.Ferramentas;
 using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace ControleFinanceiro.Mcp;
 
 public static class DependencyInjection
 {
-    /// <summary>
-    /// As opções com que o retorno das ferramentas vai ao modelo: as do SDK do MCP, sem as propriedades nulas. Desde a
-    /// 2.4.1, as opções padrão do SDK escrevem os nulos, e o envelope de falha levaria os campos vazios junto do erro.
-    /// </summary>
-    private static readonly JsonSerializerOptions _opcoesSaidaModelo = new(McpJsonUtilities.DefaultOptions)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
-
     extension(IServiceCollection services)
     {
-        /// <summary>Registra o servidor MCP, as ferramentas, uma a uma, e o usuário atual configurado.</summary>
-        public IServiceCollection AddMcp()
+        /// <summary>
+        /// Registra o servidor MCP, as ferramentas, uma a uma, e o usuário atual configurado. No modo de avaliação
+        /// (<see cref="ModoAvaliacao"/>), o servidor não tem nenhuma ferramenta que grave; a visão reaberta da conciliação
+        /// vem do <c>AddApplication</c>, pela mesma flag.
+        /// </summary>
+        public IServiceCollection AddMcp(bool modoAvaliacao)
         {
-            services
+            IMcpServerBuilder servidor = services
                 .AddMcpServer()
                 .WithStdioServerTransport()
                 .ComFerramenta<VerificarServidorTool>()
@@ -35,8 +29,12 @@ public static class DependencyInjection
                 .ComFerramenta<ListarCandidatosPagamentoFaturaTool>()
                 .ComFerramenta<ListarTransacoesSemVinculoTool>()
                 .ComFerramenta<ListarDespesasPendentesTool>()
-                .ComFerramentasPrevia()
-                .ComFerramentasConfirmacao();
+                .ComFerramentasPrevia();
+
+            if (modoAvaliacao)
+                servidor.ComFerramenta<ListarVinculosConciliadosTool>();
+            else
+                servidor.ComFerramentasConfirmacao();
 
             return services
                 .AddTransient<IUsuarioAtual, UsuarioAtualConfigurado>()
@@ -49,7 +47,7 @@ public static class DependencyInjection
         /// <summary>Registra a ferramenta com as opções que omitem os nulos do retorno ao modelo.</summary>
         private IMcpServerBuilder ComFerramenta<TFerramenta>()
         {
-            return servidor.WithTools<TFerramenta>(_opcoesSaidaModelo);
+            return servidor.WithTools<TFerramenta>(SerializacaoModelo.Opcoes);
         }
 
         /// <summary>As ferramentas que mostram, sem gravar, o que a confirmação gravaria.</summary>

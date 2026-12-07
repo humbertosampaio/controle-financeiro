@@ -22,10 +22,10 @@ internal sealed class ConfirmarPagamentoFaturaTool
         [Description($"O resumo devolvido por {Tools.PreverPagamentoFatura}, sem alteração.")] string resumo,
         [Description("O id da transação, o mesmo da prévia.")] Guid idTransacao,
         [Description("O id do cartão, o mesmo da prévia.")] Guid idCartao,
-        [Description("O ano do vencimento, o mesmo da prévia.")] int ano,
         [Description("O mês do vencimento, o mesmo da prévia.")] int mes,
+        [Description("O ano do vencimento, o mesmo da prévia.")] int ano,
         CancellationToken cancellationToken)
     {
-        return pagamento.ConfirmarAsync(idTransacao, idCartao, ano, mes, resumo, cancellationToken);
+        return pagamento.ConfirmarAsync(idTransacao, idCartao, mes, ano, resumo, cancellationToken);
     }
 }

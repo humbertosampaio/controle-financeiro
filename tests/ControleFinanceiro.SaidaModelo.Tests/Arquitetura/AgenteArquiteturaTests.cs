@@ -46,14 +46,17 @@ public sealed class AgenteArquiteturaTests
 
     /// <summary>
     /// Nenhum serviço da Application, como o <c>ConciliacaoParaModeloService</c>: um dado que chegasse ao modelo por eles
-    /// não passaria pelo servidor. Ficam os nomes das ferramentas, os tipos de saída, a porta de destino e a validação.
+    /// não passaria pelo servidor. Ficam os nomes das ferramentas, os tipos de saída e as opções com que são serializados,
+    /// a porta de destino, a validação e as feature flags, que o agente liga no servidor em modo de avaliação.
     /// </summary>
     [Fact]
-    public void Agente_Deve_UsarDaApplicationSoToolsSaidaModeloPortaEValidacao()
+    public void Agente_Deve_NaoUsarServicosApplication()
     {
         Type[] proibidos = TiposDe(_application)
             .Where(tipo => tipo != typeof(Tools)
+                && tipo != typeof(Features)
                 && tipo != typeof(ISaidaModelo)
+                && tipo != typeof(SerializacaoModelo)
                 && tipo != typeof(IDestinoSugestoes)
                 && tipo.Namespace != typeof(ServiceCollectionExtensions).Namespace)
             .ToArray();
@@ -127,8 +130,8 @@ public sealed class AgenteArquiteturaTests
     }
 
     /// <summary>
-    /// A lista fechada só tem ferramentas de leitura do servidor, conferidas pelo atributo, sem Docker. O agente também as
-    /// recusa na partida quando o servidor não as anuncia como só leitura.
+    /// A lista fechada só tem ferramentas de leitura do servidor, gabarito incluído, conferidas pelo atributo, sem Docker. O
+    /// agente também as recusa na partida quando o servidor não as anuncia como só leitura.
     /// </summary>
     [Fact]
     public void FerramentasPermitidas_Deve_SerSoLeituraDoServidor()
@@ -139,7 +142,10 @@ public sealed class AgenteArquiteturaTests
             .Select(metodo => metodo.GetCustomAttribute<McpServerToolAttribute>())
             .OfType<McpServerToolAttribute>()
             .ToDictionary(atributo => atributo.Name!);
-        string[] permitidas = FerramentasPermitidas.Leitura.Append(FerramentasPermitidas.PreverVinculo).ToArray();
+        string[] permitidas = FerramentasPermitidas.Leitura
+            .Append(FerramentasPermitidas.PreverVinculo)
+            .Append(FerramentasPermitidas.Gabarito)
+            .ToArray();
 
         permitidas.Should().OnlyContain(nome => doServidor.ContainsKey(nome) && doServidor[nome].ReadOnly);
         permitidas.Should().NotContain(nome => nome.StartsWith("confirmar_", StringComparison.Ordinal));

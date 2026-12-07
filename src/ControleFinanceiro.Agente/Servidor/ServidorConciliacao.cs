@@ -1,4 +1,5 @@
 using ControleFinanceiro.Agente.Options;
+using ControleFinanceiro.Application;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 
@@ -21,7 +22,25 @@ public sealed class ServidorConciliacao
     }
 
     /// <exception cref="NotSupportedException">Sem a DLL, que a validação das opções já exige na partida.</exception>
-    public async Task<McpClient> ConectarAsync(CancellationToken cancellationToken)
+    public Task<McpClient> ConectarAsync(CancellationToken cancellationToken) =>
+        ConectarAsync(ambiente: new Dictionary<string, string?>(), cancellationToken);
+
+    /// <summary>
+    /// Conecta ao servidor em modo de avaliação: só leitura, com a conciliação da despesa prevista reaberta e o gabarito.
+    /// A flag <see cref="Features.ModoAvaliacao"/> vai como variável de ambiente do processo, que herda o resto do ambiente.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Sem a DLL, que a validação das opções já exige na partida.</exception>
+    public Task<McpClient> ConectarReabertoAsync(CancellationToken cancellationToken)
+    {
+        Dictionary<string, string?> ambiente = new()
+        {
+            [Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString,
+        };
+
+        return ConectarAsync(ambiente, cancellationToken);
+    }
+
+    private async Task<McpClient> ConectarAsync(Dictionary<string, string?> ambiente, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(_opcoes.CaminhoDll))
             throw new NotSupportedException("Só o transporte stdio, pela DLL publicada, é suportado.");
@@ -31,6 +50,7 @@ public sealed class ServidorConciliacao
             Name = NomeCliente,
             Command = "dotnet",
             Arguments = [_opcoes.CaminhoDll],
+            EnvironmentVariables = ambiente,
         });
 
         return await McpClient.CreateAsync(transporte, cancellationToken: cancellationToken);
