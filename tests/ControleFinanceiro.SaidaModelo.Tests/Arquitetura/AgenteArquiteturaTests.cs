@@ -46,13 +46,15 @@ public sealed class AgenteArquiteturaTests
 
     /// <summary>
     /// Nenhum serviço da Application, como o <c>ConciliacaoParaModeloService</c>: um dado que chegasse ao modelo por eles
-    /// não passaria pelo servidor. Ficam os nomes das ferramentas, os tipos de saída, a porta de destino e a validação.
+    /// não passaria pelo servidor. Ficam os nomes das ferramentas, os tipos de saída, a porta de destino, a validação e as
+    /// feature flags, que o agente liga no servidor em modo de avaliação.
     /// </summary>
     [Fact]
-    public void Agente_Deve_UsarDaApplicationSoToolsSaidaModeloPortaEValidacao()
+    public void Agente_Deve_UsarDaApplicationSoToolsSaidaModeloPortaValidacaoEFeatures()
     {
         Type[] proibidos = TiposDe(_application)
             .Where(tipo => tipo != typeof(Tools)
+                && tipo != typeof(Features)
                 && tipo != typeof(ISaidaModelo)
                 && tipo != typeof(IDestinoSugestoes)
                 && tipo.Namespace != typeof(ServiceCollectionExtensions).Namespace)

@@ -56,7 +56,7 @@ O subcomando `avaliar` mede o agente num mês já conciliado, comparando cada de
 dotnet run --project src/ControleFinanceiro.Agente.Cli -- avaliar <mes> <ano>
 ```
 
-O agente sobe o servidor em **modo de avaliação** (a chave `Mcp:ReabrirConciliacao`, que ele passa por variável de ambiente ao processo): só leitura, sem nenhuma ferramenta `confirmar_*`, e com a conciliação do mês reaberta em memória. As listagens trazem as saídas e as despesas como se os vínculos da conciliação não existissem, e a conversa com o modelo é a mesma da conciliação: as mesmas ferramentas, com o mesmo schema e a mesma descrição. **Nada é gravado**, e o banco segue vinculado depois.
+O agente sobe o servidor em **modo de avaliação** (a feature flag `FeatureManagement:ModoAvaliacao`, que ele liga por variável de ambiente no processo): só leitura, sem nenhuma ferramenta `confirmar_*`, e com a conciliação do mês reaberta em memória. As listagens trazem as saídas e as despesas como se os vínculos da conciliação não existissem, e a conversa com o modelo é a mesma da conciliação: as mesmas ferramentas, com o mesmo schema e a mesma descrição. **Nada é gravado**, e o banco segue vinculado depois.
 
 **O gabarito** é lido na hora, a cada avaliação, pela `listar_vinculos_conciliados`, que só existe no modo de avaliação e que o agente chama sem mandar o resultado ao modelo. Ele traz os vínculos confirmados das despesas geradas pelas recorrentes (a simples paga por uma saída e a adiada cobrada por uma compra). Ficam de fora as parcelas, que a conciliação automática vincula, e as despesas lançadas avulsas. Um vínculo confirmado errado conta como erro do agente.
 

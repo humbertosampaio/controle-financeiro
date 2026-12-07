@@ -1,5 +1,5 @@
 using ControleFinanceiro.Agente.Options;
-using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 
@@ -27,14 +27,14 @@ public sealed class ServidorConciliacao
 
     /// <summary>
     /// Conecta ao servidor em modo de avaliação: só leitura, com a conciliação da despesa prevista reaberta e o gabarito.
-    /// A chave do <see cref="ModoAvaliacao"/> vai como variável de ambiente do processo, que herda o resto do ambiente.
+    /// A flag <see cref="Features.ModoAvaliacao"/> vai como variável de ambiente do processo, que herda o resto do ambiente.
     /// </summary>
     /// <exception cref="NotSupportedException">Sem a DLL, que a validação das opções já exige na partida.</exception>
     public Task<McpClient> ConectarReabertoAsync(CancellationToken cancellationToken)
     {
         Dictionary<string, string?> ambiente = new()
         {
-            [ModoAvaliacao.VariavelAmbiente] = bool.TrueString,
+            [Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString,
         };
 
         return ConectarAsync(ambiente, cancellationToken);

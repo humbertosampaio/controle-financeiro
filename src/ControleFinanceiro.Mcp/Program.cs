@@ -1,5 +1,4 @@
 using ControleFinanceiro.Application;
-using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
@@ -46,15 +45,15 @@ try
     string origemImportacao = builder.Configuration["Mcp:OrigemArquivoImportacao"]
         ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "dados"));
 
-    // Só o agente liga o modo de avaliação, pela variável de ambiente do processo que ele inicia.
-    bool reabrirConciliacao = builder.Configuration.GetValue<bool>(ModoAvaliacao.Chave);
+    // A lista de ferramentas é fixada no registro, antes de haver o IServiceProvider: a flag é avaliada aqui, da configuração.
+    bool modoAvaliacao = await Features.IsEnabledAsync(builder.Configuration, Features.ModoAvaliacao);
 
     builder.Services
-        .AddApplication(reabrirConciliacao)
+        .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
         .AddInfrastructureImportacao()
         .AddOrigemArquivoImportacao(origemImportacao)
-        .AddMcp(reabrirConciliacao);
+        .AddMcp(modoAvaliacao);
 
     await builder.Build().RunAsync();
 }

@@ -1,5 +1,5 @@
 using AutoFixture;
-using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
@@ -15,7 +15,7 @@ using ModelContextProtocol.Protocol;
 namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
 
 /// <summary>
-/// O servidor em modo de avaliação, num processo próprio ligado pela chave do <see cref="ModoAvaliacao"/>, contra o banco
+/// O servidor em modo de avaliação, num processo próprio ligado pela flag <see cref="Features.ModoAvaliacao"/>, contra o banco
 /// da fixture. O vínculo do cenário é gravado pelo servidor da fixture, no modo normal, como a conciliação de verdade.
 /// </summary>
 [Collection(ServidorMcpCollection.Nome)]
@@ -40,7 +40,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         await _servidor.ResetarBancoAsync();
 
         Dictionary<string, string?> ambiente = ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id);
-        ambiente[ModoAvaliacao.VariavelAmbiente] = bool.TrueString;
+        ambiente[Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString;
 
         _clienteAvaliacao = await McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
         {

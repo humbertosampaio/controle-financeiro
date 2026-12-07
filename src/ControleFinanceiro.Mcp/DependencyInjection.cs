@@ -13,9 +13,9 @@ public static class DependencyInjection
         /// <summary>
         /// Registra o servidor MCP, as ferramentas, uma a uma, e o usuário atual configurado. No modo de avaliação
         /// (<see cref="ModoAvaliacao"/>), o servidor não tem nenhuma ferramenta que grave; a visão reaberta da conciliação
-        /// vem do <c>AddApplication</c>.
+        /// vem do <c>AddApplication</c>, pela mesma flag.
         /// </summary>
-        public IServiceCollection AddMcp(bool reabrirConciliacao)
+        public IServiceCollection AddMcp(bool modoAvaliacao)
         {
             IMcpServerBuilder servidor = services
                 .AddMcpServer()
@@ -30,7 +30,7 @@ public static class DependencyInjection
                 .WithTools<ListarDespesasPendentesTool>()
                 .ComFerramentasPrevia();
 
-            if (reabrirConciliacao)
+            if (modoAvaliacao)
                 servidor.WithTools<ListarVinculosConciliadosTool>();
             else
                 servidor.ComFerramentasConfirmacao();

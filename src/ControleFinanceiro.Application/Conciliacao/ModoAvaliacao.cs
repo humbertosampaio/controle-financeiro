@@ -1,17 +1,18 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FeatureManagement;
+
 namespace ControleFinanceiro.Application.Conciliacao;
 
 /// <summary>
-/// O modo do servidor MCP para a avaliação do agente: só leitura, com a conciliação da despesa prevista reaberta em
-/// memória. O servidor lê a <see cref="Chave"/> da configuração, e o agente a passa como <see cref="VariavelAmbiente"/>
-/// do processo dele. Constantes, para entrarem embutidas na compilação de quem as usa.
+/// A feature flag do modo de avaliação do agente: o servidor MCP sobe só de leitura, com a conciliação da despesa prevista
+/// reaberta em memória. Fica desligada no <c>appsettings.json</c> do servidor, que o Claude Code e o Claude Desktop usam;
+/// só o agente a liga, pela variável de ambiente do processo que ele inicia (<see cref="Features.ObterVariavelAmbiente"/>).
 /// </summary>
 public static class ModoAvaliacao
 {
-    private const string Secao = "Mcp";
-    private const string Nome = "ReabrirConciliacao";
-
-    public const string Chave = Secao + ":" + Nome;
-
-    /// <summary>A <see cref="Chave"/> como variável de ambiente, com o <c>__</c> que separa as seções nela.</summary>
-    public const string VariavelAmbiente = Secao + "__" + Nome;
+    /// <remarks>
+    /// Síncrono porque serve às factories do DI. A flag vem da configuração, já carregada, e a avaliação não faz I/O.
+    /// </remarks>
+    public static bool EstaLigado(IServiceProvider provider) =>
+        provider.GetRequiredService<IFeatureManager>().IsEnabledAsync(Features.ModoAvaliacao).GetAwaiter().GetResult();
 }
