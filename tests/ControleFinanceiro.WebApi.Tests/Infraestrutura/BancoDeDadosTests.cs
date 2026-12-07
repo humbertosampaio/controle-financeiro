@@ -1,4 +1,7 @@
+using ControleFinanceiro.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
@@ -22,10 +25,21 @@ public sealed class BancoDeDadosTests
     }
 
     [Fact]
-    public async Task Health_Quando_ApiSobe_Deve_RetornarSucesso()
+    public async Task HealthChecks_Quando_ApiSobe_Deve_EstarSaudaveis()
     {
-        using HttpResponseMessage resposta = await _api.Client.GetAsync(new Uri("/health", UriKind.Relative));
+        HealthCheckService healthChecks = _api.ServiceProvider.GetRequiredService<HealthCheckService>();
 
-        resposta.IsSuccessStatusCode.Should().BeTrue();
+        HealthReport relatorio = await healthChecks.CheckHealthAsync();
+
+        relatorio.Status.Should().Be(HealthStatus.Healthy);
+    }
+
+    [Fact]
+    public void Servicos_Quando_ScopedResolvidoDaRaiz_Deve_Falhar()
+    {
+        Action resolver = () => _api.ServiceProvider.GetRequiredService<ControleFinanceiroDbContext>();
+
+        resolver.Should().ThrowExactly<InvalidOperationException>(
+            "fora de Development, a fixture liga a validação de escopos que o host só liga sozinho em Development");
     }
 }

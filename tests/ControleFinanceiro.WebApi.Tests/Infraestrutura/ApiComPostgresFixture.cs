@@ -53,6 +53,9 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
     public string ConexaoDoContainer => _postgres.GetConnectionString();
 
+    /// <summary>O container raiz da API, fora de qualquer escopo.</summary>
+    public IServiceProvider ServiceProvider => Factory.Services;
+
     private WebApplicationFactory<webapi::Program> Factory =>
         _factory ?? throw new InvalidOperationException("A API ainda não subiu.");
 
