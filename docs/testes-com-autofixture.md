@@ -146,6 +146,8 @@ Valor fixo direto no teste (`(TextoObrigatorio)"INSS"`) só quando o próprio va
 
 Regra nova tem teste no mesmo commit (ou no seguinte, quando o plano separa): o caminho válido, cada invariante rejeitando a entrada inválida e as bordas (zero, negativo, vazio, limite de dia ou mês, virada de ano). Regra sem esses testes não está pronta. O que vai para a integração está [mais abaixo](#o-que-vai-para-a-integração); os leitores de extrato têm a lista própria no `tests/ControleFinanceiro.Infrastructure.Importacao.Tests/CLAUDE.md`.
 
+Registro no container (DI, fonte do OpenTelemetry) não ganha teste próprio: é meio para outra coisa funcionar. O teste fica nessa outra coisa e falha sem o registro. O registro da fonte do outbox no `AddWorker` é coberto pelo span do Worker chegando ao Seq falso, e não por um teste que confere se a fonte tem ouvinte.
+
 ## Exceção esperada
 
 Use `ThrowExactly<T>()`, e não `Throw<T>()`, que também passa com uma exceção derivada de `T`: `registrar.Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lidas")`.

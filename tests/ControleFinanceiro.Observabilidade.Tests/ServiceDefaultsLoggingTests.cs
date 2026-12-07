@@ -12,6 +12,7 @@ namespace ControleFinanceiro.Observabilidade.Tests;
 /// O log da API e do worker pelo <c>ConfigureLogging</c> do ServiceDefaults, que manda ao dashboard do Aspire pelas
 /// variáveis <c>OTEL_*</c> que o AppHost injeta. O <see cref="SeqFalso"/> faz o papel do dashboard.
 /// </summary>
+[Collection(LogGlobalCollection.Nome)]
 public sealed class ServiceDefaultsLoggingTests : IDisposable
 {
     private const string NomeServico = "webapi";

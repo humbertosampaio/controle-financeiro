@@ -2,6 +2,7 @@ using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Shared;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 
 namespace ControleFinanceiro.Infrastructure.Persistence.Outbox;
 
@@ -46,6 +47,7 @@ public sealed class ProcessadorOutbox
             return Result.Success(false);
 
         MensagemOutbox mensagem = proxima.Value;
+        using Activity? atividade = OutboxTelemetria.IniciarProcessamento(mensagem);
         try
         {
             IDomainEvent evento = DomainEventSerializer.Deserialize(mensagem.Tipo, mensagem.Conteudo);
@@ -63,6 +65,7 @@ public sealed class ProcessadorOutbox
         {
             await transacao.RollbackAsync(CancellationToken.None);
             string erro = await RegistrarFalhaAsync(mensagem.Id, excecao, ct);
+            atividade?.SetStatus(ActivityStatusCode.Error, erro);
 
             return Result.Failure<bool>(erro);
         }
