@@ -21,7 +21,10 @@ public static class Extensions
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
     private const string VariavelEndpointOtlp = "OTEL_EXPORTER_OTLP_ENDPOINT";
-    private const string NomeExportadorSeq = "seq";
+    // Um nome por sinal: as opções do exportador são guardadas pelo nome, e com um nome só a configuração das métricas
+    // trocaria o endpoint dos traces.
+    private const string NomeExportadorTracesSeq = "seq-traces";
+    private const string NomeExportadorMetricasSeq = "seq-metricas";
 
     extension<TBuilder>(TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
@@ -114,6 +117,7 @@ public static class Extensions
             }
 
             builder.AddSeqTracesExporter();
+            builder.AddSeqMetricsExporter();
 
             // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)
             //if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
@@ -139,11 +143,27 @@ public static class Extensions
 
             string? apiKey = builder.Configuration.GetSection(SeqOptions.Secao).Get<SeqOptions>()?.ApiKey;
             builder.Services.AddOpenTelemetry()
-                .WithTracing(tracing => tracing.AddOtlpExporter(NomeExportadorSeq, opcoes =>
+                .WithTracing(tracing => tracing.AddOtlpExporter(NomeExportadorTracesSeq, opcoes => ConfigurarExportadorSeq(opcoes, endpoint, apiKey)));
+
+            return builder;
+        }
+
+        /// <summary>
+        /// Manda as métricas também ao Seq local, como os traces, com o endpoint de <see cref="SeqMetricsOptions.Endpoint"/>
+        /// e a mesma chave. A temporalidade é delta, a que o Seq recomenda: cada lote leva só o que mudou desde o anterior.
+        /// </summary>
+        private TBuilder AddSeqMetricsExporter()
+        {
+            string? endpoint = builder.Configuration.GetSection(SeqMetricsOptions.Secao).Get<SeqMetricsOptions>()?.Endpoint;
+            if (string.IsNullOrWhiteSpace(endpoint))
+                return builder;
+
+            string? apiKey = builder.Configuration.GetSection(SeqOptions.Secao).Get<SeqOptions>()?.ApiKey;
+            builder.Services.AddOpenTelemetry()
+                .WithMetrics(metrics => metrics.AddOtlpExporter(NomeExportadorMetricasSeq, (opcoes, leitor) =>
                 {
-                    opcoes.Endpoint = new Uri(endpoint);
-                    opcoes.Protocol = OtlpExportProtocol.HttpProtobuf;
-                    opcoes.Headers = string.IsNullOrWhiteSpace(apiKey) ? string.Empty : $"{SeqOptions.CabecalhoApiKey}={apiKey}";
+                    ConfigurarExportadorSeq(opcoes, endpoint, apiKey);
+                    leitor.TemporalityPreference = MetricReaderTemporalityPreference.Delta;
                 }));
 
             return builder;
@@ -157,6 +177,16 @@ public static class Extensions
 
             return builder;
         }
+    }
+
+    /// <summary>
+    /// O endpoint completo, o HTTP/protobuf e o header da chave, que substituem os das variáveis <c>OTEL_*</c>.
+    /// </summary>
+    private static void ConfigurarExportadorSeq(OtlpExporterOptions opcoes, string endpoint, string? apiKey)
+    {
+        opcoes.Endpoint = new Uri(endpoint);
+        opcoes.Protocol = OtlpExportProtocol.HttpProtobuf;
+        opcoes.Headers = string.IsNullOrWhiteSpace(apiKey) ? string.Empty : $"{SeqOptions.CabecalhoApiKey}={apiKey}";
     }
 
     extension(WebApplication app)

@@ -37,7 +37,7 @@ public static class LoggingExtensions
         }
 
         /// <summary>
-        /// A chave de ingestão fica numa chave só, <see cref="SeqOptions.ApiKey"/>, que vale também para os traces: o
+        /// A chave de ingestão fica numa chave só, <see cref="SeqOptions.ApiKey"/>, que vale também para os traces e as métricas: o
         /// sink a recebe por cópia, porque a configuração do Serilog não referencia outra chave. Sem ela, o sink fica sem
         /// chave, mesmo que <see cref="ChavesSinkSeq.ApiKey"/> tenha sido gravada à parte. Sem o sink, nada é
         /// copiado: a chave sozinha viraria um sink sem nome.

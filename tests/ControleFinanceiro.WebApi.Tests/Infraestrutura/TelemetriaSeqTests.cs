@@ -6,6 +6,7 @@ using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -13,22 +14,23 @@ using System.Diagnostics;
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
 /// <summary>
-/// Os traces da API no Seq local: uma API em memória à parte, no ambiente <c>Testes</c> e no Postgres do container da
-/// suíte, com o endpoint de traces apontando para o <see cref="SeqFalso"/> e o <c>OTEL_SERVICE_NAME</c> que o AppHost
-/// injetaria.
+/// Os traces e as métricas da API no Seq local: uma API em memória à parte, no ambiente <c>Testes</c> e no Postgres do container da
+/// suíte, com os endpoints de traces e de métricas apontando para o <see cref="SeqFalso"/>, como no desenvolvimento, e o
+/// <c>OTEL_SERVICE_NAME</c> que o AppHost injetaria.
 /// </summary>
 [Collection(ApiCollection.Nome)]
-public sealed class TracesSeqTests : IAsyncLifetime
+public sealed class TelemetriaSeqTests : IAsyncLifetime
 {
     private const string NomeServico = "webapi";
     private const string AmbienteTestes = "Testes";
+    private const string RotaBeneficiarios = "/api/usuarios/{idUsuario}/beneficiarios";
 
     private readonly ApiComPostgresFixture _api;
     private readonly SeqFalso _seq = new();
     private WebApplicationFactory<webapi::Program> _factory = null!;
     private HttpClient _client = null!;
 
-    public TracesSeqTests(ApiComPostgresFixture api)
+    public TelemetriaSeqTests(ApiComPostgresFixture api)
     {
         _api = api;
     }
@@ -42,6 +44,8 @@ public sealed class TracesSeqTests : IAsyncLifetime
                 .UseEnvironment(AmbienteTestes)
                 .UseSetting("ConnectionStrings:controlefinanceiro", _api.ConexaoDoContainer)
                 .UseSetting("OpenTelemetry:Traces:Seq:Endpoint", _seq.UrlTraces)
+                // Como no desenvolvimento, as métricas também vão ao Seq: um sinal não pode desviar o outro.
+                .UseSetting("OpenTelemetry:Metrics:Seq:Endpoint", _seq.UrlMetricas)
                 .UseSetting("OTEL_SERVICE_NAME", NomeServico));
         _client = _factory.CreateClient();
 
@@ -61,9 +65,24 @@ public sealed class TracesSeqTests : IAsyncLifetime
         using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
 
         EsvaziarTraces();
-        _seq.Requisicoes.Should().NotBeEmpty().And.OnlyContain(requisicao => requisicao.Caminho == SeqFalso.RotaTraces);
+        _seq.Requisicoes
+            .Where(requisicao => requisicao.Texto.Contains($"GET {RotaBeneficiarios}", StringComparison.Ordinal))
+            .Should().NotBeEmpty()
+            .And.OnlyContain(requisicao => requisicao.Caminho == SeqFalso.RotaTraces);
         _seq.RecebeuAtributo("service.name", NomeServico).Should().BeTrue();
-        _seq.RecebeuAtributo("http.route", "/api/usuarios/{idUsuario}/beneficiarios").Should().BeTrue();
+        _seq.RecebeuAtributo("http.route", RotaBeneficiarios).Should().BeTrue();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Requisicao_Deve_MandarAMetricaDaRequisicaoAoSeq(Guid idUsuario)
+    {
+        using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
+
+        _factory.Services.GetRequiredService<MeterProvider>().ForceFlush();
+        _seq.Requisicoes
+            .Where(requisicao => requisicao.Texto.Contains("http.server.request.duration", StringComparison.Ordinal))
+            .Should().NotBeEmpty()
+            .And.OnlyContain(requisicao => requisicao.Caminho == SeqFalso.RotaMetricas);
     }
 
     [Theory, ApiAutoData]

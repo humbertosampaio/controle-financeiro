@@ -13,12 +13,13 @@ public sealed class AppsettingsHostsTests : IDisposable
 {
     private const string ChaveEndpointSeq = "Serilog:WriteTo:Seq:Args:endpoint";
     private const string ChaveEndpointTracesSeq = "OpenTelemetry:Traces:Seq:Endpoint";
+    private const string ChaveEndpointMetricasSeq = "OpenTelemetry:Metrics:Seq:Endpoint";
     private const string ChaveCaminhoArquivo = "Serilog:WriteTo:Arquivo:Args:configure:0:Args:path";
 
     public static readonly TheoryData<string> Hosts = ["Mcp", "Agente.Cli", "WebApi", "Worker"];
 
-    /// <summary>Os hosts com o ServiceDefaults, que mandam os traces ao Seq.</summary>
-    public static readonly TheoryData<string> HostsTraces = ["WebApi", "Worker"];
+    /// <summary>Os hosts com o ServiceDefaults, que mandam os traces e as métricas ao Seq.</summary>
+    public static readonly TheoryData<string> HostsServiceDefaults = ["WebApi", "Worker"];
 
     public static readonly TheoryData<string, string> HostsNomeServico = new()
     {
@@ -68,10 +69,17 @@ public sealed class AppsettingsHostsTests : IDisposable
     }
 
     [Theory]
-    [MemberData(nameof(HostsTraces))]
+    [MemberData(nameof(HostsServiceDefaults))]
     public void Configuracao_Deve_ApontarOEndpointTracesDoSeqParaARotaDeTraces(string host)
     {
         Configuracao(host)[ChaveEndpointTracesSeq].Should().EndWith(SeqFalso.RotaTraces);
+    }
+
+    [Theory]
+    [MemberData(nameof(HostsServiceDefaults))]
+    public void Configuracao_Deve_ApontarOEndpointMetricasDoSeqParaARotaDeMetricas(string host)
+    {
+        Configuracao(host)[ChaveEndpointMetricasSeq].Should().EndWith(SeqFalso.RotaMetricas);
     }
 
     [Theory]

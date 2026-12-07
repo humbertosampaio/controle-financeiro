@@ -37,16 +37,16 @@ A API e o worker logam pelo Serilog, configurado na seção `Serilog` do `appset
 - **no dashboard do Aspire**, em Structured Logs, ligado aos traces pelo `TraceId` e pelo `SpanId`. O endereço, o protocolo, a chave e o nome do recurso vêm das variáveis `OTEL_*` que o AppHost injeta; rodando fora dele, esse destino não existe. Traces e métricas ficam no OpenTelemetry ([abaixo](#traces-e-métricas-da-api-e-do-worker));
 - **no Seq local**, com o `service.name` `webapi` e `worker`, do mesmo jeito que o do [servidor MCP](servidor-mcp.md#seq): `Information` ou mais grave, com a exceção inteira, e o endpoint no `appsettings.Development.json`.
 
-Os testes de integração tiram da API em memória o endpoint de log e o de traces do Seq e conferem que os dois ficaram vazios: o log e os traces deles não chegam ao Seq do desenvolvedor.
+Os testes de integração tiram da API em memória os endpoints de log, de traces e de métricas do Seq e conferem que ficaram vazios: o log, os traces e as métricas deles não chegam ao Seq do desenvolvedor.
 
 ## Traces e métricas da API e do worker
 
-O OpenTelemetry do `ServiceDefaults` manda os traces a dois destinos, cada um com o seu exportador:
+O OpenTelemetry do `ServiceDefaults` manda os traces e as métricas (ASP.NET Core, HttpClient e runtime) a dois destinos, cada um com o seu exportador:
 
-- **ao dashboard do Aspire**, pelas variáveis `OTEL_*` que o AppHost injeta, junto com as métricas (ASP.NET Core, HttpClient e runtime);
-- **ao Seq local**, pelo endpoint `OpenTelemetry:Traces:Seq:Endpoint` do `appsettings.Development.json` e a chave `Seq:ApiKey` dos User Secrets, a mesma do log. As variáveis `OTEL_*` não valem para ele, e sem o endpoint ele não é registrado. Com o Seq fora do ar, o lote é descartado, e a API e o worker respondem como antes. No Seq, o `TraceId` de um log leva ao trace dele.
+- **ao dashboard do Aspire**, pelas variáveis `OTEL_*` que o AppHost injeta;
+- **ao Seq local**, pelos endpoints `OpenTelemetry:Traces:Seq:Endpoint` e `OpenTelemetry:Metrics:Seq:Endpoint` do `appsettings.Development.json` e a chave `Seq:ApiKey` dos User Secrets, a mesma do log. As variáveis `OTEL_*` não valem para ele, e sem o endpoint de um sinal o exportador dele não é registrado. Com o Seq fora do ar, o lote é descartado, e a API e o worker respondem como antes. No Seq, o `TraceId` de um log leva ao trace dele.
 
-As métricas não vão ao Seq: a imagem fixada (`2025.2`) não aceita métricas por OTLP e responde 404 em `/ingest/otlp/v1/metrics`.
+As métricas vão ao Seq em temporalidade delta, a que ele recomenda, e só as versões a partir da 2026.1 as aceitam por OTLP. Elas levam nomes de instrumento, rota, método, status e dados do runtime, nenhum dado financeiro.
 
 O que cada span leva:
 
