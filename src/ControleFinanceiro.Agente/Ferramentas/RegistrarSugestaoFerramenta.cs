@@ -8,7 +8,6 @@ using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.AI;
-using ModelContextProtocol;
 using System.ComponentModel;
 using System.Text.Json.Nodes;
 
@@ -147,7 +146,7 @@ public sealed class RegistrarSugestaoFerramenta
         {
             Name = nome,
             Description = descricao,
-            SerializerOptions = McpJsonUtilities.DefaultOptions,
+            SerializerOptions = SerializacaoModelo.Opcoes,
         };
     }
 }

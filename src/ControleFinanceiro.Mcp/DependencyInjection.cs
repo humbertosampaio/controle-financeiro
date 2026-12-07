@@ -1,5 +1,6 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Mcp.Autenticacao;
 using ControleFinanceiro.Mcp.Ferramentas;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,18 +21,18 @@ public static class DependencyInjection
             IMcpServerBuilder servidor = services
                 .AddMcpServer()
                 .WithStdioServerTransport()
-                .WithTools<VerificarServidorTool>()
-                .WithTools<ListarTransacoesTool>()
-                .WithTools<ListarDespesasFixasTool>()
-                .WithTools<BalancoMensalTool>()
-                .WithTools<ListarCartoesTool>()
-                .WithTools<ListarCandidatosPagamentoFaturaTool>()
-                .WithTools<ListarTransacoesSemVinculoTool>()
-                .WithTools<ListarDespesasPendentesTool>()
+                .ComFerramenta<VerificarServidorTool>()
+                .ComFerramenta<ListarTransacoesTool>()
+                .ComFerramenta<ListarDespesasFixasTool>()
+                .ComFerramenta<BalancoMensalTool>()
+                .ComFerramenta<ListarCartoesTool>()
+                .ComFerramenta<ListarCandidatosPagamentoFaturaTool>()
+                .ComFerramenta<ListarTransacoesSemVinculoTool>()
+                .ComFerramenta<ListarDespesasPendentesTool>()
                 .ComFerramentasPrevia();
 
             if (modoAvaliacao)
-                servidor.WithTools<ListarVinculosConciliadosTool>();
+                servidor.ComFerramenta<ListarVinculosConciliadosTool>();
             else
                 servidor.ComFerramentasConfirmacao();
 
@@ -43,28 +44,34 @@ public static class DependencyInjection
 
     extension(IMcpServerBuilder servidor)
     {
+        /// <summary>Registra a ferramenta com as opções que omitem os nulos do retorno ao modelo.</summary>
+        private IMcpServerBuilder ComFerramenta<TFerramenta>()
+        {
+            return servidor.WithTools<TFerramenta>(SerializacaoModelo.Opcoes);
+        }
+
         /// <summary>As ferramentas que mostram, sem gravar, o que a confirmação gravaria.</summary>
         private IMcpServerBuilder ComFerramentasPrevia()
         {
             return servidor
-                .WithTools<PreverVinculoTool>()
-                .WithTools<PreverPagamentoFaturaTool>()
-                .WithTools<PreverImportacaoC6ContaCsvTool>()
-                .WithTools<PreverImportacaoMercadoPagoContaCsvTool>()
-                .WithTools<PreverImportacaoC6CartaoCsvTool>()
-                .WithTools<PreverImportacaoMercadoPagoCartaoCsvTool>();
+                .ComFerramenta<PreverVinculoTool>()
+                .ComFerramenta<PreverPagamentoFaturaTool>()
+                .ComFerramenta<PreverImportacaoC6ContaCsvTool>()
+                .ComFerramenta<PreverImportacaoMercadoPagoContaCsvTool>()
+                .ComFerramenta<PreverImportacaoC6CartaoCsvTool>()
+                .ComFerramenta<PreverImportacaoMercadoPagoCartaoCsvTool>();
         }
 
         /// <summary>As ferramentas que gravam, depois que o usuário aprova o resumo da prévia no cliente.</summary>
         private IMcpServerBuilder ComFerramentasConfirmacao()
         {
             return servidor
-                .WithTools<ConfirmarVinculoTool>()
-                .WithTools<ConfirmarPagamentoFaturaTool>()
-                .WithTools<ConfirmarImportacaoC6ContaCsvTool>()
-                .WithTools<ConfirmarImportacaoMercadoPagoContaCsvTool>()
-                .WithTools<ConfirmarImportacaoC6CartaoCsvTool>()
-                .WithTools<ConfirmarImportacaoMercadoPagoCartaoCsvTool>();
+                .ComFerramenta<ConfirmarVinculoTool>()
+                .ComFerramenta<ConfirmarPagamentoFaturaTool>()
+                .ComFerramenta<ConfirmarImportacaoC6ContaCsvTool>()
+                .ComFerramenta<ConfirmarImportacaoMercadoPagoContaCsvTool>()
+                .ComFerramenta<ConfirmarImportacaoC6CartaoCsvTool>()
+                .ComFerramenta<ConfirmarImportacaoMercadoPagoCartaoCsvTool>();
         }
     }
 }

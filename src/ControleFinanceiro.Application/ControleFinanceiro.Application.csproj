@@ -10,6 +10,7 @@
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.FeatureManagement" />
+    <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="Scrutor" />
   </ItemGroup>
 
