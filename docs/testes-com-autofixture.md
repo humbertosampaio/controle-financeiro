@@ -93,6 +93,8 @@ Já decidido que o teste tem valor, o critério é a legibilidade: deve ser fác
 
 Caso com `decimal` fracionário não vai no `[InlineData]`: o atributo só aceita `double`, e desde o .NET 11 a conversão para `decimal` é exata (15.345 chega como 15,34500000000000063...). Use `TheoryData` com literais `m` e `[MemberData]`, como em `ReaisTests`.
 
+Os mesmos casos em mais de um teste da classe vão num `TheoryData` estático, lido pelo `[MemberData]`, e não em `[InlineData]` repetidos: o caso novo entra num lugar só, como em `AppsettingsHostsTests`.
+
 O teste precisa do `DomainAutoData` quando pede value object com regra, id Vogen, SmartEnum, entidade, `decimal` com centavos ou `DateOnly`. O `DateOnly` entra na lista porque o AutoFixture puro gera um com dia e mês aleatórios, e o construtor estoura.
 
 ### Método interno se testa pela entrada pública
@@ -143,6 +145,8 @@ Valor fixo direto no teste (`(TextoObrigatorio)"INSS"`) só quando o próprio va
 ## O que cobrir
 
 Regra nova tem teste no mesmo commit (ou no seguinte, quando o plano separa): o caminho válido, cada invariante rejeitando a entrada inválida e as bordas (zero, negativo, vazio, limite de dia ou mês, virada de ano). Regra sem esses testes não está pronta. O que vai para a integração está [mais abaixo](#o-que-vai-para-a-integração); os leitores de extrato têm a lista própria no `tests/ControleFinanceiro.Infrastructure.Importacao.Tests/CLAUDE.md`.
+
+Registro no container (DI, fonte do OpenTelemetry) não ganha teste próprio: é meio para outra coisa funcionar. O teste fica nessa outra coisa e falha sem o registro. O registro da fonte do outbox no `AddWorker` é coberto pelo span do Worker chegando ao Seq falso, e não por um teste que confere se a fonte tem ouvinte.
 
 ## Exceção esperada
 

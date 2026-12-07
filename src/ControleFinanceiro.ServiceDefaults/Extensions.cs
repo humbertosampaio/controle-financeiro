@@ -1,11 +1,15 @@
+using ControleFinanceiro.Observabilidade;
+using ControleFinanceiro.Observabilidade.Options;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Logging;
 using OpenTelemetry;
+using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Serilog;
 
 namespace Microsoft.Extensions.Hosting;
 
@@ -16,11 +20,15 @@ public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
+    private const string VariavelEndpointOtlp = "OTEL_EXPORTER_OTLP_ENDPOINT";
+    private const string NomeExportadorSeq = "seq";
 
     extension<TBuilder>(TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         public TBuilder AddServiceDefaults()
         {
+            builder.ConfigureLogging();
+
             builder.ConfigureOpenTelemetry();
 
             builder.AddDefaultHealthChecks();
@@ -45,14 +53,29 @@ public static class Extensions
             return builder;
         }
 
-        public TBuilder ConfigureOpenTelemetry()
+        /// <summary>
+        /// O log vai pelo Serilog, com os sinks e os níveis da seção <c>Serilog</c> da configuração. Com o AppHost no ar,
+        /// vai também ao dashboard do Aspire, pelas variáveis <c>OTEL_*</c> que ele injeta (endereço, protocolo, chave e
+        /// recurso); o <c>TraceId</c> e o <c>SpanId</c> vêm do <see cref="System.Diagnostics.Activity.Current"/>. Traces e
+        /// métricas ficam no OpenTelemetry.
+        /// </summary>
+        public TBuilder ConfigureLogging()
         {
-            builder.Logging.AddOpenTelemetry(logging =>
+            builder.AddLogging(configuracao =>
             {
-                logging.IncludeFormattedMessage = true;
-                logging.IncludeScopes = true;
+                if (string.IsNullOrWhiteSpace(builder.Configuration[VariavelEndpointOtlp]))
+                    return;
+
+                configuracao.WriteTo.OpenTelemetry(
+                    opcoes => opcoes.OnBeginSuppressInstrumentation = SuppressInstrumentationScope.Begin,
+                    variavel => builder.Configuration[variavel]);
             });
 
+            return builder;
+        }
+
+        public TBuilder ConfigureOpenTelemetry()
+        {
             builder.Services.AddOpenTelemetry()
                 .WithMetrics(metrics =>
                 {
@@ -81,12 +104,16 @@ public static class Extensions
 
         private TBuilder AddOpenTelemetryExporters()
         {
-            var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
-
-            if (useOtlpExporter)
+            // Um exportador por sinal, e não o UseOtlpExporter, que não aceita outro AddOtlpExporter no mesmo container.
+            // Os dois leem as variáveis OTEL_* que o AppHost injeta. O log vai ao dashboard pelo Serilog.
+            if (!string.IsNullOrWhiteSpace(builder.Configuration[VariavelEndpointOtlp]))
             {
-                builder.Services.AddOpenTelemetry().UseOtlpExporter();
+                builder.Services.AddOpenTelemetry()
+                    .WithMetrics(metrics => metrics.AddOtlpExporter())
+                    .WithTracing(tracing => tracing.AddOtlpExporter());
             }
+
+            builder.AddSeqTracesExporter();
 
             // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)
             //if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
@@ -94,6 +121,30 @@ public static class Extensions
             //    builder.Services.AddOpenTelemetry()
             //       .UseAzureMonitor();
             //}
+
+            return builder;
+        }
+
+        /// <summary>
+        /// Manda os traces também ao Seq local, por um exportador próprio, com o endpoint de
+        /// <see cref="SeqTracesOptions.Endpoint"/> e a chave de <see cref="SeqOptions.ApiKey"/>. Sem o endpoint,
+        /// o exportador não é registrado. O endpoint, o protocolo e os headers das variáveis <c>OTEL_*</c>, que apontam
+        /// para o dashboard, não valem para ele; com o Seq fora do ar, o lote é descartado sem bloquear o processo.
+        /// </summary>
+        private TBuilder AddSeqTracesExporter()
+        {
+            string? endpoint = builder.Configuration.GetSection(SeqTracesOptions.Secao).Get<SeqTracesOptions>()?.Endpoint;
+            if (string.IsNullOrWhiteSpace(endpoint))
+                return builder;
+
+            string? apiKey = builder.Configuration.GetSection(SeqOptions.Secao).Get<SeqOptions>()?.ApiKey;
+            builder.Services.AddOpenTelemetry()
+                .WithTracing(tracing => tracing.AddOtlpExporter(NomeExportadorSeq, opcoes =>
+                {
+                    opcoes.Endpoint = new Uri(endpoint);
+                    opcoes.Protocol = OtlpExportProtocol.HttpProtobuf;
+                    opcoes.Headers = string.IsNullOrWhiteSpace(apiKey) ? string.Empty : $"{SeqOptions.CabecalhoApiKey}={apiKey}";
+                }));
 
             return builder;
         }

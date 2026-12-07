@@ -29,7 +29,7 @@ Valide que `<n>` é numérico antes de usá-lo em comando. Leia corpo e comentá
 
 Use o agente `planejador` com o número e o resumo da issue. Revise o que ele devolver:
 - cita arquivos reais do repositório?
-- a seção de privacidade diz o que sai da máquina?
+- a seção de privacidade diz o que sai da máquina? O agente não escreve em `dados/` (o guardrail bloqueia): script que lê dados reais é escrito no diretório temporário da sessão, e o plano diz que o dono o copia para `dados/`.
 - cada passo da ordem de execução é verificável e vira um commit semântico?
 - com serviço de domínio novo, a tabela de arquivos (e a seção "Arquivos" da sub-issue) lista os membros novos nas entidades e nos value objects, por nome, e não só o arquivo do serviço? O item 9 do checklist do `docs/padroes-de-dominio.md` está respondido?
 - cada tipo novo do Domain está na tabela do item 7 do checklist, com a forma decidida pelas perguntas da seção 7 do guia? Um tipo com nome de conceito do produto que ficou `record` "de retorno", primitivo ou tupla pede revisão antes de mostrar o plano.

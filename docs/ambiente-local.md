@@ -22,4 +22,36 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Parameters:SeqAdminPassword" "<senha>" --project src/ControleFinanceiro.AppHost
    ```
 
+4. **Chave de ingestão do Seq** nos User Secrets da API e do worker, a mesma chave do servidor MCP e do agente (como criá-la está em [docs/servidor-mcp.md](servidor-mcp.md#seq)):
+
+   ```bash
+   dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.WebApi
+   dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Worker
+   ```
+
+## Log da API e do worker
+
+A API e o worker logam pelo Serilog, configurado na seção `Serilog` do `appsettings.json` de cada um, em três lugares:
+
+- **no console**, que o dashboard do Aspire mostra em Console;
+- **no dashboard do Aspire**, em Structured Logs, ligado aos traces pelo `TraceId` e pelo `SpanId`. O endereço, o protocolo, a chave e o nome do recurso vêm das variáveis `OTEL_*` que o AppHost injeta; rodando fora dele, esse destino não existe. Traces e métricas ficam no OpenTelemetry ([abaixo](#traces-e-métricas-da-api-e-do-worker));
+- **no Seq local**, com o `service.name` `webapi` e `worker`, do mesmo jeito que o do [servidor MCP](servidor-mcp.md#seq): `Information` ou mais grave, com a exceção inteira, e o endpoint no `appsettings.Development.json`.
+
+Os testes de integração tiram da API em memória o endpoint de log e o de traces do Seq e conferem que os dois ficaram vazios: o log e os traces deles não chegam ao Seq do desenvolvedor.
+
+## Traces e métricas da API e do worker
+
+O OpenTelemetry do `ServiceDefaults` manda os traces a dois destinos, cada um com o seu exportador:
+
+- **ao dashboard do Aspire**, pelas variáveis `OTEL_*` que o AppHost injeta, junto com as métricas (ASP.NET Core, HttpClient e runtime);
+- **ao Seq local**, pelo endpoint `OpenTelemetry:Traces:Seq:Endpoint` do `appsettings.Development.json` e a chave `Seq:ApiKey` dos User Secrets, a mesma do log. As variáveis `OTEL_*` não valem para ele, e sem o endpoint ele não é registrado. Com o Seq fora do ar, o lote é descartado, e a API e o worker respondem como antes. No Seq, o `TraceId` de um log leva ao trace dele.
+
+As métricas não vão ao Seq: a imagem fixada (`2025.2`) não aceita métricas por OTLP e responde 404 em `/ingest/otlp/v1/metrics`.
+
+O que cada span leva:
+
+- **requisição da API:** método, rota, `url.path` (com os ids da rota), status e duração. A query string chega redigida (`?filtro=Redacted`), e o corpo, os headers e a exceção não vão;
+- **consulta da API ao banco** (`AddConsultasBanco` da Persistence, pelo `Npgsql.OpenTelemetry`, registrado só na API), filha da requisição que a fez: o SQL parametrizado (tabelas, colunas e `$1`, `$2`), o banco, o host e o usuário do Postgres, nunca os valores dos parâmetros. Na falha do comando, o Npgsql grava no span a exceção, com a mensagem e a pilha, e a mensagem do Postgres pode repetir um valor; é o mesmo risco aceito do log de erro do EF, que já vai ao Seq, e as opções de rastreio do Npgsql não permitem desligá-lo. O worker não registra essa fonte: a consulta ao outbox a cada volta do laço viraria um trace raiz;
+- **mensagem do outbox no worker** (`ControleFinanceiro.Outbox`, span `ProcessarMensagem`), aberto só quando há mensagem pendente: o `IdMensagem` e o `TipoEvento`, e, na falha, o status de erro com o tipo da exceção. O `Conteudo` da mensagem nunca vai, porque traz dados do arquivo importado.
+
 O servidor MCP e o agente de conciliação não sobem pelo AppHost: os pré-requisitos deles estão no [docs/servidor-mcp.md](servidor-mcp.md) e no [docs/agente-conciliacao.md](agente-conciliacao.md).

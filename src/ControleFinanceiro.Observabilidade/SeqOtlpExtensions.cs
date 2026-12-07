@@ -1,3 +1,4 @@
+using ControleFinanceiro.Observabilidade.Options;
 using Serilog;
 using Serilog.Configuration;
 using Serilog.Core;
@@ -11,7 +12,6 @@ public static class SeqOtlpExtensions
     /// <summary>O Seq não recebe nada abaixo disto: o <c>Debug</c> do SDK do MCP traz o JSON-RPC com as transações.</summary>
     public const LogEventLevel NivelMinimo = LogEventLevel.Information;
 
-    private const string CabecalhoApiKey = "X-Seq-ApiKey";
     private const string AtributoNomeServico = "service.name";
 
     extension(LoggerSinkConfiguration loggerSinkConfiguration)
@@ -26,7 +26,7 @@ public static class SeqOtlpExtensions
         /// A URL de ingestão de logs OTLP do Seq, como <c>http://127.0.0.1:5341/ingest/otlp/v1/logs</c>. Opcional para a
         /// configuração achar o método mesmo sem ela, quando o <c>appsettings.Development.json</c> não a traz.
         /// </param>
-        /// <param name="apiKey">A chave de ingestão; vem só dos User Secrets.</param>
+        /// <param name="apiKey">A chave de ingestão, copiada de <see cref="SeqOptions.ApiKey"/> pelo <c>AddLogging</c>.</param>
         /// <param name="restrictedToMinimumLevel">O nível mínimo, nunca abaixo de <see cref="NivelMinimo"/>.</param>
         public LoggerConfiguration SeqOtlp(
             string serviceName,
@@ -54,7 +54,7 @@ public static class SeqOtlpExtensions
                     opcoes.ResourceAttributes = new Dictionary<string, object> { [AtributoNomeServico] = serviceName };
 
                     if (!string.IsNullOrWhiteSpace(apiKey))
-                        opcoes.Headers = new Dictionary<string, string> { [CabecalhoApiKey] = apiKey };
+                        opcoes.Headers = new Dictionary<string, string> { [SeqOptions.CabecalhoApiKey] = apiKey };
                 },
                 ignoreEnvironment: true);
         }
