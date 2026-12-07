@@ -26,21 +26,19 @@ namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
 /// <summary>
 /// Sobe um Postgres descartável e a API em memória apontando para ele, uma vez para a suíte inteira.
-/// O schema vem das migrations reais, aplicadas pelo <c>Program.cs</c> no ambiente Development.
+/// A API roda no ambiente <see cref="AmbienteTestes"/>, que não carrega os User Secrets nem o
+/// <c>appsettings.Development.json</c>, e o schema vem das migrations reais, aplicadas pela fixture.
 /// Sem Docker, a fixture falha e os testes falham junto: não são pulados.
 /// </summary>
 public sealed class ApiComPostgresFixture : IAsyncLifetime
 {
     private static readonly Uri _rotaCadastro = new("/api/usuarios", UriKind.Relative);
 
-    /// <summary>O endpoint do Seq, no sink <c>SeqOtlp</c> da chave <c>Seq</c> do <c>appsettings.Development.json</c>.</summary>
-    private const string ChaveEndpointSeq = "Serilog:WriteTo:Seq:Args:endpoint";
-
-    /// <summary>O endpoint de traces do Seq, no <c>appsettings.Development.json</c>.</summary>
-    private const string ChaveEndpointTracesSeq = "OpenTelemetry:Traces:Seq:Endpoint";
-
-    /// <summary>O endpoint de métricas do Seq, no <c>appsettings.Development.json</c>.</summary>
-    private const string ChaveEndpointMetricasSeq = "OpenTelemetry:Metrics:Seq:Endpoint";
+    /// <summary>
+    /// O ambiente da API dos testes. Fora de Development, ela não lê os User Secrets, onde está a conexão do banco local
+    /// com dados reais, nem os endpoints do Seq local do <c>appsettings.Development.json</c>.
+    /// </summary>
+    public const string AmbienteTestes = "Testes";
 
     /// <summary>O intervalo do laço do worker, curto para o teste que o sobe não esperar.</summary>
     private const string IntervaloWorkerCurto = "00:00:00.100";
@@ -71,32 +69,25 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
         _factory = new WebApplicationFactory<webapi::Program>()
             .WithWebHostBuilder(builder => builder
-                .UseEnvironment("Development")
+                .UseEnvironment(AmbienteTestes)
                 .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer)
-                // Vence o endpoint do appsettings.Development.json e deixa o sink do Seq sem destino.
-                .UseSetting(ChaveEndpointSeq, string.Empty)
-                // E deixa os traces e as métricas sem o exportador do Seq.
-                .UseSetting(ChaveEndpointTracesSeq, string.Empty)
-                .UseSetting(ChaveEndpointMetricasSeq, string.Empty));
+                // O host só valida o container sozinho em Development.
+                .UseDefaultServiceProvider(opcoes =>
+                {
+                    opcoes.ValidateScopes = true;
+                    opcoes.ValidateOnBuild = true;
+                }));
 
-        // Criar o client sobe a API e, com ela, aplica as migrations.
         Client = _factory.CreateClient();
 
-        // Em Development a API também lê os User Secrets, onde está a conexão do banco local com dados
-        // reais. Se um dia ela vencer o UseSetting acima, nenhum teste pode rodar.
+        // Uma variável de ambiente com a conexão ainda venceria o UseSetting acima: as migrations e os testes só rodam
+        // se a API estiver no Postgres do container.
         string? conexaoDaApi = await ConsultarAsync(db => Task.FromResult(db.Database.GetConnectionString()));
         if (!MesmoBanco(conexaoDaApi, ConexaoDoContainer))
             throw new InvalidOperationException("A API dos testes não está usando o Postgres do container.");
 
-        // Pela mesma razão, o log dos testes não pode chegar ao Seq do desenvolvedor. O logger nasce antes do Build e
-        // esta leitura vem depois: ela vale porque o UseSetting chega antes do Build, como a conexão acima, que a
-        // Persistence lê no registro.
-        if (!string.IsNullOrWhiteSpace(Factory.Services.GetRequiredService<IConfiguration>()[ChaveEndpointSeq]))
-            throw new InvalidOperationException("A API dos testes está mandando o log ao Seq.");
-        if (!string.IsNullOrWhiteSpace(Factory.Services.GetRequiredService<IConfiguration>()[ChaveEndpointTracesSeq]))
-            throw new InvalidOperationException("A API dos testes está mandando os traces ao Seq.");
-        if (!string.IsNullOrWhiteSpace(Factory.Services.GetRequiredService<IConfiguration>()[ChaveEndpointMetricasSeq]))
-            throw new InvalidOperationException("A API dos testes está mandando as métricas ao Seq.");
+        await using (AsyncServiceScope escopo = Factory.Services.CreateAsyncScope())
+            await escopo.ServiceProvider.GetRequiredService<ControleFinanceiroDbContext>().Database.MigrateAsync();
 
         _servicosWorker = MontarServicosWorker();
         // Como na partida do worker: as opções ligadas à configuração e os validadores achados pela varredura.
