@@ -2,7 +2,6 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
-using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace ControleFinanceiro.Application.IA.Saida;
@@ -113,7 +112,7 @@ public sealed record VinculoParaModelo : ISaidaModelo
         string contraparte = contraparteTransacao.TemConteudo ? $" ({contraparteTransacao})" : string.Empty;
 
         return ResumoAprovado.Normalizar(
-            $"{sujeito} de {valorTransacao} em {dataTransacao.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, "
+            $"{sujeito} de {valorTransacao} em {dataTransacao.ToStringPtBr()}, "
             + $"\"{descricaoTransacao.ConteudoOuVazio}\"{contraparte}, {efeito} a despesa \"{descricaoDespesa.ConteudoOuVazio}\" "
             + $"de {mes}, com valor previsto de {valorProjetado}.");
     }

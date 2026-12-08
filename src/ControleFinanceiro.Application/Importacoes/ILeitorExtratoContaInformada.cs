@@ -14,9 +14,9 @@ public interface ILeitorExtratoContaInformada
 
     /// <summary>
     /// Lê o arquivo inteiro. Falha quando ele não está no layout do <see cref="Layout"/> ou quando os saldos não
-    /// fecham com os lançamentos (<see cref="Extrato.Criar"/>); a mensagem cita no máximo o número da linha ou as
+    /// fecham com os lançamentos (<see cref="ExtratoArquivo.Criar"/>); a mensagem cita no máximo o número da linha ou as
     /// datas, e nunca o conteúdo do arquivo.
     /// </summary>
     /// <param name="sufixoConta">O sufixo da conta de onde veio o arquivo, como o usuário informou.</param>
-    Task<Result<Extrato, FalhaLeituraArquivo>> LerAsync(Stream arquivo, SufixoConta sufixoConta, CancellationToken cancellationToken);
+    Task<Result<ExtratoArquivo, FalhaLeituraArquivo>> LerAsync(Stream arquivo, SufixoConta sufixoConta, CancellationToken cancellationToken);
 }

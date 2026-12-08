@@ -21,7 +21,7 @@ namespace ControleFinanceiro.Infrastructure.Importacao.MercadoPago;
 /// O arquivo não traz a conta nem o período: o sufixo vem do usuário, e o período vai da primeira à última data.
 /// </para>
 /// <para>
-/// O saldo inicial vira o saldo da véspera do primeiro dia, então o <see cref="Extrato"/> confere também o primeiro
+/// O saldo inicial vira o saldo da véspera do primeiro dia, então o <see cref="ExtratoArquivo"/> confere também o primeiro
 /// dia. O saldo de cada dia é o saldo parcial da última linha dele, e o saldo final tem de ser o da última linha.
 /// Os créditos e os débitos do resumo só têm o formato conferido: uma linha perdida já quebra o saldo do dia.
 /// </para>
@@ -64,7 +64,7 @@ public sealed partial class LeitorExtratoContaMercadoPago : ILeitorExtratoContaI
     public LayoutArquivoImportacao Layout => LayoutArquivoImportacao.MercadoPagoContaCsv;
 
     /// <summary>Lê o resumo, tira dele os saldos inicial e final, e depois lê as transações e monta o extrato.</summary>
-    public async Task<Result<Extrato, FalhaLeituraArquivo>> LerAsync(Stream arquivo, SufixoConta sufixoConta, CancellationToken cancellationToken)
+    public async Task<Result<ExtratoArquivo, FalhaLeituraArquivo>> LerAsync(Stream arquivo, SufixoConta sufixoConta, CancellationToken cancellationToken)
     {
         using StreamReader leitor = new(arquivo, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
 
@@ -117,7 +117,7 @@ public sealed partial class LeitorExtratoContaMercadoPago : ILeitorExtratoContaI
             .Map(() => ((Reais)ValorMercadoPagoConverter.Ler(valores[0]), (Reais)ValorMercadoPagoConverter.Ler(valores[3])));
     }
 
-    private static async Task<Result<Extrato, FalhaLeituraArquivo>> LerExtratoAsync(
+    private static async Task<Result<ExtratoArquivo, FalhaLeituraArquivo>> LerExtratoAsync(
         StreamReader leitor,
         SufixoConta sufixoConta,
         SaldosArquivo saldos,
@@ -132,7 +132,7 @@ public sealed partial class LeitorExtratoContaMercadoPago : ILeitorExtratoContaI
     }
 
     /// <param name="lidos">Pelo menos uma transação, na ordem do arquivo.</param>
-    private static Result<Extrato> MontarExtrato(SufixoConta sufixoConta, Reais saldoInicial, IReadOnlyList<LancamentoComSaldo> lidos)
+    private static Result<ExtratoArquivo> MontarExtrato(SufixoConta sufixoConta, Reais saldoInicial, IReadOnlyList<LancamentoComSaldo> lidos)
     {
         List<DateOnly> datas = lidos.Select(l => l.Lancamento.DataContabil).ToList();
         SaldoDiario saldoVespera = SaldoDiario.Criar(datas.Min().AddDays(-1), saldoInicial);
@@ -144,7 +144,7 @@ public sealed partial class LeitorExtratoContaMercadoPago : ILeitorExtratoContaI
 
         return Periodo
             .Criar(datas.Min(), datas.Max())
-            .Bind(periodo => Extrato.Criar(
+            .Bind(periodo => ExtratoArquivo.Criar(
                 Banco.MercadoPago,
                 TipoConta.ContaPagamento,
                 sufixoConta,

@@ -27,7 +27,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     [Fact]
     public async Task LerAsync_Deve_LerOBancoOTipoEOSufixoInformado()
     {
-        Extrato extrato = await LerFixtureAsync();
+        ExtratoArquivo extrato = await LerFixtureAsync();
 
         extrato.Banco.Should().Be(Banco.MercadoPago);
         extrato.TipoConta.Should().Be(TipoConta.ContaPagamento);
@@ -37,7 +37,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     [Fact]
     public async Task LerAsync_Deve_TerOPeriodoDaPrimeiraAUltimaData()
     {
-        Extrato extrato = await LerFixtureAsync();
+        ExtratoArquivo extrato = await LerFixtureAsync();
 
         extrato.Periodo.Should().Be(Periodo.Criar(Dia(2), Dia(9)).Value);
     }
@@ -45,7 +45,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     [Fact]
     public async Task LerAsync_Deve_LerOsValoresComSinalEMilhar()
     {
-        Extrato extrato = await LerFixtureAsync();
+        ExtratoArquivo extrato = await LerFixtureAsync();
 
         extrato.Lancamentos.Select(l => l.Valor).Should().Equal(
             new Reais[] { 0.35m, -120.00m, 2500.00m, -45.90m, -1034.12m, -800.00m, 1000.00m, -10.00m, -9.90m, 0.42m });
@@ -54,7 +54,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     [Fact]
     public async Task LerAsync_Deve_LerOsLancamentosNaOrdemDoArquivoComADataComoContabil()
     {
-        Extrato extrato = await LerFixtureAsync();
+        ExtratoArquivo extrato = await LerFixtureAsync();
 
         extrato.LancamentosContabilizados.Should().AllSatisfy(l => l.DataContabil.Should().Be(l.Lancamento.Data));
         extrato.Lancamentos.Select(l => l.Data).Should().Equal(
@@ -64,7 +64,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     [Fact]
     public async Task LerAsync_Deve_IdentificarCadaLancamentoPeloIdDeReferencia()
     {
-        Extrato extrato = await LerFixtureAsync();
+        ExtratoArquivo extrato = await LerFixtureAsync();
 
         extrato.Lancamentos[2].Identidade.Should().Be(IdentidadeLancamento.Unica("1000000000003").Value);
         extrato.Lancamentos.Should().AllSatisfy(l => l.Identidade.EhUnica.Should().BeTrue());
@@ -82,7 +82,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     [InlineData(8, "Pagamento de assinatura", "Clube Ficticio")]
     public async Task LerAsync_Deve_SepararAContraparteDosPrefixosQueATrazem(int posicao, string descricao, string? contraparte)
     {
-        Extrato extrato = await LerFixtureAsync();
+        ExtratoArquivo extrato = await LerFixtureAsync();
 
         LancamentoConta lancamento = extrato.Lancamentos[posicao];
         lancamento.Descricao.Should().Be((TextoObrigatorio)descricao);
@@ -92,7 +92,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     [Fact]
     public async Task LerAsync_Deve_ManterOCpfDaDescricao()
     {
-        Extrato extrato = await LerFixtureAsync();
+        ExtratoArquivo extrato = await LerFixtureAsync();
 
         extrato.Lancamentos.Should().Contain(l => $"{l.Descricao} {l.Contraparte}".Contains("123.456.789-09"));
     }
@@ -100,7 +100,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     [Fact]
     public async Task LerAsync_Deve_EntregarOSaldoDeCadaDiaComAVesperaVindaDoSaldoInicial()
     {
-        Extrato extrato = await LerFixtureAsync();
+        ExtratoArquivo extrato = await LerFixtureAsync();
 
         extrato.Saldos.Should().Equal(
             SaldoDiario.Criar(new DateOnly(2026, 3, 1), saldo: 1250.00m),
@@ -116,7 +116,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaSaldos, "1.250,01;3.500,77;-2.019,92;2.730,85");
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: null, TipoFalhaLeituraArquivo.ConteudoInvalido, "O saldo do dia 02/03/2026 não fecha com os lançamentos do extrato."));
     }
@@ -126,7 +126,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaSaldos, "1.250,00;3.500,77;-2.019,92;2.730,86");
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: null, TipoFalhaLeituraArquivo.ConteudoInvalido, "O saldo final do arquivo não fecha com o saldo da última transação."));
     }
@@ -145,7 +145,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaSegundoLancamento, linha);
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: 6, TipoFalhaLeituraArquivo.ForaDoLayout, "A linha 6 do arquivo não está no layout do extrato da conta do Mercado Pago."));
     }
@@ -155,7 +155,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaSegundoLancamento, "03-03-2026; 123.456.789-09 ;1000000002;-120,00;1.130,35");
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().Succeed().Which.Lancamentos.Should().Contain(l => l.Descricao == (TextoObrigatorio)"123.456.789-09");
     }
@@ -165,7 +165,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaSegundoLancamento, "03-03-2026; ;1000000002;-120,00;1.130,35");
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: 6, TipoFalhaLeituraArquivo.LancamentoInvalido, "A linha 6 do arquivo não tem descrição."));
     }
@@ -175,7 +175,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaSegundoLancamento, "03-03-2026;Pix enviado FULANO FICTICIO; ;-120,00;1.130,35");
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: 6, TipoFalhaLeituraArquivo.LancamentoInvalido, "A linha 6 do arquivo não tem o identificador da transação."));
     }
@@ -187,7 +187,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaColunas, colunas);
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: 4, TipoFalhaLeituraArquivo.SemColunas, "A linha 4 do arquivo não traz as colunas do extrato da conta do Mercado Pago."));
     }
@@ -198,7 +198,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
         List<string> linhas = _fixture.Linhas().ToList();
         linhas.Insert(index: LinhaColunas - 1, item: "sep=;");
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(_fixture.ComLinhas(linhas), _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(_fixture.ComLinhas(linhas), _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: 4, TipoFalhaLeituraArquivo.SemColunas, "A linha 4 do arquivo não traz as colunas do extrato da conta do Mercado Pago."));
     }
@@ -210,7 +210,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaSegundoLancamento, linha);
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: 6, TipoFalhaLeituraArquivo.FromName(tipo), $"A linha 6 do arquivo {erro}"));
     }
@@ -220,7 +220,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(LinhaColunas, "RELEASE_DATE;TRANSACTION_TYPE;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE");
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: 4, TipoFalhaLeituraArquivo.SemColunas, "A linha 4 do arquivo não traz as colunas do extrato da conta do Mercado Pago."));
     }
@@ -234,7 +234,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinha(numero, linha);
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(numero, TipoFalhaLeituraArquivo.FromName(tipo), erro));
     }
@@ -244,7 +244,7 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinhas(_fixture.Linhas().Take(LinhaColunas - 2));
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: null, TipoFalhaLeituraArquivo.SemColunas, "O arquivo termina antes das colunas do extrato da conta do Mercado Pago."));
     }
@@ -254,15 +254,15 @@ public sealed class LeitorExtratoContaMercadoPagoTests
     {
         Stream arquivo = _fixture.ComLinhas(_fixture.Linhas().Take(LinhaColunas));
 
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
 
         result.Should().FailWith(new FalhaLeituraArquivo(Linha: null, TipoFalhaLeituraArquivo.ConteudoInvalido, "O arquivo não traz transações."));
     }
 
-    private async Task<Extrato> LerFixtureAsync()
+    private async Task<ExtratoArquivo> LerFixtureAsync()
     {
         await using FileStream arquivo = File.OpenRead(_fixture.Caminho);
-        Result<Extrato, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> result = await _leitor.LerAsync(arquivo, _sufixo, CancellationToken.None);
         return result.Should().Succeed().Which;
     }
 

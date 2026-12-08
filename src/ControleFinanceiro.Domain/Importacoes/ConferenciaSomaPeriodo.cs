@@ -1,4 +1,3 @@
-using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 
@@ -27,9 +26,7 @@ public static class ConferenciaSomaPeriodo
 
         return Result.SuccessIf(
             somaGravada == somaDoExtrato,
-            $"A soma das transações gravadas de {Formatar(extrato.Periodo.Inicio)} a {Formatar(extrato.Periodo.Fim)} "
+            $"A soma das transações gravadas de {extrato.Periodo.Inicio.ToStringPtBr()} a {extrato.Periodo.Fim.ToStringPtBr()} "
                 + "não fecha com a soma dos lançamentos do extrato.");
     }
-
-    private static string Formatar(DateOnly data) => data.ToString("d", AppDefaults.CulturaPtBr);
 }

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ControleFinanceiro.Domain.Tests.Shared.Extensions;
 
 public sealed class DateOnlyExtensionsTests
@@ -26,5 +28,22 @@ public sealed class DateOnlyExtensionsTests
         DateOnly volta = original.ToLocalDateTimeOffset().ToDateOnly();
 
         volta.Should().Be(original);
+    }
+
+    [Fact]
+    public void ToStringPtBr_Quando_CulturaAtualOutra_Deve_FormatarEmPtBr()
+    {
+        DateOnly data = new(2024, 3, 5);
+        CultureInfo culturaAnterior = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+
+        try
+        {
+            data.ToStringPtBr().Should().Be("05/03/2024");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culturaAnterior;
+        }
     }
 }
