@@ -6,8 +6,9 @@ namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
 /// O extrato de uma conta: a conta, o período e os lançamentos. O que veio de um arquivo é o
-/// <see cref="ExtratoArquivo"/>, com o saldo de cada dia contábil. Da conta, só o banco, o tipo e o sufixo: o número
-/// completo, a agência e o titular não entram nele.
+/// <see cref="ExtratoArquivo"/>, com o saldo de cada dia contábil, e o que veio do Open Finance, o
+/// <see cref="ExtratoOpenFinance"/>, sem saldos. Da conta, só o banco, o tipo e o sufixo: o número completo, a agência
+/// e o titular não entram nele.
 /// </summary>
 /// <remarks>
 /// Dois extratos de fontes diferentes nunca são iguais, mesmo com os mesmos lançamentos.

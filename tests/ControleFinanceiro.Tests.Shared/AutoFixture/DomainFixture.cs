@@ -38,6 +38,7 @@ public class DomainFixture : Fixture
             .Customize(new IdentidadeLancamentoCustomization())
             .Customize(new PeriodoCustomization())
             .Customize(new ExtratoArquivoCustomization())
+            .Customize(new ExtratoOpenFinanceCustomization())
             .Customize(new FaturaCustomization())
             .Customize(new ImportacaoArquivoCustomization())
             .Customize(new FaturaCartaoAbertaCustomization())
