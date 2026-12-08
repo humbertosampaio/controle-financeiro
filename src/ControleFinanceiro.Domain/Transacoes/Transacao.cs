@@ -72,6 +72,9 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     /// <summary>O alias do <see cref="TextoBeneficiario"/>, pela regra do <see cref="Lancamento.AliasTextoBeneficiario"/>.</summary>
     public Alias? AliasTextoBeneficiario => Alias.DoTextoOuNulo(TextoBeneficiario);
 
+    /// <summary>Verdadeiro quando o <see cref="TextoBeneficiario"/> serve de alias, pela regra do <see cref="Lancamento.MencionaBeneficiario"/>.</summary>
+    public bool MencionaBeneficiario => AliasTextoBeneficiario is not null;
+
     /// <summary>A categoria que o banco deu à compra, quando o layout traz.</summary>
     public string? CategoriaBanco { get; private set; }
 

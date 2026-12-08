@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -55,7 +56,7 @@ public static class DespesaAdiadaFactory
         List<DespesaAdiada> previsoesLivres = adiadasDoUsuario.ToList();
         List<DespesaAdiada> criadas = [];
 
-        foreach (TransacaoCartao compra in transacoesNovas.Where(t => t.EhCompraAVista))
+        foreach (TransacaoCartao compra in transacoesNovas.Where(t => t.GeraDespesaAdiada))
         {
             Maybe<IdBeneficiario> beneficiarioResolvido = AliasesResolvidos.IdBeneficiarioDo(beneficiariosDoUsuario, compra.AliasTextoBeneficiario!);
             if (beneficiarioResolvido.HasNoValue)
@@ -76,6 +77,59 @@ public static class DespesaAdiadaFactory
         }
 
         return criadas;
+    }
+
+    /// <summary>
+    /// Cria as adiadas que a importação teria criado se o <paramref name="alias"/> já fosse do
+    /// <paramref name="beneficiario"/>: as compras à vista do alias ainda sem cobrança, cada uma na fatura que a trouxe,
+    /// com a previsão do beneficiário consumida como no <see cref="CriarDaFatura"/>.
+    /// </summary>
+    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
+    /// <param name="cartoesDoUsuario">Todos os cartões do usuário, entre eles o de cada compra.</param>
+    /// <param name="adiadasDoUsuario">Todas as despesas adiadas do usuário, e só as dele.</param>
+    /// <param name="importacoesFatura">As importações de fatura do usuário, entre elas a de cada compra.</param>
+    /// <param name="saidasAlias">As saídas do cartão com o texto do alias; as de outro texto são ignoradas.</param>
+    /// <returns>As despesas que faltam, da fatura que vence primeiro à mais nova.</returns>
+    /// <exception cref="ArgumentException">
+    /// Quando o beneficiário ou um item das listas é de outro usuário, quando o beneficiário não tem o alias, ou quando a
+    /// importação ou o cartão de uma compra não está na lista.
+    /// </exception>
+    public static IReadOnlyList<DespesaAdiada> CriarDoAlias(
+        IdUsuario idUsuario,
+        Beneficiario beneficiario,
+        Alias alias,
+        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
+        IReadOnlyCollection<ImportacaoFatura> importacoesFatura,
+        IEnumerable<TransacaoCartao> saidasAlias)
+    {
+        TransacaoCartao[] semCobranca = ComprasAliasService
+            .ObterConferidas(idUsuario, beneficiario, alias, importacoesFatura, saidasAlias)
+            .Where(t => !adiadasDoUsuario.Any(d => d.UsaTransacao(t.Id)))
+            .ToArray();
+
+        // Os cartões da mesma fatura são importados um a um, com o mesmo vencimento: a previsão vale para a fatura inteira.
+        return importacoesFatura
+            .GroupBy(i => i.Vencimento)
+            .OrderBy(fatura => fatura.Key)
+            .SelectMany(fatura => CriarFaturaImportada(idUsuario, beneficiario, categoriasDoUsuario, cartoesDoUsuario, adiadasDoUsuario, fatura, semCobranca))
+            .ToArray();
+    }
+
+    /// <summary>As adiadas das compras trazidas pelas importações de uma fatura, que vencem todas na mesma data.</summary>
+    private static IReadOnlyList<DespesaAdiada> CriarFaturaImportada(
+        IdUsuario idUsuario,
+        Beneficiario beneficiario,
+        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
+        IGrouping<VencimentoFatura, ImportacaoFatura> fatura,
+        TransacaoCartao[] compras)
+    {
+        TransacaoCartao[] comprasFatura = compras.Where(t => fatura.Any(i => i.Id == t.IdImportacao)).ToArray();
+
+        return CriarDaFatura(idUsuario, [beneficiario], categoriasDoUsuario, cartoesDoUsuario, adiadasDoUsuario, fatura.Key, comprasFatura);
     }
 
     private static DespesaAdiada Criar(
