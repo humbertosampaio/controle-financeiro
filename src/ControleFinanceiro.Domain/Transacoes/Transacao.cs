@@ -69,8 +69,11 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     /// <summary>O texto do arquivo que diz quem recebeu o dinheiro de uma saída, pela regra do <see cref="Lancamento.TextoBeneficiario"/>.</summary>
     public abstract string? TextoBeneficiario { get; }
 
-    /// <summary>O alias do <see cref="TextoBeneficiario"/>, pela regra do <see cref="Lancamento.AliasTextoBeneficiario"/>.</summary>
-    public Alias? AliasTextoBeneficiario => Alias.DoTextoOuNulo(TextoBeneficiario);
+    /// <summary>
+    /// O alias do <see cref="TextoBeneficiario"/>, copiado do <see cref="Lancamento.AliasTextoBeneficiario"/>. Gravado, para
+    /// quem procura as saídas de um alias consultar no banco.
+    /// </summary>
+    public Alias? AliasTextoBeneficiario { get; private set; }
 
     /// <summary>Verdadeiro quando o <see cref="TextoBeneficiario"/> serve de alias, pela regra do <see cref="Lancamento.MencionaBeneficiario"/>.</summary>
     public bool MencionaBeneficiario => AliasTextoBeneficiario is not null;
@@ -103,6 +106,7 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
         Descricao = lancamento.Descricao;
         Contraparte = lancamento.Contraparte;
         CategoriaBanco = lancamento.CategoriaBanco;
+        AliasTextoBeneficiario = lancamento.AliasTextoBeneficiario;
         Chave = chave;
     }
 }

@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,12 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
                 "CK_transacoes_parcela",
                 $"num_nulls(parcela_numero, parcela_total) = 2 OR (num_nulls(parcela_numero, parcela_total) = 0 AND parcela_total >= 2 AND parcela_numero BETWEEN 1 AND parcela_total AND tipo = '{TipoCartao}')");
             tabela.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", $"(tipo = '{TipoCartao}') = (mes_vencimento_fatura IS NOT NULL)");
+            tabela.HasCheckConstraint("CK_transacoes_alias_texto_beneficiario", "btrim(alias_texto_beneficiario) <> ''");
+            // Só a saída tem alias, e a saída cujo texto tem letra ou dígito o tem preenchido. O texto feito só de símbolos
+            // fica de fora: repetir aqui a normalização inteira do TextoNormalizado não compensa.
+            tabela.HasCheckConstraint(
+                "CK_transacoes_alias_texto_beneficiario_saida",
+                $"(valor < 0 OR alias_texto_beneficiario IS NULL) AND (valor >= 0 OR alias_texto_beneficiario IS NOT NULL OR coalesce(CASE tipo WHEN '{TipoConta}' THEN contraparte ELSE descricao END, '') !~ '[[:alnum:]]')");
             // A marca é de uma filha só, e o TPH deixa a coluna aceitar nulo: ela vem preenchida em toda linha do cartão.
             tabela.HasCheckConstraint(
                 "CK_transacoes_pagamento_fatura_anterior",
@@ -79,6 +86,13 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
 
         entity.Property(t => t.CategoriaBanco)
             .HasColumnName("categoria_banco");
+
+        // Lido do banco, o TextoOriginal vem igual ao normalizado; a igualdade do Alias é pelo normalizado.
+        entity.Property(t => t.AliasTextoBeneficiario)
+            .HasColumnName("alias_texto_beneficiario")
+            .HasConversion(alias => alias!.TextoNormalizado, valor => (Alias)valor);
+
+        entity.HasIndex(t => new { t.IdUsuario, t.AliasTextoBeneficiario });
 
         entity.Property(t => t.Chave)
             .HasColumnName("chave_deduplicacao")
