@@ -18,7 +18,7 @@ public sealed class ConferenciaSomaPeriodoTests
 {
     [Theory, LancamentosNoPeriodoAutoData]
     public void Conferir_Quando_PrimeiraImportacao_Deve_RetornarSucesso(
-        Extrato extrato,
+        ExtratoArquivo extrato,
         [Frozen] ContaBancaria conta,
         ImportacaoExtrato importacao)
     {
@@ -29,7 +29,7 @@ public sealed class ConferenciaSomaPeriodoTests
 
     [Theory, LancamentosNoPeriodoAutoData]
     public void Conferir_Quando_ParteDoPeriodoJaGravada_Deve_SomarAsGravadasEAsNovas(
-        Extrato extrato,
+        ExtratoArquivo extrato,
         [Frozen] ContaBancaria conta,
         ImportacaoExtrato importacao)
     {
@@ -43,7 +43,7 @@ public sealed class ConferenciaSomaPeriodoTests
     [Theory, LancamentosNoPeriodoAutoData]
     public void Conferir_Quando_GravadaQueOExtratoNaoTraz_Deve_RetornarFalhaComOPeriodo(
         [Frozen] Periodo periodo,
-        Extrato extrato,
+        ExtratoArquivo extrato,
         [Frozen] ContaBancaria conta,
         ImportacaoExtrato importacao,
         LancamentoConta naoReconhecido)
@@ -59,7 +59,7 @@ public sealed class ConferenciaSomaPeriodoTests
     [Theory, LancamentosNoPeriodoAutoData]
     public void Conferir_Quando_ExtratoTrazLancamentoForaDoPeriodo_Deve_RetornarFalha(
         [Frozen] Periodo periodo,
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         [Frozen] ContaBancaria conta,
         ImportacaoExtrato importacao,
         Reais valor,
@@ -68,7 +68,7 @@ public sealed class ConferenciaSomaPeriodoTests
         DateOnly depoisDoFim = periodo.Fim.AddDays(1);
         LancamentoConta foraDoPeriodo = LancamentoConta.Criar(
             depoisDoFim, hora: null, valor, descricao, contraparte: null, categoriaBanco: null, IdentidadeLancamento.Composta(depoisDoFim).ComValor(valor).ComTexto(descricao));
-        Extrato extrato = Extrato.Criar(
+        ExtratoArquivo extrato = ExtratoArquivo.Criar(
             arquivo.Banco,
             arquivo.TipoConta,
             arquivo.SufixoConta,
@@ -101,7 +101,7 @@ public sealed class ConferenciaSomaPeriodoTests
             {
                 fixture.Register((Periodo periodo, Reais valor, TextoObrigatorio descricao) => NoInicio(periodo, valor, descricao));
 
-                fixture.Register((Banco banco, TipoConta tipo, SufixoConta sufixo, Periodo periodo) => Extrato.Criar(
+                fixture.Register((Banco banco, TipoConta tipo, SufixoConta sufixo, Periodo periodo) => ExtratoArquivo.Criar(
                     banco,
                     tipo,
                     sufixo,

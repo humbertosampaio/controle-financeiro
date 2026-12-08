@@ -92,7 +92,7 @@ public sealed class ImportacaoExtratoAppService
             conta,
             layout,
             extrato.Periodo,
-            extrato.LancamentosContabilizados.Count,
+            extrato.Lancamentos.Count,
             _timeProvider.GetUtcNow());
 
         return LoteTransacoesContaFactory

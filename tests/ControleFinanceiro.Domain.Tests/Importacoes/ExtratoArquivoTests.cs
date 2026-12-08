@@ -7,11 +7,11 @@ using System.Globalization;
 
 namespace ControleFinanceiro.Domain.Tests.Importacoes;
 
-public sealed class ExtratoTests
+public sealed class ExtratoArquivoTests
 {
     [Theory, DomainAutoData]
     public void Criar_Quando_SaldosFecham_Deve_RetornarSucesso(
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         DateOnly dia,
         Reais saldoBase,
         LancamentoConta primeiro,
@@ -20,7 +20,7 @@ public sealed class ExtratoTests
     {
         DateOnly diaSeguinte = dia.AddDays(3);
 
-        Result<Extrato> result = Criar(
+        Result<ExtratoArquivo> result = Criar(
             arquivo,
             Periodo.Criar(dia, diaSeguinte).Value,
             [LancamentoContabilizado.Criar(primeiro, dia), LancamentoContabilizado.Criar(segundo, diaSeguinte), LancamentoContabilizado.Criar(terceiro, diaSeguinte)],
@@ -31,7 +31,7 @@ public sealed class ExtratoTests
 
     [Theory, DomainAutoData]
     public void Criar_Quando_SaldoDeUmDiaNaoFecha_Deve_RetornarFalhaComAData(
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         DateOnly dia,
         Reais saldoBase,
         LancamentoConta primeiro,
@@ -39,7 +39,7 @@ public sealed class ExtratoTests
     {
         DateOnly diaSeguinte = dia.AddDays(1);
 
-        Result<Extrato> result = Criar(
+        Result<ExtratoArquivo> result = Criar(
             arquivo,
             Periodo.Criar(dia, diaSeguinte).Value,
             [LancamentoContabilizado.Criar(primeiro, dia), LancamentoContabilizado.Criar(segundo, diaSeguinte)],
@@ -50,7 +50,7 @@ public sealed class ExtratoTests
 
     [Theory, DomainAutoData]
     public void Criar_Quando_LancamentoComDataContabilNoDiaSeguinte_Deve_FecharOSaldoPelaDataContabil(
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         DateOnly sabado,
         Reais saldoBase,
         LancamentoConta anterior,
@@ -67,7 +67,7 @@ public sealed class ExtratoTests
             pixSabado.CategoriaBanco,
             pixSabado.Identidade);
 
-        Result<Extrato> result = Criar(
+        Result<ExtratoArquivo> result = Criar(
             arquivo,
             Periodo.Criar(sexta, segunda).Value,
             [LancamentoContabilizado.Criar(anterior, sexta), LancamentoContabilizado.Criar(pix, segunda)],
@@ -78,12 +78,12 @@ public sealed class ExtratoTests
 
     [Theory, DomainAutoData]
     public void Criar_Quando_UmDiaContabilSo_Deve_RetornarSucesso(
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         DateOnly dia,
         Reais saldo,
         LancamentoConta lancamento)
     {
-        Result<Extrato> result = Criar(
+        Result<ExtratoArquivo> result = Criar(
             arquivo,
             Periodo.Criar(dia, dia).Value,
             [LancamentoContabilizado.Criar(lancamento, dia)],
@@ -94,7 +94,7 @@ public sealed class ExtratoTests
 
     [Theory, DomainAutoData]
     public void Criar_Quando_DiaContabilDepoisDoFimNaoFecha_Deve_IgnorarODia(
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         DateOnly fim,
         Reais saldoBase,
         LancamentoConta noFim,
@@ -102,7 +102,7 @@ public sealed class ExtratoTests
     {
         DateOnly diaUtilSeguinte = fim.AddDays(2);
 
-        Result<Extrato> result = Criar(
+        Result<ExtratoArquivo> result = Criar(
             arquivo,
             Periodo.Criar(fim, fim).Value,
             [LancamentoContabilizado.Criar(noFim, fim), LancamentoContabilizado.Criar(depoisDoFim, diaUtilSeguinte)],
@@ -113,7 +113,7 @@ public sealed class ExtratoTests
 
     [Theory, DomainAutoData]
     public void Criar_Quando_DiaSemSaldo_Deve_RetornarFalhaComAData(
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         DateOnly dia,
         Reais saldoBase,
         LancamentoConta primeiro,
@@ -121,7 +121,7 @@ public sealed class ExtratoTests
     {
         DateOnly diaSeguinte = dia.AddDays(1);
 
-        Result<Extrato> result = Criar(
+        Result<ExtratoArquivo> result = Criar(
             arquivo,
             Periodo.Criar(dia, diaSeguinte).Value,
             [LancamentoContabilizado.Criar(primeiro, dia), LancamentoContabilizado.Criar(segundo, diaSeguinte)],
@@ -132,7 +132,7 @@ public sealed class ExtratoTests
 
     [Theory, DomainAutoData]
     public void Criar_Quando_PrimeiroDiaSemSaldo_Deve_RetornarFalhaComAData(
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         DateOnly dia,
         Reais saldo,
         LancamentoConta primeiro,
@@ -140,7 +140,7 @@ public sealed class ExtratoTests
     {
         DateOnly diaSeguinte = dia.AddDays(1);
 
-        Result<Extrato> result = Criar(
+        Result<ExtratoArquivo> result = Criar(
             arquivo,
             Periodo.Criar(dia, diaSeguinte).Value,
             [LancamentoContabilizado.Criar(primeiro, dia), LancamentoContabilizado.Criar(segundo, diaSeguinte)],
@@ -151,7 +151,7 @@ public sealed class ExtratoTests
 
     [Theory, DomainAutoData]
     public void Criar_Quando_DiasComMaisDeUmSaldo_Deve_RetornarFalhaComTodasAsDatas(
-        Extrato arquivo,
+        ExtratoArquivo arquivo,
         DateOnly dia,
         Reais saldo,
         Reais outroSaldo,
@@ -160,7 +160,7 @@ public sealed class ExtratoTests
         DateOnly diaSemRepeticao = dia.AddDays(1);
         DateOnly outroDia = dia.AddDays(2);
 
-        Result<Extrato> result = Criar(
+        Result<ExtratoArquivo> result = Criar(
             arquivo,
             Periodo.Criar(dia, outroDia).Value,
             [LancamentoContabilizado.Criar(lancamento, dia)],
@@ -176,21 +176,21 @@ public sealed class ExtratoTests
     }
 
     [Theory, DomainAutoData]
-    public void Equals_Quando_MesmosCampos_Deve_SerIgual(Extrato extrato)
+    public void Equals_Quando_MesmosCampos_Deve_SerIgual(ExtratoArquivo extrato)
     {
-        Extrato outro = Extrato.Criar(
+        ExtratoArquivo outro = ExtratoArquivo.Criar(
             extrato.Banco, extrato.TipoConta, extrato.SufixoConta, extrato.Periodo, extrato.LancamentosContabilizados, extrato.Saldos).Value;
 
         outro.Should().Be(extrato);
     }
 
-    private static Result<Extrato> Criar(
-        Extrato arquivo,
+    private static Result<ExtratoArquivo> Criar(
+        ExtratoArquivo arquivo,
         Periodo periodo,
         IEnumerable<LancamentoContabilizado> lancamentos,
         IEnumerable<SaldoDiario> saldos)
     {
-        return Extrato.Criar(arquivo.Banco, arquivo.TipoConta, arquivo.SufixoConta, periodo, lancamentos, saldos);
+        return ExtratoArquivo.Criar(arquivo.Banco, arquivo.TipoConta, arquivo.SufixoConta, periodo, lancamentos, saldos);
     }
 
     private static string Formatar(DateOnly data) => data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

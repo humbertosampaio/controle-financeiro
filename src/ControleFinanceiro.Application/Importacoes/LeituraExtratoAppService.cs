@@ -22,7 +22,7 @@ public sealed class LeituraExtratoAppService
     /// <param name="layout">Um layout de extrato.</param>
     /// <param name="sufixoConta">Presente quando o layout é de conta informada; nos outros, não é lido.</param>
     /// <exception cref="InvalidOperationException">Quando o layout é de conta informada e o sufixo não veio.</exception>
-    public Task<Result<Extrato, FalhaLeituraArquivo>> LerAsync(
+    public Task<Result<ExtratoArquivo, FalhaLeituraArquivo>> LerAsync(
         LayoutArquivoImportacao layout,
         Stream arquivo,
         Maybe<SufixoConta> sufixoConta,

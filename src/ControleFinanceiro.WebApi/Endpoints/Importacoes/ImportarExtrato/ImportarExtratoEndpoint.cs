@@ -71,7 +71,7 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
     }
 
     /// <param name="req">Já validada: traz o sufixo quando o layout pede.</param>
-    private async Task<Result<Extrato, Falha>> LerAsync(LayoutArquivoImportacao layout, ImportarExtratoRequest req, CancellationToken ct)
+    private async Task<Result<ExtratoArquivo, Falha>> LerAsync(LayoutArquivoImportacao layout, ImportarExtratoRequest req, CancellationToken ct)
     {
         await using Stream conteudo = req.Arquivo!.OpenReadStream();
 

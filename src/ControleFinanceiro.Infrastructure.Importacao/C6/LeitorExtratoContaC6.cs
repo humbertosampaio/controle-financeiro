@@ -55,7 +55,7 @@ public sealed partial class LeitorExtratoContaC6 : ILeitorExtrato
     /// <summary>
     /// Lê o cabeçalho, tira dele a conta e o período, e depois lê os lançamentos e monta o extrato.
     /// </summary>
-    public async Task<Result<Extrato, FalhaLeituraArquivo>> LerAsync(Stream arquivo, CancellationToken cancellationToken)
+    public async Task<Result<ExtratoArquivo, FalhaLeituraArquivo>> LerAsync(Stream arquivo, CancellationToken cancellationToken)
     {
         using StreamReader leitor = new(arquivo, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
 
@@ -126,7 +126,7 @@ public sealed partial class LeitorExtratoContaC6 : ILeitorExtrato
             "O período no cabeçalho do arquivo não tem datas válidas.");
     }
 
-    private static async Task<Result<Extrato, FalhaLeituraArquivo>> LerExtratoAsync(
+    private static async Task<Result<ExtratoArquivo, FalhaLeituraArquivo>> LerExtratoAsync(
         StreamReader leitor,
         SufixoConta sufixo,
         Periodo periodo,
@@ -135,7 +135,7 @@ public sealed partial class LeitorExtratoContaC6 : ILeitorExtrato
         // Um saldo por dia contábil: o C6 repete o saldo em toda linha do dia. Se as linhas de um dia trouxerem
         // saldos diferentes, os dois ficam, e o extrato não nasce, com a falha apontando o dia.
         return await LerLancamentosAsync(leitor, cancellationToken)
-            .Bind(lidos => Extrato.Criar(
+            .Bind(lidos => ExtratoArquivo.Criar(
                 Banco.C6,
                 TipoConta.ContaCorrente,
                 sufixo,

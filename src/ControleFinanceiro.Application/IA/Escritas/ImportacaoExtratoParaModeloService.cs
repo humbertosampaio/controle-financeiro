@@ -101,7 +101,7 @@ public sealed class ImportacaoExtratoParaModeloService
         if (usuario.HasNoValue)
             return ImportacaoParaModelo.Falha(ErrosParaModelo.Consulta.UsuarioNaoEncontrado);
 
-        Result<Extrato, FalhaLeituraArquivo> lido = await _leituraExtratoAppService.LerAsync(layout, arquivo, sufixo.Value, cancellationToken);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> lido = await _leituraExtratoAppService.LerAsync(layout, arquivo, sufixo.Value, cancellationToken);
         if (lido.IsFailure)
             return ImportacaoParaModelo.Falha(ErrosParaModelo.Importacao.ArquivoInvalido(lido.Error));
 
