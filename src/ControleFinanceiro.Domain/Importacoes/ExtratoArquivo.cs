@@ -1,5 +1,4 @@
 using ControleFinanceiro.Domain.Contas;
-using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 
 namespace ControleFinanceiro.Domain.Importacoes;
@@ -73,7 +72,7 @@ public sealed class ExtratoArquivo : Extrato
         if (diasComSaldoRepetido.Count > 0)
         {
             return Result.Failure(
-                $"O extrato traz mais de um saldo nestes dias: {string.Join(", ", diasComSaldoRepetido.Select(Formatar))}.");
+                $"O extrato traz mais de um saldo nestes dias: {string.Join(", ", diasComSaldoRepetido.Select(d => d.ToStringPtBr()))}.");
         }
 
         Dictionary<DateOnly, Reais> saldoDoDia = saldos.ToDictionary(s => s.DataContabil, s => s.Saldo);
@@ -86,19 +85,17 @@ public sealed class ExtratoArquivo : Extrato
         foreach ((DateOnly anterior, DateOnly dia) in dias.Zip(dias.Skip(1)).TakeWhile(par => par.Second <= periodo.Fim))
         {
             if (!saldoDoDia.TryGetValue(anterior, out Reais? saldoAnterior))
-                return Result.Failure($"O extrato não traz o saldo do dia {Formatar(anterior)}.");
+                return Result.Failure($"O extrato não traz o saldo do dia {anterior.ToStringPtBr()}.");
 
             if (!saldoDoDia.TryGetValue(dia, out Reais? saldo))
-                return Result.Failure($"O extrato não traz o saldo do dia {Formatar(dia)}.");
+                return Result.Failure($"O extrato não traz o saldo do dia {dia.ToStringPtBr()}.");
 
             if (saldoAnterior + somas.GetValueOrDefault(dia, new Reais(0m)) != saldo)
-                return Result.Failure($"O saldo do dia {Formatar(dia)} não fecha com os lançamentos do extrato.");
+                return Result.Failure($"O saldo do dia {dia.ToStringPtBr()} não fecha com os lançamentos do extrato.");
         }
 
         return Result.Success();
     }
-
-    private static string Formatar(DateOnly data) => data.ToString("d", AppDefaults.CulturaPtBr);
 
     protected override IEnumerable<object?> ComponentesIgualdadeFonte()
     {

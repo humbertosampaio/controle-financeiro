@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
-using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace ControleFinanceiro.Application.IA.Saida;
@@ -134,7 +133,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         // O vencimento amarra a confirmação à fatura da prévia: no layout em que o usuário informa a data, outra data na
         // confirmação muda o resumo, em vez de gravar a fatura com o vencimento errado.
         Resumo = ResumoAprovado.Normalizar(
-            $"Importa a fatura {layout.Value} do {banco.Name} com vencimento em {Data(vencimento)}, {Datas(periodo)}: "
+            $"Importa a fatura {layout.Value} do {banco.Name} com vencimento em {vencimento.ToStringPtBr()}, {Datas(periodo)}: "
             + string.Join("; ", cartoes.Select(DescreverCartao))
             + ".");
     }
@@ -208,9 +207,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
 
     private static string Contagens(int lidas, int novas, int jaExistentes) => $"{lidas} lidas, {novas} novas e {jaExistentes} já existentes";
 
-    private static string Datas(Periodo periodo) => $"de {Data(periodo.Inicio)} a {Data(periodo.Fim)}";
-
-    private static string Data(DateOnly data) => data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    private static string Datas(Periodo periodo) => $"de {periodo.Inicio.ToStringPtBr()} a {periodo.Fim.ToStringPtBr()}";
 
     private static string Minuscula(string texto) => string.Concat(char.ToLowerInvariant(texto[0]), texto[1..]);
 }

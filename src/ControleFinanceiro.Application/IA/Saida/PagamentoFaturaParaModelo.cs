@@ -2,7 +2,6 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace ControleFinanceiro.Application.IA.Saida;
@@ -97,7 +96,7 @@ public sealed record PagamentoFaturaParaModelo : ISaidaModelo
         string despesas = quantidadeDespesas == 1 ? "1 despesa" : $"{quantidadeDespesas} despesas";
 
         return ResumoAprovado.Normalizar(
-            $"A saída de {valorSaida} em {dataSaida.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, "
+            $"A saída de {valorSaida} em {dataSaida.ToStringPtBr()}, "
             + $"\"{descricaoSaida.ConteudoOuVazio}\"{contraparte}, paga a fatura do {banco.Name} em que sai o cartão final {finalCartao}, "
             + $"com vencimento em {mesVencimento}: "
             + $"{despesas}, no total de {total}.");
