@@ -253,11 +253,11 @@ public sealed class DespesaAdiadaFactoryTests
     }
 
     [Theory, CompraAutoData]
-    public void CriarDaFatura_Quando_BeneficiarioNaoEncontrado_Deve_LancarExcecao(IdUsuario idUsuario, Cartao cartao, FaturaDeTeste fatura, LancamentoCartao compra)
+    public void CriarDaFatura_Quando_BeneficiarioSemAlias_Deve_NaoCriar(IdUsuario idUsuario, Cartao cartao, FaturaDeTeste fatura, LancamentoCartao compra)
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
 
-        Action act = () => DespesaAdiadaFactory.CriarDaFatura(
+        IReadOnlyList<DespesaAdiada> result = DespesaAdiadaFactory.CriarDaFatura(
             idUsuario,
             beneficiariosDoUsuario: [],
             fatura.Categorias,
@@ -266,15 +266,15 @@ public sealed class DespesaAdiadaFactoryTests
             _vencimento,
             novas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
+        result.Should().BeEmpty();
     }
 
     [Theory, CompraAutoData]
-    public void CriarDaFatura_Quando_CategoriaNaoEncontrada_Deve_LancarExcecao(IdUsuario idUsuario, Cartao cartao, FaturaDeTeste fatura, LancamentoCartao compra)
+    public void CriarDaFatura_Quando_CategoriaSemAlias_Deve_CriarSemCategoria(IdUsuario idUsuario, Cartao cartao, FaturaDeTeste fatura, LancamentoCartao compra)
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
 
-        Action act = () => DespesaAdiadaFactory.CriarDaFatura(
+        IReadOnlyList<DespesaAdiada> result = DespesaAdiadaFactory.CriarDaFatura(
             idUsuario,
             fatura.Beneficiarios,
             categoriasDoUsuario: [],
@@ -283,7 +283,7 @@ public sealed class DespesaAdiadaFactoryTests
             _vencimento,
             novas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasDoUsuario");
+        result.Should().ContainSingle().Which.IdCategoria.Should().BeNull();
     }
 
     [Theory, CompraAutoData]

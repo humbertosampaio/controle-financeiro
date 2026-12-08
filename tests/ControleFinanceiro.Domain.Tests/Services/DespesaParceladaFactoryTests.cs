@@ -267,9 +267,9 @@ public sealed class DespesaParceladaFactoryTests
     }
 
     [Theory, CompraAutoData]
-    public void CriarDaFatura_Quando_BeneficiarioNaoEncontrado_Deve_LancarExcecao([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
+    public void CriarDaFatura_Quando_BeneficiarioSemAlias_Deve_NaoCriar([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
-        Action act = () => DespesaParceladaFactory.CriarDaFatura(
+        IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
             beneficiariosDoUsuario: [],
             CategoriasResolvidas.Dos(idUsuario, [compra]),
@@ -277,13 +277,13 @@ public sealed class DespesaParceladaFactoryTests
             cartao.FaturaCom(_vencimento, compra),
             parceladasDoUsuario: []);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
+        result.Should().BeEmpty();
     }
 
     [Theory, CompraAutoData]
-    public void CriarDaFatura_Quando_CategoriaNaoEncontrada_Deve_LancarExcecao([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
+    public void CriarDaFatura_Quando_CategoriaSemAlias_Deve_CriarSemCategoria([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
-        Action act = () => DespesaParceladaFactory.CriarDaFatura(
+        IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
             BeneficiariosResolvidos.Dos(idUsuario, [compra]),
             categoriasDoUsuario: [],
@@ -291,7 +291,7 @@ public sealed class DespesaParceladaFactoryTests
             cartao.FaturaCom(_vencimento, compra),
             parceladasDoUsuario: []);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasDoUsuario");
+        result.Should().ContainSingle().Which.IdCategoria.Should().BeNull();
     }
 
     private static IReadOnlyList<DespesaParcelada> CriarDaFatura(

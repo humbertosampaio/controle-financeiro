@@ -16,8 +16,8 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class DespesaAdiadaFactory
 {
-    /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, entre eles o de cada compra.</param>
-    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, entre elas a de cada categoria do banco.</param>
+    /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
+    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário, entre eles o de cada compra.</param>
     /// <param name="adiadasDoUsuario">Todas as despesas adiadas do usuário, e só as dele.</param>
     /// <param name="vencimento">O vencimento da fatura do arquivo: a adiada criada vence nele.</param>
@@ -25,11 +25,13 @@ public static class DespesaAdiadaFactory
     /// As transações que a importação acabou de gravar, de todos os cartões do arquivo, na ordem dele: reimportar não cria
     /// a despesa de novo.
     /// </param>
-    /// <returns>As despesas que faltam, na ordem em que as compras aparecem.</returns>
+    /// <returns>
+    /// As despesas que faltam, na ordem em que as compras aparecem. A compra cujo texto ainda não é alias de nenhum
+    /// beneficiário fica sem despesa até o alias ser cadastrado.
+    /// </returns>
     /// <exception cref="ArgumentException">
-    /// Quando um item das listas é de outro usuário, quando uma transação é de outra fatura ou o cartão
-    /// dela não está na lista, ou quando o beneficiário ou a categoria de uma compra não está na lista: a
-    /// <see cref="LoteTransacoesCartaoFactory"/> já conferiu os aliases.
+    /// Quando um item das listas é de outro usuário, ou quando uma transação é de outra fatura ou o cartão dela não está na
+    /// lista.
     /// </exception>
     public static IReadOnlyList<DespesaAdiada> CriarDaFatura(
         IdUsuario idUsuario,
@@ -55,8 +57,12 @@ public static class DespesaAdiadaFactory
 
         foreach (TransacaoCartao compra in transacoesNovas.Where(t => t.EhCompraAVista))
         {
+            Maybe<IdBeneficiario> beneficiarioResolvido = AliasesResolvidos.IdBeneficiarioDo(beneficiariosDoUsuario, compra.AliasTextoBeneficiario!);
+            if (beneficiarioResolvido.HasNoValue)
+                continue;
+
+            IdBeneficiario idBeneficiario = beneficiarioResolvido.Value;
             IdCartao idCartao = compra.IdCartao;
-            IdBeneficiario idBeneficiario = AliasesResolvidos.IdBeneficiarioDo(beneficiariosDoUsuario, compra.AliasTextoBeneficiario!);
             FaturaCartao fatura = FaturaCartao.DoCartao(idCartao, cartoesDoUsuario, mesVencimento);
 
             DespesaAdiada? previsao = previsoesLivres.FirstOrDefault(d => d.EhPrevisaoDe(fatura, idBeneficiario));

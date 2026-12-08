@@ -15,18 +15,20 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class DespesaParceladaFactory
 {
-    /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, entre eles o de cada compra.</param>
-    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, entre elas a de cada categoria do banco.</param>
+    /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
+    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="fatura">
     /// A fatura do arquivo, de onde saem os lançamentos do cartão, na ordem dele, e o vencimento em que a parcela informada
     /// vence: os dois vêm da mesma fatura.
     /// </param>
     /// <param name="parceladasDoUsuario">Todas as despesas parceladas do usuário, e só as dele.</param>
-    /// <returns>As despesas que faltam, na ordem em que as compras aparecem no arquivo.</returns>
+    /// <returns>
+    /// As despesas que faltam, na ordem em que as compras aparecem no arquivo. A compra cujo texto ainda não é alias de
+    /// nenhum beneficiário fica sem despesa até o alias ser cadastrado.
+    /// </returns>
     /// <exception cref="ArgumentException">
-    /// Quando o cartão ou um item das listas é de outro usuário, quando a fatura é de outro banco ou não traz o final do
-    /// cartão, ou quando o beneficiário ou a categoria de uma compra não está na lista:
-    /// a <see cref="LoteTransacoesCartaoFactory"/> já conferiu os aliases.
+    /// Quando o cartão ou um item das listas é de outro usuário, ou quando a fatura é de outro banco ou não traz o final do
+    /// cartão.
     /// </exception>
     public static IReadOnlyList<DespesaParcelada> CriarDaFatura(
         IdUsuario idUsuario,
@@ -54,6 +56,7 @@ public static class DespesaParceladaFactory
             .GroupBy(l => ChaveCompraParcelada.DoLancamento(cartao.Id, l))
             .SelectMany(compra => LinhasSemDespesa(compra, compra.Key, parceladasDoUsuario))
             .Select(lancamento => Criar(idUsuario, beneficiariosDoUsuario, categoriasDoUsuario, cartao, fatura.Vencimento, lancamento))
+            .Choose()
             .ToArray();
     }
 
@@ -76,7 +79,8 @@ public static class DespesaParceladaFactory
             .Skip(existentes);
     }
 
-    private static DespesaParcelada Criar(
+    /// <returns>Vazio quando o texto da compra ainda não é alias de nenhum beneficiário.</returns>
+    private static Maybe<DespesaParcelada> Criar(
         IdUsuario idUsuario,
         IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
@@ -84,16 +88,18 @@ public static class DespesaParceladaFactory
         VencimentoFatura vencimento,
         LancamentoCartao lancamento)
     {
-        return DespesaParcelada.Criar(
-            idUsuario,
-            AliasesResolvidos.IdBeneficiarioDo(beneficiariosDoUsuario, lancamento.AliasTextoBeneficiario!),
-            lancamento.Descricao,
-            AliasesResolvidos.IdCategoriaDo(categoriasDoUsuario, lancamento.AliasCategoriaBanco),
-            lancamento.Data,
-            lancamento.ValorAbsoluto,
-            cartao.Id,
-            vencimento,
-            cartao.DiaVencimento,
-            lancamento.Parcela!);
+        return AliasesResolvidos
+            .IdBeneficiarioDo(beneficiariosDoUsuario, lancamento.AliasTextoBeneficiario!)
+            .Map(idBeneficiario => DespesaParcelada.Criar(
+                idUsuario,
+                idBeneficiario,
+                lancamento.Descricao,
+                AliasesResolvidos.IdCategoriaDo(categoriasDoUsuario, lancamento.AliasCategoriaBanco),
+                lancamento.Data,
+                lancamento.ValorAbsoluto,
+                cartao.Id,
+                vencimento,
+                cartao.DiaVencimento,
+                lancamento.Parcela!));
     }
 }
