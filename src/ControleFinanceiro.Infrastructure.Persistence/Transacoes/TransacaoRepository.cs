@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
@@ -8,33 +9,31 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Transacoes;
 internal sealed class TransacaoRepository : ITransacaoRepository
 {
     private readonly DbSet<Transacao> _dbSet;
+    private readonly DbSet<Beneficiario> _beneficiarios;
 
     public TransacaoRepository(ControleFinanceiroDbContext dbContext)
     {
         _dbSet = dbContext.Transacoes;
+        _beneficiarios = dbContext.Beneficiarios;
     }
 
     public async Task<Maybe<Transacao>> ObterAsync(IdTransacao idTransacao, CancellationToken cancellationToken) =>
         await _dbSet.FindAsync([idTransacao], cancellationToken);
 
     /// <remarks>
-    /// Por SQL, porque o alias da transação é uma coluna convertida e o do beneficiário, um owned: o LINQ não os compara. O
-    /// filtro do usuário vale por fora, e o do alias é do mesmo usuário da transação.
+    /// Em duas consultas, porque o LINQ não compara a coluna convertida do alias da transação com o alias owned do
+    /// beneficiário: a primeira lê os aliases do usuário, e a segunda os compara já convertidos.
     /// </remarks>
     public async Task<IReadOnlyList<Transacao>> ListarSaidasSemBeneficiarioAsync(CancellationToken cancellationToken)
     {
+        List<string> textosAlias = await _beneficiarios
+            .SelectMany(b => b.Aliases)
+            .Select(a => a.Alias.TextoNormalizado)
+            .ToListAsync(cancellationToken);
+        Alias[] aliases = textosAlias.Select(texto => (Alias)texto).ToArray();
+
         return await _dbSet
-            .FromSql($"""
-                SELECT
-                    t.id, t.tipo, t.id_usuario, t.id_importacao, t.data, t.hora, t.valor, t.descricao, t.contraparte,
-                    t.categoria_banco, t.alias_texto_beneficiario, t.chave_deduplicacao, t.id_conta, t.id_cartao,
-                    t.mes_vencimento_fatura, t.parcela_numero, t.parcela_total, t.eh_pagamento_fatura_anterior
-                FROM transacoes t
-                WHERE t.alias_texto_beneficiario IS NOT NULL
-                AND NOT EXISTS (
-                    SELECT 1 FROM aliases_beneficiarios a
-                    WHERE a.id_usuario = t.id_usuario AND a.texto_normalizado = t.alias_texto_beneficiario)
-                """)
+            .Where(t => t.AliasTextoBeneficiario != null && !aliases.Contains(t.AliasTextoBeneficiario))
             .ToListAsync(cancellationToken);
     }
 
