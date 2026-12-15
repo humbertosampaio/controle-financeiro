@@ -13,8 +13,9 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
-/// Cria as despesas do cartão que esperavam o alias de um beneficiário, como a importação as teria criado, e liga às
-/// parcelas novas as saídas parceladas das outras faturas, num commit só. Chamar de novo não duplica: só entra a compra
+/// Cria as despesas do cartão que esperavam o alias de um beneficiário, como a importação as teria criado, liga às
+/// parcelas novas as saídas parceladas das outras faturas e repete o pagamento das faturas já pagas, pelo
+/// <see cref="RepeticaoPagamentoFaturaAppService"/>, num commit só. Tudo altera só despesas. Chamar de novo não duplica: só entra a compra
 /// ainda sem despesa.
 /// </summary>
 public sealed class DespesasCartaoAliasAppService
@@ -25,6 +26,7 @@ public sealed class DespesasCartaoAliasAppService
     private readonly IDespesaRepository _despesaRepository;
     private readonly IImportacaoFaturaRepository _importacaoFaturaRepository;
     private readonly ITransacaoCartaoRepository _transacaoCartaoRepository;
+    private readonly RepeticaoPagamentoFaturaAppService _repeticaoPagamentoFaturaAppService;
     private readonly IUnitOfWork _unitOfWork;
 
     public DespesasCartaoAliasAppService(
@@ -34,6 +36,7 @@ public sealed class DespesasCartaoAliasAppService
         IDespesaRepository despesaRepository,
         IImportacaoFaturaRepository importacaoFaturaRepository,
         ITransacaoCartaoRepository transacaoCartaoRepository,
+        RepeticaoPagamentoFaturaAppService repeticaoPagamentoFaturaAppService,
         IUnitOfWork unitOfWork)
     {
         _beneficiarioRepository = beneficiarioRepository;
@@ -42,6 +45,7 @@ public sealed class DespesasCartaoAliasAppService
         _despesaRepository = despesaRepository;
         _importacaoFaturaRepository = importacaoFaturaRepository;
         _transacaoCartaoRepository = transacaoCartaoRepository;
+        _repeticaoPagamentoFaturaAppService = repeticaoPagamentoFaturaAppService;
         _unitOfWork = unitOfWork;
     }
 
@@ -81,10 +85,12 @@ public sealed class DespesasCartaoAliasAppService
         await _despesaRepository.AdicionarAsync(adiadasNovas, ct);
         await _despesaRepository.AdicionarAsync(parceladasNovas, ct);
         int parcelasLigadas = await ConciliarAsync(idUsuario, parceladas, parceladasNovas, ct);
+        Despesa[] despesasNovas = adiadasNovas.Concat<Despesa>(parceladasNovas).ToArray();
+        RepeticaoPagamentoFaturaDto pagamentosFatura = await _repeticaoPagamentoFaturaAppService.RepetirAsync(cartoes, saidasAlias, despesasNovas, ct);
 
         await _unitOfWork.CommitAsync(ct);
 
-        return new DespesasCartaoAliasDto(adiadasNovas.Count, parceladasNovas.Count, parcelasLigadas);
+        return new DespesasCartaoAliasDto(adiadasNovas.Count, parceladasNovas.Count, parcelasLigadas, pagamentosFatura);
     }
 
     /// <summary>

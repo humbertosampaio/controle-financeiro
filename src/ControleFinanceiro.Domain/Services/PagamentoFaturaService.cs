@@ -60,6 +60,21 @@ public static class PagamentoFaturaService
     }
 
     /// <summary>
+    /// As saídas que pagaram despesas da <paramref name="fatura"/>, cada uma uma vez. Com uma só, repetir o
+    /// <see cref="Pagar"/> com ela paga as cobranças que chegaram depois; com mais de uma, só quem liga sabe qual usar.
+    /// </summary>
+    /// <param name="despesasMes">As despesas com pagamento no mês de vencimento da fatura.</param>
+    public static IReadOnlyList<IdTransacao> SaidasPagamentoFatura(FaturaCartao fatura, IEnumerable<Despesa> despesasMes)
+    {
+        return despesasMes
+            .OfType<IDespesaDoCartao>()
+            .Select(d => d.SaidaPagamentoFatura(fatura))
+            .Choose()
+            .Distinct()
+            .ToArray();
+    }
+
+    /// <summary>
     /// Desfaz o pagamento da fatura pela saída: as despesas do cartão e as parcelas que ela pagou voltam a pendente, com a
     /// cobrança preservada. Cada despesa muda sozinha. A simples paga pela mesma saída fica como está, porque se desfaz
     /// pelo <see cref="VinculoTransacaoService.Desvincular"/>. Na falha, as despesas desfeitas antes da que falhou ficam

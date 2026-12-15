@@ -66,6 +66,15 @@ internal static class ResolucaoAliasesExtensions
             await api.CadastrarPendentesAsync(idUsuario, previa.Beneficiarios);
         }
 
+        /// <summary>Como o outro, menos o <paramref name="textoSemAlias"/>, que fica pendente.</summary>
+        public async Task ResolverBeneficiariosDaFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo, string textoSemAlias)
+        {
+            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, layout, arquivo);
+            Alias semAlias = (Alias)textoSemAlias;
+
+            await api.CadastrarPendentesAsync(idUsuario, previa.Beneficiarios.Where(texto => (Alias)texto != semAlias).ToArray());
+        }
+
         public Task ResolverCategoriasDaFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
         {
             return api.CadastrarCategoriasPendentesAsync(
