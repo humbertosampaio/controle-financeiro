@@ -61,12 +61,18 @@ internal static class ImportacaoFaturaExtensions
         /// <summary>A fatura fictícia do C6 importada por um usuário sem pendências, com a parcela 9/10 no final 1111.</summary>
         public async Task ImportarFaturaC6Async(Guid idUsuario)
         {
+            await api.ResolverPendenciasFaturaC6Async(idUsuario);
+            await api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        }
+
+        /// <summary>Os cartões, os beneficiários e as categorias da fatura fictícia do C6, cadastrados pela API.</summary>
+        public async Task ResolverPendenciasFaturaC6Async(Guid idUsuario)
+        {
             LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
             byte[] arquivo = FaturaCartaoC6.Completo();
             await api.ResolverCartoesDaFaturaAsync(idUsuario, layout, arquivo);
             await api.ResolverBeneficiariosDaFaturaAsync(idUsuario, layout, arquivo);
             await api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, arquivo);
-            await api.ImportarFaturaComSucessoAsync(idUsuario, layout, arquivo);
         }
 
         /// <summary>
@@ -91,7 +97,7 @@ internal static class ImportacaoFaturaExtensions
             (await api.ObterTodosAsync(db => db.Transacoes)).Should().BeEmpty();
             (await api.ObterTodosAsync(db => db.Importacoes)).Should().BeEmpty();
             (await api.ObterTodosAsync(db => db.Despesas)).Should().BeEmpty();
-            (await api.ObterTodosAsync(db => db.MensagensOutbox)).Should().BeEmpty();
+            (await api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "fatura-cartao-importada"))).Should().BeEmpty();
         }
     }
 }

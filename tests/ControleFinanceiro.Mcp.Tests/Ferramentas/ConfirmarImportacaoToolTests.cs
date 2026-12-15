@@ -71,7 +71,7 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Confirmar_Quando_ExtratoComOResumoDaPrevia_Deve_GravarAContaAImportacaoEAsTransacoes()
+    public async Task Confirmar_Quando_ExtratoComOResumoDaPrevia_Deve_GravarAImportacaoEAsTransacoes()
     {
         await _importacao.ResolverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
         string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
@@ -81,7 +81,21 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
         ImportacaoLida importacao = new(resultado.Json);
         importacao.Resumo.Should().Be(resumo);
         (await _importacao.LerGravadoAsync()).Should().Be(
-            Gravado.Nada with { Contas = 1, Importacoes = 1, Transacoes = importacao.Novas });
+            Gravado.Nada with { Importacoes = 1, Transacoes = importacao.Novas });
+    }
+
+    [Fact]
+    public async Task Confirmar_Quando_BeneficiariosSemAlias_Deve_GravarAsTransacoes()
+    {
+        await _importacao.CadastrarContaDoExtratoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
+
+        ImportacaoLida importacao = new(resultado.Json);
+        importacao.BeneficiariosSemAlias.Should().BePositive();
+        (await _importacao.LerGravadoAsync()).Should().Be(
+            Gravado.Nada with { Importacoes = 1, Transacoes = importacao.Novas });
     }
 
     [Fact]
@@ -97,13 +111,14 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
             ImportacaoDeTeste.SufixoContaMercadoPago);
 
         resultado.Json.Should().NotContainKey("erro");
-        (await _importacao.LerGravadoAsync()).Contas.Should().Be(1);
+        (await _importacao.LerGravadoAsync()).Importacoes.Should().Be(1);
     }
 
     [Fact]
     public async Task Confirmar_Quando_OutroSufixoDaConta_Deve_DevolverResumoDivergenteSemGravar()
     {
         await _importacao.ResolverAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
+        await _importacao.CadastrarContaMercadoPagoAsync(sufixoConta: "9999");
         string resumo = await PreverAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(
@@ -131,7 +146,6 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
         importacao.DespesasParceladas.Should().BePositive();
         importacao.DespesasAdiadas.Should().BePositive();
         (await _importacao.LerGravadoAsync()).Should().Be(new Gravado(
-            Contas: 0,
             Importacoes: importacao.Finais.Count,
             Transacoes: importacao.Novas,
             importacao.DespesasParceladas,
@@ -261,7 +275,6 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
         ImportacaoLida importacao = new(resultado.Json);
         importacao.Novas.Should().Be(0);
         importacao.JaExistentes.Should().Be(importacao.Lidas);
-        importacao.ContaNova.Should().BeFalse();
     }
 
     [Theory, DomainAutoData]

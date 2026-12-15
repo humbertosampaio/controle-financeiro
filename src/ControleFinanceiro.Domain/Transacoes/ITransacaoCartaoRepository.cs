@@ -11,6 +11,9 @@ public interface ITransacaoCartaoRepository
     /// <returns>As transações adicionadas: as mesmas instâncias recebidas, na mesma ordem.</returns>
     Task<IReadOnlyList<TransacaoCartao>> AdicionarNovasAsync(IEnumerable<TransacaoCartao> transacoes, CancellationToken cancellationToken);
 
+    /// <summary>As saídas cujo texto de beneficiário é o <paramref name="aliasTextoBeneficiario"/>, de qualquer cartão.</summary>
+    Task<IReadOnlyList<TransacaoCartao>> ListarSaidasAsync(Alias aliasTextoBeneficiario, CancellationToken cancellationToken);
+
     /// <summary>Todas as transações com parcela.</summary>
     Task<IReadOnlyList<TransacaoCartao>> ListarParceladasAsync(CancellationToken cancellationToken);
 

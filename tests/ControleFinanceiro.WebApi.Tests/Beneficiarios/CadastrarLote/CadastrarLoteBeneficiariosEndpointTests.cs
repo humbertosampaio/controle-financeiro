@@ -1,12 +1,15 @@
 using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Beneficiarios.Eventos;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Beneficiarios.CadastrarLote;
 
@@ -85,6 +88,47 @@ public sealed class CadastrarLoteBeneficiariosEndpointTests : IAsyncLifetime
         Beneficiario semAlias = gravados.Single(b => b.Id == IdBeneficiario.From(corpo.IdsBeneficiarios[2]));
         semAlias.Nome.Should().Be(nomeSemAlias);
         semAlias.Aliases.Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_AliasesAcrescentados_Deve_GravarUmaMensagemPendentePorAlias(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest anterior,
+        Alias aliasDoExistente,
+        ItemBeneficiarioDto novoComAlias,
+        TextoObrigatorio nomeSemAlias)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idExistente = (await _api.CadastrarBeneficiariosAsync(idUsuario, anterior))[0];
+        List<Guid> idsMensagensAnteriores = (await _api.ObterTodosAsync(db => db.MensagensOutbox)).ConvertAll(m => m.Id);
+        CadastrarLoteBeneficiariosRequest requisicao = new()
+        {
+            Itens =
+            [
+                new ItemBeneficiarioDto { IdBeneficiario = idExistente, Alias = aliasDoExistente.TextoOriginal },
+                novoComAlias,
+                new ItemBeneficiarioDto { Nome = nomeSemAlias },
+            ],
+        };
+
+        using HttpResponseMessage resposta = await CadastrarAsync(idUsuario, requisicao);
+
+        CadastrarLoteBeneficiariosResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarLoteBeneficiariosResponse>();
+        List<MensagemOutbox> mensagens = await _api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => !idsMensagensAnteriores.Contains(m.Id)));
+        mensagens.Should().AllSatisfy(m =>
+        {
+            m.Tipo.Should().Be("alias-beneficiario-adicionado");
+            m.FoiProcessada.Should().BeFalse();
+        });
+        IdUsuario usuario = IdUsuario.From(idUsuario);
+        IdBeneficiario existente = IdBeneficiario.From(idExistente);
+        IdBeneficiario novo = IdBeneficiario.From(corpo!.IdsBeneficiarios[1]);
+        AliasBeneficiarioAdicionadoEvent[] esperados =
+        [
+            new AliasBeneficiarioAdicionadoEvent(usuario, existente, aliasDoExistente.TextoOriginal),
+            new AliasBeneficiarioAdicionadoEvent(usuario, novo, novoComAlias.Alias!),
+        ];
+        mensagens.Select(m => JsonSerializer.Deserialize<AliasBeneficiarioAdicionadoEvent>(m.Conteudo)).Should().BeEquivalentTo(esperados);
     }
 
     [Theory, ApiAutoData]

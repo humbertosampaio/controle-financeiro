@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Beneficiarios.Eventos;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
@@ -40,7 +41,8 @@ public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsu
         new(IdBeneficiario.FromNewVersion7Guid(), idUsuario, nome);
 
     /// <remarks>
-    /// Interno pelo mesmo motivo do <see cref="Criar"/>. O alias que o beneficiário já tem não muda nada.
+    /// Interno pelo mesmo motivo do <see cref="Criar"/>. O alias que o beneficiário já tem não muda nada. O alias novo
+    /// registra o <see cref="AliasBeneficiarioAdicionadoEvent"/>.
     /// </remarks>
     /// <returns>Se o alias foi adicionado, ou seja, se o beneficiário ainda não o tinha.</returns>
     internal bool AdicionarAlias(Alias alias)
@@ -49,6 +51,7 @@ public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsu
             return false;
 
         _aliases.Add(AliasBeneficiario.Criar(alias, IdUsuario));
+        RegistrarEvento(new AliasBeneficiarioAdicionadoEvent(IdUsuario, Id, alias.TextoOriginal));
         return true;
     }
 

@@ -41,7 +41,8 @@ public sealed class MensagemOutboxRepository
     {
         MensagemOutbox[] mensagens = await _dbSet
             .FromSql($"""
-                SELECT * FROM mensagens_outbox
+                SELECT id, tipo, conteudo, registrada_em, processada_em, falhas, ultimo_erro
+                FROM mensagens_outbox
                 WHERE processada_em IS NULL AND falhas < {falhasMaximas}
                 ORDER BY falhas, registrada_em
                 LIMIT 1

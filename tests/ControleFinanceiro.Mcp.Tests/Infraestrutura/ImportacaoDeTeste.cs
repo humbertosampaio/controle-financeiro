@@ -20,10 +20,10 @@ using System.Text.RegularExpressions;
 namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
 
 /// <summary>
-/// Monta no banco, para o usuário do servidor, os cadastros que as fixtures fictícias dos leitores pedem: os cartões
-/// dos finais da fatura, os beneficiários e as categorias, com o próprio texto do arquivo como nome e alias. O arquivo é
-/// lido aqui pelo leitor de verdade, como o servidor o lê. Conta também o que ficou gravado, para os testes lerem de
-/// volta do banco.
+/// Monta no banco, para o usuário do servidor, os cadastros que as fixtures fictícias dos leitores pedem: a conta do
+/// extrato, os cartões dos finais da fatura, os beneficiários e as categorias, com o próprio texto do arquivo como nome
+/// e alias. O arquivo é lido aqui pelo leitor de verdade, como o servidor o lê. Conta também o que ficou gravado, para
+/// os testes lerem de volta do banco.
 /// </summary>
 internal sealed class ImportacaoDeTeste
 {
@@ -79,13 +79,34 @@ internal sealed class ImportacaoDeTeste
             : (await new LeitorFaturaCartaoMercadoPago().LerAsync(arquivo, CancellationToken.None)).Value;
     }
 
-    /// <summary>Cadastra tudo o que o arquivo pede para ser importado: os cartões, os beneficiários e as categorias.</summary>
+    /// <summary>
+    /// Cadastra tudo o que o arquivo pede para ser importado: a conta ou os cartões, os beneficiários e as categorias.
+    /// </summary>
     public async Task ResolverAsync(LayoutArquivoImportacao layout, string caminho)
     {
         await ResolverAliasesAsync(layout, caminho);
 
         if (LayoutArquivoImportacao.Faturas.Contains(layout))
+        {
             await CadastrarCartoesAsync(await LerFaturaAsync(layout, caminho));
+            return;
+        }
+
+        await CadastrarContaDoExtratoAsync(layout, caminho);
+    }
+
+    /// <summary>Cadastra só a conta do extrato, sem os beneficiários.</summary>
+    public async Task CadastrarContaDoExtratoAsync(LayoutArquivoImportacao layout, string caminho)
+    {
+        Extrato extrato = await LerExtratoAsync(layout, caminho);
+        await CadastrarContaAsync(extrato.Banco, extrato.TipoConta, extrato.SufixoConta);
+    }
+
+    /// <summary>Cadastra a conta do extrato do Mercado Pago com outro sufixo, como o usuário que tem duas contas no banco.</summary>
+    public async Task CadastrarContaMercadoPagoAsync(string sufixoConta)
+    {
+        Extrato extrato = await LerExtratoAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ExtratoMercadoPago);
+        await CadastrarContaAsync(extrato.Banco, extrato.TipoConta, (SufixoConta)sufixoConta);
     }
 
     /// <summary>Cadastra os beneficiários e as categorias do arquivo, mas não os cartões.</summary>
@@ -122,7 +143,6 @@ internal sealed class ImportacaoDeTeste
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(_servidor.Usuario.Id);
 
         return new Gravado(
-            await dbContext.Contas.CountAsync(),
             await dbContext.Importacoes.CountAsync(),
             await dbContext.Transacoes.CountAsync(),
             await dbContext.Despesas.OfType<DespesaParcelada>().CountAsync(),
@@ -148,11 +168,20 @@ internal sealed class ImportacaoDeTeste
 
     private IReadOnlyList<CategoriaDespesa> CategoriasResolvidas(IReadOnlyList<Lancamento> lancamentos)
     {
-        IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentes
+        IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentesService
             .Listar(_servidor.Usuario.Id, categoriasDoUsuario: [], lancamentos)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
 
         return CategoriaDespesaFactory.Resolver(_servidor.Usuario.Id, categoriasDoUsuario: [], novas).Value;
+    }
+
+    private async Task CadastrarContaAsync(Banco banco, TipoConta tipo, SufixoConta sufixo)
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(_servidor.Usuario.Id);
+        List<ContaBancaria> contas = await dbContext.Contas.ToListAsync();
+        ContaBancaria conta = ContaBancariaFactory.Criar(_servidor.Usuario.Id, contas, banco, tipo, sufixo).Value;
+        await dbContext.Contas.AddAsync(conta);
+        await dbContext.SaveChangesAsync();
     }
 
     private async Task CadastrarCartoesAsync(Fatura fatura)
@@ -170,8 +199,11 @@ internal sealed class ImportacaoDeTeste
     }
 }
 
-/// <summary>As contagens do que está gravado no banco, do usuário do servidor.</summary>
-internal sealed record Gravado(int Contas, int Importacoes, int Transacoes, int DespesasParceladas, int DespesasAdiadas)
+/// <summary>
+/// As contagens do que a importação grava no banco, do usuário do servidor. A conta e o cartão ficam de fora: são
+/// cadastros, feitos antes da importação.
+/// </summary>
+internal sealed record Gravado(int Importacoes, int Transacoes, int DespesasParceladas, int DespesasAdiadas)
 {
-    public static readonly Gravado Nada = new(Contas: 0, Importacoes: 0, Transacoes: 0, DespesasParceladas: 0, DespesasAdiadas: 0);
+    public static readonly Gravado Nada = new(Importacoes: 0, Transacoes: 0, DespesasParceladas: 0, DespesasAdiadas: 0);
 }

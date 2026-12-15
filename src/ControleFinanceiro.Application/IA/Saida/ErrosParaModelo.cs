@@ -1,5 +1,4 @@
 using ControleFinanceiro.Application.Importacoes;
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Contas;
@@ -79,9 +78,9 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo ContaDeOutroTipo = Fixo("O usuário já tem uma conta nesse banco com esse final, mas de outro tipo: peça a ele para resolver pela API antes de importar.");
 
-        public static readonly ErroParaModelo CartoesNaoResolvidos = Fixo("A fatura tem finais de cartão sem cartão cadastrado, em pendencias.finais_sem_cartao, e nada foi importado: peça ao usuário para cadastrar os cartões pela API e importe de novo.");
+        public static readonly ErroParaModelo ContaNaoResolvida = Fixo($"A conta do extrato não está cadastrada, e nada foi importado: peça ao usuário para cadastrá-la pela API, que mostra a conta na prévia da importação (no layout {LayoutArquivoImportacao.MercadoPagoContaCsv.Value}, confira com ele o sufixo informado), e importe de novo.");
 
-        public static readonly ErroParaModelo BeneficiariosNaoResolvidos = Fixo("O arquivo tem textos de beneficiário que ainda não são alias de nenhum beneficiário, contados em pendencias.beneficiarios, e nada foi importado: peça ao usuário para cadastrar os aliases pela API, que lista os textos na prévia da importação, e importe de novo.");
+        public static readonly ErroParaModelo CartoesNaoResolvidos = Fixo("A fatura tem finais de cartão sem cartão cadastrado, em pendencias.finais_sem_cartao, e nada foi importado: peça ao usuário para cadastrar os cartões pela API e importe de novo.");
 
         public static readonly ErroParaModelo CategoriasNaoResolvidas = Fixo("O arquivo tem categorias do banco que ainda não são alias de nenhuma categoria, contadas em pendencias.categorias, e nada foi importado: peça ao usuário para cadastrar os aliases pela API, que lista as categorias na prévia da importação, e importe de novo.");
 
@@ -120,7 +119,7 @@ public static class ErrosParaModelo
 
         /// <summary>Os erros da importação que o usuário resolve cadastrando o que falta pela API, e que levam as pendências.</summary>
         public static bool PedePendencias(Erro erro) =>
-            erro is ErroCartoesNaoResolvidos or ErroBeneficiariosNaoResolvidos or ErroCategoriasBancoNaoResolvidas;
+            erro is ErroCartoesNaoResolvidos or ErroCategoriasBancoNaoResolvidas;
 
         /// <summary>A mensagem fixa de quando a origem não abriu o arquivo, sem repetir o caminho.</summary>
         public static ErroParaModelo De(FalhaOrigemArquivoImportacao falha) => _porFalhaOrigem[falha];
@@ -153,8 +152,8 @@ public static class ErrosParaModelo
             ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
             ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,
             ErroContaDeOutroTipo => Importacao.ContaDeOutroTipo,
+            ErroContaNaoResolvida => Importacao.ContaNaoResolvida,
             ErroCartoesNaoResolvidos => Importacao.CartoesNaoResolvidos,
-            ErroBeneficiariosNaoResolvidos => Importacao.BeneficiariosNaoResolvidos,
             ErroCategoriasBancoNaoResolvidas => Importacao.CategoriasNaoResolvidas,
             ErroIdentificadorRepetido => Importacao.IdentificadorRepetido,
             ErroVencimentoIncompativelComFatura => Importacao.VencimentoIncompativel,

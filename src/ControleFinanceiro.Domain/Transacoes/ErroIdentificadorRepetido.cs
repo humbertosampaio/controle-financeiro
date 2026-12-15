@@ -14,7 +14,7 @@ public sealed class ErroIdentificadorRepetido : Erro
     // A descrição cita as posições, e não o identificador: ele é do banco e pode chegar ao modelo.
     internal ErroIdentificadorRepetido(IReadOnlyList<int> posicoes)
         : base(
-            "LoteTransacoes.IdentificadorRepetido",
+            "LoteTransacoesService.IdentificadorRepetido",
             $"Os lançamentos {string.Join(", ", posicoes.Take(posicoes.Count - 1))} e {posicoes[^1]} do lote têm o mesmo identificador atribuído pelo banco do extrato.")
     {
         Posicoes = posicoes;

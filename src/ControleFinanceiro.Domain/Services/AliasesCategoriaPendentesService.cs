@@ -11,7 +11,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// resolver antes de importar o arquivo. Vale para todo lançamento, inclusive a entrada e o estorno, que abate o gasto
 /// da categoria no balanço. A prévia as lista, e a importação recusa o arquivo enquanto houver alguma.
 /// </summary>
-public static class AliasesCategoriaPendentes
+public static class AliasesCategoriaPendentesService
 {
     /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="lancamentos">Os lançamentos do arquivo, na ordem dele.</param>

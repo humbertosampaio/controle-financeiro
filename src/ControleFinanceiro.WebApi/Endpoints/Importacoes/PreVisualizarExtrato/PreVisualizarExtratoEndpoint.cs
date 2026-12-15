@@ -2,7 +2,7 @@ using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.ImportarExtrato;
 using CSharpFunctionalExtensions;
@@ -47,10 +47,10 @@ public sealed class PreVisualizarExtratoEndpoint : Endpoint<ImportarExtratoReque
         LayoutArquivoImportacao layout = LayoutArquivoImportacao.FromValue(req.Layout);
 
         await LerAsync(layout, req, ct)
-            .Map(extrato => PreVisualizarAsync(idUsuario, extrato, ct))
+            .Bind(extrato => PreVisualizarAsync(idUsuario, extrato, ct))
             .Match(
                 resposta => Send.OkAsync(resposta, ct),
-                falha => EnviarFalhaAsync(falha, ct));
+                falha => EnviarFalhaAsync(layout, falha, ct));
     }
 
     /// <param name="req">Já validada: traz o sufixo quando o layout pede.</param>
@@ -71,14 +71,26 @@ public sealed class PreVisualizarExtratoEndpoint : Endpoint<ImportarExtratoReque
             : Maybe<SufixoConta>.None;
     }
 
-    private async Task<PreVisualizarExtratoResponse> PreVisualizarAsync(IdUsuario idUsuario, Extrato extrato, CancellationToken ct)
+    private async Task<Result<PreVisualizarExtratoResponse, Falha>> PreVisualizarAsync(IdUsuario idUsuario, Extrato extrato, CancellationToken ct)
     {
-        IReadOnlyList<Alias> pendentes = await _pendenciasImportacaoAppService.ListarDoExtratoAsync(idUsuario, extrato, ct);
-
-        return new PreVisualizarExtratoResponse(pendentes.Select(a => a.TextoOriginal).ToList());
+        return await _pendenciasImportacaoAppService
+            .ListarDoExtratoAsync(idUsuario, extrato, ct)
+            .Map(pendencias => Responder(extrato, pendencias))
+            .MapError(Falha.DeDominio);
     }
 
-    private async Task EnviarFalhaAsync(Falha falha, CancellationToken ct)
+    private static PreVisualizarExtratoResponse Responder(Extrato extrato, PendenciasExtratoDto pendencias)
+    {
+        PreVisualizarExtratoResponse.ContaArquivo conta = new(
+            extrato.Banco,
+            extrato.TipoConta,
+            extrato.SufixoConta,
+            pendencias.Conta.HasValue);
+
+        return new PreVisualizarExtratoResponse(conta, pendencias.Beneficiarios.Select(a => a.TextoOriginal).ToList());
+    }
+
+    private async Task EnviarFalhaAsync(LayoutArquivoImportacao layout, Falha falha, CancellationToken ct)
     {
         switch (falha)
         {
@@ -87,6 +99,20 @@ public sealed class PreVisualizarExtratoEndpoint : Endpoint<ImportarExtratoReque
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
                 break;
 
+            // A conta vem do sufixo quando o usuário o informou, e do arquivo nos outros layouts, como na importação.
+            case Falha.Dominio(ErroContaDeOutroTipo erro) when LayoutArquivoImportacao.ExtratosContaInformada.Contains(layout):
+                AddError(r => r.SufixoConta, erro.Descricao);
+                await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
+                break;
+
+            case Falha.Dominio(ErroContaDeOutroTipo erro):
+                AddError(r => r.Arquivo, erro.Descricao);
+                await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
+                break;
+
+            case Falha.Dominio(Erro erro):
+                throw new InvalidOperationException($"Erro de domínio sem status mapeado: {erro.Codigo}");
+
             default:
                 throw new InvalidOperationException($"Falha sem status mapeado: {falha.GetType().Name}");
         }
@@ -94,12 +120,16 @@ public sealed class PreVisualizarExtratoEndpoint : Endpoint<ImportarExtratoReque
 
     /// <summary>
     /// O que interrompe a prévia, num tipo só para a cadeia: o arquivo que o leitor recusou, inclusive pelo saldo que
-    /// não fecha (mensagem em texto).
+    /// não fecha (mensagem em texto), e a conta cadastrada com outro tipo.
     /// </summary>
     private abstract record Falha
     {
         public static Falha ArquivoInvalido(FalhaLeituraArquivo falha) => new Arquivo(falha.Mensagem);
 
+        public static Falha DeDominio(Erro erro) => new Dominio(erro);
+
         public sealed record Arquivo(string Mensagem) : Falha;
+
+        public sealed record Dominio(Erro Erro) : Falha;
     }
 }

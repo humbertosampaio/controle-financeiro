@@ -15,7 +15,7 @@ internal static class CategoriasResolvidas
     /// <returns>Uma categoria do usuário por texto pendente, com o próprio texto como nome e alias.</returns>
     public static IReadOnlyList<CategoriaDespesa> Dos(IdUsuario idUsuario, IEnumerable<Lancamento> lancamentos)
     {
-        IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentes
+        IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentesService
             .Listar(idUsuario, categoriasDoUsuario: [], lancamentos)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
 
