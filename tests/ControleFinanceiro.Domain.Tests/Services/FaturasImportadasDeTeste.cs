@@ -60,14 +60,14 @@ public class FaturasImportadasDeTeste
 
     private IEnumerable<BeneficiarioNovo> Novos(IReadOnlyCollection<LancamentoCartao> compras)
     {
-        return AliasesBeneficiarioPendentes
+        return AliasesBeneficiarioPendentesService
             .Listar(IdUsuario, _beneficiarios, compras)
             .Select(alias => new BeneficiarioNovo((TextoObrigatorio)alias.TextoOriginal, alias));
     }
 
     private IEnumerable<CategoriaNova> NovasCategorias(IReadOnlyCollection<LancamentoCartao> compras)
     {
-        return AliasesCategoriaPendentes
+        return AliasesCategoriaPendentesService
             .Listar(IdUsuario, _categorias, compras)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
     }

@@ -234,7 +234,7 @@ public sealed class PreverImportacaoToolTests : IAsyncLifetime
         CallToolResult resultado = await _servidor.ClienteMcp.PreverImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
         IReadOnlyList<Lancamento> lancamentos = await ImportacaoDeTeste.LerLancamentosAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        IReadOnlyList<Alias> pendentes = AliasesBeneficiarioPendentes.Listar(_servidor.Usuario.Id, beneficiariosDoUsuario: [], lancamentos);
+        IReadOnlyList<Alias> pendentes = AliasesBeneficiarioPendentesService.Listar(_servidor.Usuario.Id, beneficiariosDoUsuario: [], lancamentos);
         new ImportacaoLida(resultado.Json).BeneficiariosSemAlias.Should().Be(pendentes.Count).And.BePositive();
         string json = resultado.Json.ToJsonString();
         pendentes.Should().AllSatisfy(alias => json.Should().NotContain(alias.TextoOriginal));

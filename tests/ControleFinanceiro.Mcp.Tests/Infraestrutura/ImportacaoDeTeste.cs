@@ -148,7 +148,7 @@ internal sealed class ImportacaoDeTeste
 
     private IReadOnlyList<CategoriaDespesa> CategoriasResolvidas(IReadOnlyList<Lancamento> lancamentos)
     {
-        IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentes
+        IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentesService
             .Listar(_servidor.Usuario.Id, categoriasDoUsuario: [], lancamentos)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
 

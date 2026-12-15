@@ -28,7 +28,7 @@ internal static class LoteTransacoes
             return ErroOrigemNaoPertenceAoUsuario.Instancia;
 
         return ConferirIdentificadores(lancamentos)
-            .Bind(() => AliasesCategoriaPendentes.Conferir(idUsuario, categoriasDoUsuario, lancamentos));
+            .Bind(() => AliasesCategoriaPendentesService.Conferir(idUsuario, categoriasDoUsuario, lancamentos));
     }
 
     /// <summary>Falha com as posições do primeiro identificador único que aparece mais de uma vez no arquivo.</summary>

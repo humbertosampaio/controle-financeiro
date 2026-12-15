@@ -12,7 +12,7 @@ using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
-public sealed class AliasesBeneficiarioPendentesTests
+public sealed class AliasesBeneficiarioPendentesServiceTests
 {
     [Theory, DomainAutoData]
     public void Listar_Quando_SaidasNaConta_Deve_TrazerAsContrapartesNaOrdemDoArquivo(
@@ -26,7 +26,7 @@ public sealed class AliasesBeneficiarioPendentesTests
     {
         LancamentoConta[] lancamentos = [Saida(data, valor, descricao, primeira, identidade), Saida(data, valor, descricao, segunda, identidade)];
 
-        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiariosDoUsuario: [], lancamentos);
+        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosDoUsuario: [], lancamentos);
 
         result.Select(a => a.TextoOriginal).Should().Equal(primeira, segunda);
     }
@@ -40,7 +40,7 @@ public sealed class AliasesBeneficiarioPendentesTests
         string contraparte,
         IdentidadeLancamento identidade)
     {
-        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentes.Listar(
+        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentesService.Listar(
             idUsuario,
             beneficiariosDoUsuario: [],
             [LancamentoCartao.Criar(data, hora: null, -valor, estabelecimento, contraparte, parcela: null, categoriaBanco: null, identidade)]);
@@ -62,7 +62,7 @@ public sealed class AliasesBeneficiarioPendentesTests
             Saida(data, valor, descricao, "PADARIA  SAO JOAO", identidade),
         ];
 
-        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiariosDoUsuario: [], lancamentos);
+        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosDoUsuario: [], lancamentos);
 
         result.Should().ContainSingle().Which.TextoOriginal.Should().Be("Padaria São João");
     }
@@ -77,7 +77,7 @@ public sealed class AliasesBeneficiarioPendentesTests
         TextoObrigatorio descricao,
         IdentidadeLancamento identidade)
     {
-        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentes.Listar(
+        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentesService.Listar(
             idUsuario,
             [beneficiario],
             [Saida(data, valor, descricao, alias.TextoOriginal, identidade)]);
@@ -96,7 +96,7 @@ public sealed class AliasesBeneficiarioPendentesTests
     {
         LancamentoConta entrada = LancamentoConta.Criar(data, hora: null, valor, descricao, contraparte, categoriaBanco: null, identidade);
 
-        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiariosDoUsuario: [], [entrada]);
+        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosDoUsuario: [], [entrada]);
 
         result.Should().BeEmpty();
     }
@@ -111,7 +111,7 @@ public sealed class AliasesBeneficiarioPendentesTests
     {
         LancamentoConta boleto = LancamentoConta.Criar(data, hora: null, -valor, descricao, contraparte: null, categoriaBanco: null, identidade);
 
-        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiariosDoUsuario: [], [boleto]);
+        IReadOnlyList<Alias> result = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosDoUsuario: [], [boleto]);
 
         result.Should().BeEmpty();
     }
@@ -122,7 +122,7 @@ public sealed class AliasesBeneficiarioPendentesTests
         Beneficiario deOutroUsuario,
         LancamentoConta lancamento)
     {
-        Action listar = () => AliasesBeneficiarioPendentes.Listar(idUsuario, [deOutroUsuario], [lancamento]);
+        Action listar = () => AliasesBeneficiarioPendentesService.Listar(idUsuario, [deOutroUsuario], [lancamento]);
 
         listar.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
     }
@@ -139,7 +139,7 @@ public sealed class AliasesBeneficiarioPendentesTests
         TransacaoConta saida = transacoes.SaidaDaConta(linha, descricao, contraparte);
         TransacaoConta outraSaida = transacoes.SaidaDaConta(outraLinha, descricao, contraparte.ToLowerInvariant());
 
-        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentes.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [saida, outraSaida]);
+        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [saida, outraSaida]);
 
         PendenciaBeneficiario pendencia = result.Should().ContainSingle().Subject;
         pendencia.Texto.Should().Be((Alias)contraparte);
@@ -160,7 +160,7 @@ public sealed class AliasesBeneficiarioPendentesTests
         TransacaoConta daConta = transacoes.SaidaDaConta(linha, descricao, contraparte);
         TransacaoCartao doCartao = transacoes.DoCartao(cartao, outraLinha.SemCategoria().ComoSaida());
 
-        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentes.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [daConta, doCartao]);
+        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [daConta, doCartao]);
 
         result.Select(p => p.Texto).Should().BeEquivalentTo([daConta.AliasTextoBeneficiario, doCartao.AliasTextoBeneficiario]);
     }
@@ -176,7 +176,7 @@ public sealed class AliasesBeneficiarioPendentesTests
         TransacaoConta saida = transacoes.SaidaDaConta(linha, descricao, contraparte);
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, [linha.ComTextos(descricao, contraparte).ComoSaida()]);
 
-        AliasesBeneficiarioPendentes.ListarPendencias(idUsuario, beneficiarios, [saida]).Should().BeEmpty();
+        AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiarios, [saida]).Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]
@@ -184,7 +184,7 @@ public sealed class AliasesBeneficiarioPendentesTests
     {
         TransacaoConta entrada = transacoes.DaConta(linha.SemCategoria().ComoEntrada());
 
-        AliasesBeneficiarioPendentes.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [entrada]).Should().BeEmpty();
+        AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [entrada]).Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]
@@ -196,7 +196,7 @@ public sealed class AliasesBeneficiarioPendentesTests
     {
         TransacaoConta saida = transacoes.DaConta(linha.SemCategoria().ComoSaida());
 
-        Action listar = () => AliasesBeneficiarioPendentes.ListarPendencias(idUsuario, [beneficiarioOutroUsuario], [saida]);
+        Action listar = () => AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, [beneficiarioOutroUsuario], [saida]);
 
         listar.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
     }

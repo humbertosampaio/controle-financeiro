@@ -32,7 +32,7 @@ public sealed class ListarPendenciasBeneficiarioEndpoint : Endpoint<ListarPenden
         IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<Transacao> saidas = await _transacaoRepository.ListarSaidasSemBeneficiarioAsync(ct);
 
-        ListarPendenciasBeneficiarioResponse.Pendencia[] pendencias = AliasesBeneficiarioPendentes
+        ListarPendenciasBeneficiarioResponse.Pendencia[] pendencias = AliasesBeneficiarioPendentesService
             .ListarPendencias(IdUsuario.From(req.IdUsuario), beneficiarios, saidas)
             .Select(ListarPendenciasBeneficiarioResponse.Pendencia.De)
             .ToArray();

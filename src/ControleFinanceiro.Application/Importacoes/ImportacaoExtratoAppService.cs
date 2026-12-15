@@ -72,7 +72,7 @@ public sealed class ImportacaoExtratoAppService
         IReadOnlyList<ContaBancaria> contasDoUsuario = await _contaRepository.ListarAsync(ct);
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario = await _categoriaDespesaRepository.ListarAsync(ct);
-        int beneficiariosSemAlias = AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiariosDoUsuario, extrato.Lancamentos).Count;
+        int beneficiariosSemAlias = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosDoUsuario, extrato.Lancamentos).Count;
 
         return await ContaBancariaFactory
             .ObterOuCriar(idUsuario, contasDoUsuario, extrato.Banco, extrato.TipoConta, extrato.SufixoConta)

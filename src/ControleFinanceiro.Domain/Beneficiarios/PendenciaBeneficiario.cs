@@ -17,7 +17,7 @@ public sealed class PendenciaBeneficiario : ValueObject
     /// <summary>A data da saída mais recente com o texto.</summary>
     public DateOnly DataMaisRecente { get; }
 
-    /// <remarks>Interno porque só o <see cref="Services.AliasesBeneficiarioPendentes"/> conta as saídas de cada texto.</remarks>
+    /// <remarks>Interno porque só o <see cref="Services.AliasesBeneficiarioPendentesService"/> conta as saídas de cada texto.</remarks>
     internal PendenciaBeneficiario(Alias texto, int quantidadeTransacoes, DateOnly dataMaisRecente)
     {
         Texto = texto;

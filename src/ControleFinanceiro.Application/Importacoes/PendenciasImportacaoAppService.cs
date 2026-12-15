@@ -37,7 +37,7 @@ public sealed class PendenciasImportacaoAppService
     {
         IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
 
-        return AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiarios, extrato.Lancamentos);
+        return AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiarios, extrato.Lancamentos);
     }
 
     public async Task<PendenciasFaturaDto> ListarDaFaturaAsync(IdUsuario idUsuario, Fatura fatura, CancellationToken ct)
@@ -51,7 +51,7 @@ public sealed class PendenciasImportacaoAppService
             fatura.Sufixos
                 .Select(sufixo => new PendenciasFaturaDto.FinalCartao(sufixo, CartaoFactory.ObterDoFinal(idUsuario, cartoes, fatura.Banco, sufixo)))
                 .ToArray(),
-            AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiarios, lancamentos),
-            AliasesCategoriaPendentes.Listar(idUsuario, categorias, lancamentos));
+            AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiarios, lancamentos),
+            AliasesCategoriaPendentesService.Listar(idUsuario, categorias, lancamentos));
     }
 }

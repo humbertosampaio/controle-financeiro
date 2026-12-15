@@ -84,7 +84,7 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<DespesaAdiada> adiadasDoUsuario = await _despesaRepository.ListarAdiadasAsync(ct);
         IReadOnlyList<ImportacaoFatura> importacoesFaturaMes = await _importacaoFaturaRepository.ListarEmAsync(fatura.Vencimento.Mes, ct);
-        int beneficiariosSemAlias = AliasesBeneficiarioPendentes
+        int beneficiariosSemAlias = AliasesBeneficiarioPendentesService
             .Listar(idUsuario, beneficiariosDoUsuario, fatura.Lancamentos.Select(l => l.Lancamento))
             .Count;
 
