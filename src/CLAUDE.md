@@ -19,6 +19,7 @@ O build confere as regras com gate, e o texto delas fica no [catálogo dos anali
 - CF0013: sem `.Value` onde o operador implícito já basta;
 - CF0014: tipo sem membros vai sem corpo (`class C;`);
 - CF0015: id Vogen, só no Domain;
+- CF0016: SQL lista as colunas, nunca `SELECT *`;
 - IDE0021: block body em construtor;
 - só em `src/`, IDE0005 (using sem uso) e CA1851 (enumeração múltipla no mesmo método).
 
