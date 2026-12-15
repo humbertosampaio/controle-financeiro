@@ -18,7 +18,7 @@ public sealed class ContaBancariaGenerator : ISpecimenBuilder
             return new NoSpecimen();
 
         return ContaBancariaFactory
-            .ObterOuCriar(
+            .Criar(
                 context.Create<IdUsuario>(),
                 contasDoUsuario: [],
                 context.Create<Banco>(),

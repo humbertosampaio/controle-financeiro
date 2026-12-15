@@ -15,6 +15,7 @@ using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarExtrato;
 using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 using ControleFinanceiro.WebApi.Tests.Importacoes.PreVisualizarFatura;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarCartao;
+using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
 using ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar;
 
@@ -31,6 +32,7 @@ public sealed class ApiFixture : DomainFixture
         this.Customize(new RealistasCustomization())
             .Customize(new CadastrarUsuarioRequestCustomization())
             .Customize(new AdicionarCartaoRequestCustomization())
+            .Customize(new AdicionarContaRequestCustomization())
             .Customize(new AlterarCicloFaturaCartaoRequestCustomization())
             .Customize(new ImportarExtratoRequestCustomization())
             .Customize(new ImportarFaturaRequestCustomization())
