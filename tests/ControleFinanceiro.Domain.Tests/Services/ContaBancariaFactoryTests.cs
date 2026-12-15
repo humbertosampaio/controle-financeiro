@@ -93,6 +93,75 @@ public sealed class ContaBancariaFactoryTests
     }
 
     [Theory, DomainAutoData]
+    public void ObterDoFinal_Quando_SemContaNoBancoComOSufixo_Deve_RetornarVazio(
+        IdUsuario idUsuario,
+        Banco banco,
+        TipoConta tipo,
+        SufixoConta sufixo)
+    {
+        Result<Maybe<ContaBancaria>, Erro> result = ContaBancariaFactory.ObterDoFinal(idUsuario, contasDoUsuario: [], banco, tipo, sufixo);
+
+        result.Should().Succeed().Which.Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDoFinal_Quando_ContaComMesmoBancoSufixoETipo_Deve_RetornarAConta(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] Banco banco,
+        [Frozen] TipoConta tipo,
+        [Frozen] SufixoConta sufixo,
+        ContaBancaria existente)
+    {
+        Result<Maybe<ContaBancaria>, Erro> result = ContaBancariaFactory.ObterDoFinal(idUsuario, [existente], banco, tipo, sufixo);
+
+        result.Should().Succeed().Which.Should().HaveValue(existente);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDoFinal_Quando_MesmoSufixoEmOutroBanco_Deve_RetornarVazio(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] TipoConta tipo,
+        [Frozen] SufixoConta sufixo,
+        ContaBancaria existente)
+    {
+        Banco outroBanco = Banco.List.First(b => b != existente.Banco);
+
+        Result<Maybe<ContaBancaria>, Erro> result = ContaBancariaFactory.ObterDoFinal(idUsuario, [existente], outroBanco, tipo, sufixo);
+
+        result.Should().Succeed().Which.Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDoFinal_Quando_ContaComMesmoBancoESufixoDeOutroTipo_Deve_RetornarFalha(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] Banco banco,
+        [Frozen] SufixoConta sufixo,
+        ContaBancaria existente)
+    {
+        TipoConta outroTipo = TipoConta.List.First(t => t != existente.Tipo);
+
+        Result<Maybe<ContaBancaria>, Erro> result = ContaBancariaFactory.ObterDoFinal(idUsuario, [existente], banco, outroTipo, sufixo);
+
+        ErroContaDeOutroTipo erro = result.Should().Fail().Which.Should().BeOfType<ErroContaDeOutroTipo>().Subject;
+        erro.TipoExistente.Should().Be(existente.Tipo);
+        erro.Descricao.Should().Be(
+            $"O usuário já tem uma conta {banco.Name} com final {sufixo}, mas do tipo {existente.Tipo.Name}.");
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDoFinal_Quando_ListaComContaDeOutroUsuario_Deve_LancarExcecao(
+        IdUsuario idUsuario,
+        ContaBancaria contaDeOutroUsuario,
+        Banco banco,
+        TipoConta tipo,
+        SufixoConta sufixo)
+    {
+        Action act = () => ContaBancariaFactory.ObterDoFinal(idUsuario, [contaDeOutroUsuario], banco, tipo, sufixo);
+
+        act.Should().ThrowExactly<ArgumentException>();
+    }
+
+    [Theory, DomainAutoData]
     public void ObterOuCriar_Quando_SemContaNoBancoComOSufixo_Deve_CriarUmaContaNovaDoUsuario(
         IdUsuario idUsuario,
         Banco banco,

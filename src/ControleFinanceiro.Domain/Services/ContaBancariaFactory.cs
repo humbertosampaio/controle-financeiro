@@ -53,6 +53,29 @@ public static class ContaBancariaFactory
         return existente;
     }
 
+    /// <summary>
+    /// A conta do usuário com o banco e o final de um extrato, o que a prévia usa para dizer se a conta está cadastrada.
+    /// Vazia quando o usuário não tem conta no banco com o final; falha com <see cref="ErroContaDeOutroTipo"/> quando a
+    /// tem, mas de outro tipo.
+    /// </summary>
+    /// <param name="contasDoUsuario">Todas as contas do usuário, e só as dele.</param>
+    /// <exception cref="ArgumentException">Quando a lista traz uma conta de outro usuário.</exception>
+    public static Result<Maybe<ContaBancaria>, Erro> ObterDoFinal(
+        IdUsuario idUsuario,
+        IReadOnlyCollection<ContaBancaria> contasDoUsuario,
+        Banco banco,
+        TipoConta tipo,
+        SufixoConta sufixo)
+    {
+        contasDoUsuario.ConferirDono(idUsuario, nameof(contasDoUsuario));
+
+        Maybe<ContaBancaria> conta = DoFinal(contasDoUsuario, banco, sufixo);
+        if (conta.TryGetValue(out ContaBancaria? existente) && existente.Tipo != tipo)
+            return new ErroContaDeOutroTipo(banco, sufixo, existente.Tipo);
+
+        return conta;
+    }
+
     private static Maybe<ContaBancaria> DoFinal(IReadOnlyCollection<ContaBancaria> contas, Banco banco, SufixoConta sufixo)
     {
         return contas.TryFirst(c => c.PossuiBancoESufixo(banco, sufixo));
