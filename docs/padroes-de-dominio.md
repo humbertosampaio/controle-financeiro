@@ -31,7 +31,7 @@ O motivo de vigiar o último caso não é desempenho (o sistema tem um usuário 
 
 Precisar alterar agregados de dois tipos no mesmo caso de uso é sinal de que o efeito sobre o segundo tipo é um evento de domínio (seção 6), ou de que a fronteira está errada. Pare e discuta no plano antes de escrever código.
 
-**Exceção: criar vários agregados novos nascidos do mesmo fato.** Um caso de uso que só cria agregados, sem alterar nenhum que já existe, pode gravá-los num `CommitAsync` só. É a importação de um extrato: a conta nova (quando o arquivo é o primeiro dela), as transações e a `ImportacaoExtrato` nascem do mesmo arquivo e são gravadas juntas, para o arquivo entrar inteiro ou não entrar. Criar não disputa estado com outra requisição; a unicidade fica com o índice único (seção 3).
+**Exceção: criar vários agregados novos nascidos do mesmo fato.** Um caso de uso que só cria agregados, sem alterar nenhum que já existe, pode gravá-los num `CommitAsync` só. É a importação de um extrato: as transações e a `ImportacaoExtrato` nascem do mesmo arquivo e são gravadas juntas, para o arquivo entrar inteiro ou não entrar. Criar não disputa estado com outra requisição; a unicidade fica com o índice único (seção 3).
 
 ## 3. Regras que cruzam agregados
 

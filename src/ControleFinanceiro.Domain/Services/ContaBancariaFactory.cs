@@ -6,13 +6,9 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Cria a conta do usuário garantindo uma só conta por banco e final, ou acha a conta de onde veio um extrato. O
-/// índice único da tabela é a rede para duas requisições ao mesmo tempo.
+/// Cria a conta do usuário garantindo uma só conta por banco e final, ou obtém a conta de onde veio um extrato: a
+/// importação nunca cria conta. O índice único da tabela é a rede para duas requisições ao mesmo tempo.
 /// </summary>
-/// <remarks>
-/// Do <see cref="ObterOuCriar"/>, só a conta nova precisa ser adicionada ao repositório: quem chama sabe que ela é
-/// nova porque não está na lista que passou (<c>!contasDoUsuario.Contains(conta)</c>).
-/// </remarks>
 public static class ContaBancariaFactory
 {
     /// <param name="contasDoUsuario">Todas as contas do usuário, e só as dele.</param>
@@ -32,25 +28,21 @@ public static class ContaBancariaFactory
         return ContaBancaria.Criar(idUsuario, banco, tipo, sufixo);
     }
 
+    /// <summary>
+    /// A conta de onde veio um extrato, o que a importação usa: falha com <see cref="ErroContaNaoResolvida"/> quando o
+    /// usuário não a tem, e com <see cref="ErroContaDeOutroTipo"/> quando a tem com outro tipo.
+    /// </summary>
     /// <param name="contasDoUsuario">Todas as contas do usuário, e só as dele.</param>
     /// <exception cref="ArgumentException">Quando a lista traz uma conta de outro usuário.</exception>
-    public static Result<ContaBancaria, Erro> ObterOuCriar(
+    public static Result<ContaBancaria, Erro> Obter(
         IdUsuario idUsuario,
         IReadOnlyCollection<ContaBancaria> contasDoUsuario,
         Banco banco,
         TipoConta tipo,
         SufixoConta sufixo)
     {
-        contasDoUsuario.ConferirDono(idUsuario, nameof(contasDoUsuario));
-
-        ContaBancaria? existente = contasDoUsuario.FirstOrDefault(c => c.PossuiBancoESufixo(banco, sufixo));
-        if (existente is null)
-            return ContaBancaria.Criar(idUsuario, banco, tipo, sufixo);
-
-        if (existente.Tipo != tipo)
-            return new ErroContaDeOutroTipo(banco, sufixo, existente.Tipo);
-
-        return existente;
+        return ObterDoFinal(idUsuario, contasDoUsuario, banco, tipo, sufixo)
+            .Bind(conta => conta.ToResult<ContaBancaria, Erro>(ErroContaNaoResolvida.Instancia));
     }
 
     /// <summary>
