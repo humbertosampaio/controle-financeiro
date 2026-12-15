@@ -1,4 +1,3 @@
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
@@ -40,9 +39,8 @@ public sealed class CenarioPagamentoFatura
         ImportacaoFatura importacao = ImportacaoArquivoFactory
             .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _layout, _periodo, vencimento, linhas.Length, _importadaEm)
             .Value;
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(_idUsuario, linhas);
         IReadOnlyList<TransacaoCartao> transacoes = LoteTransacoesCartaoFactory
-            .Criar(_idUsuario, beneficiarios, categoriasDoUsuario: [], cartao, importacao, linhas)
+            .Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, linhas)
             .Value;
 
         _importacoes.Add(importacao);
@@ -56,7 +54,7 @@ public sealed class CenarioPagamentoFatura
         LancamentoConta lancamento = linha.NaContaComValor(data, -valor);
         ImportacaoExtrato importacao = ImportacaoArquivoFactory.Registrar(_conta, _layout, _periodo, lidas: 1, _importadaEm);
         TransacaoConta saida = LoteTransacoesContaFactory
-            .Criar(_idUsuario, BeneficiariosResolvidos.Dos(_idUsuario, [lancamento]), categoriasDoUsuario: [], _conta, importacao, [lancamento])
+            .Criar(_idUsuario, categoriasDoUsuario: [], _conta, importacao, [lancamento])
             .Value
             .Single();
 

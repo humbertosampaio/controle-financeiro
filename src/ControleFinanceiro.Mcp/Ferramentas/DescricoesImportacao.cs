@@ -9,7 +9,7 @@ internal static class DescricoesImportacao
 {
     public const string AberturaPrevia = "Mostra, sem gravar, como fica a importação de um arquivo da pasta dados/ do repositório:";
 
-    public const string RetornoPreviaExtrato = "Devolve o banco, o período, as contagens de lançamentos lidos, novos e já existentes, se a conta será criada e o resumo, ou o erro, com o que o usuário precisa cadastrar pela API.";
+    public const string RetornoPreviaExtrato = "Devolve o banco, o período, as contagens de lançamentos lidos, novos e já existentes e o resumo, ou o erro, com o que o usuário precisa cadastrar pela API.";
 
     public const string RetornoPreviaFatura = "Devolve o banco, o período, o vencimento, as contagens de lançamentos lidos, novos e já existentes, os cartões da fatura e o resumo, ou o erro, com o que o usuário precisa cadastrar pela API.";
 

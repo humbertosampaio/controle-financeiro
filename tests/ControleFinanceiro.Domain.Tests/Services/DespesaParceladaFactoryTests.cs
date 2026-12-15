@@ -267,9 +267,9 @@ public sealed class DespesaParceladaFactoryTests
     }
 
     [Theory, CompraAutoData]
-    public void CriarDaFatura_Quando_BeneficiarioNaoEncontrado_Deve_LancarExcecao([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
+    public void CriarDaFatura_Quando_BeneficiarioSemAlias_Deve_NaoCriar([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
-        Action act = () => DespesaParceladaFactory.CriarDaFatura(
+        IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
             beneficiariosDoUsuario: [],
             CategoriasResolvidas.Dos(idUsuario, [compra]),
@@ -277,13 +277,13 @@ public sealed class DespesaParceladaFactoryTests
             cartao.FaturaCom(_vencimento, compra),
             parceladasDoUsuario: []);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
+        result.Should().BeEmpty();
     }
 
     [Theory, CompraAutoData]
-    public void CriarDaFatura_Quando_CategoriaNaoEncontrada_Deve_LancarExcecao([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
+    public void CriarDaFatura_Quando_CategoriaSemAlias_Deve_CriarSemCategoria([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
-        Action act = () => DespesaParceladaFactory.CriarDaFatura(
+        IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
             BeneficiariosResolvidos.Dos(idUsuario, [compra]),
             categoriasDoUsuario: [],
@@ -291,7 +291,7 @@ public sealed class DespesaParceladaFactoryTests
             cartao.FaturaCom(_vencimento, compra),
             parceladasDoUsuario: []);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasDoUsuario");
+        result.Should().ContainSingle().Which.IdCategoria.Should().BeNull();
     }
 
     private static IReadOnlyList<DespesaParcelada> CriarDaFatura(
@@ -341,6 +341,216 @@ public sealed class DespesaParceladaFactoryTests
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("fatura");
     }
 
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_ParcelaSemDespesa_Deve_CriarNoVencimentoDaImportacao(
+        IdUsuario idUsuario,
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra);
+
+        IReadOnlyList<DespesaParcelada> result = CriarDoAlias(faturas, compra, cartao, parceladas: [], saidas);
+
+        DespesaParcelada despesa = result.Should().ContainSingle().Subject;
+        MesReferencia mesPrimeiraParcela = (MesReferencia)(03, 2026);
+        despesa.IdUsuario.Should().Be(idUsuario);
+        despesa.IdBeneficiario.Should().Be(faturas.BeneficiarioDe(compra).Id);
+        despesa.IdCategoria.Should().Be(faturas.Categorias.Single().Id);
+        despesa.IdCartao.Should().Be(cartao.Id);
+        despesa.Descricao.Should().Be((TextoObrigatorio)DescricaoCompra);
+        despesa.Parcelas.Should().HaveCount(10);
+        despesa.Parcelas[0].Pagamento.DataProjetada.Should().Be(mesPrimeiraParcela.NoDia(cartao.DiaVencimento));
+        despesa.Parcelas[2].Pagamento.DataProjetada.Should().Be(_vencimento);
+        despesa.Parcelas.Count(p => p.Pagamento.EstaPago).Should().Be(2);
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_CompraEmDuasFaturas_Deve_CriarDaMaisAntiga(
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra,
+        LancamentoCartao parcelaSeguinte)
+    {
+        VencimentoFatura vencimentoSeguinte = (VencimentoFatura)_vencimento.Value.AddMonths(1);
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, vencimentoSeguinte, Compra(parcelaSeguinte.Identidade, numero: 4))
+            .Concat(faturas.Importar(cartao, _vencimento, compra))
+            .ToArray();
+
+        IReadOnlyList<DespesaParcelada> result = CriarDoAlias(faturas, compra, cartao, parceladas: [], saidas);
+
+        DespesaParcelada despesa = result.Should().ContainSingle().Subject;
+        despesa.Parcelas[2].Pagamento.DataProjetada.Should().Be(_vencimento);
+        despesa.Parcelas.Count(p => p.Pagamento.EstaPago).Should().Be(2);
+    }
+
+    // A compra vista pela primeira vez na fatura seguinte, antes de o alias ser tratado, já ganhou a despesa dela.
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_DespesaCriadaDeParcelaPosterior_Deve_NaoCriar(
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra,
+        LancamentoCartao parcelaSeguinte)
+    {
+        VencimentoFatura vencimentoSeguinte = (VencimentoFatura)_vencimento.Value.AddMonths(1);
+        IReadOnlyList<TransacaoCartao> saidasSeguinte = faturas.Importar(cartao, vencimentoSeguinte, Compra(parcelaSeguinte.Identidade, numero: 4));
+        DespesaParcelada existente = CriarDoAlias(faturas, compra, cartao, parceladas: [], saidasSeguinte).Single();
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra).Concat(saidasSeguinte).ToArray();
+
+        IReadOnlyList<DespesaParcelada> result = CriarDoAlias(faturas, compra, cartao, [existente], saidas);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_ComprasGemeas_Deve_CriarUmaPorCompra(
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra,
+        LancamentoCartao gemea)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra, gemea);
+
+        IReadOnlyList<DespesaParcelada> result = CriarDoAlias(faturas, compra, cartao, parceladas: [], saidas);
+
+        result.Should().HaveCount(2);
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_ComprasDeDoisAliases_Deve_CriarApenasADoAlias(
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra,
+        LancamentoCartao outraCompra)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra, Compra(outraCompra.Identidade, descricao: "OUTRA LOJA"));
+
+        IReadOnlyList<DespesaParcelada> result = CriarDoAlias(faturas, compra, cartao, parceladas: [], saidas);
+
+        result.Should().ContainSingle().Which.Descricao.Should().Be((TextoObrigatorio)DescricaoCompra);
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_CompraAVista_Deve_NaoCriar(
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra)
+    {
+        LancamentoCartao compraAVista = Compra(compra.Identidade, numero: null);
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compraAVista);
+
+        IReadOnlyList<DespesaParcelada> result = CriarDoAlias(faturas, compraAVista, cartao, parceladas: [], saidas);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_BeneficiarioSemOAlias_Deve_LancarExcecao(
+        IdUsuario idUsuario,
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra);
+
+        Action act = () => DespesaParceladaFactory.CriarDoAlias(
+            idUsuario,
+            faturas.BeneficiarioDe(compra),
+            (Alias)"OUTRA LOJA",
+            faturas.Categorias,
+            [cartao],
+            parceladasDoUsuario: [],
+            faturas.Importacoes,
+            saidas);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("alias");
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_ImportacaoForaDaLista_Deve_LancarExcecao(
+        IdUsuario idUsuario,
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra);
+
+        Action act = () => DespesaParceladaFactory.CriarDoAlias(
+            idUsuario,
+            faturas.BeneficiarioDe(compra),
+            compra.AliasTextoBeneficiario!,
+            faturas.Categorias,
+            [cartao],
+            parceladasDoUsuario: [],
+            importacoesFatura: [],
+            saidas);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("importacoesFatura");
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_CartaoForaDaLista_Deve_LancarExcecao(
+        IdUsuario idUsuario,
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra);
+
+        Action act = () => DespesaParceladaFactory.CriarDoAlias(
+            idUsuario,
+            faturas.BeneficiarioDe(compra),
+            compra.AliasTextoBeneficiario!,
+            faturas.Categorias,
+            cartoesDoUsuario: [],
+            parceladasDoUsuario: [],
+            faturas.Importacoes,
+            saidas);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesDoUsuario");
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_BeneficiarioDeOutroUsuario_Deve_LancarExcecao(
+        IdUsuario idUsuario,
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra);
+        Beneficiario beneficiarioOutroUsuario = BeneficiariosResolvidos.Dos(IdUsuario.FromNewVersion7Guid(), [compra]).Single();
+
+        Action act = () => DespesaParceladaFactory.CriarDoAlias(
+            idUsuario,
+            beneficiarioOutroUsuario,
+            compra.AliasTextoBeneficiario!,
+            faturas.Categorias,
+            [cartao],
+            parceladasDoUsuario: [],
+            faturas.Importacoes,
+            saidas);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiario");
+    }
+
+    private static IReadOnlyList<DespesaParcelada> CriarDoAlias(
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra,
+        Cartao cartao,
+        IReadOnlyCollection<DespesaParcelada> parceladas,
+        IEnumerable<TransacaoCartao> saidasAlias)
+    {
+        return DespesaParceladaFactory.CriarDoAlias(
+            cartao.IdUsuario,
+            faturas.BeneficiarioDe(compra),
+            compra.AliasTextoBeneficiario!,
+            faturas.Categorias,
+            [cartao],
+            parceladas,
+            faturas.Importacoes,
+            saidasAlias);
+    }
+
     /// <param name="numero">Nulo na compra à vista.</param>
     private static LancamentoCartao Compra(
         IdentidadeLancamento identidade,
@@ -367,6 +577,19 @@ public sealed class DespesaParceladaFactoryTests
     {
         public CompraAutoDataAttribute()
             : base(fixture => fixture.Register((IdentidadeLancamento identidade) => Compra(identidade)))
+        {
+        }
+    }
+
+    /// <summary>Como o <see cref="CompraAutoDataAttribute"/>, com tudo do mesmo usuário, o das faturas importadas.</summary>
+    private sealed class CompraFaturasImportadasAutoDataAttribute : DomainAutoDataAttribute
+    {
+        public CompraFaturasImportadasAutoDataAttribute()
+            : base(fixture =>
+            {
+                fixture.Freeze<IdUsuario>();
+                fixture.Register((IdentidadeLancamento identidade) => Compra(identidade));
+            })
         {
         }
     }

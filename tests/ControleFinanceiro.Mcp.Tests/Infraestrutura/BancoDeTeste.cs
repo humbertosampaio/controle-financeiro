@@ -48,7 +48,7 @@ internal sealed class BancoDeTeste
     {
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(conta.IdUsuario, lancamentos);
         IReadOnlyList<TransacaoConta> transacoes = LoteTransacoesContaFactory
-            .Criar(conta.IdUsuario, beneficiarios, categoriasDoUsuario: [], conta, importacao, lancamentos)
+            .Criar(conta.IdUsuario, categoriasDoUsuario: [], conta, importacao, lancamentos)
             .Value;
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(conta.IdUsuario);
@@ -81,7 +81,7 @@ internal sealed class BancoDeTeste
     {
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, lancamentos);
         IReadOnlyList<TransacaoCartao> transacoes = LoteTransacoesCartaoFactory
-            .Criar(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, importacao, lancamentos)
+            .Criar(cartao.IdUsuario, categoriasDoUsuario: [], cartao, importacao, lancamentos)
             .Value;
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(cartao.IdUsuario);
@@ -109,7 +109,7 @@ internal sealed class BancoDeTeste
     {
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, [parcela]);
         TransacaoCartao compra = LoteTransacoesCartaoFactory
-            .Criar(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, importacao, [parcela])
+            .Criar(cartao.IdUsuario, categoriasDoUsuario: [], cartao, importacao, [parcela])
             .Value
             .Single();
         DespesaParcelada parcelada = DespesaParceladaFactory

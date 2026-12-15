@@ -6,12 +6,17 @@ namespace ControleFinanceiro.WebApi.Endpoints.Importacoes.ImportarFatura;
 /// id e a data das saídas candidatas.
 /// </summary>
 /// <param name="DataVencimento">A data em que a fatura vence: a do arquivo ou a informada.</param>
+/// <param name="BeneficiariosSemAlias">
+/// Quantos textos de beneficiário distintos do arquivo ainda não são alias: as compras deles entram sem despesa, que nasce
+/// quando o alias é cadastrado.
+/// </param>
 /// <param name="AvisoPagamentoFaturaAnterior">Presente quando a fatura não traz o pagamento da anterior.</param>
 /// <param name="AvisoVencimentoForaCiclo">Presente quando o vencimento não fecha com o ciclo cadastrado de algum cartão.</param>
 /// <param name="CandidatosPagamentoFatura">As saídas da conta que provavelmente pagaram esta fatura, ainda sem ligação.</param>
 public sealed record class ImportarFaturaResponse(
     DateOnly DataVencimento,
     IReadOnlyList<ImportarFaturaResponse.CartaoImportado> Cartoes,
+    int BeneficiariosSemAlias,
     string? AvisoPagamentoFaturaAnterior,
     string? AvisoVencimentoForaCiclo,
     IReadOnlyList<ImportarFaturaResponse.CandidatoPagamentoFaturaResponse> CandidatosPagamentoFatura)

@@ -9,7 +9,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// sem a rodada por valor igual, gêmeas de valores diferentes poderiam trocar de despesa entre meses e registrar o efetivo
 /// errado. O que sobra casa na ordem de valor. O desempate pelo id torna o resultado independente da ordem das listas.
 /// </summary>
-internal static class EmparelhamentoParcelas
+internal static class EmparelhamentoParcelasService
 {
     public static IEnumerable<Vinculo> Emparelhar(IEnumerable<TransacaoCartao> transacoes, IEnumerable<Vaga> vagas)
     {

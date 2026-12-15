@@ -26,7 +26,7 @@ public sealed class ImportacaoParaModeloTests
         JsonObject json = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, semAvisos).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo(
-            "layout", "banco", "periodo", "conta_nova", "lidas", "novas", "ja_existentes", "resumo");
+            "layout", "banco", "periodo", "lidas", "novas", "ja_existentes", "beneficiarios_sem_alias", "resumo");
     }
 
     [Theory, DomainAutoData]
@@ -37,10 +37,10 @@ public sealed class ImportacaoParaModeloTests
         json.Texto("layout").Should().Be(LayoutArquivoImportacao.C6ContaCsv);
         json.Texto("banco").Should().Be(importado.Banco.Name);
         Periodo(json, "periodo").Should().Be((importado.Periodo.Inicio, importado.Periodo.Fim));
-        json["conta_nova"]!.GetValue<bool>().Should().Be(importado.ContaNova);
         json["lidas"]!.GetValue<int>().Should().Be(importado.Lidas);
         json["novas"]!.GetValue<int>().Should().Be(importado.Novas);
         json["ja_existentes"]!.GetValue<int>().Should().Be(importado.JaExistentes);
+        json["beneficiarios_sem_alias"]!.GetValue<int>().Should().Be(importado.BeneficiariosSemAlias);
     }
 
     [Theory, DomainAutoData]
@@ -72,7 +72,7 @@ public sealed class ImportacaoParaModeloTests
         JsonObject json = ImportacaoParaModelo.DaFatura(LayoutArquivoImportacao.C6CartaoCsv, fatura, semAvisos).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo(
-            "layout", "banco", "periodo", "vencimento", "cartoes", "lidas", "novas", "ja_existentes", "resumo");
+            "layout", "banco", "periodo", "vencimento", "cartoes", "lidas", "novas", "ja_existentes", "beneficiarios_sem_alias", "resumo");
         json["cartoes"]!.AsArray().Should().OnlyContain(cartao => cartao!.AsObject().Select(campo => campo.Key).SequenceEqual(
             new[] { "final", "lidas", "novas", "ja_existentes", "despesas_parceladas", "despesas_adiadas" }));
     }
@@ -189,7 +189,7 @@ public sealed class ImportacaoParaModeloTests
     }
 
     [Theory, DomainAutoData]
-    public void Serializar_Quando_FalhaComPendenciasDaFatura_Deve_LevarAsQuantidadesEOsFinaisSemCartao(
+    public void Serializar_Quando_FalhaComPendenciasDaFatura_Deve_LevarAsCategoriasEOsFinaisSemCartao(
         SufixoCartao semCartao,
         Cartao cartao,
         IReadOnlyList<Alias> beneficiarios,
@@ -206,31 +206,15 @@ public sealed class ImportacaoParaModeloTests
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("erro", "pendencias");
         JsonObject lidas = json["pendencias"]!.AsObject();
-        lidas.Select(campo => campo.Key).Should().Equal("beneficiarios", "categorias", "finais_sem_cartao");
-        lidas["beneficiarios"]!.GetValue<int>().Should().Be(beneficiarios.Count);
+        lidas.Select(campo => campo.Key).Should().Equal("categorias", "finais_sem_cartao");
         lidas["categorias"]!.GetValue<int>().Should().Be(categorias.Count);
         lidas["finais_sem_cartao"]!.AsArray().Select(final => final!.GetValue<string>()).Should().Equal((string)semCartao);
     }
 
     [Theory, DomainAutoData]
-    public void Serializar_Quando_FalhaComPendenciasDoExtrato_Deve_LevarSoOsBeneficiarios(IReadOnlyList<Alias> beneficiarios)
+    public void Resumo_Quando_Extrato_Deve_DescreverOArquivoEAsContagens(ExtratoImportadoDto importado)
     {
-        JsonObject json = ImportacaoParaModelo
-            .Falha(ErrosParaModelo.Importacao.BeneficiariosNaoResolvidos, PendenciasImportacaoParaModelo.DoExtrato(beneficiarios))
-            .Serializar();
-
-        JsonObject pendencias = json["pendencias"]!.AsObject();
-        pendencias["beneficiarios"]!.GetValue<int>().Should().Be(beneficiarios.Count);
-        pendencias["categorias"]!.GetValue<int>().Should().Be(0);
-        pendencias["finais_sem_cartao"]!.AsArray().Should().BeEmpty();
-    }
-
-    [Theory, DomainAutoData]
-    public void Resumo_Quando_ExtratoComContaExistente_Deve_DescreverOArquivoEAsContagens(ExtratoImportadoDto importado)
-    {
-        ExtratoImportadoDto contaExistente = importado with { ContaNova = false };
-
-        string? resumo = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, contaExistente).Resumo;
+        string? resumo = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, importado with { BeneficiariosSemAlias = 0 }).Resumo;
 
         resumo.Should().Be(
             $"Importa o extrato c6-conta-csv da conta final {importado.SufixoConta} do {importado.Banco.Name}, de {Data(importado.Periodo.Inicio)} a {Data(importado.Periodo.Fim)}: "
@@ -238,13 +222,21 @@ public sealed class ImportacaoParaModeloTests
     }
 
     [Theory, DomainAutoData]
-    public void Resumo_Quando_ExtratoComContaNova_Deve_DizerQueCriaAConta(ExtratoImportadoDto importado)
+    public void Resumo_Quando_UmBeneficiarioSemAlias_Deve_TerminarComOTextoNoSingular(ExtratoImportadoDto importado)
     {
-        ExtratoImportadoDto contaNova = importado with { ContaNova = true, TipoConta = TipoConta.ContaCorrente };
+        string? resumo = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, importado with { BeneficiariosSemAlias = 1 }).Resumo;
 
-        string? resumo = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, contaNova).Resumo;
+        resumo.Should().EndWith("; 1 texto de beneficiário sem alias.");
+    }
 
-        resumo.Should().EndWith($"; cria a conta corrente final {importado.SufixoConta} do {importado.Banco.Name}.");
+    [Theory, DomainAutoData]
+    public void Resumo_Quando_FaturaComBeneficiariosSemAlias_Deve_TerminarComAContagem(Fatura fatura, FaturaImportadaDto importada)
+    {
+        FaturaImportadaDto comPendentes = importada with { BeneficiariosSemAlias = 3 };
+
+        string? resumo = ImportacaoParaModelo.DaFatura(LayoutArquivoImportacao.C6CartaoCsv, fatura, comPendentes).Resumo;
+
+        resumo.Should().EndWith("; 3 textos de beneficiário sem alias.");
     }
 
     [Theory, DomainAutoData]
@@ -288,6 +280,16 @@ public sealed class ImportacaoParaModeloTests
             importado with { Novas = 0, JaExistentes = importado.Lidas });
 
         repetida.ConfereResumo(resumo).Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void ConfereResumo_Quando_AliasCadastradoDepoisDaPrevia_Deve_RetornarFalso(ExtratoImportadoDto importado)
+    {
+        ExtratoImportadoDto previa = importado with { BeneficiariosSemAlias = 2 };
+        string resumo = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, previa).Resumo!;
+        ImportacaoParaModelo confirmacao = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, previa with { BeneficiariosSemAlias = 1 });
+
+        confirmacao.ConfereResumo(resumo).Should().BeFalse();
     }
 
     /// <summary>

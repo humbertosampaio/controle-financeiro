@@ -1,5 +1,4 @@
 using AutoFixture.Xunit2;
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Importacoes;
@@ -24,7 +23,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         [Frozen] Parcela parcela,
         LancamentoCartao lancamento)
     {
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [lancamento]);
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento]);
 
         TransacaoCartao transacao = result.Should().Succeed().Which.Should().ContainSingle().Subject;
         transacao.Parcela.Should().Be(parcela);
@@ -39,7 +38,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         LancamentoCartao primeiro,
         LancamentoCartao segundo)
     {
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [primeiro, segundo]);
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [primeiro, segundo]);
 
         result.Should().Succeed().Which.Should().OnlyContain(t => t.MesVencimentoFatura == importacao.MesVencimento);
     }
@@ -51,7 +50,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         LancamentoCartao lancamento)
     {
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [lancamento]);
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento]);
 
         TransacaoCartao transacao = result.Should().Succeed().Which.Should().ContainSingle().Subject;
         transacao.IdCartao.Should().Be(cartao.Id);
@@ -65,7 +64,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         LancamentoCartao lancamento)
     {
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [lancamento.ComoPagamentoFaturaAnterior()]);
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento.ComoPagamentoFaturaAnterior()]);
 
         result.Should().Succeed()
             .Which.Should().ContainSingle()
@@ -79,9 +78,9 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         LancamentoCartao lancamento)
     {
-        TransacaoCartao semMarca = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [lancamento]).Value.Single();
+        TransacaoCartao semMarca = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento]).Value.Single();
 
-        TransacaoCartao comMarca = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [lancamento.ComoPagamentoFaturaAnterior()]).Value.Single();
+        TransacaoCartao comMarca = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento.ComoPagamentoFaturaAnterior()]).Value.Single();
 
         comMarca.Chave.Should().Be(semMarca.Chave);
     }
@@ -98,7 +97,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
     {
         IdentidadeLancamento identidade = IdentidadeLancamento.Composta(identificador).Value.ComValor(valor);
         LancamentoCartao lancamento = LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela: null, categoriaBanco: null, identidade);
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [lancamento, lancamento]);
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento, lancamento]);
 
         result.Should().Succeed().Which.Select(t => t.Chave).Should().Equal(
             ChaveDeduplicacao.Calcular(cartao.Banco, cartao.Id, identidade, ordinal: 1),
@@ -112,7 +111,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         LancamentoCartao lancamento)
     {
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComAliasesResolvidos(idUsuario, cartaoDeOutroUsuario, importacao, [lancamento]);
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartaoDeOutroUsuario, importacao, [lancamento]);
 
         result.Should().FailWith(ErroOrigemNaoPertenceAoUsuario.Instancia);
     }
@@ -124,7 +123,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacaoDeOutroCartao,
         LancamentoCartao lancamento)
     {
-        Action criar = () => CriarComAliasesResolvidos(idUsuario, cartao, importacaoDeOutroCartao, [lancamento]);
+        Action criar = () => CriarComCategoriasResolvidas(idUsuario, cartao, importacaoDeOutroCartao, [lancamento]);
 
         criar.Should().ThrowExactly<ArgumentException>().WithParameterName("importacao");
     }
@@ -141,7 +140,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
     {
         LancamentoCartao compra = LancamentoCartao.Criar(data, hora: null, -valor, estabelecimento, contraparte: null, parcela: null, categoriaBanco: null, identidade);
 
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [compra]);
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [compra]);
 
         result.Should().Succeed()
             .Which.Should().ContainSingle()
@@ -161,7 +160,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
     {
         LancamentoCartao entrada = LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela: null, categoriaBanco: null, identidade);
 
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComAliasesResolvidos(idUsuario, cartao, importacao, [entrada]);
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [entrada]);
 
         result.Should().Succeed()
             .Which.Should().ContainSingle()
@@ -169,7 +168,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_DescricaoDaCompraSemAlias_Deve_RetornarBeneficiariosNaoResolvidos(
+    public void Criar_Quando_DescricaoDaCompraSemAlias_Deve_CriarATransacaoComOAliasDaDescricao(
         [Frozen] IdUsuario idUsuario,
         [Frozen] Cartao cartao,
         ImportacaoFatura importacao,
@@ -182,27 +181,22 @@ public sealed class LoteTransacoesCartaoFactoryTests
 
         Result<IReadOnlyList<TransacaoCartao>, Erro> result = LoteTransacoesCartaoFactory.Criar(
             idUsuario,
-            beneficiariosDoUsuario: [],
             categoriasDoUsuario: [],
             cartao,
             importacao,
             [compra]);
 
-        result.Should().FailWith(ErroBeneficiariosNaoResolvidos.Instancia);
+        result.Should().Succeed().Which.Should().ContainSingle().Which.AliasTextoBeneficiario.Should().Be((Alias)(string)estabelecimento);
     }
 
-    /// <summary>
-    /// Cria o lote com um beneficiário para cada texto de beneficiário e uma categoria para cada categoria do banco dos
-    /// lançamentos, para não falhar por isso.
-    /// </summary>
-    private static Result<IReadOnlyList<TransacaoCartao>, Erro> CriarComAliasesResolvidos(
+    /// <summary>Cria o lote com uma categoria para cada categoria do banco dos lançamentos, para não falhar por isso.</summary>
+    private static Result<IReadOnlyList<TransacaoCartao>, Erro> CriarComCategoriasResolvidas(
         IdUsuario idUsuario,
         Cartao cartao,
         ImportacaoFatura importacao,
         IReadOnlyList<LancamentoCartao> lancamentos)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, lancamentos);
         IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas.Dos(idUsuario, lancamentos);
-        return LoteTransacoesCartaoFactory.Criar(idUsuario, beneficiarios, categorias, cartao, importacao, lancamentos);
+        return LoteTransacoesCartaoFactory.Criar(idUsuario, categorias, cartao, importacao, lancamentos);
     }
 }

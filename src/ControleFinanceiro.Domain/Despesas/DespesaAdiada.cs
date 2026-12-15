@@ -158,6 +158,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
 
     public bool EstaPagaPelaFatura(FaturaCartao fatura) => ConstaNaFatura(fatura) && Pagamento.FoiPagoPorTransacao;
 
+    public Maybe<IdTransacao> SaidaPagamentoFatura(FaturaCartao fatura) => ConstaNaFatura(fatura) ? Pagamento.TransacaoPagamento : Maybe<IdTransacao>.None;
+
     bool IDespesaDoCartao.PagarFatura(FaturaCartao fatura, IdTransacao idSaida, DateOnly dataPagamento)
     {
         if (!ConstaNaFatura(fatura))

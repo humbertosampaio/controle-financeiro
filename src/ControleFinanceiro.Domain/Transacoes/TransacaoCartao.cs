@@ -6,7 +6,7 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Transacoes;
 
 /// <summary>Uma transação vinda da fatura de um cartão: a compra, à vista ou parcelada, o estorno, a tarifa ou o pagamento da fatura anterior.</summary>
-public sealed class TransacaoCartao : Transacao
+public sealed class TransacaoCartao : Transacao, ICompraCartao
 {
     public IdCartao IdCartao { get; private set; }
 
@@ -35,11 +35,13 @@ public sealed class TransacaoCartao : Transacao
     public override string? TextoBeneficiario => LancamentoCartao.TextoBeneficiarioDe(EhSaida, Descricao);
 
     /// <summary>
-    /// Verdadeiro na saída sem parcela. A linha sem texto de beneficiário fica de fora porque a despesa exige um
-    /// beneficiário, como no <see cref="LancamentoCartao.EhCompraParcelada"/>. O pagamento da fatura anterior e o estorno
-    /// chegam como entrada e também ficam de fora.
+    /// Verdadeiro na saída sem parcela que <see cref="Transacao.MencionaBeneficiario"/>. O pagamento da fatura anterior e o
+    /// estorno chegam como entrada e ficam de fora.
     /// </summary>
-    public bool EhCompraAVista => EhSaida && !EhParcelada && AliasTextoBeneficiario is not null;
+    public bool GeraDespesaAdiada => EhSaida && !EhParcelada && MencionaBeneficiario;
+
+    /// <inheritdoc/>
+    public bool GeraDespesaParcelada => EhParcelaPaga && MencionaBeneficiario;
 
     private TransacaoCartao()
     {

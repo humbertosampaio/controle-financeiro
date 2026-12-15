@@ -16,10 +16,10 @@ namespace ControleFinanceiro.Application.Importacoes;
 /// <summary>
 /// O que a importação de uma fatura faz depois de ler o arquivo, em qualquer rota: confere o vencimento com as compras
 /// (<see cref="Fatura.ConferirVencimento"/>), que todo final já tem cartão, que a fatura não foi importada com outro
-/// vencimento no mesmo mês (<see cref="ImportacaoArquivoFactory.ConferirVencimentoFatura"/>) e que todo texto de
-/// beneficiário e toda categoria do banco já são alias e acrescenta, de cada cartão, a
-/// importação, só as transações novas e as despesas parceladas que faltam, e, das compras à vista novas sem despesa
-/// prevista, as despesas adiadas já cobradas. O <see cref="AplicarAsync"/> deixa tudo no escopo sem gravar, para a
+/// vencimento no mesmo mês (<see cref="ImportacaoArquivoFactory.ConferirVencimentoFatura"/>) e que toda categoria do banco
+/// já é alias, conta os textos de beneficiário sem alias e acrescenta, de cada cartão, a importação, só as transações
+/// novas e as despesas parceladas que faltam, e, das compras à vista novas sem despesa prevista, as despesas adiadas já
+/// cobradas. A compra cujo texto ainda não é alias fica sem despesa até o alias ser cadastrado. O <see cref="AplicarAsync"/> deixa tudo no escopo sem gravar, para a
 /// prévia que descarta o escopo; o <see cref="ImportarAsync"/> grava num commit só. Nada é gravado quando o resultado é
 /// de erro.
 /// </summary>
@@ -84,6 +84,9 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<DespesaAdiada> adiadasDoUsuario = await _despesaRepository.ListarAdiadasAsync(ct);
         IReadOnlyList<ImportacaoFatura> importacoesFaturaMes = await _importacaoFaturaRepository.ListarEmAsync(fatura.Vencimento.Mes, ct);
+        int beneficiariosSemAlias = AliasesBeneficiarioPendentesService
+            .Listar(idUsuario, beneficiariosDoUsuario, fatura.Lancamentos.Select(l => l.Lancamento))
+            .Count;
 
         return await fatura
             .ConferirVencimento()
@@ -100,6 +103,7 @@ public sealed class ImportacaoFaturaAppService
                 cartoes))
             .Map(lotes => AcrescentarAsync(
                 fatura,
+                beneficiariosSemAlias,
                 lotes,
                 novas => DespesaAdiadaFactory.CriarDaFatura(
                     idUsuario,
@@ -198,7 +202,7 @@ public sealed class ImportacaoFaturaAppService
                 lancamentos.Count,
                 importadaEm)
             .Bind(importacao => LoteTransacoesCartaoFactory
-                .Criar(idUsuario, beneficiariosDoUsuario, categoriasDoUsuario, cartao, importacao, lancamentos)
+                .Criar(idUsuario, categoriasDoUsuario, cartao, importacao, lancamentos)
                 .Map(transacoes =>
                 {
                     IReadOnlyList<DespesaParcelada> despesasParceladas = DespesaParceladaFactory.CriarDaFatura(
@@ -219,6 +223,7 @@ public sealed class ImportacaoFaturaAppService
     /// </param>
     private async Task<FaturaImportadaDto> AcrescentarAsync(
         Fatura fatura,
+        int beneficiariosSemAlias,
         IReadOnlyList<LoteCartao> lotes,
         Func<IReadOnlyList<TransacaoCartao>, IReadOnlyList<DespesaAdiada>> criarAdiadas,
         CancellationToken ct)
@@ -258,6 +263,7 @@ public sealed class ImportacaoFaturaAppService
                     acrescentado.Lote.DespesasParceladas.Count,
                     despesasAdiadas.Count(d => d.IdCartao == acrescentado.Lote.Cartao.Id)))
                 .ToArray(),
+            beneficiariosSemAlias,
             fatura.ConferirPagamentoAnterior(),
             vencimentoCicloCartoes);
     }
