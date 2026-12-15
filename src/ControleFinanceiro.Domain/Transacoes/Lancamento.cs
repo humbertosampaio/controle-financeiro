@@ -70,6 +70,12 @@ public abstract class Lancamento : ValueObject
     /// <summary>O alias do <see cref="TextoBeneficiario"/>; nulo quando não há texto ou ele fica vazio depois de normalizado.</summary>
     public Alias? AliasTextoBeneficiario => Alias.DoTextoOuNulo(TextoBeneficiario);
 
+    /// <summary>
+    /// Verdadeiro quando o <see cref="TextoBeneficiario"/> serve de alias: só então a linha pode ganhar uma despesa, que
+    /// exige um beneficiário.
+    /// </summary>
+    public bool MencionaBeneficiario => AliasTextoBeneficiario is not null;
+
     /// <summary>O alias da <see cref="CategoriaBanco"/>; nulo quando não há categoria ou ela fica vazia depois de normalizada.</summary>
     public Alias? AliasCategoriaBanco => Alias.DoTextoOuNulo(CategoriaBanco);
 

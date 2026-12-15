@@ -161,37 +161,37 @@ public sealed class LancamentoCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void EhCompraParcelada_Quando_SaidaComParcela_Deve_SerVerdadeiro(LancamentoCartao lancamento, ReaisPositivo valor, Parcela parcela)
+    public void GeraDespesaParcelada_Quando_SaidaComParcela_Deve_SerVerdadeiro(LancamentoCartao lancamento, ReaisPositivo valor, Parcela parcela)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor, parcela: parcela);
 
-        compra.EhCompraParcelada.Should().BeTrue();
+        compra.GeraDespesaParcelada.Should().BeTrue();
     }
 
     [Theory, DomainAutoData]
-    public void EhCompraParcelada_Quando_AVista_Deve_SerFalso(LancamentoCartao lancamento, ReaisPositivo valor)
+    public void GeraDespesaParcelada_Quando_AVista_Deve_SerFalso(LancamentoCartao lancamento, ReaisPositivo valor)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor);
 
-        compra.EhCompraParcelada.Should().BeFalse();
+        compra.GeraDespesaParcelada.Should().BeFalse();
     }
 
     [Theory]
     [InlineDomainAutoData(10)]
     [InlineDomainAutoData(0)]
-    public void EhCompraParcelada_Quando_NaoEhSaida_Deve_SerFalso(decimal valor, LancamentoCartao lancamento, Parcela parcela)
+    public void GeraDespesaParcelada_Quando_NaoEhSaida_Deve_SerFalso(decimal valor, LancamentoCartao lancamento, Parcela parcela)
     {
         LancamentoCartao naoSaida = ComValor(lancamento, valor, parcela: parcela);
 
-        naoSaida.EhCompraParcelada.Should().BeFalse();
+        naoSaida.GeraDespesaParcelada.Should().BeFalse();
     }
 
     [Theory, DomainAutoData]
-    public void EhCompraParcelada_Quando_DescricaoNormalizaParaVazio_Deve_SerFalso(LancamentoCartao lancamento, ReaisPositivo valor, Parcela parcela)
+    public void GeraDespesaParcelada_Quando_DescricaoNormalizaParaVazio_Deve_SerFalso(LancamentoCartao lancamento, ReaisPositivo valor, Parcela parcela)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor, descricao: (TextoObrigatorio)TextoQueNormalizaParaVazio, parcela: parcela);
 
-        compra.EhCompraParcelada.Should().BeFalse();
+        compra.GeraDespesaParcelada.Should().BeFalse();
     }
 
     [Theory, DomainAutoData]

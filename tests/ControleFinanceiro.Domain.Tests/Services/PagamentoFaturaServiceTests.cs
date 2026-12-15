@@ -563,6 +563,132 @@ public sealed class PagamentoFaturaServiceTests
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasPagasPelaSaida");
     }
 
+    [Theory, PagamentoFaturaAutoData]
+    public void SaidaPagamentoFatura_Quando_AdiadaPagaPelaFatura_Deve_DevolverASaida(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        Transacao saida = PagarAdiada(despesa, cartao, transacoes, compra, pagamento);
+
+        despesa.SaidaPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia)).Should().HaveValue(saida.Id);
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void SaidaPagamentoFatura_Quando_AdiadaCobradaEPendente_Deve_SerVazia(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra)
+    {
+        Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+
+        despesa.SaidaPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia)).Should().HaveNoValue();
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void SaidaPagamentoFatura_Quando_AdiadaDeOutraFatura_Deve_SerVazia(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        PagarAdiada(despesa, cartao, transacoes, compra, pagamento);
+
+        despesa.SaidaPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia.Posterior())).Should().HaveNoValue();
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void SaidaPagamentoFatura_Quando_ParcelaDoMesPagaPelaFatura_Deve_DevolverASaida(
+        [Frozen] Cartao cartao,
+        DespesaParcelada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        MesReferencia mesVencimento = despesa.Parcelas[0].MesReferencia;
+        Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 1)));
+        Transacao saida = transacoes.DaConta(pagamento.AVista());
+        PagamentoFaturaService.Pagar(saida, cartao, mesVencimento, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+
+        despesa.SaidaPagamentoFatura(FaturaDe(cartao, mesVencimento)).Should().HaveValue(saida.Id);
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void SaidaPagamentoFatura_Quando_ParcelaNasceuPaga_Deve_SerVazia([Frozen] Cartao cartao, Fixture fixture)
+    {
+        fixture.Inject((Parcela)(3, 10));
+        DespesaParcelada despesa = fixture.Create<DespesaParcelada>();
+
+        despesa.SaidaPagamentoFatura(FaturaDe(cartao, despesa.Parcelas[0].MesReferencia)).Should().HaveNoValue();
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void SaidasPagamentoFatura_Quando_DuasDespesasPagasPelaMesmaSaida_Deve_DevolverASaidaUmaVez(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        DespesaAdiada outra,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste outraCompra,
+        SaidaDeTeste pagamento)
+    {
+        Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+        Cobrar(outra, cartao, transacoes.DoCartao(cartao, outraCompra.AVista()));
+        Transacao saida = transacoes.DaConta(pagamento.AVista());
+        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, [cartao], [despesa, outra], despesasPagasPelaSaida: []).Should().Succeed();
+
+        IReadOnlyList<IdTransacao> result = PagamentoFaturaService.SaidasPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa, outra]);
+
+        result.Should().Equal(saida.Id);
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void SaidasPagamentoFatura_Quando_DespesasPagasPorSaidasDiferentes_Deve_DevolverAsDuas(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        DespesaAdiada outra,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste outraCompra,
+        SaidaDeTeste pagamento,
+        SaidaDeTeste outroPagamento)
+    {
+        Transacao saida = PagarAdiada(despesa, cartao, transacoes, compra, pagamento);
+        Transacao outraSaida = PagarAdiada(outra, cartao, transacoes, outraCompra, outroPagamento);
+
+        IReadOnlyList<IdTransacao> result = PagamentoFaturaService.SaidasPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa, outra]);
+
+        result.Should().BeEquivalentTo([saida.Id, outraSaida.Id]);
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void SaidasPagamentoFatura_Quando_NenhumaDespesaPaga_Deve_SerVazia(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra)
+    {
+        Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+
+        PagamentoFaturaService.SaidasPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa]).Should().BeEmpty();
+    }
+
+    /// <summary>Cobra a adiada pela compra e paga a fatura dela pelo pagamento, que é a saída devolvida.</summary>
+    private static Transacao PagarAdiada(DespesaAdiada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra, SaidaDeTeste pagamento)
+    {
+        Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+        Transacao saida = transacoes.DaConta(pagamento.AVista());
+        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+
+        return saida;
+    }
+
+    private static FaturaCartao FaturaDe(Cartao cartao, MesReferencia mesVencimento) => FaturaCartao.DoCartao(cartao.Id, [cartao], mesVencimento);
+
     private static void Cobrar(Despesa despesa, Cartao cartao, Transacao compra)
     {
         VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();

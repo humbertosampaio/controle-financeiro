@@ -2,7 +2,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
-using static ControleFinanceiro.Domain.Services.EmparelhamentoParcelas;
+using static ControleFinanceiro.Domain.Services.EmparelhamentoParcelasService;
 
 namespace ControleFinanceiro.Domain.Services;
 

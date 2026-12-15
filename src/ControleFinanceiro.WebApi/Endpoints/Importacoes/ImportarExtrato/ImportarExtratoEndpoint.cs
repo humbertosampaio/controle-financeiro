@@ -1,7 +1,6 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.Importacoes;
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
@@ -99,6 +98,7 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
             importado.Lidas,
             importado.Novas,
             importado.JaExistentes,
+            importado.BeneficiariosSemAlias,
             importado.PeriodoNaoImportado.Map(p => new ImportarExtratoResponse.Periodo(p.Inicio, p.Fim)).GetValueOrDefault(),
             importado.SomaPeriodo.IsFailure ? importado.SomaPeriodo.Error : null,
             candidatos.Select(Responder).ToArray());
@@ -138,11 +138,17 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;
 
-            case Falha.Dominio(ErroIdentificadorRepetido erro):
+            // No layout de conta informada, o sufixo digitado é a causa provável da conta não cadastrada.
+            case Falha.Dominio(ErroContaNaoResolvida erro) when LayoutArquivoImportacao.ExtratosContaInformada.Contains(layout):
+                AddError(r => r.SufixoConta, erro.Descricao);
+                await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
+                break;
+
+            case Falha.Dominio(ErroContaNaoResolvida erro):
                 await EnviarArquivoInvalidoAsync(erro.Descricao, ct);
                 break;
 
-            case Falha.Dominio(ErroBeneficiariosNaoResolvidos erro):
+            case Falha.Dominio(ErroIdentificadorRepetido erro):
                 await EnviarArquivoInvalidoAsync(erro.Descricao, ct);
                 break;
 

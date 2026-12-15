@@ -4,6 +4,10 @@ namespace ControleFinanceiro.WebApi.Endpoints.Importacoes.ImportarExtrato;
 /// O resumo da importação, os avisos, que não impedem a gravação, e os candidatos a pagamento de fatura. Do conteúdo
 /// dos lançamentos, só voltam o id e a data das saídas candidatas.
 /// </summary>
+/// <param name="BeneficiariosSemAlias">
+/// Quantos textos de beneficiário distintos do arquivo ainda não são alias: as transações entram e aparecem nas pendências
+/// dos beneficiários.
+/// </param>
 /// <param name="PeriodoNaoImportado">Os dias entre a importação anterior da conta e esta que nenhum arquivo cobriu.</param>
 /// <param name="AvisoSomaPeriodo">Presente quando a soma das transações gravadas no período não fecha com a do arquivo.</param>
 /// <param name="CandidatosPagamentoFatura">As saídas do extrato que provavelmente pagaram uma fatura, ainda sem ligação.</param>
@@ -13,6 +17,7 @@ public sealed record class ImportarExtratoResponse(
     int Lidas,
     int Novas,
     int JaExistentes,
+    int BeneficiariosSemAlias,
     ImportarExtratoResponse.Periodo? PeriodoNaoImportado,
     string? AvisoSomaPeriodo,
     IReadOnlyList<ImportarExtratoResponse.CandidatoPagamentoFaturaResponse> CandidatosPagamentoFatura)

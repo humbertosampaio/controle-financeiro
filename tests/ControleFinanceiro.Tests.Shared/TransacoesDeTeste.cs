@@ -1,4 +1,3 @@
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
@@ -40,9 +39,8 @@ public sealed class TransacoesDeTeste
     public TransacaoConta DaConta(Lancamento linha)
     {
         LancamentoConta lancamento = linha.NaConta();
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(_idUsuario, [lancamento]);
         ImportacaoExtrato importacao = ImportacaoArquivoFactory.Registrar(_conta, _layout, _periodo, lidas: 1, _importadaEm);
-        return LoteTransacoesContaFactory.Criar(_idUsuario, beneficiarios, categoriasDoUsuario: [], _conta, importacao, [lancamento]).Value.Single();
+        return LoteTransacoesContaFactory.Criar(_idUsuario, categoriasDoUsuario: [], _conta, importacao, [lancamento]).Value.Single();
     }
 
     /// <summary>
@@ -56,10 +54,9 @@ public sealed class TransacoesDeTeste
     public TransacaoCartao DoCartao(Cartao cartao, Lancamento linha)
     {
         LancamentoCartao lancamento = linha.NoCartao();
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(_idUsuario, [lancamento]);
         ImportacaoFatura importacao = ImportacaoArquivoFactory
             .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _layout, _periodo, _vencimentoFatura, lidas: 1, _importadaEm)
             .Value;
-        return LoteTransacoesCartaoFactory.Criar(_idUsuario, beneficiarios, categoriasDoUsuario: [], cartao, importacao, [lancamento]).Value.Single();
+        return LoteTransacoesCartaoFactory.Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, [lancamento]).Value.Single();
     }
 }

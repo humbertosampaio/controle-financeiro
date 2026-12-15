@@ -12,11 +12,12 @@ internal static class ImportacaoExtratoExtensions
 {
     extension(ApiComPostgresFixture api)
     {
-        /// <summary>O extrato fictício do C6 importado por um usuário sem pendências.</summary>
+        /// <summary>O extrato fictício do C6 importado por um usuário sem pendências, com a conta cadastrada antes.</summary>
         public async Task<ImportarExtratoResponse> ImportarExtratoC6Async(Guid idUsuario)
         {
             LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6ContaCsv;
             byte[] arquivo = ExtratoContaC6.Completo();
+            await api.ResolverContaDoExtratoAsync(idUsuario, layout, arquivo);
             await api.ResolverBeneficiariosDoExtratoAsync(idUsuario, layout, arquivo);
 
             using ByteArrayContent conteudo = new(arquivo);
