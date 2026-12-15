@@ -10,6 +10,7 @@ namespace ControleFinanceiro.Application.Importacoes;
 /// entra nele.
 /// </summary>
 /// <param name="ContaNova">Verdadeiro quando a importação criou a conta.</param>
+/// <param name="BeneficiariosSemAlias">Quantos textos de beneficiário distintos do arquivo ainda não são alias.</param>
 /// <param name="PeriodoNaoImportado">Os dias entre a importação anterior da conta e esta que nenhum arquivo cobriu.</param>
 /// <param name="SomaPeriodo">Falha, com o aviso em texto, quando a soma das transações gravadas no período não fecha com a do arquivo.</param>
 public sealed record ExtratoImportadoDto(
@@ -23,5 +24,6 @@ public sealed record ExtratoImportadoDto(
     int Lidas,
     int Novas,
     int JaExistentes,
+    int BeneficiariosSemAlias,
     Maybe<Periodo> PeriodoNaoImportado,
     Result SomaPeriodo);

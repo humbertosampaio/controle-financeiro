@@ -222,33 +222,21 @@ public sealed class ImportarExtratoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_BeneficiarioSemAlias_Deve_RetornarErroNoArquivoSemGravar(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_BeneficiarioSemAlias_Deve_GravarEContarOsTextos(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-
-        using HttpResponseMessage resposta = await ImportarAsync(idUsuario, ExtratoContaC6.Completo());
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
-        await DeveEstarSemImportacaoAsync();
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_BeneficiariosResolvidosDepoisDaRecusa_Deve_Importar(CadastrarUsuarioRequest cadastro)
-    {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        using HttpResponseMessage recusa = await ImportarAsync(idUsuario, ExtratoContaC6.Completo());
-        recusa.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        await ResolverBeneficiariosAsync(idUsuario, ExtratoContaC6.Completo());
 
         ImportarExtratoResponse corpo = await ImportarComSucessoAsync(idUsuario, ExtratoContaC6.Completo());
 
         corpo.Novas.Should().Be(ExtratoContaC6.QuantidadeLancamentos);
-        (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveCount(ExtratoContaC6.QuantidadeLancamentos);
+        corpo.BeneficiariosSemAlias.Should().BePositive();
+        List<Transacao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes);
+        transacoes.Where(t => t.MencionaBeneficiario).Should().OnlyContain(t => t.AliasTextoBeneficiario == (Alias)t.TextoBeneficiario);
+        transacoes.Select(t => t.AliasTextoBeneficiario).OfType<Alias>().Distinct().Should().HaveCount(corpo.BeneficiariosSemAlias);
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_OutroUsuarioResolveuOsTextos_Deve_RecusarOArquivo(
+    public async Task Post_Quando_OutroUsuarioResolveuOsTextos_Deve_ContarOsTextosComoSemAlias(
         CadastrarUsuarioRequest cadastro,
         CadastrarUsuarioRequest cadastroOutro)
     {
@@ -256,11 +244,9 @@ public sealed class ImportarExtratoEndpointTests : IAsyncLifetime
         Guid idOutro = await _api.CadastrarUsuarioAsync(cadastroOutro);
         await ResolverBeneficiariosAsync(idOutro, ExtratoContaC6.Completo());
 
-        using HttpResponseMessage resposta = await ImportarAsync(idUsuario, ExtratoContaC6.Completo());
+        ImportarExtratoResponse corpo = await ImportarComSucessoAsync(idUsuario, ExtratoContaC6.Completo());
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
-        await DeveEstarSemImportacaoAsync();
+        corpo.BeneficiariosSemAlias.Should().BePositive();
     }
 
     [Theory, ApiAutoData]

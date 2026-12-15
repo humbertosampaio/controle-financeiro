@@ -8,6 +8,7 @@ public sealed class ImportacaoLida
     public int Lidas { get; }
     public int Novas { get; }
     public int JaExistentes { get; }
+    public int BeneficiariosSemAlias { get; }
 
     /// <summary>Nulo na fatura.</summary>
     public bool? ContaNova { get; }
@@ -30,6 +31,7 @@ public sealed class ImportacaoLida
         Lidas = json["lidas"]!.GetValue<int>();
         Novas = json["novas"]!.GetValue<int>();
         JaExistentes = json["ja_existentes"]!.GetValue<int>();
+        BeneficiariosSemAlias = json["beneficiarios_sem_alias"]!.GetValue<int>();
         ContaNova = json["conta_nova"]?.GetValue<bool>();
 
         IReadOnlyList<JsonObject> cartoes = json["cartoes"]?.AsArray().Select(cartao => cartao!.AsObject()).ToArray() ?? [];

@@ -51,6 +51,13 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
     [JsonPropertyName("ja_existentes")]
     public int? JaExistentes { get; }
 
+    /// <summary>
+    /// Os textos de beneficiário distintos do arquivo que ainda não são alias. As transações entram assim mesmo; na fatura,
+    /// as compras deles ficam sem despesa até o usuário cadastrar o alias pela API.
+    /// </summary>
+    [JsonPropertyName("beneficiarios_sem_alias")]
+    public int? BeneficiariosSemAlias { get; }
+
     /// <summary>Só no extrato: os dias entre a importação anterior da conta e esta que nenhum arquivo cobriu.</summary>
     [JsonPropertyName("periodo_nao_importado")]
     public PeriodoParaModelo? PeriodoNaoImportado { get; }
@@ -90,6 +97,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         int lidas,
         int novas,
         int jaExistentes,
+        int beneficiariosSemAlias,
         PeriodoParaModelo? periodoNaoImportado,
         bool somaPeriodoFecha)
     {
@@ -100,6 +108,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         Lidas = lidas;
         Novas = novas;
         JaExistentes = jaExistentes;
+        BeneficiariosSemAlias = beneficiariosSemAlias;
         PeriodoNaoImportado = periodoNaoImportado;
         Avisos = somaPeriodoFecha ? null : [AvisoSomaPeriodo];
 
@@ -108,7 +117,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         string conta = contaNova ? $"; cria a {Minuscula(tipoConta.Name)} final {finalConta} do {banco.Name}" : string.Empty;
         Resumo = ResumoAprovado.Normalizar(
             $"Importa o extrato {layout.Value} da conta final {finalConta} do {banco.Name}, {Datas(periodo)}: "
-            + $"{Contagens(lidas, novas, jaExistentes)}{conta}.");
+            + $"{Contagens(lidas, novas, jaExistentes)}{conta}{SemAlias(beneficiariosSemAlias)}.");
     }
 
     /// <param name="avisos">Os avisos do domínio, que só trazem texto fixo.</param>
@@ -118,6 +127,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         Periodo periodo,
         DateOnly vencimento,
         IReadOnlyList<CartaoImportadoParaModelo> cartoes,
+        int beneficiariosSemAlias,
         IReadOnlyList<DocumentoMascarado> avisos)
     {
         Layout = layout;
@@ -128,6 +138,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         Lidas = cartoes.Sum(cartao => cartao.Lidas);
         Novas = cartoes.Sum(cartao => cartao.Novas);
         JaExistentes = cartoes.Sum(cartao => cartao.JaExistentes);
+        BeneficiariosSemAlias = beneficiariosSemAlias;
         Avisos = avisos.Count == 0 ? null : avisos.Select(aviso => (string)aviso).ToArray();
 
         // O vencimento amarra a confirmação à fatura da prévia: no layout em que o usuário informa a data, outra data na
@@ -135,7 +146,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         Resumo = ResumoAprovado.Normalizar(
             $"Importa a fatura {layout.Value} do {banco.Name} com vencimento em {vencimento.ToStringPtBr()}, {Datas(periodo)}: "
             + string.Join("; ", cartoes.Select(DescreverCartao))
-            + ".");
+            + $"{SemAlias(beneficiariosSemAlias)}.");
     }
 
     /// <summary>A <paramref name="importacao"/> como está, com os candidatos; a lista vazia fica de fora do payload.</summary>
@@ -163,6 +174,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
             importado.Lidas,
             importado.Novas,
             importado.JaExistentes,
+            importado.BeneficiariosSemAlias,
             importado.PeriodoNaoImportado.Map(PeriodoParaModelo.De).GetValueOrDefault(),
             importado.SomaPeriodo.IsSuccess);
     }
@@ -181,6 +193,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
             fatura.Periodo,
             importada.Vencimento,
             importada.Cartoes.Select(CartaoImportadoParaModelo.De).ToArray(),
+            importada.BeneficiariosSemAlias,
             avisos);
     }
 
@@ -203,6 +216,20 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         string adiadas = cartao.DespesasAdiadas == 1 ? "1 adiada" : $"{cartao.DespesasAdiadas} adiadas";
 
         return $"cartão final {cartao.Final}, {Contagens(cartao.Lidas, cartao.Novas, cartao.JaExistentes)}, cria {parceladas} e {adiadas}";
+    }
+
+    /// <summary>
+    /// A contagem dos textos sem alias, que amarra a confirmação aos aliases da prévia: o alias cadastrado entre as duas muda
+    /// o resumo. Vazia quando não há nenhum.
+    /// </summary>
+    private static string SemAlias(int beneficiariosSemAlias)
+    {
+        return beneficiariosSemAlias switch
+        {
+            0 => string.Empty,
+            1 => "; 1 texto de beneficiário sem alias",
+            _ => $"; {beneficiariosSemAlias} textos de beneficiário sem alias",
+        };
     }
 
     private static string Contagens(int lidas, int novas, int jaExistentes) => $"{lidas} lidas, {novas} novas e {jaExistentes} já existentes";

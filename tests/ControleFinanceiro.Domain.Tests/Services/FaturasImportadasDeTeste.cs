@@ -45,7 +45,7 @@ public class FaturasImportadasDeTeste
             .Value;
         _importacoes.Add(importacao);
 
-        return LoteTransacoesCartaoFactory.Criar(IdUsuario, _beneficiarios, _categorias, cartao, importacao, compras).Value;
+        return LoteTransacoesCartaoFactory.Criar(IdUsuario, _categorias, cartao, importacao, compras).Value;
     }
 
     /// <summary>O beneficiário que tem o alias da <paramref name="compra"/>, resolvida antes.</summary>

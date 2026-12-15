@@ -48,7 +48,6 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.Importacao.FaturaJaImportadaComOutroVencimento,
         ErrosParaModelo.Importacao.ContaDeOutroTipo,
         ErrosParaModelo.Importacao.CartoesNaoResolvidos,
-        ErrosParaModelo.Importacao.BeneficiariosNaoResolvidos,
         ErrosParaModelo.Importacao.CategoriasNaoResolvidas,
         ErrosParaModelo.Importacao.IdentificadorRepetido,
         ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.C6ContaCsv),
@@ -66,7 +65,6 @@ public sealed class ErrosParaModeloTests
         { ErroTransacaoPagaOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura },
         { ErroFaturaSemCobrancaPendente.Instancia, ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente },
         { ErroCartoesNaoResolvidos.Instancia, ErrosParaModelo.Importacao.CartoesNaoResolvidos },
-        { ErroBeneficiariosNaoResolvidos.Instancia, ErrosParaModelo.Importacao.BeneficiariosNaoResolvidos },
         { ErroCategoriasBancoNaoResolvidas.Instancia, ErrosParaModelo.Importacao.CategoriasNaoResolvidas },
         { ErroVencimentoIncompativelComFatura.Instancia, ErrosParaModelo.Importacao.VencimentoIncompativel },
         { ErroFaturaJaImportadaComOutroVencimento.Instancia, ErrosParaModelo.Importacao.FaturaJaImportadaComOutroVencimento },
@@ -161,7 +159,7 @@ public sealed class ErrosParaModeloTests
     {
         LancamentoConta repetido = lancamento.SemCategoria().ComIdentidade(identidade);
         Erro erro = LoteTransacoesContaFactory
-            .Criar(idUsuario, beneficiariosDoUsuario: [], categoriasDoUsuario: [], conta, importacao, [repetido, repetido])
+            .Criar(idUsuario, categoriasDoUsuario: [], conta, importacao, [repetido, repetido])
             .Error;
 
         ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Importacao.IdentificadorRepetido);

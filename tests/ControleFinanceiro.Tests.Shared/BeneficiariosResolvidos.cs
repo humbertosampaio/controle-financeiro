@@ -7,8 +7,8 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>
-/// Os beneficiários que deixam resolvidos os textos de beneficiário de um lote, para o teste que não trata deles criar
-/// as transações sem falhar com <see cref="ErroBeneficiariosNaoResolvidos"/>.
+/// Os beneficiários que deixam resolvidos os textos de beneficiário de um lote, para o teste que precisa das despesas que
+/// as compras do cartão só ganham com o beneficiário.
 /// </summary>
 public static class BeneficiariosResolvidos
 {

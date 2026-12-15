@@ -1,4 +1,3 @@
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
@@ -14,13 +13,13 @@ internal static class LoteTransacoes
 {
     /// <summary>
     /// Falha quando a conta ou o cartão é de outro usuário. Depois, os problemas do próprio arquivo, como o identificador
-    /// repetido, aparecem antes dos beneficiários não resolvidos, e estes, antes das categorias do banco não resolvidas.
+    /// repetido, aparecem antes das categorias do banco não resolvidas. O texto de beneficiário sem alias não impede o
+    /// lote: a transação entra e espera o alias.
     /// </summary>
     /// <param name="donoOrigem">O dono da conta ou do cartão do arquivo.</param>
-    /// <exception cref="ArgumentException">Quando uma das listas traz um beneficiário ou uma categoria de outro usuário.</exception>
+    /// <exception cref="ArgumentException">Quando a lista traz uma categoria de outro usuário.</exception>
     internal static UnitResult<Erro> Conferir(
         IdUsuario idUsuario,
-        IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
         IdUsuario donoOrigem,
         IReadOnlyList<Lancamento> lancamentos)
@@ -29,7 +28,6 @@ internal static class LoteTransacoes
             return ErroOrigemNaoPertenceAoUsuario.Instancia;
 
         return ConferirIdentificadores(lancamentos)
-            .Bind(() => AliasesBeneficiarioPendentes.Conferir(idUsuario, beneficiariosDoUsuario, lancamentos))
             .Bind(() => AliasesCategoriaPendentes.Conferir(idUsuario, categoriasDoUsuario, lancamentos));
     }
 

@@ -127,29 +127,17 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_BeneficiarioSemAlias_Deve_RetornarErroNoArquivoSemGravar(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_BeneficiarioSemAlias_Deve_GravarEContarOsTextos(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-
-        using HttpResponseMessage resposta = await ImportarAsync(idUsuario, ExtratoContaMercadoPago.Completo());
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
-        await DeveEstarSemImportacaoAsync();
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_BeneficiariosResolvidosDepoisDaRecusa_Deve_Importar(CadastrarUsuarioRequest cadastro)
-    {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        using HttpResponseMessage recusa = await ImportarAsync(idUsuario, ExtratoContaMercadoPago.Completo());
-        recusa.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        await ResolverBeneficiariosAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
         ImportarExtratoResponse corpo = await ImportarComSucessoAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
         corpo.Novas.Should().Be(ExtratoContaMercadoPago.QuantidadeLancamentos);
-        (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveCount(ExtratoContaMercadoPago.QuantidadeLancamentos);
+        corpo.BeneficiariosSemAlias.Should().BePositive();
+        List<Transacao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes);
+        transacoes.Where(t => t.MencionaBeneficiario).Should().OnlyContain(t => t.AliasTextoBeneficiario == (Alias)t.TextoBeneficiario);
+        transacoes.Select(t => t.AliasTextoBeneficiario).OfType<Alias>().Distinct().Should().HaveCount(corpo.BeneficiariosSemAlias);
     }
 
     [Theory, ApiAutoData]

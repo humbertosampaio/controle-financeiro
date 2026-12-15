@@ -383,30 +383,18 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_BeneficiarioSemAlias_Deve_RetornarErroNoArquivoSemGravar(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_BeneficiarioSemAlias_Deve_GravarAsTransacoesSemDespesa(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await ResolverCartoesAsync(idUsuario, FaturaCartaoC6.Completo());
-
-        using HttpResponseMessage resposta = await ImportarAsync(idUsuario, FaturaCartaoC6.Completo());
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
-        await _api.DeveEstarSemImportacaoAsync();
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_BeneficiariosResolvidosDepoisDaRecusa_Deve_Importar(CadastrarUsuarioRequest cadastro)
-    {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await ResolverCartoesAsync(idUsuario, FaturaCartaoC6.Completo());
-        using HttpResponseMessage recusa = await ImportarAsync(idUsuario, FaturaCartaoC6.Completo());
-        recusa.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        await ResolverPendenciasAsync(idUsuario, FaturaCartaoC6.Completo());
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         ImportarFaturaResponse corpo = await ImportarComSucessoAsync(idUsuario, FaturaCartaoC6.Completo());
 
         corpo.Cartoes.Sum(c => c.Novas).Should().Be(FaturaCartaoC6.QuantidadeLancamentos);
+        corpo.Cartoes.Should().OnlyContain(c => c.DespesasParceladasCriadas == 0 && c.DespesasAdiadasCriadas == 0);
+        corpo.BeneficiariosSemAlias.Should().BePositive();
+        (await _api.ObterTodosAsync(db => db.Despesas)).Should().BeEmpty();
     }
 
     [Theory, ApiAutoData]

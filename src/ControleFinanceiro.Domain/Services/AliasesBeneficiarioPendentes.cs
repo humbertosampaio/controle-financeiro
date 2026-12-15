@@ -1,5 +1,4 @@
 using ControleFinanceiro.Domain.Beneficiarios;
-using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -7,9 +6,8 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Os textos de beneficiário das saídas de um arquivo que ainda não são alias de nenhum beneficiário do usuário: o que
-/// ele precisa resolver antes de importar o arquivo. A prévia os lista, e a importação recusa o arquivo enquanto houver
-/// algum.
+/// Os textos de beneficiário das saídas de um arquivo que ainda não são alias de nenhum beneficiário do usuário. A prévia
+/// os lista, e a importação os conta: a transação entra assim mesmo, e a despesa do cartão espera o alias.
 /// </summary>
 public static class AliasesBeneficiarioPendentes
 {
@@ -33,18 +31,5 @@ public static class AliasesBeneficiarioPendentes
             .Distinct()
             .Where(alias => beneficiariosDoUsuario.All(b => !b.PossuiAlias(alias)))
             .ToList();
-    }
-
-    /// <summary>Falha quando o <see cref="Listar"/> traz algum texto: o arquivo inteiro fica sem importar.</summary>
-    /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
-    /// <exception cref="ArgumentException">Quando a lista traz um beneficiário de outro usuário.</exception>
-    public static UnitResult<Erro> Conferir(
-        IdUsuario idUsuario,
-        IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
-        IEnumerable<Lancamento> lancamentos)
-    {
-        return Listar(idUsuario, beneficiariosDoUsuario, lancamentos).Count == 0
-            ? UnitResult.Success<Erro>()
-            : ErroBeneficiariosNaoResolvidos.Instancia;
     }
 }
