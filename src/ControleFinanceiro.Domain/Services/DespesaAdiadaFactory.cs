@@ -58,7 +58,7 @@ public static class DespesaAdiadaFactory
 
         foreach (TransacaoCartao compra in transacoesNovas.Where(t => t.GeraDespesaAdiada))
         {
-            Maybe<IdBeneficiario> beneficiarioResolvido = AliasesResolvidos.IdBeneficiarioDo(beneficiariosDoUsuario, compra.AliasTextoBeneficiario!);
+            Maybe<IdBeneficiario> beneficiarioResolvido = AliasesResolvidosService.IdBeneficiarioDo(beneficiariosDoUsuario, compra.AliasTextoBeneficiario!);
             if (beneficiarioResolvido.HasNoValue)
                 continue;
 
@@ -144,7 +144,7 @@ public static class DespesaAdiadaFactory
             idUsuario,
             idBeneficiario,
             compra.Descricao,
-            AliasesResolvidos.IdCategoriaDo(categoriasDoUsuario, compra.AliasCategoriaBanco),
+            AliasesResolvidosService.IdCategoriaDo(categoriasDoUsuario, compra.AliasCategoriaBanco),
             compra.Data,
             idCartao,
             vencimento,

@@ -10,7 +10,7 @@ public sealed class ErroOrigemNaoPertenceAoUsuario : Erro
     public static readonly ErroOrigemNaoPertenceAoUsuario Instancia = new();
 
     internal ErroOrigemNaoPertenceAoUsuario()
-        : base("LoteTransacoes.OrigemNaoPertenceAoUsuario", "A origem das transações não pertence ao usuário.")
+        : base("LoteTransacoesService.OrigemNaoPertenceAoUsuario", "A origem das transações não pertence ao usuário.")
     {
     }
 }

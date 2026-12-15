@@ -8,7 +8,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// O beneficiário e a categoria de uma compra da fatura, pelos aliases do usuário. Serve às factories que criam despesas
 /// da fatura.
 /// </summary>
-internal static class AliasesResolvidos
+internal static class AliasesResolvidosService
 {
     /// <returns>Vazio quando nenhum beneficiário da lista tem o alias: a compra espera o alias para ganhar despesa.</returns>
     public static Maybe<IdBeneficiario> IdBeneficiarioDo(IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario, Alias alias)

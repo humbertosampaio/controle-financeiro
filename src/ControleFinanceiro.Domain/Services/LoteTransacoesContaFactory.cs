@@ -29,7 +29,7 @@ public static class LoteTransacoesContaFactory
         if (importacao.IdConta != conta.Id)
             throw new ArgumentException("A importação é de outra conta.", nameof(importacao));
 
-        return LoteTransacoes
+        return LoteTransacoesService
             .Conferir(idUsuario, categoriasDoUsuario, conta.IdUsuario, lancamentos)
             .Map(IReadOnlyList<TransacaoConta> () => CriarTransacoes(idUsuario, conta, importacao, lancamentos));
     }

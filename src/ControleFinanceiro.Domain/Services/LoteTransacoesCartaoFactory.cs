@@ -30,7 +30,7 @@ public static class LoteTransacoesCartaoFactory
         if (importacao.IdCartao != cartao.Id)
             throw new ArgumentException("A importação é de outro cartão.", nameof(importacao));
 
-        return LoteTransacoes
+        return LoteTransacoesService
             .Conferir(idUsuario, categoriasDoUsuario, cartao.IdUsuario, lancamentos)
             .Map(IReadOnlyList<TransacaoCartao> () => CriarTransacoes(idUsuario, cartao, importacao, lancamentos));
     }

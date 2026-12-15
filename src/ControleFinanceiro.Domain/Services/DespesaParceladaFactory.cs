@@ -160,13 +160,13 @@ public static class DespesaParceladaFactory
         VencimentoFatura vencimento,
         ICompraCartao compra)
     {
-        return AliasesResolvidos
+        return AliasesResolvidosService
             .IdBeneficiarioDo(beneficiariosDoUsuario, compra.AliasTextoBeneficiario!)
             .Map(idBeneficiario => DespesaParcelada.Criar(
                 idUsuario,
                 idBeneficiario,
                 compra.Descricao,
-                AliasesResolvidos.IdCategoriaDo(categoriasDoUsuario, compra.AliasCategoriaBanco),
+                AliasesResolvidosService.IdCategoriaDo(categoriasDoUsuario, compra.AliasCategoriaBanco),
                 compra.Data,
                 compra.ValorAbsoluto,
                 cartao.Id,

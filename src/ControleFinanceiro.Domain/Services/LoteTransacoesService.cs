@@ -9,7 +9,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// As conferências do lote que valem para o extrato e para a fatura, comuns à <see cref="LoteTransacoesContaFactory"/> e
 /// à <see cref="LoteTransacoesCartaoFactory"/>.
 /// </summary>
-internal static class LoteTransacoes
+internal static class LoteTransacoesService
 {
     /// <summary>
     /// Falha quando a conta ou o cartão é de outro usuário. Depois, os problemas do próprio arquivo, como o identificador
