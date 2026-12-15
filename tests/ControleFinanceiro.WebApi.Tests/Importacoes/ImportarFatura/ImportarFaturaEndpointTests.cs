@@ -122,10 +122,9 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         await ImportarComSucessoAsync(idUsuario, FaturaCartaoC6.Completo());
 
         List<ImportacaoFatura> importacoes = await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>());
-        List<MensagemOutbox> mensagens = await _api.ObterTodosAsync(db => db.MensagensOutbox);
+        List<MensagemOutbox> mensagens = await _api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "fatura-cartao-importada"));
         mensagens.Should().AllSatisfy(m =>
         {
-            m.Tipo.Should().Be("fatura-cartao-importada");
             m.FoiProcessada.Should().BeFalse();
             m.Falhas.Should().Be(0);
             m.UltimoErro.Should().BeNull();

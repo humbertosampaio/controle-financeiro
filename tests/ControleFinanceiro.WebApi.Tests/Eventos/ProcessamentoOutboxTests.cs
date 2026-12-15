@@ -33,8 +33,9 @@ namespace ControleFinanceiro.WebApi.Tests.Eventos;
 [Collection(ApiCollection.Nome)]
 public sealed class ProcessamentoOutboxTests : IAsyncLifetime
 {
-    private const int FalhasMaximas = 10;
+    private const int FalhasMaximas = ProcessamentoOutboxExtensions.FalhasMaximas;
     private const int QuantidadeMensagensFatura = FaturaCartaoC6.QuantidadeCartoes;
+    private const string TipoMensagemFatura = "fatura-cartao-importada";
 
     /// <summary>O timeout de comando que faz falhar logo o comando que espera um bloqueio.</summary>
     private static readonly TimeSpan _timeoutComandoCurto = TimeSpan.FromSeconds(1);
@@ -87,9 +88,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
             .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
 
         processamento.Should().Succeed().Which.Should().BeTrue();
-        MensagemOutbox processada = (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Single(m => m.FoiProcessada);
-        processada.Tipo.Should().Be("fatura-cartao-importada");
-        processada.Falhas.Should().Be(0);
+        (await ObterMensagensFaturaAsync()).Should().ContainSingle(m => m.FoiProcessada).Which.Falhas.Should().Be(0);
     }
 
     [Theory, ApiAutoData]
@@ -109,14 +108,14 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         primeiro.Should().Succeed().Which.Should().BeTrue();
         segundo.Should().Succeed().Which.Should().BeTrue();
         (await _api.ObterParceladasAsync()).Single().TransacoesCobranca.Should().ContainSingle();
-        (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Should().HaveCount(QuantidadeMensagensFatura).And.OnlyContain(m => m.FoiProcessada);
+        (await ObterMensagensFaturaAsync()).Should().HaveCount(QuantidadeMensagensFatura).And.OnlyContain(m => m.FoiProcessada);
     }
 
     [Theory, ApiAutoData]
     public async Task ProcessarProxima_Quando_FaturaReimportada_Deve_NaoMudarAsCobrancas(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        await ProcessarPendentesAsync();
+        await _api.ProcessarPendentesAsync();
         Pagamento[] pagamentos = await ObterPagamentosAsync();
         await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
@@ -144,7 +143,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
 
         await processamento.Should().ThrowAsync<OperationCanceledException>();
         await bloqueio.CloseAsync();
-        (await _api.ObterTodosAsync(db => db.MensagensOutbox))
+        (await ObterMensagensFaturaAsync())
             .Should().OnlyContain(m => !m.FoiProcessada && m.Falhas == 0 && m.UltimoErro == null);
     }
 
@@ -162,7 +161,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
 
         processamento.Should().FailWith(erro);
         await bloqueio.CloseAsync();
-        List<MensagemOutbox> mensagens = await _api.ObterTodosAsync(db => db.MensagensOutbox);
+        List<MensagemOutbox> mensagens = await ObterMensagensFaturaAsync();
         mensagens.Should().OnlyContain(m => !m.FoiProcessada);
         MensagemOutbox falha = mensagens.Single(m => m.Falhas > 0);
         falha.Falhas.Should().Be(1);
@@ -185,7 +184,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
 
         processamento.Should().Succeed().Which.Should().BeFalse();
         await bloqueio.CloseAsync();
-        (await _api.ObterTodosAsync(db => db.MensagensOutbox))
+        (await ObterMensagensFaturaAsync())
             .Should().HaveCount(QuantidadeMensagensFatura)
             .And.OnlyContain(m => !m.FoiProcessada && m.Falhas == falhasMaximas);
     }
@@ -193,9 +192,8 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task ProcessarProxima_Quando_DoisUsuarios_Deve_CobrarCadaUmComoUsuarioEvento(CadastrarUsuarioRequest cadastro, CadastrarUsuarioRequest outroCadastro)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        Guid idOutroUsuario = await ImportarFaturaAsync(outroCadastro);
-        int quantidadeMensagens = (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Count;
+        Guid[] idsUsuarios = await ImportarFaturasAsync(cadastro, outroCadastro);
+        int quantidadeMensagens = (await ObterMensagensFaturaAsync()).Count;
 
         List<Result<bool>> processamentos = [];
         for (int i = 0; i < quantidadeMensagens; i++)
@@ -208,8 +206,8 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
 
         processamentos.Should().AllSatisfy(p => p.Should().Succeed().Which.Should().BeTrue());
         List<DespesaParcelada> parceladas = await _api.ObterParceladasAsync();
-        parceladas.Single(d => d.IdUsuario == IdUsuario.From(idUsuario)).TransacoesCobranca.Should().ContainSingle();
-        parceladas.Single(d => d.IdUsuario == IdUsuario.From(idOutroUsuario)).TransacoesCobranca.Should().ContainSingle();
+        parceladas.Single(d => d.IdUsuario == IdUsuario.From(idsUsuarios[0])).TransacoesCobranca.Should().ContainSingle();
+        parceladas.Single(d => d.IdUsuario == IdUsuario.From(idsUsuarios[1])).TransacoesCobranca.Should().ContainSingle();
     }
 
     [Fact]
@@ -235,7 +233,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
             .GetRequiredService<ProcessadorOutbox>()
             .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
 
-        MensagemOutbox processada = (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Single(m => m.FoiProcessada);
+        MensagemOutbox processada = (await ObterMensagensFaturaAsync()).Single(m => m.FoiProcessada);
         Activity span = spans.Should().ContainSingle().Subject;
         span.OperationName.Should().Be("ProcessarMensagem");
         span.Status.Should().Be(ActivityStatusCode.Unset);
@@ -311,7 +309,8 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         List<MensagemOutbox> mensagens = await EsperarProcessadasAsync();
         await worker.StopAsync(CancellationToken.None);
 
-        mensagens.Should().HaveCount(QuantidadeMensagensFatura).And.OnlyContain(m => m.FoiProcessada);
+        mensagens.Should().OnlyContain(m => m.FoiProcessada);
+        mensagens.Count(m => m.Tipo == TipoMensagemFatura).Should().Be(QuantidadeMensagensFatura);
     }
 
     [Theory, ApiAutoData]
@@ -327,13 +326,32 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         (await _api.ObterParceladasAsync()).Single().TransacoesCobranca.Should().ContainSingle();
     }
 
-    private async Task<Guid> ImportarFaturaAsync(CadastrarUsuarioRequest cadastro)
-    {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarFaturaC6Async(idUsuario);
+    private async Task<Guid> ImportarFaturaAsync(CadastrarUsuarioRequest cadastro) => (await ImportarFaturasAsync(cadastro)).Single();
 
-        return idUsuario;
+    /// <summary>
+    /// A fatura do C6 importada por cada usuário, com os aliases cadastrados e as mensagens deles processadas antes: as
+    /// pendentes são só as da fatura.
+    /// </summary>
+    private async Task<Guid[]> ImportarFaturasAsync(params CadastrarUsuarioRequest[] cadastros)
+    {
+        List<Guid> idsUsuarios = [];
+        foreach (CadastrarUsuarioRequest cadastro in cadastros)
+        {
+            Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+            await _api.ResolverPendenciasFaturaC6Async(idUsuario);
+            idsUsuarios.Add(idUsuario);
+        }
+
+        await _api.ProcessarPendentesAsync();
+
+        foreach (Guid idUsuario in idsUsuarios)
+            await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+
+        return idsUsuarios.ToArray();
     }
+
+    private Task<List<MensagemOutbox>> ObterMensagensFaturaAsync() =>
+        _api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == TipoMensagemFatura));
 
     /// <summary>
     /// O worker montado como o <c>Program.cs</c> dele, com o OpenTelemetry do ServiceDefaults mandando os traces ao
@@ -402,20 +420,6 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
                 .ProcessarProximaAsync(falhasMaximas, CancellationToken.None);
         }
         while (processamento.IsFailure);
-    }
-
-    /// <summary>Processa até não haver pendente, cada uma num escopo, como o worker.</summary>
-    private async Task ProcessarPendentesAsync()
-    {
-        Result<bool> processamento;
-        do
-        {
-            await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
-            processamento = await escopo.ServiceProvider
-                .GetRequiredService<ProcessadorOutbox>()
-                .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
-        }
-        while (processamento.IsSuccess && processamento.Value);
     }
 
     private async Task<Pagamento[]> ObterPagamentosAsync()
