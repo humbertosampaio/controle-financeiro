@@ -35,6 +35,19 @@ Content-Type: application/json
 
 ###
 
+# Troque o id pelo devolvido no cadastro acima. O tipo é o código do TipoConta (Domain/Contas/TipoConta.cs).
+POST {{ControleFinanceiro.WebApi_HostAddress}}/api/usuarios/00000000-0000-0000-0000-000000000000/contas
+Accept: application/json
+Content-Type: application/json
+
+{
+  "banco": "336",
+  "tipo": 1,
+  "sufixo": "1234"
+}
+
+###
+
 # Troque os ids pelos devolvidos nos cadastros acima.
 PUT {{ControleFinanceiro.WebApi_HostAddress}}/api/usuarios/00000000-0000-0000-0000-000000000000/cartoes/00000000-0000-0000-0000-000000000000/ciclo-fatura
 Accept: application/json

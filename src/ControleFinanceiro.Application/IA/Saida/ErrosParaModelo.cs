@@ -78,6 +78,8 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo ContaDeOutroTipo = Fixo("O usuário já tem uma conta nesse banco com esse final, mas de outro tipo: peça a ele para resolver pela API antes de importar.");
 
+        public static readonly ErroParaModelo ContaNaoResolvida = Fixo($"A conta do extrato não está cadastrada, e nada foi importado: peça ao usuário para cadastrá-la pela API, que mostra a conta na prévia da importação (no layout {LayoutArquivoImportacao.MercadoPagoContaCsv.Value}, confira com ele o sufixo informado), e importe de novo.");
+
         public static readonly ErroParaModelo CartoesNaoResolvidos = Fixo("A fatura tem finais de cartão sem cartão cadastrado, em pendencias.finais_sem_cartao, e nada foi importado: peça ao usuário para cadastrar os cartões pela API e importe de novo.");
 
         public static readonly ErroParaModelo CategoriasNaoResolvidas = Fixo("O arquivo tem categorias do banco que ainda não são alias de nenhuma categoria, contadas em pendencias.categorias, e nada foi importado: peça ao usuário para cadastrar os aliases pela API, que lista as categorias na prévia da importação, e importe de novo.");
@@ -150,6 +152,7 @@ public static class ErrosParaModelo
             ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
             ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,
             ErroContaDeOutroTipo => Importacao.ContaDeOutroTipo,
+            ErroContaNaoResolvida => Importacao.ContaNaoResolvida,
             ErroCartoesNaoResolvidos => Importacao.CartoesNaoResolvidos,
             ErroCategoriasBancoNaoResolvidas => Importacao.CategoriasNaoResolvidas,
             ErroIdentificadorRepetido => Importacao.IdentificadorRepetido,

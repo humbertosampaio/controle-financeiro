@@ -101,13 +101,13 @@ public sealed class PreverImportacaoToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Prever_Quando_ContaNaoCadastrada_Deve_DizerQueCriaAConta()
+    public async Task Prever_Quando_ContaNaoCadastrada_Deve_DevolverAContaNaoResolvidaSemPendenciasSemGravar()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-
         CallToolResult resultado = await _servidor.ClienteMcp.PreverImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
-        new ImportacaoLida(resultado.Json).ContaNova.Should().BeTrue();
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ContaNaoResolvida.Mensagem);
+        resultado.Json["pendencias"].Should().BeNull();
+        (await _importacao.LerGravadoAsync()).Should().Be(Gravado.Nada);
     }
 
     [Fact]
@@ -231,6 +231,7 @@ public sealed class PreverImportacaoToolTests : IAsyncLifetime
     [Fact]
     public async Task Prever_Quando_BeneficiarioSemAlias_Deve_DevolverApenasAQuantidade()
     {
+        await _importacao.CadastrarContaDoExtratoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
         CallToolResult resultado = await _servidor.ClienteMcp.PreverImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
         IReadOnlyList<Lancamento> lancamentos = await ImportacaoDeTeste.LerLancamentosAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);

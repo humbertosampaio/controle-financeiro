@@ -1,6 +1,9 @@
+using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.PreVisualizarExtrato;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarExtrato;
@@ -34,7 +37,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_ExtratoDoC6_Deve_TrazerAsContrapartesDasSaidasSemGravar(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_ExtratoDoC6_Deve_TrazerAContaEAsContrapartesDasSaidasSemGravar(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
@@ -42,12 +45,59 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         PreVisualizarExtratoResponse corpo = (await resposta.Content.ReadFromJsonAsync<PreVisualizarExtratoResponse>())!;
+        corpo.Conta.Should().Be(new PreVisualizarExtratoResponse.ContaArquivo(Banco: "336", Tipo: 1, Sufixo: ExtratoContaC6.SufixoConta, Cadastrada: false));
         corpo.Beneficiarios.Should().Equal("LOJA FICTICIA, LTDA");
         await DeveEstarSemGravacaoAsync();
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_ExtratoDoMercadoPago_Deve_TrazerAsContrapartesDasSaidasNaOrdemDoArquivo(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_ContaJaCadastrada_Deve_MarcarAContaComoCadastrada(CadastrarUsuarioRequest cadastro)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.AdicionarContaAsync(idUsuario, ContaC6(TipoConta.ContaCorrente));
+
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, ExtratoContaC6.Completo());
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        PreVisualizarExtratoResponse corpo = (await resposta.Content.ReadFromJsonAsync<PreVisualizarExtratoResponse>())!;
+        corpo.Conta.Cadastrada.Should().BeTrue();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ContaDoArquivoCadastradaComOutroTipo_Deve_RetornarConflitoNoArquivo(CadastrarUsuarioRequest cadastro)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.AdicionarContaAsync(idUsuario, ContaC6(TipoConta.ContaPoupanca));
+
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, ExtratoContaC6.Completo());
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ContaInformadaCadastradaComOutroTipo_Deve_RetornarConflitoNoSufixoConta(CadastrarUsuarioRequest cadastro)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.AdicionarContaAsync(idUsuario, new AdicionarContaRequest
+        {
+            Banco = Banco.MercadoPago,
+            Tipo = TipoConta.ContaPoupanca,
+            Sufixo = ExtratoContaMercadoPago.SufixoConta,
+        });
+
+        using HttpResponseMessage resposta = await PreVisualizarAsync(
+            idUsuario,
+            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            ExtratoContaMercadoPago.Completo(),
+            ExtratoContaMercadoPago.SufixoConta);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("sufixoConta");
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ExtratoDoMercadoPago_Deve_TrazerAContaInformadaEAsContrapartesNaOrdemDoArquivo(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
@@ -59,6 +109,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         PreVisualizarExtratoResponse corpo = (await resposta.Content.ReadFromJsonAsync<PreVisualizarExtratoResponse>())!;
+        corpo.Conta.Should().Be(new PreVisualizarExtratoResponse.ContaArquivo(Banco: "323", Tipo: 2, Sufixo: "1234", Cadastrada: false));
         corpo.Beneficiarios.Should().Equal(_contrapartesMercadoPago);
         await DeveEstarSemGravacaoAsync();
     }
@@ -136,6 +187,16 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
             formulario.Add(new StringContent(sufixoConta), "sufixoConta");
 
         return await _api.Client.PostAsync(Rota(idUsuario, layout), formulario);
+    }
+
+    private static AdicionarContaRequest ContaC6(TipoConta tipo)
+    {
+        return new AdicionarContaRequest
+        {
+            Banco = Banco.C6,
+            Tipo = tipo,
+            Sufixo = ExtratoContaC6.SufixoConta,
+        };
     }
 
     private static Uri Rota(Guid idUsuario, string layout) => new($"/api/usuarios/{idUsuario}/importacoes/extratos/{layout}/previa", UriKind.Relative);

@@ -10,9 +10,6 @@ public sealed class ImportacaoLida
     public int JaExistentes { get; }
     public int BeneficiariosSemAlias { get; }
 
-    /// <summary>Nulo na fatura.</summary>
-    public bool? ContaNova { get; }
-
     /// <summary>Os finais dos cartões da fatura, na ordem da resposta; vazio no extrato.</summary>
     public IReadOnlyList<string> Finais { get; }
 
@@ -32,7 +29,6 @@ public sealed class ImportacaoLida
         Novas = json["novas"]!.GetValue<int>();
         JaExistentes = json["ja_existentes"]!.GetValue<int>();
         BeneficiariosSemAlias = json["beneficiarios_sem_alias"]!.GetValue<int>();
-        ContaNova = json["conta_nova"]?.GetValue<bool>();
 
         IReadOnlyList<JsonObject> cartoes = json["cartoes"]?.AsArray().Select(cartao => cartao!.AsObject()).ToArray() ?? [];
         Finais = cartoes.Select(cartao => cartao.Texto("final")).ToArray();

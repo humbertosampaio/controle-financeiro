@@ -26,7 +26,7 @@ public sealed class ImportacaoParaModeloTests
         JsonObject json = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, semAvisos).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo(
-            "layout", "banco", "periodo", "conta_nova", "lidas", "novas", "ja_existentes", "beneficiarios_sem_alias", "resumo");
+            "layout", "banco", "periodo", "lidas", "novas", "ja_existentes", "beneficiarios_sem_alias", "resumo");
     }
 
     [Theory, DomainAutoData]
@@ -37,7 +37,6 @@ public sealed class ImportacaoParaModeloTests
         json.Texto("layout").Should().Be(LayoutArquivoImportacao.C6ContaCsv);
         json.Texto("banco").Should().Be(importado.Banco.Name);
         Periodo(json, "periodo").Should().Be((importado.Periodo.Inicio, importado.Periodo.Fim));
-        json["conta_nova"]!.GetValue<bool>().Should().Be(importado.ContaNova);
         json["lidas"]!.GetValue<int>().Should().Be(importado.Lidas);
         json["novas"]!.GetValue<int>().Should().Be(importado.Novas);
         json["ja_existentes"]!.GetValue<int>().Should().Be(importado.JaExistentes);
@@ -213,25 +212,13 @@ public sealed class ImportacaoParaModeloTests
     }
 
     [Theory, DomainAutoData]
-    public void Resumo_Quando_ExtratoComContaExistente_Deve_DescreverOArquivoEAsContagens(ExtratoImportadoDto importado)
+    public void Resumo_Quando_Extrato_Deve_DescreverOArquivoEAsContagens(ExtratoImportadoDto importado)
     {
-        ExtratoImportadoDto contaExistente = importado with { ContaNova = false, BeneficiariosSemAlias = 0 };
-
-        string? resumo = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, contaExistente).Resumo;
+        string? resumo = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, importado with { BeneficiariosSemAlias = 0 }).Resumo;
 
         resumo.Should().Be(
             $"Importa o extrato c6-conta-csv da conta final {importado.SufixoConta} do {importado.Banco.Name}, de {Data(importado.Periodo.Inicio)} a {Data(importado.Periodo.Fim)}: "
             + $"{importado.Lidas} lidas, {importado.Novas} novas e {importado.JaExistentes} já existentes.");
-    }
-
-    [Theory, DomainAutoData]
-    public void Resumo_Quando_ExtratoComContaNova_Deve_DizerQueCriaAConta(ExtratoImportadoDto importado)
-    {
-        ExtratoImportadoDto contaNova = importado with { ContaNova = true, TipoConta = TipoConta.ContaCorrente, BeneficiariosSemAlias = 0 };
-
-        string? resumo = ImportacaoParaModelo.DoExtrato(LayoutArquivoImportacao.C6ContaCsv, contaNova).Resumo;
-
-        resumo.Should().EndWith($"; cria a conta corrente final {importado.SufixoConta} do {importado.Banco.Name}.");
     }
 
     [Theory, DomainAutoData]

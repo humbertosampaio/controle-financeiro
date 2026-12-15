@@ -32,7 +32,7 @@ public sealed class FaturaCartaoAbertaGenerator : ISpecimenBuilder
                 context.Create<DiaFechamentoCartao>())
             .Value;
         ContaBancaria conta = ContaBancariaFactory
-            .ObterOuCriar(idUsuario, contasDoUsuario: [], context.Create<Banco>(), context.Create<TipoConta>(), context.Create<SufixoConta>())
+            .Criar(idUsuario, contasDoUsuario: [], context.Create<Banco>(), context.Create<TipoConta>(), context.Create<SufixoConta>())
             .Value;
         CenarioPagamentoFatura cenario = new(
             idUsuario,
