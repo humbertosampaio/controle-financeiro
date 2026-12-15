@@ -5,7 +5,6 @@ using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 
@@ -114,8 +113,10 @@ public sealed class ImportacaoExtratoParaModeloService
         if (!ErrosParaModelo.Importacao.PedePendencias(importado.Error))
             return ImportacaoParaModelo.Falha(erro);
 
-        IReadOnlyList<Alias> beneficiarios = await _pendenciasImportacaoAppService.ListarDoExtratoAsync(_usuarioAtual.Id, extrato, cancellationToken);
-        return ImportacaoParaModelo.Falha(erro, PendenciasImportacaoParaModelo.DoExtrato(beneficiarios));
+        Result<PendenciasExtratoDto, Erro> pendencias = await _pendenciasImportacaoAppService.ListarDoExtratoAsync(_usuarioAtual.Id, extrato, cancellationToken);
+        return pendencias.Match(
+            p => ImportacaoParaModelo.Falha(erro, PendenciasImportacaoParaModelo.DoExtrato(p.Beneficiarios)),
+            _ => ImportacaoParaModelo.Falha(erro));
     }
 
     private static Func<ParametrosImportacaoExtratoDto, Result<Maybe<SufixoConta>, ImportacaoParaModelo>> LeituraSufixo(LayoutArquivoImportacao layout) =>

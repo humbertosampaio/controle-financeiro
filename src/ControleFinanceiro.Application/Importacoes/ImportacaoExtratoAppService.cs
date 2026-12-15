@@ -13,11 +13,11 @@ using LoteConta = (ControleFinanceiro.Domain.Contas.ContaBancaria Conta, Control
 namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
-/// O que a importação de um extrato faz depois de ler o arquivo, em qualquer rota: obtém ou cria a conta, registra a
-/// importação, monta o lote, confere que todo texto de beneficiário e toda categoria do banco do arquivo já são alias
-/// e acrescenta só as transações novas, junto com a conta nova e a importação. O <see cref="AplicarAsync"/> deixa tudo
-/// no escopo sem gravar, para a prévia que descarta o escopo; o <see cref="ImportarAsync"/> grava num commit só. Nada é
-/// gravado quando o resultado é de erro.
+/// O que a importação de um extrato faz depois de ler o arquivo, em qualquer rota: obtém a conta, que precisa estar
+/// cadastrada com o tipo do arquivo e é a primeira conferência, porque sem ela não há lote; registra a importação, monta
+/// o lote, confere que todo texto de beneficiário e toda categoria do banco do arquivo já são alias e acrescenta só as
+/// transações novas, junto com a importação. O <see cref="AplicarAsync"/> deixa tudo no escopo sem gravar, para a prévia
+/// que descarta o escopo; o <see cref="ImportarAsync"/> grava num commit só. Nada é gravado quando o resultado é de erro.
 /// </summary>
 public sealed class ImportacaoExtratoAppService
 {
@@ -74,9 +74,9 @@ public sealed class ImportacaoExtratoAppService
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario = await _categoriaDespesaRepository.ListarAsync(ct);
 
         return await ContaBancariaFactory
-            .ObterOuCriar(idUsuario, contasDoUsuario, extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
+            .Obter(idUsuario, contasDoUsuario, extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
             .Bind(conta => MontarLote(idUsuario, beneficiariosDoUsuario, categoriasDoUsuario, layout, extrato, conta))
-            .Map(lote => AcrescentarAsync(extrato, contasDoUsuario, lote, ct));
+            .Map(lote => AcrescentarAsync(extrato, lote, ct));
     }
 
     /// <summary>Registra a importação do arquivo na conta e monta o lote das transações ligadas a ela.</summary>
@@ -102,7 +102,6 @@ public sealed class ImportacaoExtratoAppService
 
     private async Task<ExtratoImportadoDto> AcrescentarAsync(
         Extrato extrato,
-        IReadOnlyList<ContaBancaria> contasDoUsuario,
         LoteConta lote,
         CancellationToken ct)
     {
@@ -113,19 +112,13 @@ public sealed class ImportacaoExtratoAppService
         // Lidas antes de adicionar as novas: a consulta só traz o que já estava gravado.
         IReadOnlyList<TransacaoConta> transacoesPeriodo = await _transacaoContaRepository.ListarNoPeriodoAsync(conta.Id, extrato.Periodo, ct);
 
-        bool contaNova = !contasDoUsuario.Contains(conta);
-        if (contaNova)
-            await _contaRepository.AdicionarAsync(conta, ct);
-
         await _importacaoExtratoRepository.AdicionarAsync(importacao, ct);
         IReadOnlyList<TransacaoConta> novas = await _transacaoContaRepository.AdicionarNovasAsync(transacoes, ct);
 
         return new ExtratoImportadoDto(
             importacao.Id,
             conta.Id,
-            contaNova,
             conta.Banco,
-            conta.Tipo,
             conta.Sufixo,
             extrato.Periodo,
             importacao.Lidas,

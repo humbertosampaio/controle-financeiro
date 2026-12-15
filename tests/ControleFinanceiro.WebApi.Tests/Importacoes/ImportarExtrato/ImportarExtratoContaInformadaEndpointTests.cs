@@ -4,9 +4,11 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.ImportarExtrato;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Headers;
@@ -33,10 +35,10 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_PrimeiroExtratoDaConta_Deve_GravarAContaDePagamentoAsTransacoesEAImportacao(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_PrimeiroExtratoDaConta_Deve_GravarAsTransacoesEAImportacaoNaContaDePagamentoCadastrada(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await ResolverBeneficiariosAsync(idUsuario, ExtratoContaMercadoPago.Completo());
+        await ResolverPendenciasAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
         using HttpResponseMessage resposta = await ImportarAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
@@ -76,7 +78,7 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     public async Task Post_Deve_GravarAsTransacoesComOCpfDaContraparte(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await ResolverBeneficiariosAsync(idUsuario, ExtratoContaMercadoPago.Completo());
+        await ResolverPendenciasAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
         await ImportarComSucessoAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
@@ -88,7 +90,7 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     public async Task Post_Quando_ReimportaOMesmoArquivo_Deve_ManterAsTransacoesERegistrarANovaImportacao(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await ResolverBeneficiariosAsync(idUsuario, ExtratoContaMercadoPago.Completo());
+        await ResolverPendenciasAsync(idUsuario, ExtratoContaMercadoPago.Completo());
         ImportarExtratoResponse primeira = await ImportarComSucessoAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
         ImportarExtratoResponse segunda = await ImportarComSucessoAsync(idUsuario, ExtratoContaMercadoPago.Completo());
@@ -118,6 +120,7 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     public async Task Post_Quando_IdReferenciaRepetidoNoArquivo_Deve_RetornarErroNoArquivoSemGravar(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ResolverContaAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
         using HttpResponseMessage resposta = await ImportarAsync(idUsuario, ExtratoContaMercadoPago.ComIdReferenciaRepetido());
 
@@ -127,9 +130,46 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Post_Quando_ContaNaoCadastrada_Deve_RetornarErroNoSufixoContaSemGravar(CadastrarUsuarioRequest cadastro)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ResolverBeneficiariosAsync(idUsuario, ExtratoContaMercadoPago.Completo());
+
+        using HttpResponseMessage resposta = await ImportarAsync(idUsuario, ExtratoContaMercadoPago.Completo());
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        ProblemDetails? problema = await resposta.Content.ReadFromJsonAsync<ProblemDetails>();
+        ProblemDetails.Error erro = problema!.Errors.Should().ContainSingle().Subject;
+        erro.Name.Should().Be("sufixoConta");
+        erro.Reason.Should().Be("A conta do arquivo não está cadastrada; refaça a prévia e cadastre-a antes de importar.");
+        (await _api.ObterTodosAsync(db => db.Contas)).Should().BeEmpty();
+        await DeveEstarSemImportacaoAsync();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ContaCadastradaComOutroTipo_Deve_RetornarConflitoNoSufixoContaSemGravar(CadastrarUsuarioRequest cadastro)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ResolverBeneficiariosAsync(idUsuario, ExtratoContaMercadoPago.Completo());
+        await _api.AdicionarContaAsync(idUsuario, new AdicionarContaRequest
+        {
+            Banco = Banco.MercadoPago,
+            Tipo = TipoConta.ContaPoupanca,
+            Sufixo = ExtratoContaMercadoPago.SufixoConta,
+        });
+
+        using HttpResponseMessage resposta = await ImportarAsync(idUsuario, ExtratoContaMercadoPago.Completo());
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("sufixoConta");
+        await DeveEstarSemImportacaoAsync();
+    }
+
+    [Theory, ApiAutoData]
     public async Task Post_Quando_BeneficiarioSemAlias_Deve_RetornarErroNoArquivoSemGravar(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ResolverContaAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
         using HttpResponseMessage resposta = await ImportarAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
@@ -142,9 +182,10 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     public async Task Post_Quando_BeneficiariosResolvidosDepoisDaRecusa_Deve_Importar(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ResolverContaAsync(idUsuario, ExtratoContaMercadoPago.Completo());
         using HttpResponseMessage recusa = await ImportarAsync(idUsuario, ExtratoContaMercadoPago.Completo());
         recusa.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        await ResolverBeneficiariosAsync(idUsuario, ExtratoContaMercadoPago.Completo());
+        await ResolverPendenciasAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
         ImportarExtratoResponse corpo = await ImportarComSucessoAsync(idUsuario, ExtratoContaMercadoPago.Completo());
 
@@ -209,11 +250,27 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
 
     private static Uri Rota(Guid idUsuario) => new($"/api/usuarios/{idUsuario}/importacoes/extratos/{LayoutArquivoImportacao.MercadoPagoContaCsv.Value}", UriKind.Relative);
 
+    /// <summary>A conta é cadastro, e não fruto da importação: a importação recusada não grava transação nem importação.</summary>
     private async Task DeveEstarSemImportacaoAsync()
     {
-        (await _api.ObterTodosAsync(db => db.Contas)).Should().BeEmpty();
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().BeEmpty();
         (await _api.ObterTodosAsync(db => db.Importacoes)).Should().BeEmpty();
+    }
+
+    private Task ResolverContaAsync(Guid idUsuario, byte[] arquivo)
+    {
+        return _api.ResolverContaDoExtratoAsync(
+            idUsuario,
+            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            arquivo,
+            ExtratoContaMercadoPago.SufixoConta);
+    }
+
+    /// <summary>Cadastra a conta do extrato e resolve os beneficiários, o que a importação pede.</summary>
+    private async Task ResolverPendenciasAsync(Guid idUsuario, byte[] arquivo)
+    {
+        await ResolverContaAsync(idUsuario, arquivo);
+        await ResolverBeneficiariosAsync(idUsuario, arquivo);
     }
 
     private Task ResolverBeneficiariosAsync(Guid idUsuario, byte[] arquivo)

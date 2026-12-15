@@ -1,43 +1,48 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
+using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
 /// O que o usuário precisa resolver antes de importar um arquivo já lido, em qualquer rota: os beneficiários e as
-/// categorias do banco sem alias e, na fatura, os finais sem cartão. Nada é gravado.
+/// categorias do banco sem alias, no extrato, a conta sem cadastro e, na fatura, os finais sem cartão. Nada é gravado.
 /// </summary>
 public sealed class PendenciasImportacaoAppService
 {
+    private readonly IContaRepository _contaRepository;
     private readonly ICartaoRepository _cartaoRepository;
     private readonly IBeneficiarioRepository _beneficiarioRepository;
     private readonly ICategoriaDespesaRepository _categoriaDespesaRepository;
 
     public PendenciasImportacaoAppService(
+        IContaRepository contaRepository,
         ICartaoRepository cartaoRepository,
         IBeneficiarioRepository beneficiarioRepository,
         ICategoriaDespesaRepository categoriaDespesaRepository)
     {
+        _contaRepository = contaRepository;
         _cartaoRepository = cartaoRepository;
         _beneficiarioRepository = beneficiarioRepository;
         _categoriaDespesaRepository = categoriaDespesaRepository;
     }
 
-    /// <returns>
-    /// Os textos de beneficiário das saídas que ainda não são alias de nenhum beneficiário do usuário, um por forma
-    /// normalizada, na ordem do arquivo.
-    /// </returns>
-    public async Task<IReadOnlyList<Alias>> ListarDoExtratoAsync(IdUsuario idUsuario, Extrato extrato, CancellationToken ct)
+    /// <returns>A conta e os beneficiários; falha com <see cref="ErroContaDeOutroTipo"/> quando a conta existe com outro tipo.</returns>
+    public async Task<Result<PendenciasExtratoDto, Erro>> ListarDoExtratoAsync(IdUsuario idUsuario, Extrato extrato, CancellationToken ct)
     {
+        IReadOnlyList<ContaBancaria> contas = await _contaRepository.ListarAsync(ct);
         IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
 
-        return AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiarios, extrato.Lancamentos);
+        return ContaBancariaFactory
+            .ObterDoFinal(idUsuario, contas, extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
+            .Map((Maybe<ContaBancaria> conta) => new PendenciasExtratoDto(conta, AliasesBeneficiarioPendentes.Listar(idUsuario, beneficiarios, extrato.Lancamentos)));
     }
 
     public async Task<PendenciasFaturaDto> ListarDaFaturaAsync(IdUsuario idUsuario, Fatura fatura, CancellationToken ct)

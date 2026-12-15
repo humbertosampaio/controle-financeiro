@@ -85,7 +85,7 @@ Com todos os passos implementados, rode a `revisar-mudanca`. Todo achado, de qua
 
 ## 6. Refinar o harness
 
-Antes de registrar os desvios e de abrir o PR, faça a análise do [refino contínuo](../../../docs/harness.md#refino-contínuo) para cada correção do dono e cada sugestão dele que você aceitou durante a sessão, inclusive as que viraram desvio do plano e as que vieram como comentário numa linha de código. No chat, liste cada uma com a causa e a proposta de texto e de lugar, ou com a linha que diz que as instruções já davam o critério. Com o ok do dono, cada mudança vira um commit `docs(harness)` próprio na branch da issue.
+Antes de registrar os desvios e de abrir o PR, faça a análise do [refino contínuo](../../../docs/harness.md#refino-contínuo) para cada correção do dono e cada sugestão dele que você aceitou durante a sessão, inclusive as que viraram desvio do plano e as que vieram como comentário numa linha de código. No chat, liste cada uma com a causa e a proposta de texto e de lugar, ou com a linha que diz que as instruções já davam o critério. Leia o item 3 do refino contínuo antes de propor, em vez de reconstruí-lo de memória: cada proposta diz o lugar escolhido e, para cada lugar mais barato da ordem dele, em uma linha, por que esse lugar não serve. Com o ok do dono, cada mudança vira um commit `docs(harness)` próprio na branch da issue.
 
 ### Revisão das instruções
 

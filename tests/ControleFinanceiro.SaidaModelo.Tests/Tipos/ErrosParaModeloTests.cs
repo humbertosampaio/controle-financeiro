@@ -47,6 +47,7 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.Importacao.VencimentoIncompativel,
         ErrosParaModelo.Importacao.FaturaJaImportadaComOutroVencimento,
         ErrosParaModelo.Importacao.ContaDeOutroTipo,
+        ErrosParaModelo.Importacao.ContaNaoResolvida,
         ErrosParaModelo.Importacao.CartoesNaoResolvidos,
         ErrosParaModelo.Importacao.BeneficiariosNaoResolvidos,
         ErrosParaModelo.Importacao.CategoriasNaoResolvidas,
@@ -65,6 +66,7 @@ public sealed class ErrosParaModeloTests
         { ErroParcelaIncompativelComDespesa.Instancia, ErrosParaModelo.Vinculo.ParcelaIncompativel },
         { ErroTransacaoPagaOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura },
         { ErroFaturaSemCobrancaPendente.Instancia, ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente },
+        { ErroContaNaoResolvida.Instancia, ErrosParaModelo.Importacao.ContaNaoResolvida },
         { ErroCartoesNaoResolvidos.Instancia, ErrosParaModelo.Importacao.CartoesNaoResolvidos },
         { ErroBeneficiariosNaoResolvidos.Instancia, ErrosParaModelo.Importacao.BeneficiariosNaoResolvidos },
         { ErroCategoriasBancoNaoResolvidas.Instancia, ErrosParaModelo.Importacao.CategoriasNaoResolvidas },
@@ -146,7 +148,7 @@ public sealed class ErrosParaModeloTests
         ContaBancaria existente)
     {
         TipoConta outroTipo = TipoConta.List.First(t => t != existente.Tipo);
-        Erro erro = ContaBancariaFactory.ObterOuCriar(idUsuario, [existente], banco, outroTipo, sufixo).Error;
+        Erro erro = ContaBancariaFactory.Obter(idUsuario, [existente], banco, outroTipo, sufixo).Error;
 
         ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Importacao.ContaDeOutroTipo);
     }

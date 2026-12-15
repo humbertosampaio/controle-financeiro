@@ -33,10 +33,6 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
     [JsonPropertyName("vencimento")]
     public DateOnly? Vencimento { get; }
 
-    /// <summary>Só no extrato: verdadeiro quando a importação cria a conta.</summary>
-    [JsonPropertyName("conta_nova")]
-    public bool? ContaNova { get; }
-
     /// <summary>Só na fatura: um item por final de cartão, na ordem do arquivo.</summary>
     [JsonPropertyName("cartoes")]
     public IReadOnlyList<CartaoImportadoParaModelo>? Cartoes { get; }
@@ -83,10 +79,8 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
     private ImportacaoParaModelo(
         LayoutArquivoImportacao layout,
         Banco banco,
-        TipoConta tipoConta,
         SufixoConta finalConta,
         Periodo periodo,
-        bool contaNova,
         int lidas,
         int novas,
         int jaExistentes,
@@ -96,7 +90,6 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         Layout = layout;
         Banco = banco.Name;
         Periodo = PeriodoParaModelo.De(periodo);
-        ContaNova = contaNova;
         Lidas = lidas;
         Novas = novas;
         JaExistentes = jaExistentes;
@@ -104,11 +97,10 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         Avisos = somaPeriodoFecha ? null : [AvisoSomaPeriodo];
 
         // O final da conta amarra a confirmação à conta da prévia: no layout em que o usuário informa o sufixo, outro sufixo
-        // na confirmação muda o resumo, em vez de criar a conta com o final errado.
-        string conta = contaNova ? $"; cria a {Minuscula(tipoConta.Name)} final {finalConta} do {banco.Name}" : string.Empty;
+        // na confirmação muda o resumo ou, sem a conta cadastrada, é recusado, em vez de importar na conta errada.
         Resumo = ResumoAprovado.Normalizar(
             $"Importa o extrato {layout.Value} da conta final {finalConta} do {banco.Name}, {Datas(periodo)}: "
-            + $"{Contagens(lidas, novas, jaExistentes)}{conta}.");
+            + $"{Contagens(lidas, novas, jaExistentes)}.");
     }
 
     /// <param name="avisos">Os avisos do domínio, que só trazem texto fixo.</param>
@@ -156,10 +148,8 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         return new ImportacaoParaModelo(
             layout,
             importado.Banco,
-            importado.TipoConta,
             importado.SufixoConta,
             importado.Periodo,
-            importado.ContaNova,
             importado.Lidas,
             importado.Novas,
             importado.JaExistentes,
@@ -208,6 +198,4 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
     private static string Contagens(int lidas, int novas, int jaExistentes) => $"{lidas} lidas, {novas} novas e {jaExistentes} já existentes";
 
     private static string Datas(Periodo periodo) => $"de {periodo.Inicio.ToStringPtBr()} a {periodo.Fim.ToStringPtBr()}";
-
-    private static string Minuscula(string texto) => string.Concat(char.ToLowerInvariant(texto[0]), texto[1..]);
 }

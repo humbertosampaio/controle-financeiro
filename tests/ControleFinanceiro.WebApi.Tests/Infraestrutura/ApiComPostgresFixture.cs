@@ -9,6 +9,7 @@ using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -135,6 +136,17 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
             cartao);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         AdicionarCartaoResponse? corpo = await resposta.Content.ReadFromJsonAsync<AdicionarCartaoResponse>();
+        return corpo!.Id;
+    }
+
+    /// <summary>Cadastra uma conta do usuário pela API, conferindo o 201, e devolve o id dela.</summary>
+    public async Task<Guid> AdicionarContaAsync(Guid idUsuario, AdicionarContaRequest conta)
+    {
+        using HttpResponseMessage resposta = await Client.PostAsJsonAsync(
+            new Uri($"/api/usuarios/{idUsuario}/contas", UriKind.Relative),
+            conta);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        AdicionarContaResponse? corpo = await resposta.Content.ReadFromJsonAsync<AdicionarContaResponse>();
         return corpo!.Id;
     }
 

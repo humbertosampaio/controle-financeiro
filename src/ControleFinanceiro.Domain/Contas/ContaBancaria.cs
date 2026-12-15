@@ -39,7 +39,8 @@ public sealed class ContaBancaria : AggregateRoot<IdConta>, IPertenceAoUsuario
     /// <summary>A conta nasce com o apelido "&lt;tipo&gt; &lt;banco&gt; final &lt;sufixo&gt;".</summary>
     /// <remarks>
     /// Interno pois o usuário não pode ter duas contas do mesmo banco com o mesmo final, e só a
-    /// <see cref="Services.ContaBancariaFactory"/>, que recebe as contas do usuário, confere isso.
+    /// <see cref="Services.ContaBancariaFactory"/>, que recebe as contas do usuário, confere isso. A conta nasce só no
+    /// cadastro: a importação do extrato nunca a cria.
     /// </remarks>
     internal static ContaBancaria Criar(IdUsuario idUsuario, Banco banco, TipoConta tipo, SufixoConta sufixo)
     {
