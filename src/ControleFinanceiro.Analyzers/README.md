@@ -115,3 +115,10 @@ Este catálogo é a fonte do texto das regras que têm gate: o `src/CLAUDE.md` e
 - Fora: o código gerado (o Vogen), o membro `override` e o parâmetro de método estático de um value object (herdeiro de `ValueObject`, `ComparableValueObject` ou `SimpleValueObject<T>` do CSharpFunctionalExtensions) que devolve o próprio tipo ou o `Result` dele: a factory que recebe o primitivo, como o `IdentidadeLancamento.Unica(idExterno)`. O id Vogen não herda dessas bases: o `From` dele fica de fora por ser gerado, e um método estático escrito à mão na parte `partial` dele é apontado.
 - Só vê o nome: o primitivo usado como id sob outro nome (`Guid usuario`) fica com o `revisor-dominio`.
 - Por quê: o id Vogen impede trocar o id de um agregado pelo de outro, e a regra 6 do `CLAUDE.md` da raiz só tinha o revisor para cobrá-la.
+
+## CF0016
+
+**O SQL lista as colunas, nunca `SELECT *`.** Aponta o texto do código, em literal comum, verbatim, raw ou interpolado, que traz `SELECT *` ou `SELECT t.*`, com ou sem `DISTINCT`, sem contar caixa. No interpolado, cada interpolação conta como um espaço.
+
+- Fora: o `count(*)` e o texto concatenado com `+`, em que cada pedaço é visto sozinho.
+- Por quê: com o `*`, uma coluna nova entra calada na consulta, e quem lê o SQL não sabe o que ela traz.

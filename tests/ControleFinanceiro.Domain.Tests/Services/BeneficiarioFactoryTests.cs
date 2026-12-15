@@ -1,5 +1,6 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Beneficiarios.Eventos;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -61,6 +62,56 @@ public sealed class BeneficiarioFactoryTests
 
         result.Should().Succeed();
         existente.Aliases.Should().ContainSingle();
+    }
+
+    [Theory, DomainAutoData]
+    public void Resolver_Quando_BeneficiarioNovoComAlias_Deve_RegistrarAliasBeneficiarioAdicionadoEvent(
+        IdUsuario idUsuario,
+        TextoObrigatorio nome,
+        Alias alias)
+    {
+        Result<IReadOnlyList<Beneficiario>, Erro> result =
+            BeneficiarioFactory.Resolver(idUsuario, beneficiariosDoUsuario: [], [new BeneficiarioNovo(nome, alias)]);
+
+        Beneficiario beneficiario = result.Should().Succeed().Which.Should().ContainSingle().Subject;
+        beneficiario.Eventos.Should().Equal(new AliasBeneficiarioAdicionadoEvent(idUsuario, beneficiario.Id, alias.TextoOriginal));
+    }
+
+    [Theory, DomainAutoData]
+    public void Resolver_Quando_BeneficiarioNovoSemAlias_Deve_FicarSemEventos(IdUsuario idUsuario, TextoObrigatorio nome)
+    {
+        Result<IReadOnlyList<Beneficiario>, Erro> result =
+            BeneficiarioFactory.Resolver(idUsuario, beneficiariosDoUsuario: [], [new BeneficiarioNovo(nome, alias: null)]);
+
+        result.Should().Succeed().Which.Should().ContainSingle().Which.Eventos.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void Resolver_Quando_AliasEmBeneficiarioExistente_Deve_RegistrarAliasBeneficiarioAdicionadoEvent(
+        [Frozen] IdUsuario idUsuario,
+        Beneficiario existente,
+        Alias alias)
+    {
+        int eventosAntes = existente.Eventos.Count;
+
+        BeneficiarioFactory.Resolver(idUsuario, [existente], [new AliasBeneficiarioExistente(existente, alias)]);
+
+        existente.Eventos
+            .Skip(eventosAntes)
+            .Should().Equal(new AliasBeneficiarioAdicionadoEvent(idUsuario, existente.Id, alias.TextoOriginal));
+    }
+
+    [Theory, DomainAutoData]
+    public void Resolver_Quando_BeneficiarioJaPossuiOAlias_Deve_NaoRegistrarEvento(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] Alias alias,
+        Beneficiario existente)
+    {
+        int eventosAntes = existente.Eventos.Count;
+
+        BeneficiarioFactory.Resolver(idUsuario, [existente], [new AliasBeneficiarioExistente(existente, alias)]);
+
+        existente.Eventos.Should().HaveCount(eventosAntes);
     }
 
     [Theory, DomainAutoData]

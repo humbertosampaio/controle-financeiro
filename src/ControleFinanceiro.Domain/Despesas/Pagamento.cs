@@ -27,6 +27,9 @@ public sealed class Pagamento : ValueObject
     /// </summary>
     public bool FoiPagoPorTransacao => IdTransacao is not null;
 
+    /// <summary>A transação que pagou, o <see cref="IdTransacao"/>; vazia no pendente e no pago sem transação.</summary>
+    public Maybe<IdTransacao> TransacaoPagamento => IdTransacao is IdTransacao id ? id : Maybe<IdTransacao>.None;
+
     [MemberNotNullWhen(true, nameof(DataEfetiva), nameof(ValorEfetivo))]
     public bool EstaPago => Status == StatusPagamento.Pago;
 

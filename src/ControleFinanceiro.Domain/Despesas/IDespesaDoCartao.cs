@@ -24,6 +24,12 @@ public interface IDespesaDoCartao
     bool EstaPagaPelaFatura(FaturaCartao fatura);
 
     /// <summary>
+    /// A saída que pagou o pagamento que vence no mês da fatura, quando a despesa é de um cartão dela. Vazia quando ele está
+    /// pendente, quando nasceu pago, sem transação, ou quando a despesa é de outra fatura.
+    /// </summary>
+    Maybe<IdTransacao> SaidaPagamentoFatura(FaturaCartao fatura);
+
+    /// <summary>
     /// Paga pela saída que pagou a fatura, com a data dela e o valor cobrado, o pagamento que vence no mês da fatura,
     /// quando a despesa é de um cartão dela e o pagamento tem cobrança e está pendente. Devolve se pagou: fora disso, a
     /// despesa fica como está.

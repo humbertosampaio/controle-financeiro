@@ -31,7 +31,6 @@ public sealed class ImportacaoExtratoParaModeloService
     private readonly IUsuarioRepository _usuarios;
     private readonly LeituraExtratoAppService _leituraExtratoAppService;
     private readonly ImportacaoExtratoAppService _importacaoExtratoAppService;
-    private readonly PendenciasImportacaoAppService _pendenciasImportacaoAppService;
     private readonly CandidatosPagamentoFaturaAppService _candidatosPagamentoFaturaAppService;
     private readonly ConfirmacaoImportacaoParaModeloService _confirmacaoImportacaoParaModeloService;
 
@@ -40,7 +39,6 @@ public sealed class ImportacaoExtratoParaModeloService
         IUsuarioRepository usuarios,
         LeituraExtratoAppService leituraExtratoAppService,
         ImportacaoExtratoAppService importacaoExtratoAppService,
-        PendenciasImportacaoAppService pendenciasImportacaoAppService,
         CandidatosPagamentoFaturaAppService candidatosPagamentoFaturaAppService,
         ConfirmacaoImportacaoParaModeloService confirmacaoImportacaoParaModeloService)
     {
@@ -48,7 +46,6 @@ public sealed class ImportacaoExtratoParaModeloService
         _usuarios = usuarios;
         _leituraExtratoAppService = leituraExtratoAppService;
         _importacaoExtratoAppService = importacaoExtratoAppService;
-        _pendenciasImportacaoAppService = pendenciasImportacaoAppService;
         _candidatosPagamentoFaturaAppService = candidatosPagamentoFaturaAppService;
         _confirmacaoImportacaoParaModeloService = confirmacaoImportacaoParaModeloService;
     }
@@ -109,14 +106,8 @@ public sealed class ImportacaoExtratoParaModeloService
         if (importado.IsSuccess)
             return new ImportacaoAplicada<ExtratoImportadoDto>(ImportacaoParaModelo.DoExtrato(layout, importado.Value), importado.Value);
 
-        ErroParaModelo erro = ErrosParaModelo.De(importado.Error);
-        if (!ErrosParaModelo.Importacao.PedePendencias(importado.Error))
-            return ImportacaoParaModelo.Falha(erro);
-
-        Result<PendenciasExtratoDto, Erro> pendencias = await _pendenciasImportacaoAppService.ListarDoExtratoAsync(_usuarioAtual.Id, extrato, cancellationToken);
-        return pendencias.Match(
-            p => ImportacaoParaModelo.Falha(erro, PendenciasImportacaoParaModelo.DoExtrato(p.Beneficiarios)),
-            _ => ImportacaoParaModelo.Falha(erro));
+        // Nenhum layout de extrato traz categoria do banco: a falha não pede pendências.
+        return ImportacaoParaModelo.Falha(ErrosParaModelo.De(importado.Error));
     }
 
     private static Func<ParametrosImportacaoExtratoDto, Result<Maybe<SufixoConta>, ImportacaoParaModelo>> LeituraSufixo(LayoutArquivoImportacao layout) =>

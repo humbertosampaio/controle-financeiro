@@ -85,6 +85,20 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Confirmar_Quando_BeneficiariosSemAlias_Deve_GravarAsTransacoes()
+    {
+        await _importacao.CadastrarContaDoExtratoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
+
+        ImportacaoLida importacao = new(resultado.Json);
+        importacao.BeneficiariosSemAlias.Should().BePositive();
+        (await _importacao.LerGravadoAsync()).Should().Be(
+            Gravado.Nada with { Importacoes = 1, Transacoes = importacao.Novas });
+    }
+
+    [Fact]
     public async Task Confirmar_Quando_ExtratoDoMercadoPago_Deve_GravarComOSufixoInformado()
     {
         await _importacao.ResolverAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);

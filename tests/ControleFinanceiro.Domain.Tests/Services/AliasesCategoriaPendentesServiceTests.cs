@@ -11,7 +11,7 @@ using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
-public sealed class AliasesCategoriaPendentesTests
+public sealed class AliasesCategoriaPendentesServiceTests
 {
     [Theory, DomainAutoData]
     public void Listar_Quando_SemCategorias_Deve_DevolverTodosOsTextos(
@@ -19,7 +19,7 @@ public sealed class AliasesCategoriaPendentesTests
         LancamentoConta primeiro,
         LancamentoConta segundo)
     {
-        IReadOnlyList<Alias> result = AliasesCategoriaPendentes.Listar(idUsuario, categoriasDoUsuario: [], [primeiro, segundo]);
+        IReadOnlyList<Alias> result = AliasesCategoriaPendentesService.Listar(idUsuario, categoriasDoUsuario: [], [primeiro, segundo]);
 
         result.Select(a => a.TextoOriginal).Should().Equal(primeiro.CategoriaBanco, segundo.CategoriaBanco);
     }
@@ -33,7 +33,7 @@ public sealed class AliasesCategoriaPendentesTests
         fixture.Inject((Alias)"Supermercado São João");
         CategoriaDespesa categoria = fixture.Create<CategoriaDespesa>();
 
-        IReadOnlyList<Alias> result = AliasesCategoriaPendentes.Listar(
+        IReadOnlyList<Alias> result = AliasesCategoriaPendentesService.Listar(
             idUsuario,
             [categoria],
             [ComCategoria(lancamento, "SUPERMERCADO  sao joao")]);
@@ -48,7 +48,7 @@ public sealed class AliasesCategoriaPendentesTests
     {
         LancamentoConta[] lancamentos = [ComCategoria(lancamento, "Restaurante São João"), ComCategoria(lancamento, "RESTAURANTE  SAO JOAO")];
 
-        IReadOnlyList<Alias> result = AliasesCategoriaPendentes.Listar(idUsuario, categoriasDoUsuario: [], lancamentos);
+        IReadOnlyList<Alias> result = AliasesCategoriaPendentesService.Listar(idUsuario, categoriasDoUsuario: [], lancamentos);
 
         result.Should().ContainSingle().Which.TextoOriginal.Should().Be("Restaurante São João");
     }
@@ -69,7 +69,7 @@ public sealed class AliasesCategoriaPendentesTests
             ComCategoria(lancamento, terceira),
         ];
 
-        IReadOnlyList<Alias> result = AliasesCategoriaPendentes.Listar(idUsuario, categoriasDoUsuario: [], lancamentos);
+        IReadOnlyList<Alias> result = AliasesCategoriaPendentesService.Listar(idUsuario, categoriasDoUsuario: [], lancamentos);
 
         result.Select(a => a.TextoOriginal).Should().Equal(primeira, segunda, terceira);
     }
@@ -77,7 +77,7 @@ public sealed class AliasesCategoriaPendentesTests
     [Theory, DomainAutoData]
     public void Listar_Quando_CategoriaBancoNula_Deve_Ignorar(IdUsuario idUsuario, LancamentoConta lancamento)
     {
-        IReadOnlyList<Alias> result = AliasesCategoriaPendentes.Listar(
+        IReadOnlyList<Alias> result = AliasesCategoriaPendentesService.Listar(
             idUsuario,
             categoriasDoUsuario: [],
             [ComCategoria(lancamento, categoriaBanco: null)]);
@@ -88,7 +88,7 @@ public sealed class AliasesCategoriaPendentesTests
     [Theory, DomainAutoData]
     public void Listar_Quando_TextoNaoViraAlias_Deve_Ignorar(IdUsuario idUsuario, LancamentoConta lancamento)
     {
-        IReadOnlyList<Alias> result = AliasesCategoriaPendentes.Listar(
+        IReadOnlyList<Alias> result = AliasesCategoriaPendentesService.Listar(
             idUsuario,
             categoriasDoUsuario: [],
             [ComCategoria(lancamento, "́́")]);
@@ -107,7 +107,7 @@ public sealed class AliasesCategoriaPendentesTests
     {
         LancamentoConta estorno = LancamentoConta.Criar(data, hora: null, valor, descricao, contraparte: null, categoriaBanco, identidade);
 
-        IReadOnlyList<Alias> result = AliasesCategoriaPendentes.Listar(idUsuario, categoriasDoUsuario: [], [estorno]);
+        IReadOnlyList<Alias> result = AliasesCategoriaPendentesService.Listar(idUsuario, categoriasDoUsuario: [], [estorno]);
 
         result.Should().ContainSingle().Which.TextoOriginal.Should().Be(categoriaBanco);
     }
@@ -118,7 +118,7 @@ public sealed class AliasesCategoriaPendentesTests
         CategoriaDespesa deOutroUsuario,
         LancamentoConta lancamento)
     {
-        Action listar = () => AliasesCategoriaPendentes.Listar(idUsuario, [deOutroUsuario], [lancamento]);
+        Action listar = () => AliasesCategoriaPendentesService.Listar(idUsuario, [deOutroUsuario], [lancamento]);
 
         listar.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasDoUsuario");
     }
@@ -130,7 +130,7 @@ public sealed class AliasesCategoriaPendentesTests
         CategoriaDespesa categoria,
         LancamentoConta lancamento)
     {
-        UnitResult<Erro> result = AliasesCategoriaPendentes.Conferir(
+        UnitResult<Erro> result = AliasesCategoriaPendentesService.Conferir(
             idUsuario,
             [categoria],
             [ComCategoria(lancamento, alias.TextoOriginal), ComCategoria(lancamento, categoriaBanco: null)]);
@@ -146,7 +146,7 @@ public sealed class AliasesCategoriaPendentesTests
         LancamentoConta lancamento,
         string semAlias)
     {
-        UnitResult<Erro> result = AliasesCategoriaPendentes.Conferir(
+        UnitResult<Erro> result = AliasesCategoriaPendentesService.Conferir(
             idUsuario,
             [categoria],
             [ComCategoria(lancamento, alias.TextoOriginal), ComCategoria(lancamento, semAlias)]);

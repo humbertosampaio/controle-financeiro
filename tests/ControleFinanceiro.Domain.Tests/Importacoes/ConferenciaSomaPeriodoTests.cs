@@ -1,5 +1,4 @@
 using AutoFixture.Xunit2;
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
@@ -83,9 +82,8 @@ public sealed class ConferenciaSomaPeriodoTests
 
     private static TransacaoConta[] Lote(ContaBancaria conta, ImportacaoExtrato importacao, IReadOnlyList<LancamentoConta> lancamentos)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(conta.IdUsuario, lancamentos);
         IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas.Dos(conta.IdUsuario, lancamentos);
-        return LoteTransacoesContaFactory.Criar(conta.IdUsuario, beneficiarios, categorias, conta, importacao, lancamentos).Value.ToArray();
+        return LoteTransacoesContaFactory.Criar(conta.IdUsuario, categorias, conta, importacao, lancamentos).Value.ToArray();
     }
 
     private static string Formatar(DateOnly data) => data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

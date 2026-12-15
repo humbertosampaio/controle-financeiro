@@ -1,7 +1,6 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.Importacoes;
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
@@ -104,6 +103,7 @@ public sealed class ImportarFaturaEndpoint : Endpoint<ImportarFaturaRequest, Imp
                     cartao.DespesasParceladasCriadas,
                     cartao.DespesasAdiadasCriadas))
                 .ToArray(),
+            importada.BeneficiariosSemAlias,
             importada.PagamentoFaturaAnterior.IsFailure ? importada.PagamentoFaturaAnterior.Error : null,
             importada.VencimentoCicloCartoes.IsFailure ? importada.VencimentoCicloCartoes.Error : null,
             candidatos.Select(Responder).ToArray());
@@ -145,11 +145,6 @@ public sealed class ImportarFaturaEndpoint : Endpoint<ImportarFaturaRequest, Imp
                 break;
 
             case Falha.Dominio(ErroCartoesNaoResolvidos erro):
-                AddError(r => r.Arquivo, erro.Descricao);
-                await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
-                break;
-
-            case Falha.Dominio(ErroBeneficiariosNaoResolvidos erro):
                 AddError(r => r.Arquivo, erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
                 break;

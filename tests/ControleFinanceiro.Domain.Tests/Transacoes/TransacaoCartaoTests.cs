@@ -9,15 +9,15 @@ namespace ControleFinanceiro.Domain.Tests.Transacoes;
 public sealed class TransacaoCartaoTests
 {
     [Theory, UsuarioUnicoAutoData]
-    public void EhCompraAVista_Quando_SaidaSemParcelaNoCartao_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
+    public void GeraDespesaAdiada_Quando_SaidaSemParcelaNoCartao_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
 
-        transacao.EhCompraAVista.Should().BeTrue();
+        transacao.GeraDespesaAdiada.Should().BeTrue();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void EhCompraAVista_Quando_Parcelada_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento, Parcela parcela)
+    public void GeraDespesaAdiada_Quando_Parcelada_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento, Parcela parcela)
     {
         LancamentoCartao compra = LancamentoCartao.Criar(
             lancamento.Data,
@@ -31,11 +31,11 @@ public sealed class TransacaoCartaoTests
 
         TransacaoCartao transacao = transacoes.DoCartao(cartao, compra);
 
-        transacao.EhCompraAVista.Should().BeFalse();
+        transacao.GeraDespesaAdiada.Should().BeFalse();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void EhCompraAVista_Quando_EntradaNoCartao_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
+    public void GeraDespesaAdiada_Quando_EntradaNoCartao_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         LancamentoCartao entrada = LancamentoCartao.Criar(
             lancamento.Data,
@@ -49,17 +49,17 @@ public sealed class TransacaoCartaoTests
 
         TransacaoCartao transacao = transacoes.DoCartao(cartao, entrada);
 
-        transacao.EhCompraAVista.Should().BeFalse();
+        transacao.GeraDespesaAdiada.Should().BeFalse();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void EhCompraAVista_Quando_DescricaoNormalizaParaVazio_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
+    public void GeraDespesaAdiada_Quando_DescricaoNormalizaParaVazio_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         LancamentoConta semTexto = lancamento.SemCategoria().ComoSaida().ComTextos((TextoObrigatorio)"\u0301", contraparte: null);
 
         TransacaoCartao transacao = transacoes.DoCartao(cartao, semTexto);
 
-        transacao.EhCompraAVista.Should().BeFalse();
+        transacao.GeraDespesaAdiada.Should().BeFalse();
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -89,11 +89,11 @@ public sealed class TransacaoCartaoTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void EhCompraAVista_Quando_PagamentoFatura_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
+    public void GeraDespesaAdiada_Quando_PagamentoFatura_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoPagamentoFaturaAnterior());
 
-        transacao.EhCompraAVista.Should().BeFalse();
+        transacao.GeraDespesaAdiada.Should().BeFalse();
     }
 
     [Theory, UsuarioUnicoAutoData]

@@ -3,7 +3,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 namespace ControleFinanceiro.Domain.Transacoes;
 
 /// <summary>Uma linha da fatura de um cartão: a compra, à vista ou parcelada, o estorno, a tarifa ou o pagamento da fatura anterior.</summary>
-public sealed class LancamentoCartao : Lancamento
+public sealed class LancamentoCartao : Lancamento, ICompraCartao
 {
     /// <summary>Preenchida quando o layout traz a parcela; nula na compra à vista e nos layouts sem parcela.</summary>
     public Parcela? Parcela { get; }
@@ -78,10 +78,8 @@ public sealed class LancamentoCartao : Lancamento
     /// <summary>A regra do <see cref="TextoBeneficiario"/>, também para a transação, que não guarda o lançamento.</summary>
     internal static string? TextoBeneficiarioDe(bool ehSaida, TextoObrigatorio descricao) => ehSaida ? descricao : null;
 
-    /// <summary>
-    /// Verdadeiro na saída com parcela. A linha sem texto de beneficiário fica de fora porque a despesa exige um beneficiário.
-    /// </summary>
-    public bool EhCompraParcelada => EhSaida && Parcela is not null && AliasTextoBeneficiario is not null;
+    /// <inheritdoc/>
+    public bool GeraDespesaParcelada => EhSaida && Parcela is not null && MencionaBeneficiario;
 
     protected override IEnumerable<object?> ComponentesIgualdadeOrigem()
     {

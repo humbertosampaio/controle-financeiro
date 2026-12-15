@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Mcp.Tests.Infraestrutura;
 using ControleFinanceiro.Tests.Shared.Respostas;
@@ -100,14 +101,12 @@ public sealed class PreverImportacaoToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Prever_Quando_ContaNaoCadastrada_Deve_DevolverAContaNaoResolvidaComAsPendenciasSemGravar()
+    public async Task Prever_Quando_ContaNaoCadastrada_Deve_DevolverAContaNaoResolvidaSemPendenciasSemGravar()
     {
         CallToolResult resultado = await _servidor.ClienteMcp.PreverImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
-        IReadOnlyList<Lancamento> lancamentos = await ImportacaoDeTeste.LerLancamentosAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        int pendentes = AliasesBeneficiarioPendentes.Listar(_servidor.Usuario.Id, beneficiariosDoUsuario: [], lancamentos).Count;
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ContaNaoResolvida.Mensagem);
-        PendenciasImportacaoLidas.DoEnvelope(resultado.Json).Beneficiarios.Should().Be(pendentes).And.BePositive();
+        resultado.Json["pendencias"].Should().BeNull();
         (await _importacao.LerGravadoAsync()).Should().Be(Gravado.Nada);
     }
 
@@ -230,15 +229,16 @@ public sealed class PreverImportacaoToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Prever_Quando_BeneficiarioSemAlias_Deve_DevolverAQuantidade()
+    public async Task Prever_Quando_BeneficiarioSemAlias_Deve_DevolverApenasAQuantidade()
     {
         await _importacao.CadastrarContaDoExtratoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
         CallToolResult resultado = await _servidor.ClienteMcp.PreverImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
         IReadOnlyList<Lancamento> lancamentos = await ImportacaoDeTeste.LerLancamentosAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        int pendentes = AliasesBeneficiarioPendentes.Listar(_servidor.Usuario.Id, beneficiariosDoUsuario: [], lancamentos).Count;
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.BeneficiariosNaoResolvidos.Mensagem);
-        PendenciasImportacaoLidas.DoEnvelope(resultado.Json).Beneficiarios.Should().Be(pendentes).And.BePositive();
+        IReadOnlyList<Alias> pendentes = AliasesBeneficiarioPendentesService.Listar(_servidor.Usuario.Id, beneficiariosDoUsuario: [], lancamentos);
+        new ImportacaoLida(resultado.Json).BeneficiariosSemAlias.Should().Be(pendentes.Count).And.BePositive();
+        string json = resultado.Json.ToJsonString();
+        pendentes.Should().AllSatisfy(alias => json.Should().NotContain(alias.TextoOriginal));
     }
 
     [Fact]
