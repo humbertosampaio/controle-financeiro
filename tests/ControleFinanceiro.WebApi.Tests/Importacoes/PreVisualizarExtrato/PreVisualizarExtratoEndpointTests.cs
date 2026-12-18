@@ -41,7 +41,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, ExtratoContaC6.Completo());
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, FonteImportacao.C6ContaCsv, ExtratoContaC6.Completo());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         PreVisualizarExtratoResponse corpo = (await resposta.Content.ReadFromJsonAsync<PreVisualizarExtratoResponse>())!;
@@ -56,7 +56,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.AdicionarContaAsync(idUsuario, ContaC6(TipoConta.ContaCorrente));
 
-        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, ExtratoContaC6.Completo());
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, FonteImportacao.C6ContaCsv, ExtratoContaC6.Completo());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         PreVisualizarExtratoResponse corpo = (await resposta.Content.ReadFromJsonAsync<PreVisualizarExtratoResponse>())!;
@@ -69,7 +69,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.AdicionarContaAsync(idUsuario, ContaC6(TipoConta.ContaPoupanca));
 
-        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, ExtratoContaC6.Completo());
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, FonteImportacao.C6ContaCsv, ExtratoContaC6.Completo());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
@@ -88,7 +88,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            FonteImportacao.MercadoPagoContaCsv,
             ExtratoContaMercadoPago.Completo(),
             ExtratoContaMercadoPago.SufixoConta);
 
@@ -103,7 +103,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            FonteImportacao.MercadoPagoContaCsv,
             ExtratoContaMercadoPago.Completo(),
             ExtratoContaMercadoPago.SufixoConta);
 
@@ -133,7 +133,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            FonteImportacao.MercadoPagoContaCsv,
             ExtratoContaMercadoPago.Completo(),
             ExtratoContaMercadoPago.SufixoConta);
 
@@ -147,7 +147,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, ExtratoContaC6.ComSaldoQueNaoFecha());
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, FonteImportacao.C6ContaCsv, ExtratoContaC6.ComSaldoQueNaoFecha());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
@@ -156,7 +156,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_UsuarioNaoExiste_Deve_RetornarNaoEncontrado(Guid idUsuario)
     {
-        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, ExtratoContaC6.Completo());
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, FonteImportacao.C6ContaCsv, ExtratoContaC6.Completo());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -164,18 +164,18 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
     {
-        // O formulário multipart vazio não chega ao validator. O sufixo só é conferido nos layouts que o pedem.
+        // O formulário multipart vazio não chega ao validator. O sufixo só é conferido nas fontes que o pedem.
         using MultipartFormDataContent formulario = new() { { new StringContent("12a4"), "sufixoConta" } };
 
-        using HttpResponseMessage resposta = await _api.Client.PostAsync(Rota(Guid.Empty, layout: "layout-desconhecido"), formulario);
+        using HttpResponseMessage resposta = await _api.Client.PostAsync(Rota(Guid.Empty, fonte: "fonte-desconhecida"), formulario);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "layout", "arquivo");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "fonte", "arquivo");
     }
 
     private async Task<HttpResponseMessage> PreVisualizarAsync(
         Guid idUsuario,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         byte[] arquivo,
         string? sufixoConta = null)
     {
@@ -186,7 +186,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
         if (sufixoConta is not null)
             formulario.Add(new StringContent(sufixoConta), "sufixoConta");
 
-        return await _api.Client.PostAsync(Rota(idUsuario, layout), formulario);
+        return await _api.Client.PostAsync(Rota(idUsuario, fonte), formulario);
     }
 
     private static AdicionarContaRequest ContaC6(TipoConta tipo)
@@ -199,7 +199,7 @@ public sealed class PreVisualizarExtratoEndpointTests : IAsyncLifetime
         };
     }
 
-    private static Uri Rota(Guid idUsuario, string layout) => new($"/api/usuarios/{idUsuario}/importacoes/extratos/{layout}/previa", UriKind.Relative);
+    private static Uri Rota(Guid idUsuario, string fonte) => new($"/api/usuarios/{idUsuario}/importacoes/extratos/{fonte}/previa", UriKind.Relative);
 
     private async Task DeveEstarSemGravacaoAsync()
     {

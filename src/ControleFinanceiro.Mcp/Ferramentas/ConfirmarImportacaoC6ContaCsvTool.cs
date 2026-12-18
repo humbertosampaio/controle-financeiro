@@ -9,7 +9,7 @@ using System.ComponentModel;
 namespace ControleFinanceiro.Mcp.Ferramentas;
 
 /// <summary>
-/// Grava a importação de um arquivo do layout <see cref="LayoutArquivoImportacao.C6ContaCsv"/> que o usuário
+/// Grava a importação de um arquivo da fonte <see cref="FonteImportacao.C6ContaCsv"/> que o usuário
 /// aprovou no cliente, como a <see cref="ConfirmarPagamentoFaturaTool"/>: a meta pede ao cliente a aprovação do usuário
 /// em toda chamada, e o resumo vem primeiro nos argumentos para ser o que ele lê primeiro no pedido. O caminho, que o
 /// resumo não traz, fica nos argumentos, que o usuário também vê.
@@ -30,7 +30,7 @@ internal sealed class ConfirmarImportacaoC6ContaCsvTool
         return ArquivoDaOrigem.ImportarAsync(
             origem,
             caminho,
-            arquivo => importacaoExtrato.ConfirmarAsync(arquivo, LayoutArquivoImportacao.C6ContaCsv, new ParametrosImportacaoExtratoDto(SufixoConta: null), resumo, cancellationToken),
+            arquivo => importacaoExtrato.ConfirmarAsync(arquivo, FonteImportacao.C6ContaCsv, new ParametrosImportacaoExtratoDto(SufixoConta: null), resumo, cancellationToken),
             cancellationToken);
     }
 }

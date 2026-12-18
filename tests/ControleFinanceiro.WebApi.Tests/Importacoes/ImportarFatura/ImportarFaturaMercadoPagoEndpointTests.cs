@@ -13,7 +13,7 @@ using System.Net;
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 
 /// <summary>
-/// A fatura do cartão do Mercado Pago pela rota da fatura, com o layout dela. O 404, o limite do formulário e o 400
+/// A fatura do cartão do Mercado Pago pela rota da fatura, com a fonte dela. O 404, o limite do formulário e o 400
 /// são da rota e estão no <see cref="ImportarFaturaEndpointTests"/>.
 /// </summary>
 [Collection(ApiCollection.Nome)]
@@ -52,7 +52,7 @@ public sealed class ImportarFaturaMercadoPagoEndpointTests : IAsyncLifetime
 
         ImportacaoFatura importacao = (await _api.ObterTodosAsync(db => db.Importacoes)).Should().ContainSingle().Which.Should().BeOfType<ImportacaoFatura>().Subject;
         ((Guid)importacao.Id).Should().Be(linha.IdImportacao);
-        importacao.Layout.Should().BeSameAs(LayoutArquivoImportacao.MercadoPagoCartaoCsv);
+        importacao.Fonte.Should().BeSameAs(FonteImportacao.MercadoPagoCartaoCsv);
         importacao.IdCartao.Should().Be(cartao.Id);
         importacao.Periodo.Should().Be(Periodo.Criar(FaturaCartaoMercadoPago.PrimeiraData, FaturaCartaoMercadoPago.UltimaData).Value);
         importacao.Vencimento.Should().Be((VencimentoFatura)FaturaCartaoMercadoPago.Vencimento);
@@ -170,7 +170,7 @@ public sealed class ImportarFaturaMercadoPagoEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoCartaoCsv,
+            FonteImportacao.MercadoPagoCartaoCsv,
             FaturaCartaoMercadoPago.ComVencimentoEmOutraDataNoMesmoMes());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
@@ -200,10 +200,10 @@ public sealed class ImportarFaturaMercadoPagoEndpointTests : IAsyncLifetime
     public async Task Post_Quando_FinalSemCartao_Deve_RetornarErroNoArquivoSemGravar(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.MercadoPagoCartaoCsv, FaturaCartaoMercadoPago.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.MercadoPagoCartaoCsv, FaturaCartaoMercadoPago.Completo());
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
-            idUsuario, LayoutArquivoImportacao.MercadoPagoCartaoCsv, FaturaCartaoMercadoPago.Completo());
+            idUsuario, FonteImportacao.MercadoPagoCartaoCsv, FaturaCartaoMercadoPago.Completo());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
@@ -219,7 +219,7 @@ public sealed class ImportarFaturaMercadoPagoEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoCartaoCsv,
+            FonteImportacao.MercadoPagoCartaoCsv,
             FaturaCartaoMercadoPago.ComVencimentoAntesDasCompras());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
@@ -228,14 +228,14 @@ public sealed class ImportarFaturaMercadoPagoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_VencimentoNoLayoutQueOTraz_Deve_RetornarErroNoVencimentoSemGravar(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_VencimentoNaFonteQueOTraz_Deve_RetornarErroNoVencimentoSemGravar(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await ResolverPendenciasAsync(idUsuario, FaturaCartaoMercadoPago.Completo());
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoCartaoCsv,
+            FonteImportacao.MercadoPagoCartaoCsv,
             FaturaCartaoMercadoPago.Completo(),
             FaturaCartaoMercadoPago.Vencimento);
 
@@ -249,7 +249,7 @@ public sealed class ImportarFaturaMercadoPagoEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
-            idUsuario, LayoutArquivoImportacao.MercadoPagoCartaoCsv, FaturaCartaoMercadoPago.ComColunaRenomeada());
+            idUsuario, FonteImportacao.MercadoPagoCartaoCsv, FaturaCartaoMercadoPago.ComColunaRenomeada());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
@@ -320,11 +320,11 @@ public sealed class ImportarFaturaMercadoPagoEndpointTests : IAsyncLifetime
     }
 
     private Task<ImportarFaturaResponse> ImportarComSucessoAsync(Guid idUsuario, byte[] arquivo) =>
-        _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.MercadoPagoCartaoCsv, arquivo);
+        _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.MercadoPagoCartaoCsv, arquivo);
 
     private async Task ResolverPendenciasAsync(Guid idUsuario, byte[] arquivo)
     {
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, LayoutArquivoImportacao.MercadoPagoCartaoCsv, arquivo);
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.MercadoPagoCartaoCsv, arquivo);
+        await _api.ResolverCartoesDaFaturaAsync(idUsuario, FonteImportacao.MercadoPagoCartaoCsv, arquivo);
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.MercadoPagoCartaoCsv, arquivo);
     }
 }

@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ControleFinanceiro.WebApi.Endpoints.Importacoes.PreVisualizarFatura;
 
 /// <summary>
-/// Lê a fatura no layout da rota e devolve o que o usuário precisa preencher ou resolver antes de importá-la: os finais
+/// Lê a fatura da fonte da rota e devolve o que o usuário precisa preencher ou resolver antes de importá-la: os finais
 /// de cartão, marcando os já cadastrados, os beneficiários novos e as categorias do banco sem alias. Recusa a fatura cujo
 /// vencimento não fecha com as compras ou que já foi importada com outro vencimento no mesmo mês. Nada é gravado, e o
 /// arquivo não fica no servidor.
@@ -43,7 +43,7 @@ public sealed class PreVisualizarFaturaEndpoint : Endpoint<PreVisualizarFaturaRe
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/importacoes/faturas/{layout}/previa");
+        Post("usuarios/{idUsuario}/importacoes/faturas/{fonte}/previa");
         AllowFileUploads();
         AllowAnonymous();
 
@@ -55,30 +55,30 @@ public sealed class PreVisualizarFaturaEndpoint : Endpoint<PreVisualizarFaturaRe
     public override async Task HandleAsync(PreVisualizarFaturaRequest req, CancellationToken ct)
     {
         IdUsuario idUsuario = _usuarioAtual.Id;
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.FromValue(req.Layout);
+        FonteImportacao fonte = FonteImportacao.FromValue(req.Fonte);
 
-        await LerAsync(layout, req, ct)
+        await LerAsync(fonte, req, ct)
             .Bind(ConferirVencimento)
             .Bind(fatura => ConferirVencimentoImportadoAsync(idUsuario, fatura, ct))
             .Map(fatura => PreVisualizarAsync(idUsuario, fatura, ct))
             .Match(
                 resposta => Send.OkAsync(resposta, ct),
-                falha => EnviarFalhaAsync(layout, falha, ct));
+                falha => EnviarFalhaAsync(fonte, falha, ct));
     }
 
-    private async Task<Result<Fatura, Falha>> LerAsync(LayoutArquivoImportacao layout, PreVisualizarFaturaRequest req, CancellationToken ct)
+    private async Task<Result<Fatura, Falha>> LerAsync(FonteImportacao fonte, PreVisualizarFaturaRequest req, CancellationToken ct)
     {
         await using Stream conteudo = req.Arquivo!.OpenReadStream();
 
         return await _leituraFaturaAppService
-            .LerAsync(layout, conteudo, VencimentoDoLayout(layout, req), ct)
+            .LerAsync(fonte, conteudo, VencimentoFonte(fonte, req), ct)
             .MapError(Falha.ArquivoInvalido);
     }
 
-    /// <summary>O validator já garantiu o vencimento no layout de vencimento informado; nos outros, ele não vale.</summary>
-    private static Maybe<VencimentoFatura> VencimentoDoLayout(LayoutArquivoImportacao layout, PreVisualizarFaturaRequest req)
+    /// <summary>O validator já garantiu o vencimento na fonte de vencimento informado; nos outros, ele não vale.</summary>
+    private static Maybe<VencimentoFatura> VencimentoFonte(FonteImportacao fonte, PreVisualizarFaturaRequest req)
     {
-        return LayoutArquivoImportacao.FaturasVencimentoInformado.Contains(layout)
+        return FonteImportacao.FaturasVencimentoInformado.Contains(fonte)
             ? (VencimentoFatura)req.DataVencimento!.Value
             : Maybe<VencimentoFatura>.None;
     }
@@ -117,7 +117,7 @@ public sealed class PreVisualizarFaturaEndpoint : Endpoint<PreVisualizarFaturaRe
             None: () => new PreVisualizarFaturaResponse.FinalCartao(final.Sufixo, Cadastrado: false, DiaVencimento: null, DiaFechamento: null));
     }
 
-    private async Task EnviarFalhaAsync(LayoutArquivoImportacao layout, Falha falha, CancellationToken ct)
+    private async Task EnviarFalhaAsync(FonteImportacao fonte, Falha falha, CancellationToken ct)
     {
         switch (falha)
         {
@@ -127,7 +127,7 @@ public sealed class PreVisualizarFaturaEndpoint : Endpoint<PreVisualizarFaturaRe
                 break;
 
             case Falha.Dominio(ErroVencimentoIncompativelComFatura or ErroFaturaJaImportadaComOutroVencimento) vencimento
-                when LayoutArquivoImportacao.FaturasVencimentoInformado.Contains(layout):
+                when FonteImportacao.FaturasVencimentoInformado.Contains(fonte):
                 AddError(r => r.DataVencimento, vencimento.Erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
                 break;

@@ -15,7 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ControleFinanceiro.WebApi.Endpoints.Importacoes.ImportarExtrato;
 
 /// <summary>
-/// Lê o extrato no layout da rota e o importa pelo <see cref="ImportacaoExtratoAppService"/>. O layout cujo arquivo não
+/// Lê o extrato da fonte da rota e o importa pelo <see cref="ImportacaoExtratoAppService"/>. A fonte cujo arquivo não
 /// traz a conta é lido com o sufixo que o usuário informou. Nada é gravado quando a resposta é de erro.
 /// </summary>
 public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, ImportarExtratoResponse>
@@ -45,7 +45,7 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/importacoes/extratos/{layout}");
+        Post("usuarios/{idUsuario}/importacoes/extratos/{fonte}");
         AllowFileUploads();
         AllowAnonymous();
 
@@ -57,32 +57,32 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
     public override async Task HandleAsync(ImportarExtratoRequest req, CancellationToken ct)
     {
         IdUsuario idUsuario = _usuarioAtual.Id;
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.FromValue(req.Layout);
+        FonteImportacao fonte = FonteImportacao.FromValue(req.Fonte);
 
-        await LerAsync(layout, req, ct)
+        await LerAsync(fonte, req, ct)
             .Bind(extrato => _importacaoExtratoAppService
-                .ImportarAsync(idUsuario, layout, extrato, ct)
+                .ImportarAsync(idUsuario, fonte, extrato, ct)
                 .MapError(Falha.DeDominio))
             .Map(importado => ResponderAsync(importado, ct))
             .Match(
                 resposta => Send.OkAsync(resposta, ct),
-                falha => EnviarFalhaAsync(layout, falha, ct));
+                falha => EnviarFalhaAsync(fonte, falha, ct));
     }
 
-    /// <param name="req">Já validada: traz o sufixo quando o layout pede.</param>
-    private async Task<Result<ExtratoArquivo, Falha>> LerAsync(LayoutArquivoImportacao layout, ImportarExtratoRequest req, CancellationToken ct)
+    /// <param name="req">Já validada: traz o sufixo quando a fonte pede.</param>
+    private async Task<Result<ExtratoArquivo, Falha>> LerAsync(FonteImportacao fonte, ImportarExtratoRequest req, CancellationToken ct)
     {
         await using Stream conteudo = req.Arquivo!.OpenReadStream();
 
         return await _leituraExtratoAppService
-            .LerAsync(layout, conteudo, SufixoDoLayout(layout, req), ct)
+            .LerAsync(fonte, conteudo, SufixoFonte(fonte, req), ct)
             .MapError(Falha.ArquivoInvalido);
     }
 
-    /// <summary>O validator já garantiu o sufixo no layout de conta informada; nos outros, ele não vale.</summary>
-    private static Maybe<SufixoConta> SufixoDoLayout(LayoutArquivoImportacao layout, ImportarExtratoRequest req)
+    /// <summary>O validator já garantiu o sufixo na fonte de conta informada; nos outros, ele não vale.</summary>
+    private static Maybe<SufixoConta> SufixoFonte(FonteImportacao fonte, ImportarExtratoRequest req)
     {
-        return LayoutArquivoImportacao.ExtratosContaInformada.Contains(layout)
+        return FonteImportacao.ExtratosContaInformada.Contains(fonte)
             ? (SufixoConta)req.SufixoConta
             : Maybe<SufixoConta>.None;
     }
@@ -119,7 +119,7 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
             candidato.FaturaCartaoAberta.Total);
     }
 
-    private async Task EnviarFalhaAsync(LayoutArquivoImportacao layout, Falha falha, CancellationToken ct)
+    private async Task EnviarFalhaAsync(FonteImportacao fonte, Falha falha, CancellationToken ct)
     {
         switch (falha)
         {
@@ -127,8 +127,8 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
                 await EnviarArquivoInvalidoAsync(mensagem, ct);
                 break;
 
-            // A conta vem do sufixo quando o usuário o informou, e do arquivo nos outros layouts.
-            case Falha.Dominio(ErroContaDeOutroTipo erro) when LayoutArquivoImportacao.ExtratosContaInformada.Contains(layout):
+            // A conta vem do sufixo quando o usuário o informou, e do arquivo nas outras fontes.
+            case Falha.Dominio(ErroContaDeOutroTipo erro) when FonteImportacao.ExtratosContaInformada.Contains(fonte):
                 AddError(r => r.SufixoConta, erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;
@@ -138,8 +138,8 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;
 
-            // No layout de conta informada, o sufixo digitado é a causa provável da conta não cadastrada.
-            case Falha.Dominio(ErroContaNaoResolvida erro) when LayoutArquivoImportacao.ExtratosContaInformada.Contains(layout):
+            // Na fonte de conta informada, o sufixo digitado é a causa provável da conta não cadastrada.
+            case Falha.Dominio(ErroContaNaoResolvida erro) when FonteImportacao.ExtratosContaInformada.Contains(fonte):
                 AddError(r => r.SufixoConta, erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
                 break;
@@ -152,7 +152,7 @@ public sealed class ImportarExtratoEndpoint : Endpoint<ImportarExtratoRequest, I
                 await EnviarArquivoInvalidoAsync(erro.Descricao, ct);
                 break;
 
-            // Nenhum leitor de extrato preenche a categoria do banco hoje; o case evita o 500 num layout futuro que preencha.
+            // Nenhum leitor de extrato preenche a categoria do banco hoje; o case evita o 500 numa fonte futura que preencha.
             case Falha.Dominio(ErroCategoriasBancoNaoResolvidas erro):
                 await EnviarArquivoInvalidoAsync(erro.Descricao, ct);
                 break;

@@ -32,16 +32,16 @@ public sealed class PreVisualizarFaturaValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutDaFaturaDoMercadoPago_Deve_Passar(PreVisualizarFaturaRequest requisicao)
+    public void Validate_Quando_FonteDaFaturaDoMercadoPago_Deve_Passar(PreVisualizarFaturaRequest requisicao)
     {
         TestValidationResult<PreVisualizarFaturaRequest> resultado = _sut.TestValidate(
-            requisicao with { Layout = LayoutArquivoImportacao.MercadoPagoCartaoCsv, DataVencimento = null });
+            requisicao with { Fonte = FonteImportacao.MercadoPagoCartaoCsv, DataVencimento = null });
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutSemVencimentoNoArquivoESemVencimento_Deve_RetornarErroNoVencimento(PreVisualizarFaturaRequest requisicao)
+    public void Validate_Quando_FonteSemVencimentoNoArquivoESemVencimento_Deve_RetornarErroNoVencimento(PreVisualizarFaturaRequest requisicao)
     {
         TestValidationResult<PreVisualizarFaturaRequest> resultado = _sut.TestValidate(requisicao with { DataVencimento = null });
 
@@ -50,10 +50,10 @@ public sealed class PreVisualizarFaturaValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutComVencimentoNoArquivoEComVencimento_Deve_RetornarErroNoVencimento(PreVisualizarFaturaRequest requisicao)
+    public void Validate_Quando_FonteComVencimentoNoArquivoEComVencimento_Deve_RetornarErroNoVencimento(PreVisualizarFaturaRequest requisicao)
     {
         TestValidationResult<PreVisualizarFaturaRequest> resultado = _sut.TestValidate(
-            requisicao with { Layout = LayoutArquivoImportacao.MercadoPagoCartaoCsv });
+            requisicao with { Fonte = FonteImportacao.MercadoPagoCartaoCsv });
 
         resultado.ShouldHaveValidationErrorFor(r => r.DataVencimento)
             .WithErrorMessage(ImportarFaturaValidator.MensagemVencimentoNoArquivo);
@@ -63,11 +63,11 @@ public sealed class PreVisualizarFaturaValidatorTests
     [InlineApiAutoData("")]
     [InlineApiAutoData("c6-conta-csv")]
     [InlineApiAutoData("C6-CARTAO-CSV")]
-    public void Validate_Quando_LayoutQueNaoEDeFatura_Deve_RetornarErroNoLayout(string layout, PreVisualizarFaturaRequest requisicao)
+    public void Validate_Quando_FonteQueNaoEDeFatura_Deve_RetornarErroNaFonte(string fonte, PreVisualizarFaturaRequest requisicao)
     {
-        TestValidationResult<PreVisualizarFaturaRequest> resultado = _sut.TestValidate(requisicao with { Layout = layout });
+        TestValidationResult<PreVisualizarFaturaRequest> resultado = _sut.TestValidate(requisicao with { Fonte = fonte });
 
-        resultado.ShouldHaveValidationErrorFor(r => r.Layout);
+        resultado.ShouldHaveValidationErrorFor(r => r.Fonte);
     }
 
     [Theory, ApiAutoData]

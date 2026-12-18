@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ControleFinanceiro.WebApi.Endpoints.Importacoes.ImportarFatura;
 
 /// <summary>
-/// Lê a fatura no layout da rota e a importa pelo <see cref="ImportacaoFaturaAppService"/>. Nada é gravado quando a
+/// Lê a fatura da fonte da rota e a importa pelo <see cref="ImportacaoFaturaAppService"/>. Nada é gravado quando a
 /// resposta é de erro.
 /// </summary>
 public sealed class ImportarFaturaEndpoint : Endpoint<ImportarFaturaRequest, ImportarFaturaResponse>
@@ -44,7 +44,7 @@ public sealed class ImportarFaturaEndpoint : Endpoint<ImportarFaturaRequest, Imp
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/importacoes/faturas/{layout}");
+        Post("usuarios/{idUsuario}/importacoes/faturas/{fonte}");
         AllowFileUploads();
         AllowAnonymous();
 
@@ -56,31 +56,31 @@ public sealed class ImportarFaturaEndpoint : Endpoint<ImportarFaturaRequest, Imp
     public override async Task HandleAsync(ImportarFaturaRequest req, CancellationToken ct)
     {
         IdUsuario idUsuario = _usuarioAtual.Id;
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.FromValue(req.Layout);
+        FonteImportacao fonte = FonteImportacao.FromValue(req.Fonte);
 
-        await LerAsync(layout, req, ct)
+        await LerAsync(fonte, req, ct)
             .Bind(fatura => _importacaoFaturaAppService
-                .ImportarAsync(idUsuario, layout, fatura, ct)
+                .ImportarAsync(idUsuario, fonte, fatura, ct)
                 .MapError(Falha.DeDominio))
             .Map(importado => ResponderAsync(importado, ct))
             .Match(
                 resposta => Send.OkAsync(resposta, ct),
-                falha => EnviarFalhaAsync(layout, falha, ct));
+                falha => EnviarFalhaAsync(fonte, falha, ct));
     }
 
-    private async Task<Result<Fatura, Falha>> LerAsync(LayoutArquivoImportacao layout, ImportarFaturaRequest req, CancellationToken ct)
+    private async Task<Result<Fatura, Falha>> LerAsync(FonteImportacao fonte, ImportarFaturaRequest req, CancellationToken ct)
     {
         await using Stream conteudo = req.Arquivo!.OpenReadStream();
 
         return await _leituraFaturaAppService
-            .LerAsync(layout, conteudo, VencimentoDoLayout(layout, req), ct)
+            .LerAsync(fonte, conteudo, VencimentoFonte(fonte, req), ct)
             .MapError(Falha.ArquivoInvalido);
     }
 
-    /// <summary>O validator já garantiu o vencimento no layout de vencimento informado; nos outros, ele não vale.</summary>
-    private static Maybe<VencimentoFatura> VencimentoDoLayout(LayoutArquivoImportacao layout, ImportarFaturaRequest req)
+    /// <summary>O validator já garantiu o vencimento na fonte de vencimento informado; nos outros, ele não vale.</summary>
+    private static Maybe<VencimentoFatura> VencimentoFonte(FonteImportacao fonte, ImportarFaturaRequest req)
     {
-        return LayoutArquivoImportacao.FaturasVencimentoInformado.Contains(layout)
+        return FonteImportacao.FaturasVencimentoInformado.Contains(fonte)
             ? (VencimentoFatura)req.DataVencimento!.Value
             : Maybe<VencimentoFatura>.None;
     }
@@ -124,7 +124,7 @@ public sealed class ImportarFaturaEndpoint : Endpoint<ImportarFaturaRequest, Imp
             candidato.FaturaCartaoAberta.Total);
     }
 
-    private async Task EnviarFalhaAsync(LayoutArquivoImportacao layout, Falha falha, CancellationToken ct)
+    private async Task EnviarFalhaAsync(FonteImportacao fonte, Falha falha, CancellationToken ct)
     {
         switch (falha)
         {
@@ -134,7 +134,7 @@ public sealed class ImportarFaturaEndpoint : Endpoint<ImportarFaturaRequest, Imp
                 break;
 
             case Falha.Dominio(ErroVencimentoIncompativelComFatura or ErroFaturaJaImportadaComOutroVencimento) vencimento
-                when LayoutArquivoImportacao.FaturasVencimentoInformado.Contains(layout):
+                when FonteImportacao.FaturasVencimentoInformado.Contains(fonte):
                 AddError(r => r.DataVencimento, vencimento.Erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
                 break;

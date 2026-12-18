@@ -9,7 +9,7 @@ namespace ControleFinanceiro.Application.IA.Saida;
 
 /// <summary>
 /// A importação de um extrato ou de uma fatura, já aplicada em memória, ou o erro que a impediu, com o que o usuário
-/// precisa resolver. Só leva contagens, datas, o banco, o layout, os finais de cartão, os avisos de texto fixo do domínio
+/// precisa resolver. Só leva contagens, datas, o banco, a fonte, os finais de cartão, os avisos de texto fixo do domínio
 /// e, no resumo, o final da conta: nenhuma linha do arquivo, nem o nome dele, nem o número inteiro da conta. É também a prévia que o usuário aprova: a confirmação só grava se a importação
 /// recalculada tiver o mesmo resumo que ele leu.
 /// </summary>
@@ -18,9 +18,9 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
     private const string AvisoSomaPeriodo =
         "A soma das transações gravadas no período não fecha com a do arquivo: confira o extrato pela API.";
 
-    /// <summary>O código do layout da ferramenta chamada.</summary>
-    [JsonPropertyName("layout")]
-    public string? Layout { get; }
+    /// <summary>O código da fonte da ferramenta chamada.</summary>
+    [JsonPropertyName("fonte")]
+    public string? Fonte { get; }
 
     [JsonPropertyName("banco")]
     public string? Banco { get; }
@@ -84,7 +84,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
     public string? Resumo { get; }
 
     private ImportacaoParaModelo(
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Banco banco,
         SufixoConta finalConta,
         Periodo periodo,
@@ -95,7 +95,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         PeriodoParaModelo? periodoNaoImportado,
         bool somaPeriodoFecha)
     {
-        Layout = layout;
+        Fonte = fonte;
         Banco = banco.Name;
         Periodo = PeriodoParaModelo.De(periodo);
         Lidas = lidas;
@@ -105,16 +105,16 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         PeriodoNaoImportado = periodoNaoImportado;
         Avisos = somaPeriodoFecha ? null : [AvisoSomaPeriodo];
 
-        // O final da conta amarra a confirmação à conta da prévia: no layout em que o usuário informa o sufixo, outro sufixo
+        // O final da conta amarra a confirmação à conta da prévia: na fonte em que o usuário informa o sufixo, outro sufixo
         // na confirmação muda o resumo ou, sem a conta cadastrada, é recusado, em vez de importar na conta errada.
         Resumo = ResumoAprovado.Normalizar(
-            $"Importa o extrato {layout.Value} da conta final {finalConta} do {banco.Name}, {Datas(periodo)}: "
+            $"Importa o extrato {fonte.Value} da conta final {finalConta} do {banco.Name}, {Datas(periodo)}: "
             + $"{Contagens(lidas, novas, jaExistentes)}{SemAlias(beneficiariosSemAlias)}.");
     }
 
     /// <param name="avisos">Os avisos do domínio, que só trazem texto fixo.</param>
     private ImportacaoParaModelo(
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Banco banco,
         Periodo periodo,
         DateOnly vencimento,
@@ -122,7 +122,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         int beneficiariosSemAlias,
         IReadOnlyList<DocumentoMascarado> avisos)
     {
-        Layout = layout;
+        Fonte = fonte;
         Banco = banco.Name;
         Periodo = PeriodoParaModelo.De(periodo);
         Vencimento = vencimento;
@@ -133,10 +133,10 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         BeneficiariosSemAlias = beneficiariosSemAlias;
         Avisos = avisos.Count == 0 ? null : avisos.Select(aviso => (string)aviso).ToArray();
 
-        // O vencimento amarra a confirmação à fatura da prévia: no layout em que o usuário informa a data, outra data na
+        // O vencimento amarra a confirmação à fatura da prévia: na fonte em que o usuário informa a data, outra data na
         // confirmação muda o resumo, em vez de gravar a fatura com o vencimento errado.
         Resumo = ResumoAprovado.Normalizar(
-            $"Importa a fatura {layout.Value} do {banco.Name} com vencimento em {vencimento.ToStringPtBr()}, {Datas(periodo)}: "
+            $"Importa a fatura {fonte.Value} do {banco.Name} com vencimento em {vencimento.ToStringPtBr()}, {Datas(periodo)}: "
             + string.Join("; ", cartoes.Select(DescreverCartao))
             + $"{SemAlias(beneficiariosSemAlias)}.");
     }
@@ -154,10 +154,10 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
         Pendencias = pendencias;
     }
 
-    public static ImportacaoParaModelo DoExtrato(LayoutArquivoImportacao layout, ExtratoImportadoDto importado)
+    public static ImportacaoParaModelo DoExtrato(FonteImportacao fonte, ExtratoImportadoDto importado)
     {
         return new ImportacaoParaModelo(
-            layout,
+            fonte,
             importado.Banco,
             importado.SufixoConta,
             importado.Periodo,
@@ -170,7 +170,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
     }
 
     /// <param name="fatura">A fatura lida, de onde sai o período de todos os cartões.</param>
-    public static ImportacaoParaModelo DaFatura(LayoutArquivoImportacao layout, Fatura fatura, FaturaImportadaDto importada)
+    public static ImportacaoParaModelo DaFatura(FonteImportacao fonte, Fatura fatura, FaturaImportadaDto importada)
     {
         DocumentoMascarado[] avisos = new[] { importada.PagamentoFaturaAnterior, importada.VencimentoCicloCartoes }
             .Where(conferencia => conferencia.IsFailure)
@@ -178,7 +178,7 @@ public sealed record ImportacaoParaModelo : ISaidaModelo
             .ToArray();
 
         return new ImportacaoParaModelo(
-            layout,
+            fonte,
             importada.Banco,
             fatura.Periodo,
             importada.Vencimento,

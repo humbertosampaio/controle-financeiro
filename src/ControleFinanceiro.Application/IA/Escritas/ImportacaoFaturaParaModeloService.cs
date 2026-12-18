@@ -14,18 +14,18 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 /// <summary>
 /// A importação de uma fatura de cartão que o modelo pede, já como tipo de saída, em duas etapas, como no
 /// <see cref="ImportacaoExtratoParaModeloService"/>. A regra é a da API, pelo <see cref="ImportacaoFaturaAppService"/>,
-/// aplicada em memória nas duas, e a confirmação grava pelo <see cref="ConfirmacaoImportacaoParaModeloService"/>. O
-/// layout decide de onde vem o vencimento: do arquivo, ou da data que o usuário informa nos
+/// aplicada em memória nas duas, e a confirmação grava pelo <see cref="ConfirmacaoImportacaoParaModeloService"/>. A
+/// fonte decide de onde vem o vencimento: do arquivo, ou da data que o usuário informa nos
 /// <see cref="ParametrosImportacaoFaturaDto"/>.
 /// </summary>
 public sealed class ImportacaoFaturaParaModeloService
 {
     /// <summary>
-    /// Como cada layout de fatura obtém o vencimento, pelos grupos do <see cref="LayoutArquivoImportacao"/>: o informado,
-    /// nos layouts sem o vencimento no arquivo, e nenhum, nos que o trazem.
+    /// Como cada fonte de fatura obtém o vencimento, pelos grupos do <see cref="FonteImportacao"/>: o informado,
+    /// nas fontes sem o vencimento no arquivo, e nenhum, nos que o trazem.
     /// </summary>
-    private static readonly Dictionary<LayoutArquivoImportacao, Func<ParametrosImportacaoFaturaDto, Result<Maybe<VencimentoFatura>, ImportacaoParaModelo>>> _vencimentoPorLayout =
-        LayoutArquivoImportacao.Faturas.ToDictionary(layout => layout, LeituraVencimento);
+    private static readonly Dictionary<FonteImportacao, Func<ParametrosImportacaoFaturaDto, Result<Maybe<VencimentoFatura>, ImportacaoParaModelo>>> _vencimentoPorFonte =
+        FonteImportacao.Faturas.ToDictionary(fonte => fonte, LeituraVencimento);
 
     private readonly IUsuarioAtual _usuarioAtual;
     private readonly IUsuarioRepository _usuarios;
@@ -54,32 +54,32 @@ public sealed class ImportacaoFaturaParaModeloService
     }
 
     /// <param name="arquivo">O arquivo já aberto; quem chama o fecha.</param>
-    /// <param name="layout">Um layout de fatura, fixo na ferramenta que chama.</param>
+    /// <param name="fonte">Uma fonte de fatura, fixo na ferramenta que chama.</param>
     public async Task<ImportacaoParaModelo> PreverAsync(
         Stream arquivo,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         ParametrosImportacaoFaturaDto parametros,
         CancellationToken cancellationToken)
     {
-        Result<ImportacaoAplicada<FaturaImportadaDto>, ImportacaoParaModelo> aplicada = await AplicarAsync(arquivo, layout, parametros, cancellationToken);
+        Result<ImportacaoAplicada<FaturaImportadaDto>, ImportacaoParaModelo> aplicada = await AplicarAsync(arquivo, fonte, parametros, cancellationToken);
         return aplicada.Match(importacao => importacao.Saida, falha => falha);
     }
 
     /// <param name="arquivo">O arquivo já aberto, lido de novo; quem chama o fecha.</param>
-    /// <param name="layout">Um layout de fatura, fixo na ferramenta que chama.</param>
+    /// <param name="fonte">Uma fonte de fatura, fixo na ferramenta que chama.</param>
     /// <param name="parametros">Os mesmos da prévia.</param>
     /// <param name="resumo">O resumo da prévia que o usuário aprovou, nos argumentos da chamada.</param>
     public async Task<ImportacaoParaModelo> ConfirmarAsync(
         Stream arquivo,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         ParametrosImportacaoFaturaDto parametros,
         string resumo,
         CancellationToken cancellationToken)
     {
-        Result<ImportacaoAplicada<FaturaImportadaDto>, ImportacaoParaModelo> aplicada = await AplicarAsync(arquivo, layout, parametros, cancellationToken);
+        Result<ImportacaoAplicada<FaturaImportadaDto>, ImportacaoParaModelo> aplicada = await AplicarAsync(arquivo, fonte, parametros, cancellationToken);
         return await _confirmacaoImportacaoParaModeloService.ConfirmarAsync(
             aplicada,
-            layout,
+            fonte,
             resumo,
             _candidatosPagamentoFaturaAppService.ListarCandidatosFaturaImportadaAsync,
             cancellationToken);
@@ -88,11 +88,11 @@ public sealed class ImportacaoFaturaParaModeloService
     /// <remarks>A falha é a própria saída, que leva as pendências quando o usuário as resolve pela API.</remarks>
     private async Task<Result<ImportacaoAplicada<FaturaImportadaDto>, ImportacaoParaModelo>> AplicarAsync(
         Stream arquivo,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         ParametrosImportacaoFaturaDto parametros,
         CancellationToken cancellationToken)
     {
-        Result<Maybe<VencimentoFatura>, ImportacaoParaModelo> vencimento = _vencimentoPorLayout[layout](parametros);
+        Result<Maybe<VencimentoFatura>, ImportacaoParaModelo> vencimento = _vencimentoPorFonte[fonte](parametros);
         if (vencimento.IsFailure)
             return vencimento.Error;
 
@@ -100,14 +100,14 @@ public sealed class ImportacaoFaturaParaModeloService
         if (usuario.HasNoValue)
             return ImportacaoParaModelo.Falha(ErrosParaModelo.Consulta.UsuarioNaoEncontrado);
 
-        Result<Fatura, FalhaLeituraArquivo> lida = await _leituraFaturaAppService.LerAsync(layout, arquivo, vencimento.Value, cancellationToken);
+        Result<Fatura, FalhaLeituraArquivo> lida = await _leituraFaturaAppService.LerAsync(fonte, arquivo, vencimento.Value, cancellationToken);
         if (lida.IsFailure)
             return ImportacaoParaModelo.Falha(ErrosParaModelo.Importacao.ArquivoInvalido(lida.Error));
 
         Fatura fatura = lida.Value;
-        Result<FaturaImportadaDto, Erro> importada = await _importacaoFaturaAppService.AplicarAsync(_usuarioAtual.Id, layout, fatura, cancellationToken);
+        Result<FaturaImportadaDto, Erro> importada = await _importacaoFaturaAppService.AplicarAsync(_usuarioAtual.Id, fonte, fatura, cancellationToken);
         if (importada.IsSuccess)
-            return new ImportacaoAplicada<FaturaImportadaDto>(ImportacaoParaModelo.DaFatura(layout, fatura, importada.Value), importada.Value);
+            return new ImportacaoAplicada<FaturaImportadaDto>(ImportacaoParaModelo.DaFatura(fonte, fatura, importada.Value), importada.Value);
 
         ErroParaModelo erro = ErrosParaModelo.De(importada.Error);
         if (!ErrosParaModelo.Importacao.PedePendencias(importada.Error))
@@ -117,18 +117,18 @@ public sealed class ImportacaoFaturaParaModeloService
         return ImportacaoParaModelo.Falha(erro, PendenciasImportacaoParaModelo.DaFatura(pendencias));
     }
 
-    private static Func<ParametrosImportacaoFaturaDto, Result<Maybe<VencimentoFatura>, ImportacaoParaModelo>> LeituraVencimento(LayoutArquivoImportacao layout)
+    private static Func<ParametrosImportacaoFaturaDto, Result<Maybe<VencimentoFatura>, ImportacaoParaModelo>> LeituraVencimento(FonteImportacao fonte)
     {
-        if (LayoutArquivoImportacao.FaturasVencimentoInformado.Contains(layout))
+        if (FonteImportacao.FaturasVencimentoInformado.Contains(fonte))
             return LerVencimentoInformado;
 
         return SemVencimentoInformado;
     }
 
-    /// <summary>Nenhum vencimento, no layout que traz o vencimento no arquivo.</summary>
+    /// <summary>Nenhum vencimento, na fonte que traz o vencimento no arquivo.</summary>
     private static Result<Maybe<VencimentoFatura>, ImportacaoParaModelo> SemVencimentoInformado(ParametrosImportacaoFaturaDto _) => Maybe<VencimentoFatura>.None;
 
-    /// <summary>O vencimento que o usuário informou em <c>yyyy-MM-dd</c>, no layout sem o vencimento no arquivo.</summary>
+    /// <summary>O vencimento que o usuário informou em <c>yyyy-MM-dd</c>, na fonte sem o vencimento no arquivo.</summary>
     private static Result<Maybe<VencimentoFatura>, ImportacaoParaModelo> LerVencimentoInformado(ParametrosImportacaoFaturaDto parametros)
     {
         if (!DateOnly.TryParseExact(parametros.Vencimento, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly data))

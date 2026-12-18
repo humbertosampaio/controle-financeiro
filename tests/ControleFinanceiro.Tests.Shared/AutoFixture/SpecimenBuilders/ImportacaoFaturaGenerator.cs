@@ -7,7 +7,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 
 /// <summary>
-/// Monta a <see cref="ImportacaoFatura"/> pela <see cref="ImportacaoArquivoFactory"/>, a única entrada, como a primeira
+/// Monta a <see cref="ImportacaoFatura"/> pela <see cref="ImportacaoFactory"/>, a única entrada, como a primeira
 /// da fatura. Com <c>[Frozen] Cartao</c> no teste, a importação sai desse cartão, e com <c>[Frozen] VencimentoFatura</c>,
 /// com esse vencimento.
 /// </summary>
@@ -20,12 +20,12 @@ public sealed class ImportacaoFaturaGenerator : ISpecimenBuilder
 
         Cartao cartao = context.Create<Cartao>();
 
-        return ImportacaoArquivoFactory
+        return ImportacaoFactory
             .Registrar(
                 cartao,
                 cartoesUsuario: [cartao],
                 importacoesFaturaMes: [],
-                context.Create<LayoutArquivoImportacao>(),
+                context.Create<FonteImportacao>(),
                 context.Create<Periodo>(),
                 context.Create<VencimentoFatura>(),
                 context.Create<byte>(),

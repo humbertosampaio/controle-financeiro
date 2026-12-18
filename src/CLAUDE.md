@@ -53,7 +53,7 @@ O resto o `revisor-convencoes` cobra.
 
 - **Texto num lugar só.** Texto que se repete no `src` (mensagem, chave, nome de parâmetro) vira constante usada em todos os pontos, para um rename não deixar um deles para trás. A mensagem fixa do domínio chega às outras camadas pelo `Result` ou pelo `Erro` que a carrega, e nenhuma a redefine: o `Fatura.ConferirPagamentoAnterior` falha com o próprio texto, e a API lê o `.Error`. Nos testes, o assert copia o literal, para não conferir o resultado com o código que o produziu.
 - **Nome de código vem do código**, para o rename levá-lo junto: `nameof` na string interpolada e no assert (`$"O evento {tipo.Name} não declara o {nameof(DomainEventNameAttribute)}."`), e `<see cref>`, e não `<c>`, no comentário XML. Fica o literal quando o `nameof` piora a leitura e o teste já falha no rename (o `"Classe.Propriedade"` do FluentValidation). O nome gravado como dado, como o do `DomainEventName`, é contrato, e não nome de código: o assert o copia literal.
-- **Código e nome de SmartEnum vêm do SmartEnum.** O texto que cita um SmartEnum usa o `.Value` para o código (`$"O layout {LayoutArquivoImportacao.C6CartaoCsv.Value} pede..."`) e o próprio SmartEnum, sem `.Value`, para o nome, e nunca o literal. Ficam de fora o atributo, que exige constante, e o assert de teste.
+- **Código e nome de SmartEnum vêm do SmartEnum.** O texto que cita um SmartEnum usa o `.Value` para o código (`$"A fonte {FonteImportacao.C6CartaoCsv.Value} pede..."`) e o próprio SmartEnum, sem `.Value`, para o nome, e nunca o literal. Ficam de fora o atributo, que exige constante, e o assert de teste.
 
 ## Configuração
 

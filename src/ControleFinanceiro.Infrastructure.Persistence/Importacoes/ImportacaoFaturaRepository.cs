@@ -6,7 +6,7 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Importacoes;
 
 internal sealed class ImportacaoFaturaRepository : IImportacaoFaturaRepository
 {
-    private readonly DbSet<ImportacaoArquivo> _dbSet;
+    private readonly DbSet<Importacao> _dbSet;
     private readonly IQueryable<ImportacaoFatura> _importacoesFatura;
 
     public ImportacaoFaturaRepository(ControleFinanceiroDbContext dbContext)

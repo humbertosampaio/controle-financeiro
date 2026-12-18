@@ -17,11 +17,11 @@ Entidade cujo `Criar` devolve `Result<T>` também precisa de ajuda, porque o Aut
 Antes de escrever `new` ou chamar um método de fábrica no corpo do teste, veja se o objeto pode vir como parâmetro. Se o AutoFixture ainda não sabe criá-lo e é provável que outros testes peçam o mesmo tipo, **crie a customização** em vez de montá-lo no teste. Num caso isolado, montar o objeto no teste ainda é melhor que uma customização que só ele usa. Os exemplos abaixo são tipos que vários testes pedem:
 
 - `IdentidadeLancamentoCustomization` registra `(string id) => IdentidadeLancamento.Unica(id).Value`. Assim, o teste pede `IdentidadeLancamento identidade`, em vez de pedir uma `string idExterno` que só serviria para chamar o `Unica`.
-- `ImportacaoExtratoGenerator` monta a importação pela `ImportacaoArquivoFactory`, a partir de uma `ContaBancaria` do contexto. Com `[Frozen] ContaBancaria conta`, a `ImportacaoExtrato importacao` do mesmo teste é dessa conta, sem `ImportacaoArquivoFactory.Registrar(conta, ...)` no corpo. O `ImportacaoFaturaGenerator` faz o mesmo com o `[Frozen] Cartao`.
+- `ImportacaoExtratoGenerator` monta a importação pela `ImportacaoFactory`, a partir de uma `ContaBancaria` do contexto. Com `[Frozen] ContaBancaria conta`, a `ImportacaoExtrato importacao` do mesmo teste é dessa conta, sem `ImportacaoFactory.Registrar(conta, ...)` no corpo. O `ImportacaoFaturaGenerator` faz o mesmo com o `[Frozen] Cartao`.
 - `LancamentoGenerator` monta o `LancamentoConta` e o `LancamentoCartao`, e não o `Lancamento` abstrato: o teste pede a filha da origem que o caso usa. O mesmo vale para toda base abstrata, que não ganha relay para uma filha escolhida.
 - `[Frozen] Banco banco` e `[Frozen] SufixoConta sufixo` fazem duas `ContaBancaria` pedidas como parâmetro terem o mesmo banco e o mesmo sufixo, em vez de duas chamadas à `ContaBancariaFactory` no corpo do teste.
 
-O método testado é chamado no corpo do teste, mesmo quando um generator já o chama: o `Registrar` da `ImportacaoArquivoFactory` é chamado no teste dela, e não recebido pronto numa `ImportacaoFatura` do `ImportacaoFaturaGenerator`, que esconderia o que está sendo testado.
+O método testado é chamado no corpo do teste, mesmo quando um generator já o chama: o `Registrar` da `ImportacaoFactory` é chamado no teste dela, e não recebido pronto numa `ImportacaoFatura` do `ImportacaoFaturaGenerator`, que esconderia o que está sendo testado.
 
 O teste monta o objeto à mão só quando todos os valores dele são o assunto do teste, como no texto canônico de um hash conhecido. Quando só alguns são, como em duas contas em bancos **diferentes**, ele declara esses e o resto continua gerado.
 

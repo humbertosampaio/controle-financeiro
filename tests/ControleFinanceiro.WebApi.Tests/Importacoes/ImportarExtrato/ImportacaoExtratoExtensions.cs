@@ -15,10 +15,10 @@ internal static class ImportacaoExtratoExtensions
         /// <summary>O extrato fictício do C6 importado por um usuário sem pendências, com a conta cadastrada antes.</summary>
         public async Task<ImportarExtratoResponse> ImportarExtratoC6Async(Guid idUsuario)
         {
-            LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6ContaCsv;
+            FonteImportacao fonte = FonteImportacao.C6ContaCsv;
             byte[] arquivo = ExtratoContaC6.Completo();
-            await api.ResolverContaDoExtratoAsync(idUsuario, layout, arquivo);
-            await api.ResolverBeneficiariosDoExtratoAsync(idUsuario, layout, arquivo);
+            await api.ResolverContaDoExtratoAsync(idUsuario, fonte, arquivo);
+            await api.ResolverBeneficiariosDoExtratoAsync(idUsuario, fonte, arquivo);
 
             using ByteArrayContent conteudo = new(arquivo);
             conteudo.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
@@ -28,7 +28,7 @@ internal static class ImportacaoExtratoExtensions
             };
 
             using HttpResponseMessage resposta = await api.Client.PostAsync(
-                new Uri($"/api/usuarios/{idUsuario}/importacoes/extratos/{layout.Value}", UriKind.Relative),
+                new Uri($"/api/usuarios/{idUsuario}/importacoes/extratos/{fonte.Value}", UriKind.Relative),
                 formulario);
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
             return (await resposta.Content.ReadFromJsonAsync<ImportarExtratoResponse>())!;

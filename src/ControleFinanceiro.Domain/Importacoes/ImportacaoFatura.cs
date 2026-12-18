@@ -6,7 +6,7 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>A importação da fatura de um cartão, com a data em que ela vence.</summary>
-public sealed class ImportacaoFatura : ImportacaoArquivo
+public sealed class ImportacaoFatura : Importacao
 {
     public IdCartao IdCartao { get; private set; }
 
@@ -24,12 +24,12 @@ public sealed class ImportacaoFatura : ImportacaoArquivo
         IdImportacao id,
         IdUsuario idUsuario,
         IdCartao idCartao,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
         DateTimeOffset importadaEm)
-            : base(id, idUsuario, layout, periodo, lidas, importadaEm)
+            : base(id, idUsuario, fonte, periodo, lidas, importadaEm)
     {
         IdCartao = idCartao;
         Vencimento = vencimento;
@@ -39,18 +39,18 @@ public sealed class ImportacaoFatura : ImportacaoArquivo
     /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
     /// <remarks>
     /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono do cartão, e só a
-    /// <see cref="Services.ImportacaoArquivoFactory"/>, que recebe o cartão, garante isso.
+    /// <see cref="Services.ImportacaoFactory"/>, que recebe o cartão, garante isso.
     /// </remarks>
     internal static ImportacaoFatura Registrar(
         IdUsuario idUsuario,
         IdCartao idCartao,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoFatura importacao = new(IdImportacao.FromNewVersion7Guid(), idUsuario, idCartao, layout, periodo, vencimento, lidas, importadaEm);
+        ImportacaoFatura importacao = new(IdImportacao.FromNewVersion7Guid(), idUsuario, idCartao, fonte, periodo, vencimento, lidas, importadaEm);
         importacao.RegistrarEvento(new FaturaCartaoImportadaEvent(idUsuario, importacao.Id, idCartao));
 
         return importacao;

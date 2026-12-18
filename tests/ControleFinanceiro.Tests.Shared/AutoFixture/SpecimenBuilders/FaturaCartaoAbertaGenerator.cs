@@ -37,7 +37,7 @@ public sealed class FaturaCartaoAbertaGenerator : ISpecimenBuilder
         CenarioPagamentoFatura cenario = new(
             idUsuario,
             conta,
-            context.Create<LayoutArquivoImportacao>(),
+            context.Create<FonteImportacao>(),
             context.Create<Periodo>(),
             context.Create<DateTimeOffset>());
         VencimentoFatura vencimento = context.Create<VencimentoFatura>();

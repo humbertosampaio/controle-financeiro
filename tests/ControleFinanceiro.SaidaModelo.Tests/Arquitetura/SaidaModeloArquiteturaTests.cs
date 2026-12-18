@@ -25,7 +25,7 @@ using DependencyInjectionPersistence = ControleFinanceiro.Infrastructure.Persist
 using DiaFechamentoCartao = ControleFinanceiro.Domain.Cartoes.DiaFechamentoCartao;
 using DiaOcorrenciaRecorrente = ControleFinanceiro.Domain.Despesas.DiaOcorrenciaRecorrente;
 using DiaVencimentoCartao = ControleFinanceiro.Domain.Cartoes.DiaVencimentoCartao;
-using LayoutArquivoImportacao = ControleFinanceiro.Domain.Importacoes.LayoutArquivoImportacao;
+using FonteImportacao = ControleFinanceiro.Domain.Importacoes.FonteImportacao;
 using Periodo = ControleFinanceiro.Domain.Shared.ValueObjects.Periodo;
 using SufixoCartao = ControleFinanceiro.Domain.Cartoes.SufixoCartao;
 using SufixoConta = ControleFinanceiro.Domain.Contas.SufixoConta;
@@ -122,7 +122,7 @@ public sealed class SaidaModeloArquiteturaTests
     /// continua fora dos tipos de saída. O servidor não os usa, como confere a regra seguinte.
     /// </remarks>
     [Fact]
-    public void QuemFalaComOModelo_Deve_UsarDoDomainApenasIdsVogenOLayoutImportacaoEASugestao()
+    public void QuemFalaComOModelo_Deve_UsarDoDomainApenasIdsVogenAFonteImportacaoEASugestao()
     {
         Type[] proibidos = TiposDomainMenos(typeof(TextoObrigatorio))
             .Where(tipo => tipo.Namespace != typeof(SugestaoVinculo).Namespace)
@@ -132,11 +132,11 @@ public sealed class SaidaModeloArquiteturaTests
     }
 
     /// <remarks>
-    /// O <see cref="LayoutArquivoImportacao"/> é a exceção: cada ferramenta de importação passa o seu layout fixo ao
+    /// O <see cref="FonteImportacao"/> é a exceção: cada ferramenta de importação passa a sua fonte fixa ao
     /// serviço. É um SmartEnum de valores fixos, sem dado do usuário, e o código dele já vai ao modelo na saída.
     /// </remarks>
     [Fact]
-    public void ServidorMcp_Deve_UsarDoDomainApenasIdsVogenEOLayoutImportacao()
+    public void ServidorMcp_Deve_UsarDoDomainApenasIdsVogenEAFonteImportacao()
     {
         TiposDoServidor().Should().NotDependOnAny(TiposDomainMenos().ToArray()).Check(_arquitetura);
     }
@@ -317,11 +317,11 @@ public sealed class SaidaModeloArquiteturaTests
             .SelectMany(tipo => tipo.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic));
     }
 
-    /// <summary>Os tipos do Domain, menos os ids Vogen, o <see cref="LayoutArquivoImportacao"/> e os <paramref name="permitidos"/>.</summary>
+    /// <summary>Os tipos do Domain, menos os ids Vogen, o <see cref="FonteImportacao"/> e os <paramref name="permitidos"/>.</summary>
     private static IEnumerable<Type> TiposDomainMenos(params Type[] permitidos)
     {
         return TiposDe(_domain)
-            .Where(tipo => !EhIdVogen(tipo) && tipo != typeof(LayoutArquivoImportacao) && !permitidos.Contains(tipo));
+            .Where(tipo => !EhIdVogen(tipo) && tipo != typeof(FonteImportacao) && !permitidos.Contains(tipo));
     }
 
     /// <summary>Sem os tipos que o compilador gera, que o ArchUnitNET não carrega.</summary>

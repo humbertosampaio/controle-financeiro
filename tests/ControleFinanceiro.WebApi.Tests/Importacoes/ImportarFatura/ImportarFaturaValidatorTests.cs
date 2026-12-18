@@ -31,16 +31,16 @@ public sealed class ImportarFaturaValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutDaFaturaDoMercadoPago_Deve_Passar(ImportarFaturaRequest requisicao)
+    public void Validate_Quando_FonteDaFaturaDoMercadoPago_Deve_Passar(ImportarFaturaRequest requisicao)
     {
         TestValidationResult<ImportarFaturaRequest> resultado = _sut.TestValidate(
-            requisicao with { Layout = LayoutArquivoImportacao.MercadoPagoCartaoCsv, DataVencimento = null });
+            requisicao with { Fonte = FonteImportacao.MercadoPagoCartaoCsv, DataVencimento = null });
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutSemVencimentoNoArquivoESemVencimento_Deve_RetornarErroNoVencimento(ImportarFaturaRequest requisicao)
+    public void Validate_Quando_FonteSemVencimentoNoArquivoESemVencimento_Deve_RetornarErroNoVencimento(ImportarFaturaRequest requisicao)
     {
         TestValidationResult<ImportarFaturaRequest> resultado = _sut.TestValidate(requisicao with { DataVencimento = null });
 
@@ -49,10 +49,10 @@ public sealed class ImportarFaturaValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutComVencimentoNoArquivoEComVencimento_Deve_RetornarErroNoVencimento(ImportarFaturaRequest requisicao)
+    public void Validate_Quando_FonteComVencimentoNoArquivoEComVencimento_Deve_RetornarErroNoVencimento(ImportarFaturaRequest requisicao)
     {
         TestValidationResult<ImportarFaturaRequest> resultado = _sut.TestValidate(
-            requisicao with { Layout = LayoutArquivoImportacao.MercadoPagoCartaoCsv });
+            requisicao with { Fonte = FonteImportacao.MercadoPagoCartaoCsv });
 
         resultado.ShouldHaveValidationErrorFor(r => r.DataVencimento)
             .WithErrorMessage(ImportarFaturaValidator.MensagemVencimentoNoArquivo);
@@ -62,11 +62,11 @@ public sealed class ImportarFaturaValidatorTests
     [InlineApiAutoData("")]
     [InlineApiAutoData("c6-cartao")]
     [InlineApiAutoData("c6-conta-csv")]
-    public void Validate_Quando_LayoutQueNaoEDeFatura_Deve_RetornarErroNoLayout(string layout, ImportarFaturaRequest requisicao)
+    public void Validate_Quando_FonteQueNaoEDeFatura_Deve_RetornarErroNaFonte(string fonte, ImportarFaturaRequest requisicao)
     {
-        TestValidationResult<ImportarFaturaRequest> resultado = _sut.TestValidate(requisicao with { Layout = layout });
+        TestValidationResult<ImportarFaturaRequest> resultado = _sut.TestValidate(requisicao with { Fonte = fonte });
 
-        resultado.ShouldHaveValidationErrorFor(r => r.Layout);
+        resultado.ShouldHaveValidationErrorFor(r => r.Fonte);
     }
 
     [Theory, ApiAutoData]

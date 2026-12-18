@@ -16,7 +16,7 @@ namespace ControleFinanceiro.Domain.Tests.Services;
 /// </summary>
 public class FaturasImportadasDeTeste
 {
-    private readonly LayoutArquivoImportacao _layout;
+    private readonly FonteImportacao _fonte;
     private readonly Periodo _periodo;
     private readonly DateTimeOffset _importadaEm;
     private readonly List<Beneficiario> _beneficiarios = [];
@@ -28,10 +28,10 @@ public class FaturasImportadasDeTeste
     public IReadOnlyList<CategoriaDespesa> Categorias => _categorias;
     public IReadOnlyList<ImportacaoFatura> Importacoes => _importacoes;
 
-    public FaturasImportadasDeTeste(IdUsuario idUsuario, LayoutArquivoImportacao layout, Periodo periodo, DateTimeOffset importadaEm)
+    public FaturasImportadasDeTeste(IdUsuario idUsuario, FonteImportacao fonte, Periodo periodo, DateTimeOffset importadaEm)
     {
         IdUsuario = idUsuario;
-        _layout = layout;
+        _fonte = fonte;
         _periodo = periodo;
         _importadaEm = importadaEm;
     }
@@ -40,8 +40,8 @@ public class FaturasImportadasDeTeste
     public IReadOnlyList<TransacaoCartao> Importar(Cartao cartao, VencimentoFatura vencimento, params LancamentoCartao[] compras)
     {
         Resolver(compras);
-        ImportacaoFatura importacao = ImportacaoArquivoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _layout, _periodo, vencimento, compras.Length, _importadaEm)
+        ImportacaoFatura importacao = ImportacaoFactory
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _fonte, _periodo, vencimento, compras.Length, _importadaEm)
             .Value;
         _importacoes.Add(importacao);
 

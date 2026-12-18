@@ -9,15 +9,15 @@ using System.Net.Http.Json;
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 
 /// <summary>
-/// A importação da fatura pela rota, compartilhada pelos testes de cada layout de fatura: todos usam o mesmo endpoint.
+/// A importação da fatura pela rota, compartilhada pelos testes de cada fonte de fatura: todos usam o mesmo endpoint.
 /// </summary>
 internal static class ImportacaoFaturaExtensions
 {
-    public static Uri RotaFatura(Guid idUsuario, string layout) => new($"/api/usuarios/{idUsuario}/importacoes/faturas/{layout}", UriKind.Relative);
+    public static Uri RotaFatura(Guid idUsuario, string fonte) => new($"/api/usuarios/{idUsuario}/importacoes/faturas/{fonte}", UriKind.Relative);
 
-    /// <summary>O vencimento que o usuário informa no layout de fatura sem o vencimento no arquivo; nulo nos outros.</summary>
-    public static DateOnly? VencimentoPadrao(LayoutArquivoImportacao layout) =>
-        LayoutArquivoImportacao.FaturasVencimentoInformado.Contains(layout) ? FaturaCartaoC6.Vencimento : null;
+    /// <summary>O vencimento que o usuário informa na fonte de fatura sem o vencimento no arquivo; nulo nos outros.</summary>
+    public static DateOnly? VencimentoPadrao(FonteImportacao fonte) =>
+        FonteImportacao.FaturasVencimentoInformado.Contains(fonte) ? FaturaCartaoC6.Vencimento : null;
 
     /// <summary>O formulário da importação e da prévia da fatura, com o vencimento em ISO quando ele vem.</summary>
     public static MultipartFormDataContent FormularioFatura(byte[] arquivo, DateOnly? dataVencimento)
@@ -34,26 +34,26 @@ internal static class ImportacaoFaturaExtensions
 
     extension(ApiComPostgresFixture api)
     {
-        /// <summary>A importação com o <see cref="VencimentoPadrao"/> do layout.</summary>
-        public Task<HttpResponseMessage> ImportarFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
+        /// <summary>A importação com o <see cref="VencimentoPadrao"/> da fonte.</summary>
+        public Task<HttpResponseMessage> ImportarFaturaAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo)
         {
-            return api.ImportarFaturaAsync(idUsuario, layout, arquivo, VencimentoPadrao(layout));
+            return api.ImportarFaturaAsync(idUsuario, fonte, arquivo, VencimentoPadrao(fonte));
         }
 
         public async Task<HttpResponseMessage> ImportarFaturaAsync(
             Guid idUsuario,
-            LayoutArquivoImportacao layout,
+            FonteImportacao fonte,
             byte[] arquivo,
             DateOnly? dataVencimento)
         {
             using MultipartFormDataContent formulario = FormularioFatura(arquivo, dataVencimento);
 
-            return await api.Client.PostAsync(RotaFatura(idUsuario, layout), formulario);
+            return await api.Client.PostAsync(RotaFatura(idUsuario, fonte), formulario);
         }
 
-        public async Task<ImportarFaturaResponse> ImportarFaturaComSucessoAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
+        public async Task<ImportarFaturaResponse> ImportarFaturaComSucessoAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo)
         {
-            using HttpResponseMessage resposta = await api.ImportarFaturaAsync(idUsuario, layout, arquivo);
+            using HttpResponseMessage resposta = await api.ImportarFaturaAsync(idUsuario, fonte, arquivo);
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
             return (await resposta.Content.ReadFromJsonAsync<ImportarFaturaResponse>())!;
         }
@@ -62,17 +62,17 @@ internal static class ImportacaoFaturaExtensions
         public async Task ImportarFaturaC6Async(Guid idUsuario)
         {
             await api.ResolverPendenciasFaturaC6Async(idUsuario);
-            await api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+            await api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
         }
 
         /// <summary>Os cartões, os beneficiários e as categorias da fatura fictícia do C6, cadastrados pela API.</summary>
         public async Task ResolverPendenciasFaturaC6Async(Guid idUsuario)
         {
-            LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
+            FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
             byte[] arquivo = FaturaCartaoC6.Completo();
-            await api.ResolverCartoesDaFaturaAsync(idUsuario, layout, arquivo);
-            await api.ResolverBeneficiariosDaFaturaAsync(idUsuario, layout, arquivo);
-            await api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, arquivo);
+            await api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, arquivo);
+            await api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, arquivo);
+            await api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, arquivo);
         }
 
         /// <summary>
@@ -81,13 +81,13 @@ internal static class ImportacaoFaturaExtensions
         /// </summary>
         public async Task<ImportarFaturaResponse> ImportarFaturaPagaPeloBoletoAsync(Guid idUsuario)
         {
-            LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
+            FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
             byte[] arquivo = FaturaCartaoC6.PagaPeloBoletoExtrato();
-            await api.ResolverCartoesDaFaturaAsync(idUsuario, layout, arquivo);
-            await api.ResolverBeneficiariosDaFaturaAsync(idUsuario, layout, arquivo);
-            await api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, arquivo);
+            await api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, arquivo);
+            await api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, arquivo);
+            await api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, arquivo);
 
-            using HttpResponseMessage resposta = await api.ImportarFaturaAsync(idUsuario, layout, arquivo, FaturaCartaoC6.VencimentoPagaPeloBoleto);
+            using HttpResponseMessage resposta = await api.ImportarFaturaAsync(idUsuario, fonte, arquivo, FaturaCartaoC6.VencimentoPagaPeloBoleto);
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
             return (await resposta.Content.ReadFromJsonAsync<ImportarFaturaResponse>())!;
         }

@@ -96,7 +96,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         importacoes.Should().HaveCount(2);
         ImportacaoFatura importacaoFisico = importacoes.Single(i => i.IdCartao == fisico.Id);
         ((Guid)importacaoFisico.Id).Should().Be(linhaFisico.IdImportacao);
-        importacaoFisico.Layout.Should().BeSameAs(LayoutArquivoImportacao.C6CartaoCsv);
+        importacaoFisico.Fonte.Should().BeSameAs(FonteImportacao.C6CartaoCsv);
         importacaoFisico.Periodo.Should().Be(Periodo.Criar(FaturaCartaoC6.PrimeiraCompraFisico, FaturaCartaoC6.UltimaCompraFisico).Value);
         importacaoFisico.Lidas.Should().Be(FaturaCartaoC6.LancamentosPorCartao);
         VencimentoFatura vencimento = (VencimentoFatura)FaturaCartaoC6.Vencimento;
@@ -357,7 +357,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Guid idOutro = await _api.CadastrarUsuarioAsync(cadastroOutro);
-        await _api.ResolverCartoesDaFaturaAsync(idOutro, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverCartoesDaFaturaAsync(idOutro, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
         await ResolverAliasesAsync(idUsuario, FaturaCartaoC6.Completo());
 
         using HttpResponseMessage resposta = await ImportarAsync(idUsuario, FaturaCartaoC6.Completo());
@@ -386,7 +386,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await ResolverCartoesAsync(idUsuario, FaturaCartaoC6.Completo());
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         ImportarFaturaResponse corpo = await ImportarComSucessoAsync(idUsuario, FaturaCartaoC6.Completo());
 
@@ -401,7 +401,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await ResolverCartoesAsync(idUsuario, FaturaCartaoC6.Completo());
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         using HttpResponseMessage resposta = await ImportarAsync(idUsuario, FaturaCartaoC6.Completo());
 
@@ -415,10 +415,10 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await ResolverCartoesAsync(idUsuario, FaturaCartaoC6.Completo());
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
         using HttpResponseMessage recusa = await ImportarAsync(idUsuario, FaturaCartaoC6.Completo());
         recusa.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         ImportarFaturaResponse corpo = await ImportarComSucessoAsync(idUsuario, FaturaCartaoC6.Completo());
 
@@ -432,9 +432,9 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Guid idOutro = await _api.CadastrarUsuarioAsync(cadastroOutro);
-        await _api.ResolverCategoriasDaFaturaAsync(idOutro, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverCategoriasDaFaturaAsync(idOutro, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
         await ResolverCartoesAsync(idUsuario, FaturaCartaoC6.Completo());
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         using HttpResponseMessage resposta = await ImportarAsync(idUsuario, FaturaCartaoC6.Completo());
 
@@ -449,8 +449,8 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Guid idOutros = (await _api.ObterTodosAsync(db => db.Categorias)).Single(c => c.EhOutros).Id.Value;
         await ResolverCartoesAsync(idUsuario, FaturaCartaoC6.Completo());
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
-        await _api.AssociarCategoriasDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo(), idOutros);
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.AssociarCategoriasDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo(), idOutros);
 
         ImportarFaturaResponse corpo = await ImportarComSucessoAsync(idUsuario, FaturaCartaoC6.Completo());
 
@@ -578,7 +578,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             FaturaCartaoC6.Completo(),
             FaturaCartaoC6.Vencimento.AddDays(3));
 
@@ -604,7 +604,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             FaturaCartaoC6.ApenasLinhasFinal(FaturaCartaoC6.SufixoVirtual),
             FaturaCartaoC6.Vencimento.AddDays(3));
 
@@ -638,7 +638,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             FaturaCartaoC6.Completo(),
             vencimentoEmpurrado);
 
@@ -779,7 +779,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             FaturaCartaoC6.Completo(),
             FaturaCartaoC6.UltimaCompraFisico);
 
@@ -789,14 +789,14 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_SemVencimentoNoLayoutQueOPede_Deve_RetornarErroNoVencimentoSemGravar(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_SemVencimentoNaFonteQueOPede_Deve_RetornarErroNoVencimentoSemGravar(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await ResolverPendenciasAsync(idUsuario, FaturaCartaoC6.Completo());
 
         using HttpResponseMessage resposta = await _api.ImportarFaturaAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             FaturaCartaoC6.Completo(),
             dataVencimento: null);
 
@@ -811,26 +811,26 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         // O formulário multipart vazio não chega ao validator; o campo a mais só o deixa não vazio.
         using MultipartFormDataContent formulario = new() { { new StringContent("ignorado"), "outro" } };
 
-        using HttpResponseMessage resposta = await _api.Client.PostAsync(ImportacaoFaturaExtensions.RotaFatura(Guid.Empty, layout: "layout-desconhecido"), formulario);
+        using HttpResponseMessage resposta = await _api.Client.PostAsync(ImportacaoFaturaExtensions.RotaFatura(Guid.Empty, fonte: "fonte-desconhecida"), formulario);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "layout", "arquivo");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "fonte", "arquivo");
         await _api.DeveEstarSemImportacaoAsync();
     }
 
     private Task<HttpResponseMessage> ImportarAsync(Guid idUsuario, byte[] arquivo)
     {
-        return _api.ImportarFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, arquivo);
+        return _api.ImportarFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, arquivo);
     }
 
     private Task<ImportarFaturaResponse> ImportarComSucessoAsync(Guid idUsuario, byte[] arquivo)
     {
-        return _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, arquivo);
+        return _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, arquivo);
     }
 
     private Task ResolverCartoesAsync(Guid idUsuario, byte[] arquivo)
     {
-        return _api.ResolverCartoesDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, arquivo);
+        return _api.ResolverCartoesDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, arquivo);
     }
 
     private async Task ResolverPendenciasAsync(Guid idUsuario, byte[] arquivo)
@@ -841,7 +841,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
 
     private async Task ResolverAliasesAsync(Guid idUsuario, byte[] arquivo)
     {
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, arquivo);
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, arquivo);
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, arquivo);
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, arquivo);
     }
 }

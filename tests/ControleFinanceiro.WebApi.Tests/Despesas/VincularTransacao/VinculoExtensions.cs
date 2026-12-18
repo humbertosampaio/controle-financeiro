@@ -111,11 +111,11 @@ internal static class VinculoExtensions
             CadastrarDespesaRecorrenteRequest recorrente,
             GerarDespesasDoMesRequest geracao)
         {
-            LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
+            FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
             byte[] arquivo = FaturaCartaoC6.Completo();
-            await api.ResolverCartoesDaFaturaAsync(idUsuario, layout, arquivo);
-            await api.ResolverBeneficiariosDaFaturaAsync(idUsuario, layout, arquivo);
-            await api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, arquivo);
+            await api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, arquivo);
+            await api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, arquivo);
+            await api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, arquivo);
 
             Cartao fisico = (await api.ObterTodosAsync(db => db.Cartoes))
                 .Single(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.Sufixo == FaturaCartaoC6.SufixoFisico);
@@ -133,7 +133,7 @@ internal static class VinculoExtensions
             });
             MesReferencia vencimento = FaturaCartaoC6.MesVencimento;
             await api.GerarDoMesAsync(idUsuario, geracao with { Ano = vencimento.Ano, Mes = vencimento.Mes });
-            await api.ImportarFaturaComSucessoAsync(idUsuario, layout, arquivo);
+            await api.ImportarFaturaComSucessoAsync(idUsuario, fonte, arquivo);
 
             return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
                 .Single(d => d.IdUsuario == IdUsuario.From(idUsuario) && d.IdDespesaRecorrente is not null);

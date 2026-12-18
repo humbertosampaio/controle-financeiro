@@ -13,7 +13,7 @@ public sealed record class PreVisualizarExtratoResponse(PreVisualizarExtratoResp
 {
     /// <param name="Banco">O código COMPE do banco.</param>
     /// <param name="Tipo">O código do tipo da conta.</param>
-    /// <param name="Sufixo">O final da conta: o do arquivo, ou o informado no layout que não o traz.</param>
+    /// <param name="Sufixo">O final da conta: o do arquivo, ou o informado na fonte que não o traz.</param>
     /// <param name="Cadastrada">Verdadeiro quando o usuário já tem a conta; falso quando precisa cadastrá-la antes de importar.</param>
     public sealed record class ContaArquivo(string Banco, int Tipo, string Sufixo, bool Cadastrada);
 }

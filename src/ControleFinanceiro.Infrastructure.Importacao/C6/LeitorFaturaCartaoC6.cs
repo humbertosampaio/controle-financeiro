@@ -66,7 +66,7 @@ public sealed partial class LeitorFaturaCartaoC6 : ILeitorFaturaVencimentoInform
         linha: 1,
         "não traz as colunas da fatura do cartão do C6.");
 
-    public LayoutArquivoImportacao Layout => LayoutArquivoImportacao.C6CartaoCsv;
+    public FonteImportacao Fonte => FonteImportacao.C6CartaoCsv;
 
     /// <summary>Lê as colunas, depois cada compra, e monta a fatura com o vencimento informado.</summary>
     public async Task<Result<Fatura, FalhaLeituraArquivo>> LerAsync(Stream arquivo, VencimentoFatura vencimento, CancellationToken cancellationToken)

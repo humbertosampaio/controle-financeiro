@@ -8,7 +8,7 @@ using System.ComponentModel;
 
 namespace ControleFinanceiro.Mcp.Ferramentas;
 
-/// <summary>Prevê, sem gravar, a importação de um arquivo do layout <see cref="LayoutArquivoImportacao.C6CartaoCsv"/>.</summary>
+/// <summary>Prevê, sem gravar, a importação de um arquivo da fonte <see cref="FonteImportacao.C6CartaoCsv"/>.</summary>
 [McpServerToolType]
 internal sealed class PreverImportacaoC6CartaoCsvTool
 {
@@ -24,7 +24,7 @@ internal sealed class PreverImportacaoC6CartaoCsvTool
         return ArquivoDaOrigem.ImportarAsync(
             origem,
             caminho,
-            arquivo => importacaoFatura.PreverAsync(arquivo, LayoutArquivoImportacao.C6CartaoCsv, new ParametrosImportacaoFaturaDto(vencimento), cancellationToken),
+            arquivo => importacaoFatura.PreverAsync(arquivo, FonteImportacao.C6CartaoCsv, new ParametrosImportacaoFaturaDto(vencimento), cancellationToken),
             cancellationToken);
     }
 }

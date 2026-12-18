@@ -8,7 +8,7 @@ namespace ControleFinanceiro.Domain.Importacoes;
 /// A importação do extrato de uma conta. É por ela que a importação seguinte da conta descobre se ficou um buraco entre
 /// as duas.
 /// </summary>
-public sealed class ImportacaoExtrato : ImportacaoArquivo
+public sealed class ImportacaoExtrato : Importacao
 {
     public IdConta IdConta { get; private set; }
 
@@ -20,11 +20,11 @@ public sealed class ImportacaoExtrato : ImportacaoArquivo
         IdImportacao id,
         IdUsuario idUsuario,
         IdConta idConta,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
-            : base(id, idUsuario, layout, periodo, lidas, importadaEm)
+            : base(id, idUsuario, fonte, periodo, lidas, importadaEm)
     {
         IdConta = idConta;
     }
@@ -32,17 +32,17 @@ public sealed class ImportacaoExtrato : ImportacaoArquivo
     /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
     /// <remarks>
     /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono da conta, e só a
-    /// <see cref="Services.ImportacaoArquivoFactory"/>, que recebe a conta, garante isso.
+    /// <see cref="Services.ImportacaoFactory"/>, que recebe a conta, garante isso.
     /// </remarks>
     internal static ImportacaoExtrato Registrar(
         IdUsuario idUsuario,
         IdConta idConta,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
     {
-        return new ImportacaoExtrato(IdImportacao.FromNewVersion7Guid(), idUsuario, idConta, layout, periodo, lidas, importadaEm);
+        return new ImportacaoExtrato(IdImportacao.FromNewVersion7Guid(), idUsuario, idConta, fonte, periodo, lidas, importadaEm);
     }
 
     /// <summary>

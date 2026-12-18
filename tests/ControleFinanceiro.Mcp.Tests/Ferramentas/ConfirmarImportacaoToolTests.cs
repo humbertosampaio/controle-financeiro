@@ -14,7 +14,7 @@ using System.Text.Json;
 namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
 
 /// <summary>
-/// As confirmações da importação, uma por layout, pelo processo real, chamadas como o cliente as envia depois que o
+/// As confirmações da importação, uma por fonte, pelo processo real, chamadas como o cliente as envia depois que o
 /// usuário aprova: leem o arquivo de novo e gravam só quando o resumo é o da prévia.
 /// </summary>
 [Collection(ServidorMcpCollection.Nome)]
@@ -47,7 +47,7 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [InlineData("confirmar_importacao_mercado_pago_conta_csv", new[] { "resumo", "caminho", "sufixoConta" })]
     [InlineData("confirmar_importacao_c6_cartao_csv", new[] { "resumo", "caminho", "vencimento" })]
     [InlineData("confirmar_importacao_mercado_pago_cartao_csv", new[] { "resumo", "caminho" })]
-    public async Task Esquema_Deve_TerOResumoEOsParametrosDoLayoutComoTextoObrigatorio(string nome, string[] parametros)
+    public async Task Esquema_Deve_TerOResumoEOsParametrosDaFonteComoTextoObrigatorio(string nome, string[] parametros)
     {
         McpClientTool ferramenta = await _servidor.ClienteMcp.ObterFerramentaAsync(nome);
 
@@ -73,10 +73,10 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [Fact]
     public async Task Confirmar_Quando_ExtratoComOResumoDaPrevia_Deve_GravarAImportacaoEAsTransacoes()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        string resumo = await PreverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(FonteImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
 
         ImportacaoLida importacao = new(resultado.Json);
         importacao.Resumo.Should().Be(resumo);
@@ -87,10 +87,10 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [Fact]
     public async Task Confirmar_Quando_BeneficiariosSemAlias_Deve_GravarAsTransacoes()
     {
-        await _importacao.CadastrarContaDoExtratoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        await _importacao.CadastrarContaDoExtratoAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        string resumo = await PreverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(FonteImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
 
         ImportacaoLida importacao = new(resultado.Json);
         importacao.BeneficiariosSemAlias.Should().BePositive();
@@ -101,11 +101,11 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [Fact]
     public async Task Confirmar_Quando_ExtratoDoMercadoPago_Deve_GravarComOSufixoInformado()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
+        await _importacao.ResolverAsync(FonteImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
+        string resumo = await PreverAsync(FonteImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(
-            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            FonteImportacao.MercadoPagoContaCsv,
             resumo,
             ImportacaoDeTeste.ExtratoMercadoPago,
             ImportacaoDeTeste.SufixoContaMercadoPago);
@@ -117,30 +117,30 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [Fact]
     public async Task Confirmar_Quando_OutroSufixoDaConta_Deve_DevolverResumoDivergenteSemGravar()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
+        await _importacao.ResolverAsync(FonteImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
         await _importacao.CadastrarContaMercadoPagoAsync(sufixoConta: "9999");
-        string resumo = await PreverAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
+        string resumo = await PreverAsync(FonteImportacao.MercadoPagoContaCsv, ImportacaoDeTeste.ExtratoMercadoPago);
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(
-            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            FonteImportacao.MercadoPagoContaCsv,
             resumo,
             ImportacaoDeTeste.ExtratoMercadoPago,
             sufixoConta: "9999");
 
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.MercadoPagoContaCsv).Mensagem);
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.MercadoPagoContaCsv).Mensagem);
         (await _importacao.LerGravadoAsync()).Should().Be(Gravado.Nada);
     }
 
     [Theory]
     [InlineData("c6-cartao-csv", ImportacaoDeTeste.FaturaC6)]
     [InlineData("mercado-pago-cartao-csv", ImportacaoDeTeste.FaturaMercadoPago)]
-    public async Task Confirmar_Quando_Fatura_Deve_GravarAsTransacoesEAsDespesasParceladasEAdiadas(string codigoLayout, string caminho)
+    public async Task Confirmar_Quando_Fatura_Deve_GravarAsTransacoesEAsDespesasParceladasEAdiadas(string codigoFonte, string caminho)
     {
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.FromValue(codigoLayout);
-        await _importacao.ResolverAsync(layout, caminho);
-        string resumo = await PreverAsync(layout, caminho);
+        FonteImportacao fonte = FonteImportacao.FromValue(codigoFonte);
+        await _importacao.ResolverAsync(fonte, caminho);
+        string resumo = await PreverAsync(fonte, caminho);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(layout, resumo, caminho);
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(fonte, resumo, caminho);
 
         ImportacaoLida importacao = new(resultado.Json);
         importacao.DespesasParceladas.Should().BePositive();
@@ -155,13 +155,13 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [Theory]
     [InlineData("c6-cartao-csv", ImportacaoDeTeste.FaturaC6)]
     [InlineData("mercado-pago-cartao-csv", ImportacaoDeTeste.FaturaMercadoPago)]
-    public async Task Confirmar_Quando_Fatura_Deve_GravarUmaMensagemPendentePorCartao(string codigoLayout, string caminho)
+    public async Task Confirmar_Quando_Fatura_Deve_GravarUmaMensagemPendentePorCartao(string codigoFonte, string caminho)
     {
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.FromValue(codigoLayout);
-        await _importacao.ResolverAsync(layout, caminho);
-        string resumo = await PreverAsync(layout, caminho);
+        FonteImportacao fonte = FonteImportacao.FromValue(codigoFonte);
+        await _importacao.ResolverAsync(fonte, caminho);
+        string resumo = await PreverAsync(fonte, caminho);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(layout, resumo, caminho);
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(fonte, resumo, caminho);
 
         ImportacaoLida importacao = new(resultado.Json);
         List<MensagemOutbox> mensagens = await _importacao.LerMensagensOutboxAsync();
@@ -176,9 +176,9 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [Fact]
     public async Task Prever_Quando_Fatura_Deve_NaoGravarMensagem()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
 
-        await PreverAsync(LayoutArquivoImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
+        await PreverAsync(FonteImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
 
         (await _importacao.LerMensagensOutboxAsync()).Should().BeEmpty();
     }
@@ -190,10 +190,10 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
             ImportacaoDeTeste.FaturaC6,
             numero: 6,
             "02/03/2026;FULANA DE TAL FICTICIA;1111;-;CREDITO FICTICIO;Única;0;0;-500.00");
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6CartaoCsv, caminho);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6CartaoCsv, caminho);
+        await _importacao.ResolverAsync(FonteImportacao.C6CartaoCsv, caminho);
+        string resumo = await PreverAsync(FonteImportacao.C6CartaoCsv, caminho);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6CartaoCsv, resumo, caminho);
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(FonteImportacao.C6CartaoCsv, resumo, caminho);
 
         ImportacaoLida importacao = new(resultado.Json);
         importacao.Avisos.Should().Equal("A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se o layout do banco mudou.");
@@ -203,29 +203,29 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [Fact]
     public async Task Confirmar_Quando_OutroVencimento_Deve_DevolverResumoDivergenteSemGravar()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
+        string resumo = await PreverAsync(FonteImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             resumo,
             ImportacaoDeTeste.FaturaC6,
             vencimento: "2026-04-12");
 
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.C6CartaoCsv).Mensagem);
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.C6CartaoCsv).Mensagem);
         (await _importacao.LerGravadoAsync()).Should().Be(Gravado.Nada);
     }
 
     [Fact]
     public async Task Confirmar_Quando_FaturaJaImportadaComOutroVencimentoNoMesmoMes_Deve_DevolverFaturaJaImportadaSemGravar()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
-        await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6CartaoCsv, resumo, ImportacaoDeTeste.FaturaC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
+        string resumo = await PreverAsync(FonteImportacao.C6CartaoCsv, ImportacaoDeTeste.FaturaC6);
+        await _servidor.ClienteMcp.ConfirmarImportacaoAsync(FonteImportacao.C6CartaoCsv, resumo, ImportacaoDeTeste.FaturaC6);
         Gravado gravadoAposPrimeira = await _importacao.LerGravadoAsync();
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             resumo,
             ImportacaoDeTeste.FaturaC6,
             vencimento: "2026-04-13");
@@ -237,40 +237,40 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     [Fact]
     public async Task Confirmar_Quando_ResumoAlterado_Deve_DevolverResumoDivergenteSemGravar()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        string resumo = await PreverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(
-            LayoutArquivoImportacao.C6ContaCsv,
+            FonteImportacao.C6ContaCsv,
             resumo.Replace("lidas", "lidos", StringComparison.Ordinal),
             ImportacaoDeTeste.ExtratoC6);
 
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.C6ContaCsv).Mensagem);
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.C6ContaCsv).Mensagem);
         (await _importacao.LerGravadoAsync()).Should().Be(Gravado.Nada);
     }
 
     [Fact]
     public async Task Confirmar_Quando_Repetida_Deve_DevolverResumoDivergenteSemGravarDeNovo()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        string resumo = await PreverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        await _servidor.ClienteMcp.ConfirmarImportacaoAsync(FonteImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
         Gravado depoisDaPrimeira = await _importacao.LerGravadoAsync();
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(FonteImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
 
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.C6ContaCsv).Mensagem);
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.C6ContaCsv).Mensagem);
         (await _importacao.LerGravadoAsync()).Should().Be(depoisDaPrimeira);
     }
 
     [Fact]
     public async Task Prever_Quando_ArquivoJaImportado_Deve_ContarTodasComoJaExistentes()
     {
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        string resumo = await PreverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        await _servidor.ClienteMcp.ConfirmarImportacaoAsync(FonteImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverImportacaoAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
         ImportacaoLida importacao = new(resultado.Json);
         importacao.Novas.Should().Be(0);
@@ -281,10 +281,10 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     public async Task Confirmar_Quando_FaturaComOTotalDeUmaSaidaDoExtrato_Deve_ApontarASaida(Fixture fixture)
     {
         Cartao cartao = await GravarFaturaPagaPeloBoletoAsync(fixture);
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
-        string resumo = await PreverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        string resumo = await PreverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarImportacaoAsync(FonteImportacao.C6ContaCsv, resumo, ImportacaoDeTeste.ExtratoC6);
 
         CandidatoPagamentoFaturaLido candidato = new ImportacaoLida(resultado.Json).CandidatosPagamentoFatura.Should().ContainSingle().Subject;
         candidato.Transacao.Data.Should().Be(DiaBoleto);
@@ -298,9 +298,9 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
     public async Task Prever_Quando_FaturaComOTotalDeUmaSaidaDoExtrato_Deve_NaoTrazerCandidatos(Fixture fixture)
     {
         await GravarFaturaPagaPeloBoletoAsync(fixture);
-        await _importacao.ResolverAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        await _importacao.ResolverAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
-        CallToolResult previa = await _servidor.ClienteMcp.PreverImportacaoAsync(LayoutArquivoImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
+        CallToolResult previa = await _servidor.ClienteMcp.PreverImportacaoAsync(FonteImportacao.C6ContaCsv, ImportacaoDeTeste.ExtratoC6);
 
         previa.Json.Should().NotContainKey("candidatos_pagamento_fatura");
     }
@@ -317,9 +317,9 @@ public sealed class ConfirmarImportacaoToolTests : IAsyncLifetime
         return cartao;
     }
 
-    private async Task<string> PreverAsync(LayoutArquivoImportacao layout, string caminho)
+    private async Task<string> PreverAsync(FonteImportacao fonte, string caminho)
     {
-        CallToolResult previa = await _servidor.ClienteMcp.PreverImportacaoAsync(layout, caminho);
+        CallToolResult previa = await _servidor.ClienteMcp.PreverImportacaoAsync(fonte, caminho);
         return new ImportacaoLida(previa.Json).Resumo;
     }
 }

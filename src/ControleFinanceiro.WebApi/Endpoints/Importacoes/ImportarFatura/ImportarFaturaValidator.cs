@@ -11,17 +11,17 @@ public sealed class ImportarFaturaValidator : Validator<ImportarFaturaRequest>
     /// <summary>O maior arquivo aceito: uma fatura de um mês tem uma fração disso.</summary>
     public const long TamanhoMaximoArquivo = 5 * 1024 * 1024;
 
-    public const string MensagemVencimentoObrigatorio = "O vencimento da fatura é obrigatório no layout que não o traz no arquivo.";
+    public const string MensagemVencimentoObrigatorio = "O vencimento da fatura é obrigatório na fonte que não o traz no arquivo.";
 
-    public const string MensagemVencimentoNoArquivo = "O layout traz o vencimento no arquivo: não informe o vencimento da fatura.";
+    public const string MensagemVencimentoNoArquivo = "A fonte traz o vencimento no arquivo: não informe o vencimento da fatura.";
 
     public ImportarFaturaValidator()
     {
         RuleFor(x => x.IdUsuario)
             .MustBeId(IdUsuario.TryFrom);
 
-        RuleFor(x => x.Layout)
-            .MustBeSmartEnum(LayoutArquivoImportacao.Faturas);
+        RuleFor(x => x.Fonte)
+            .MustBeSmartEnum(FonteImportacao.Faturas);
 
         RuleFor(x => x.Arquivo)
             .NotNull()
@@ -35,17 +35,17 @@ public sealed class ImportarFaturaValidator : Validator<ImportarFaturaRequest>
         RuleFor(x => x.DataVencimento)
             .NotNull()
             .WithMessage(MensagemVencimentoObrigatorio)
-            .When(x => EhVencimentoInformado(x.Layout));
+            .When(x => EhVencimentoInformado(x.Fonte));
 
         RuleFor(x => x.DataVencimento)
             .Null()
             .WithMessage(MensagemVencimentoNoArquivo)
-            .When(x => EhVencimentoNoArquivo(x.Layout));
+            .When(x => EhVencimentoNoArquivo(x.Fonte));
     }
 
-    /// <summary>Se o código é de um layout de fatura sem o vencimento no arquivo.</summary>
-    public static bool EhVencimentoInformado(string layout) => LayoutArquivoImportacao.FaturasVencimentoInformado.Any(l => l == layout);
+    /// <summary>Se o código é de uma fonte de fatura sem o vencimento no arquivo.</summary>
+    public static bool EhVencimentoInformado(string fonte) => FonteImportacao.FaturasVencimentoInformado.Any(l => l == fonte);
 
-    /// <summary>Se o código é de um layout de fatura que traz o vencimento no arquivo.</summary>
-    public static bool EhVencimentoNoArquivo(string layout) => LayoutArquivoImportacao.FaturasVencimentoNoArquivo.Any(l => l == layout);
+    /// <summary>Se o código é de uma fonte de fatura que traz o vencimento no arquivo.</summary>
+    public static bool EhVencimentoNoArquivo(string fonte) => FonteImportacao.FaturasVencimentoNoArquivo.Any(l => l == fonte);
 }

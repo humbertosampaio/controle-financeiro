@@ -46,7 +46,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     public async Task ProcessarPendentes_Quando_AliasCadastradoDepoisDaImportacao_Deve_CriarAsDespesasECobrarAParcela(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await ImportarSemAliasesAsync(cadastro);
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         await _api.ProcessarPendentesAsync();
 
@@ -62,7 +62,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     public async Task ProcessarPendentes_Quando_EventosDosAliasesTratadosDeNovo_Deve_NaoDuplicar(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await ImportarSemAliasesAsync(cadastro);
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
         await _api.ProcessarPendentesAsync();
         List<Despesa> criadas = await _api.ObterTodosAsync(db => db.Despesas);
 
@@ -78,7 +78,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ImportarFaturaC6Async(idUsuario);
         await _api.ProcessarPendentesAsync();
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinteOutroTexto());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinteOutroTexto());
         await _api.ProcessarPendentesAsync();
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, FaturaCartaoC6.OutroTextoCompraAntiga);
@@ -101,11 +101,11 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ImportarExtratoC6Async(idUsuario);
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo());
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo());
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo(), VinculoExtensions.CompraAVista);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, layout, FaturaCartaoC6.Completo());
+        FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
+        await _api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo(), VinculoExtensions.CompraAVista);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
         await _api.ProcessarPendentesAsync();
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.PixEnviado);
         Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == FaturaCartaoC6.SufixoFisico);
@@ -129,10 +129,10 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ImportarExtratoC6Async(idUsuario);
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo());
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo());
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo(), VinculoExtensions.CompraAVista);
+        FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
+        await _api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo(), VinculoExtensions.CompraAVista);
         List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
         Transacao pix = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.PixEnviado);
         Transacao boleto = (await _api.ObterTodosAsync(db => db.Transacoes))
@@ -150,10 +150,10 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     private async Task<Guid> ImportarSemAliasesAsync(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo());
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo());
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, layout, FaturaCartaoC6.Completo());
+        FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
+        await _api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
 
         return idUsuario;
     }
@@ -161,7 +161,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     /// <summary>As linhas do final importadas num arquivo só delas, e a fatura paga pela saída.</summary>
     private async Task ImportarEPagarFinalAsync(Guid idUsuario, Cartao cartao, Transacao saida, PagarFaturaRequest requisicao)
     {
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.ApenasLinhasFinal(cartao.Sufixo));
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.ApenasLinhasFinal(cartao.Sufixo));
         await _api.ProcessarPendentesAsync();
         await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, cartao.Id, FaturaCartaoC6.MesVencimento));
     }

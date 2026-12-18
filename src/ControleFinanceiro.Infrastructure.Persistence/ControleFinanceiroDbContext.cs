@@ -39,7 +39,7 @@ public sealed class ControleFinanceiroDbContext : DbContext
     public DbSet<Cartao> Cartoes => Set<Cartao>();
     public DbSet<ContaBancaria> Contas => Set<ContaBancaria>();
     public DbSet<Transacao> Transacoes => Set<Transacao>();
-    public DbSet<ImportacaoArquivo> Importacoes => Set<ImportacaoArquivo>();
+    public DbSet<Importacao> Importacoes => Set<Importacao>();
     public DbSet<Beneficiario> Beneficiarios => Set<Beneficiario>();
     public DbSet<CategoriaDespesa> Categorias => Set<CategoriaDespesa>();
     public DbSet<DespesaRecorrente> DespesasRecorrentes => Set<DespesaRecorrente>();

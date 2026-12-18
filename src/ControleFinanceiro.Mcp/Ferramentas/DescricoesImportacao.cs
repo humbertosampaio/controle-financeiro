@@ -1,9 +1,9 @@
 namespace ControleFinanceiro.Mcp.Ferramentas;
 
 /// <summary>
-/// Os trechos comuns às descrições das ferramentas de importação, uma prévia e uma confirmação por layout. Cada
-/// <c>[Description]</c> monta a sua por interpolação constante; o arquivo de cada layout fica literal nela, porque o
-/// nome do layout não é constante.
+/// Os trechos comuns às descrições das ferramentas de importação, uma prévia e uma confirmação por fonte de arquivo. Cada
+/// <c>[Description]</c> monta a sua por interpolação constante; o arquivo de cada fonte fica literal nela, porque o
+/// nome da fonte não é constante.
 /// </summary>
 internal static class DescricoesImportacao
 {

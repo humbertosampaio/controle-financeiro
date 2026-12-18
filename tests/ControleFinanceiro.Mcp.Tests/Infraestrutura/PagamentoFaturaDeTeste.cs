@@ -100,12 +100,12 @@ internal sealed class PagamentoFaturaDeTeste
             compra.Identidade);
 
         // O Postgres só grava o instante em UTC, como o TimeProvider da aplicação o dá.
-        ImportacaoFatura importacao = ImportacaoArquivoFactory
+        ImportacaoFatura importacao = ImportacaoFactory
             .Registrar(
                 cartao,
                 cartoesUsuario: [cartao],
                 importacoesFaturaMes: [],
-                fixture.Create<LayoutArquivoImportacao>(),
+                fixture.Create<FonteImportacao>(),
                 fixture.Create<Periodo>(),
                 cartao.VencimentoNoMes(primeiraParcela.PrimeiroMesVencimentoPossivel),
                 lidas: 1,
@@ -136,12 +136,12 @@ internal sealed class PagamentoFaturaDeTeste
     public async Task GravarFaturaImportadaAsync(IFixture fixture, Cartao cartao, VencimentoFatura vencimento, decimal valorCompra)
     {
         // O Postgres só grava o instante em UTC, como o TimeProvider da aplicação o dá.
-        ImportacaoFatura importacao = ImportacaoArquivoFactory
+        ImportacaoFatura importacao = ImportacaoFactory
             .Registrar(
                 cartao,
                 cartoesUsuario: [cartao],
                 importacoesFaturaMes: [],
-                fixture.Create<LayoutArquivoImportacao>(),
+                fixture.Create<FonteImportacao>(),
                 fixture.Create<Periodo>(),
                 vencimento,
                 lidas: 1,
@@ -178,12 +178,12 @@ internal sealed class PagamentoFaturaDeTeste
         LancamentoCartao compra = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida().NoCartao();
 
         // O Postgres só grava o instante em UTC, como o TimeProvider da aplicação o dá.
-        ImportacaoFatura importacao = ImportacaoArquivoFactory
+        ImportacaoFatura importacao = ImportacaoFactory
             .Registrar(
                 cartao,
                 cartoesUsuario: [cartao],
                 importacoesFaturaMes: [],
-                fixture.Create<LayoutArquivoImportacao>(),
+                fixture.Create<FonteImportacao>(),
                 fixture.Create<Periodo>(),
                 cartao.VencimentoNoMes(compra.Data),
                 lidas: 1,

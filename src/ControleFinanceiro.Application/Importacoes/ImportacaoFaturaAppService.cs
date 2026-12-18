@@ -16,7 +16,7 @@ namespace ControleFinanceiro.Application.Importacoes;
 /// <summary>
 /// O que a importação de uma fatura faz depois de ler o arquivo, em qualquer rota: confere o vencimento com as compras
 /// (<see cref="Fatura.ConferirVencimento"/>), que todo final já tem cartão, que a fatura não foi importada com outro
-/// vencimento no mesmo mês (<see cref="ImportacaoArquivoFactory.ConferirVencimentoFatura"/>) e que toda categoria do banco
+/// vencimento no mesmo mês (<see cref="ImportacaoFactory.ConferirVencimentoFatura"/>) e que toda categoria do banco
 /// já é alias, conta os textos de beneficiário sem alias e acrescenta, de cada cartão, a importação, só as transações
 /// novas e as despesas parceladas que faltam, e, das compras à vista novas sem despesa prevista, as despesas adiadas já
 /// cobradas. A compra cujo texto ainda não é alias fica sem despesa até o alias ser cadastrado. O <see cref="AplicarAsync"/> deixa tudo no escopo sem gravar, para a
@@ -58,11 +58,11 @@ public sealed class ImportacaoFaturaAppService
     /// <param name="idUsuario">Um usuário que existe.</param>
     public async Task<Result<FaturaImportadaDto, Erro>> ImportarAsync(
         IdUsuario idUsuario,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Fatura fatura,
         CancellationToken ct)
     {
-        return await AplicarAsync(idUsuario, layout, fatura, ct)
+        return await AplicarAsync(idUsuario, fonte, fatura, ct)
             .Tap(() => _unitOfWork.CommitAsync(ct));
     }
 
@@ -74,7 +74,7 @@ public sealed class ImportacaoFaturaAppService
     /// <param name="idUsuario">Um usuário que existe.</param>
     public async Task<Result<FaturaImportadaDto, Erro>> AplicarAsync(
         IdUsuario idUsuario,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Fatura fatura,
         CancellationToken ct)
     {
@@ -98,7 +98,7 @@ public sealed class ImportacaoFaturaAppService
                 beneficiariosDoUsuario,
                 categoriasDoUsuario,
                 parceladasDoUsuario,
-                layout,
+                fonte,
                 fatura,
                 cartoes))
             .Map(lotes => AcrescentarAsync(
@@ -131,7 +131,7 @@ public sealed class ImportacaoFaturaAppService
             .Choose()
             .ToArray();
 
-        return ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        return ImportacaoFactory.ConferirVencimentoFatura(
             idUsuario,
             fatura.Banco,
             fatura.Vencimento,
@@ -148,7 +148,7 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Fatura fatura,
         IReadOnlyList<Cartao> cartoes)
     {
@@ -164,7 +164,7 @@ public sealed class ImportacaoFaturaAppService
                 beneficiariosDoUsuario,
                 categoriasDoUsuario,
                 parceladasDoUsuario,
-                layout,
+                fonte,
                 fatura,
                 cartao,
                 importadaEm);
@@ -184,19 +184,19 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Fatura fatura,
         Cartao cartao,
         DateTimeOffset importadaEm)
     {
         IReadOnlyList<LancamentoCartao> lancamentos = fatura.LancamentosCartao(cartao.Sufixo);
 
-        return ImportacaoArquivoFactory
+        return ImportacaoFactory
             .Registrar(
                 cartao,
                 cartoesUsuario,
                 importacoesFaturaMes,
-                layout,
+                fonte,
                 fatura.PeriodoCartao(cartao.Sufixo),
                 fatura.Vencimento,
                 lancamentos.Count,
