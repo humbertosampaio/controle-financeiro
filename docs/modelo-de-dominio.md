@@ -300,6 +300,8 @@ O extrato, a fatura e os seus lançamentos são value objects: não têm identid
 - **LancamentoContabilizado**: o lançamento com o dia contábil em que entrou no saldo. A data contábil só serve à conferência de saldo do `ExtratoArquivo` e não é gravada.
 - **Fatura**: o banco, o vencimento (`VencimentoFatura`) e os lançamentos na ordem do arquivo, com pelo menos um. O vencimento vem do arquivo no Mercado Pago, que o traz em toda linha, e do usuário no C6, cujo arquivo não traz vencimento nem fechamento (`FonteImportacao.FaturasVencimentoInformado`). O `ConferirVencimento` olha só as compras, as saídas: falha com `ErroVencimentoIncompativelComFatura` quando uma compra à vista é do dia do vencimento ou depois, ou quando o mês do vencimento fica antes do primeiro mês em que a compra pode vencer (`LancamentoCartao.PrimeiroMesVencimentoPossivel`: o mês da data, avançado um mês por parcela anterior) ou mais de `MaximoMesesAteVencimento` (2) meses depois dele. Separa os lançamentos por final (`Sufixos`, `LancamentosCartao`) e dá o período de cada cartão, da menor à maior data de compra (`PeriodoCartao`), e o da fatura inteira, de todos os cartões (`Periodo`). Um final fora da fatura é bug de quem chama. A linha do pagamento da fatura anterior chega marcada (`EhPagamentoFaturaAnterior`): o Mercado Pago a marca pelo tipo do lançamento, e o C6, que não tem coluna de tipo, pela descrição igual ao rótulo fixo do banco. Um rótulo diferente deixa de marcar a linha. O `ConferirPagamentoAnterior` falha quando nenhum lançamento do arquivo é o pagamento, e a importação grava assim mesmo, com o texto da falha como aviso na resposta da API e na prévia e na confirmação do servidor MCP: na primeira fatura do cartão e depois de uma fatura zerada isso é esperado, e nas demais costuma ser o rótulo ou o tipo que mudou.
 - **LancamentoFatura**: o lançamento com o final do cartão que fez a compra. O final só separa os cartões e não é gravado: a transação guarda o id do cartão.
+- **ConexaoOpenFinance**: uma conexão que o usuário autorizou no Open Finance, num banco, com a situação (`SituacaoConexaoOpenFinance`: atualizada, atualizando, desatualizada ou expirada), o dia em que o consentimento vence, quando a fonte o informa, e as origens que ela dá a ler. É o que a porta do Open Finance devolve ao listar as conexões, e não é gravada.
+- **OrigemOpenFinance**: base abstrata de uma conta (`ContaOpenFinance`, com o tipo e o sufixo que acham a conta cadastrada) ou de um cartão (`CartaoOpenFinance`, sem final, porque cada lançamento da fatura traz o seu) de uma conexão. A `ReferenciaOpenFinance` é o id opaco que a fonte dá à origem: só serve para pedir a leitura dela na mesma sincronização, não vai ao modelo e não é gravada, porque muda quando a autorização é renovada.
 
 ```mermaid
 classDiagram
@@ -318,6 +320,18 @@ classDiagram
         <<ValueObject>>
     }
     class LancamentoFatura {
+        <<ValueObject>>
+    }
+    class ConexaoOpenFinance {
+        <<ValueObject>>
+    }
+    class OrigemOpenFinance {
+        <<ValueObject, abstract>>
+    }
+    class ContaOpenFinance {
+        <<ValueObject>>
+    }
+    class CartaoOpenFinance {
         <<ValueObject>>
     }
     class VencimentoFatura {
@@ -407,6 +421,11 @@ classDiagram
     Fatura "1" *-- "*" LancamentoFatura
     Fatura *-- VencimentoFatura
     LancamentoFatura *-- LancamentoCartao
+    ConexaoOpenFinance "1" *-- "*" OrigemOpenFinance
+    ConexaoOpenFinance *-- SituacaoConexaoOpenFinance
+    OrigemOpenFinance <|-- ContaOpenFinance
+    OrigemOpenFinance <|-- CartaoOpenFinance
+    OrigemOpenFinance *-- ReferenciaOpenFinance
     CartaoFactory ..> Fatura : um cartão por final
     CartaoFactory ..> Cartao : obtém
     ConferenciaSomaPeriodo ..> Extrato : soma os lançamentos
@@ -483,7 +502,7 @@ Cada value object mora na pasta do agregado dono, mesmo quando outro agregado o 
 - `Contas`: `SufixoConta` e o SmartEnum `TipoConta`, com os tipos de conta do Open Finance Brasil: corrente (depósito à vista), pagamento pré-paga e poupança.
 - `Despesas`: `DiaOcorrenciaRecorrente`, `Pagamento` (valores projetado e efetivo, `StatusPagamento`, data projetada, sempre presente, e efetiva, o mês de referência, que é o da data projetada e não muda ao pagar nem ao reabrir, e a transação que o pagou; o `CK_despesas_pagamento_mes` e o `CK_parcelas_despesa_pagamento_mes` repetem o mês no banco), `Cobranca` (a compra do cartão que cobrou a despesa adiada ou a parcela e o valor que ela fixou; os CHECKs fazem as duas colunas andarem juntas, só na adiada e na parcela, e exigem a cobrança na despesa do cartão paga por transação), `ChaveCompraParcelada`, `ParcelaDaCompra` (a chave e o número, que agrupam a conciliação), `CandidatoPagamentoFatura` (a saída, pelo id, e a `FaturaCartaoAberta` que ela paga, que só o `CandidatosPagamentoFaturaService` monta) e os SmartEnums `FormaPagamento` e `StatusPagamento`.
 - `Sugestoes`: `SugestaoVinculo` (a despesa que o agente de conciliação sugere para uma transação sem vínculo, pelos ids, com o SmartEnum `NivelConfianca`, `Baixa`, `Media` e `Alta`, em ordem, os `CriterioSugestao` que pesaram, `Beneficiario`, `AliasExtrato`, `Valor` e `Data`, ao menos um e sem repetição, e o motivo; só o `Criar` a monta, e sugerir não vincula). A pasta é própria porque ainda não há agregado dono: a sugestão não é gravada.
-- `Importacoes`: o `Extrato` abstrato, com o `ExtratoArquivo` e o `ExtratoOpenFinance`, `LancamentoContabilizado`, `Fatura`, `LancamentoFatura`, `SaldoDiario` e o SmartEnum `FonteImportacao`, com os grupos `Extratos`, dividido em `ExtratosContaNoArquivo` e `ExtratosContaInformada` (o usuário informa o sufixo, numa rota própria do layout), `Faturas`, dividido em `FaturasVencimentoNoArquivo` e `FaturasVencimentoInformado` (o usuário informa o vencimento, que o arquivo não traz), e `OpenFinance`, a conta e o cartão lidos do Open Finance, sem arquivo. Os três grupos dividem a lista das fontes, e cada grupo de arquivo é dividido pelos seus subgrupos, sem sobra nem repetição.
+- `Importacoes`: o `Extrato` abstrato, com o `ExtratoArquivo` e o `ExtratoOpenFinance`, `LancamentoContabilizado`, `Fatura`, `LancamentoFatura`, `SaldoDiario`, a `ConexaoOpenFinance` com as origens (`OrigemOpenFinance`, com a `ContaOpenFinance` e o `CartaoOpenFinance`, e a `ReferenciaOpenFinance`), os SmartEnums `SituacaoConexaoOpenFinance` e `FonteImportacao`, com os grupos `Extratos`, dividido em `ExtratosContaNoArquivo` e `ExtratosContaInformada` (o usuário informa o sufixo, numa rota própria do layout), `Faturas`, dividido em `FaturasVencimentoNoArquivo` e `FaturasVencimentoInformado` (o usuário informa o vencimento, que o arquivo não traz), e `OpenFinance`, a conta e o cartão lidos do Open Finance, sem arquivo. Os três grupos dividem a lista das fontes, e cada grupo de arquivo é dividido pelos seus subgrupos, sem sobra nem repetição.
 - `Transacoes`: o `Lancamento` abstrato, com o `LancamentoConta` e o `LancamentoCartao`, `Parcela`, `IdentidadeLancamento` e `ChaveDeduplicacao` (reconhece o mesmo lançamento numa reimportação, pela conta ou pelo cartão).
 
 Em `Shared/ValueObjects` ficam só os conceitos sem dono: `Reais` (com sinal, e o zero sempre sem sinal) e `ReaisPositivo` para dinheiro; `TextoObrigatorio`; `Periodo`, um intervalo de dias com o início e o fim inclusos, como os dias que um arquivo importado cobre, que se amplia alguns dias para cada lado (`Ampliado`); `MesReferencia`, o calendário do balanço, nos anos de 1 a 9999 que o `DateOnly` representa, ordenado; `BalancoMensal`, o balanço de um mês, com a renda líquida, os totais pago e pendente (`ReaisPositivo`) e o `SaldoPrevisto`, a renda menos os dois, que só o `BalancoMensalService` monta; `DiaValidoEmTodoMes`, a base dos dias de 1 a 28 que o `MesReferencia` aceita (o `DiaVencimentoCartao` só vai até o 24); o SmartEnum `Banco` (código COMPE); `TextoNormalizado`, a forma de um texto usada para comparar (aparado, espaços juntos, sem acentos, em maiúsculas), que o `Alias` e o nome da `CategoriaDespesa` usam; `Alias`, um texto do arquivo com o original, para exibir, e o normalizado, que decide a igualdade; `Alfanumerico`, só as letras e os dígitos ASCII de um texto; `DocumentoMascarado`, um texto do banco com os CPFs e CNPJs de verificadores válidos mascarados parcialmente (o CPF com os dígitos 4 a 8, `***.456.78*-**`, e o CNPJ com a raiz, `12.345.678/****-**`) e o CPF já mascarado pelo banco (`***.456.789-**`) normalizado para o mesmo formato, para o mesmo documento dar o mesmo texto em qualquer campo; e o `Documento` abstrato, com o `Cpf` e o `Cnpj`.
