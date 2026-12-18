@@ -148,6 +148,23 @@ Regra nova tem teste no mesmo commit (ou no seguinte, quando o plano separa): o 
 
 Registro no container (DI, fonte do OpenTelemetry) não ganha teste próprio: é meio para outra coisa funcionar. O teste fica nessa outra coisa e falha sem o registro. O registro da fonte do outbox no `AddWorker` é coberto pelo span do Worker chegando ao Seq falso, e não por um teste que confere se a fonte tem ouvinte.
 
+## Orquestração e chamada externa
+
+**Código que orquestra ou fala com o mundo externo nunca recebe teste de unidade, só de integração.**
+
+- **Unidade.** Fica com a regra de domínio e a tradução pura: o tipo que recebe valores e devolve valores ou `Result`, sem chamar nada fora do processo e sem encadear dependências. Exemplos: `ResultadoFerramentaServidor`, `GabaritoConciliacao`, `ConferenciaSugestao`, os validators e o `EstadoConciliacao`.
+- **Integração.** Vai para lá o que orquestra (AppService, o laço do worker ou da conversa, o handler de ferramenta, o serviço que só encadeia chamadas) e o que fala com o mundo externo (API HTTP, SDK, servidor MCP, banco). Com dublê, o teste de unidade só confirma o roteiro que o próprio dublê escreveu. Os testes do adaptador da Pluggy com um `HttpMessageHandler` dublê (#255) não pegavam erro nenhum, e a cobertura foi para a integração da sincronização (#256).
+- **Classe mista.** A parte pura sai para um tipo próprio, testado na unidade, e o encadeamento fica na integração, como a conferência dos argumentos da `registrar_sugestao`, que saiu para o `ConferenciaSugestao`.
+- **Dublê inerte.** Um dublê que só preenche o construtor de um tipo puro e nunca é chamado não faz do teste um teste de orquestração, como o `McpClient` no `FerramentasPermitidasTests`.
+- **Dublê na integração.** Só na fronteira que o teste não pode chamar: a Claude API, pelo `IChatClient` roteirizado, e o destino das sugestões do host (`IDestinoSugestoes`).
+
+**Cada teste de integração se pondera pelo custo-benefício.**
+
+- O custo é o tempo de execução: processo filho, host novo, espera com prazo.
+- O benefício é a chance de acontecer o erro que o teste protege, pesada pelo estrago: dado que sai da máquina, ferramenta que grava, custo de API.
+- Sai o teste caro que protege um erro improvável e barato, e também o que outro teste de integração já cobre.
+- Antes de criar um teste, veja se o cenário cabe no arranjo de um teste existente sem que ele passe a conferir dois comportamentos.
+
 ## Exceção esperada
 
 Use `ThrowExactly<T>()`, e não `Throw<T>()`, que também passa com uma exceção derivada de `T`: `registrar.Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lidas")`.
@@ -194,7 +211,7 @@ Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada
 
 Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio.
 
-**Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca vai para um teste de unidade (`Worker.Tests`). O `src` não ganha interface, opção nem parâmetro que só o teste usa: o teste troca o que a aplicação leria pela configuração dele, como um `appsettings` próprio, valores acrescentados ao `IConfiguration` ou variáveis de ambiente que um processo filho herda.
+**Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca fica sem teste, a não ser que a parte que decide seja pura e possa ir para um tipo testado na unidade. O `src` não ganha interface, opção nem parâmetro que só o teste usa: o teste troca o que a aplicação leria pela configuração dele, como um `appsettings` próprio, valores acrescentados ao `IConfiguration` ou variáveis de ambiente que um processo filho herda.
 
 **Dublê, só se for necessário.** Antes de usar um, confira se o teste não passa pelo código real: cada dublê troca comportamento por suposição e enfraquece o teste. Quando é necessário, o de interface é NSubstitute, montado no teste; classe de dublê só quando o NSubstitute não alcança (`AggregateRootStub`).
 
