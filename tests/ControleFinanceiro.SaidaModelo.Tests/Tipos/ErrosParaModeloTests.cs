@@ -92,11 +92,14 @@ public sealed class ErrosParaModeloTests
             .Be($"O resumo não corresponde à importação desse arquivo, e nada foi gravado: o arquivo mudou ou já foi importado. Chame {previa} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
     }
 
-    // Uma fonte nova sem a sua prévia no dicionário quebra este teste, e não a confirmação.
+    // Uma fonte de arquivo nova sem a sua prévia no dicionário quebra este teste, e não a confirmação.
     [Fact]
     public void ResumoDivergente_Deve_TerAPreviaDeCadaFonte()
     {
-        Action act = () => _ = FonteImportacao.List.Select(ErrosParaModelo.Importacao.ResumoDivergente).ToArray();
+        Action act = () => _ = FonteImportacao.Extratos
+            .Concat(FonteImportacao.Faturas)
+            .Select(ErrosParaModelo.Importacao.ResumoDivergente)
+            .ToArray();
 
         act.Should().NotThrow();
     }

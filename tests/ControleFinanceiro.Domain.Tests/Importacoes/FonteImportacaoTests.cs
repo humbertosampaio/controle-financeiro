@@ -27,11 +27,12 @@ public sealed class FonteImportacaoTests
     }
 
     [Fact]
-    public void List_Deve_SerAUniaoSemRepeticaoDosExtratosEDasFaturas()
+    public void List_Deve_SerAUniaoSemRepeticaoDosExtratosDasFaturasEDoOpenFinance()
     {
-        FonteImportacao.Extratos.Intersect(FonteImportacao.Faturas).Should().BeEmpty();
         FonteImportacao.Extratos
             .Concat(FonteImportacao.Faturas)
-            .Should().BeEquivalentTo(FonteImportacao.List);
+            .Concat(FonteImportacao.OpenFinance)
+            .Should().OnlyHaveUniqueItems()
+            .And.BeEquivalentTo(FonteImportacao.List);
     }
 }

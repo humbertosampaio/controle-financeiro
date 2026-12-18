@@ -60,6 +60,32 @@ public sealed class ImportacaoExtratoTests
         conferir.Should().ThrowExactly<ArgumentException>().WithParameterName("ultima");
     }
 
+    [Theory]
+    [InlineDomainAutoData("open-finance-conta")]
+    [InlineDomainAutoData("open-finance-cartao")]
+    public void EhOpenFinance_Quando_FonteOpenFinance_Deve_SerVerdadeiro(string codigoFonte, Fixture fixture)
+    {
+        fixture.Inject(FonteImportacao.FromValue(codigoFonte));
+
+        ImportacaoExtrato sut = fixture.Create<ImportacaoExtrato>();
+
+        sut.EhOpenFinance.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineDomainAutoData("c6-conta-csv")]
+    [InlineDomainAutoData("mercado-pago-conta-csv")]
+    [InlineDomainAutoData("c6-cartao-csv")]
+    [InlineDomainAutoData("mercado-pago-cartao-csv")]
+    public void EhOpenFinance_Quando_FonteArquivo_Deve_SerFalso(string codigoFonte, Fixture fixture)
+    {
+        fixture.Inject(FonteImportacao.FromValue(codigoFonte));
+
+        ImportacaoExtrato sut = fixture.Create<ImportacaoExtrato>();
+
+        sut.EhOpenFinance.Should().BeFalse();
+    }
+
     private static ImportacaoExtrato Com(Fixture fixture, ContaBancaria conta, Periodo periodo)
     {
         fixture.Inject(conta);

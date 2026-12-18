@@ -26,6 +26,9 @@ public abstract class Importacao : AggregateRoot<IdImportacao>, IPertenceAoUsuar
     public int Lidas { get; private set; }
     public DateTimeOffset ImportadaEm { get; private set; }
 
+    /// <summary>Verdadeiro quando a importação veio do Open Finance, e não de um arquivo.</summary>
+    public bool EhOpenFinance => FonteImportacao.OpenFinance.Contains(Fonte);
+
     protected Importacao()
     {
     }
