@@ -1,5 +1,4 @@
 using ControleFinanceiro.Application.IA;
-using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -63,72 +62,6 @@ internal static class ClienteMcpExtensions
 
             return clienteMcp.CallToolAsync(Tools.ConfirmarPagamentoFatura, argumentos);
         }
-    }
-
-    extension(McpClient clienteMcp)
-    {
-        /// <summary>
-        /// Chama a prévia da fonte só com os argumentos dela. O sufixo e o vencimento vão só na fonte que os pede, com o
-        /// valor das fixtures quando nulos.
-        /// </summary>
-        public ValueTask<CallToolResult> PreverImportacaoAsync(
-            FonteImportacao fonte,
-            string caminho,
-            string? sufixoConta = null,
-            string? vencimento = null)
-        {
-            return clienteMcp.CallToolAsync(_previaPorFonte[fonte], ArgumentosImportacao(fonte, caminho, sufixoConta, vencimento));
-        }
-
-        /// <summary>
-        /// Chama a confirmação da fonte como o cliente a envia depois que o usuário aprova a chamada, com o resumo
-        /// primeiro, pela regra dos argumentos do <see cref="PreverImportacaoAsync(McpClient, FonteImportacao, string, string?, string?)"/>.
-        /// </summary>
-        public ValueTask<CallToolResult> ConfirmarImportacaoAsync(
-            FonteImportacao fonte,
-            string resumo,
-            string caminho,
-            string? sufixoConta = null,
-            string? vencimento = null)
-        {
-            Dictionary<string, object?> argumentos = new() { ["resumo"] = resumo };
-            foreach ((string nome, object? valor) in ArgumentosImportacao(fonte, caminho, sufixoConta, vencimento))
-                argumentos[nome] = valor;
-
-            return clienteMcp.CallToolAsync(_confirmacaoPorFonte[fonte], argumentos);
-        }
-    }
-
-    private static readonly Dictionary<FonteImportacao, string> _previaPorFonte = new()
-    {
-        [FonteImportacao.C6ContaCsv] = Tools.PreverImportacaoC6ContaCsv,
-        [FonteImportacao.MercadoPagoContaCsv] = Tools.PreverImportacaoMercadoPagoContaCsv,
-        [FonteImportacao.C6CartaoCsv] = Tools.PreverImportacaoC6CartaoCsv,
-        [FonteImportacao.MercadoPagoCartaoCsv] = Tools.PreverImportacaoMercadoPagoCartaoCsv,
-    };
-
-    private static readonly Dictionary<FonteImportacao, string> _confirmacaoPorFonte = new()
-    {
-        [FonteImportacao.C6ContaCsv] = Tools.ConfirmarImportacaoC6ContaCsv,
-        [FonteImportacao.MercadoPagoContaCsv] = Tools.ConfirmarImportacaoMercadoPagoContaCsv,
-        [FonteImportacao.C6CartaoCsv] = Tools.ConfirmarImportacaoC6CartaoCsv,
-        [FonteImportacao.MercadoPagoCartaoCsv] = Tools.ConfirmarImportacaoMercadoPagoCartaoCsv,
-    };
-
-    private static Dictionary<string, object?> ArgumentosImportacao(
-        FonteImportacao fonte,
-        string caminho,
-        string? sufixoConta,
-        string? vencimento)
-    {
-        Dictionary<string, object?> argumentos = new() { ["caminho"] = caminho };
-        if (FonteImportacao.ExtratosContaInformada.Contains(fonte))
-            argumentos["sufixoConta"] = sufixoConta ?? ImportacaoDeTeste.SufixoContaMercadoPago;
-
-        if (FonteImportacao.FaturasVencimentoInformado.Contains(fonte))
-            argumentos["vencimento"] = vencimento ?? ImportacaoDeTeste.VencimentoFaturaC6;
-
-        return argumentos;
     }
 
     private static Dictionary<string, object?> ArgumentosDoPagamento(Guid idTransacao, Guid idCartao, MesReferencia mesVencimento)

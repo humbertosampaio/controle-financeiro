@@ -26,15 +26,6 @@ public static class Tools
     public const string PreverPagamentoFatura = "prever_pagamento_fatura";
     public const string ConfirmarPagamentoFatura = "confirmar_pagamento_fatura";
 
-    public const string PreverImportacaoC6ContaCsv = "prever_importacao_c6_conta_csv";
-    public const string ConfirmarImportacaoC6ContaCsv = "confirmar_importacao_c6_conta_csv";
-    public const string PreverImportacaoMercadoPagoContaCsv = "prever_importacao_mercado_pago_conta_csv";
-    public const string ConfirmarImportacaoMercadoPagoContaCsv = "confirmar_importacao_mercado_pago_conta_csv";
-    public const string PreverImportacaoC6CartaoCsv = "prever_importacao_c6_cartao_csv";
-    public const string ConfirmarImportacaoC6CartaoCsv = "confirmar_importacao_c6_cartao_csv";
-    public const string PreverImportacaoMercadoPagoCartaoCsv = "prever_importacao_mercado_pago_cartao_csv";
-    public const string ConfirmarImportacaoMercadoPagoCartaoCsv = "confirmar_importacao_mercado_pago_cartao_csv";
-
     /// <summary>
     /// Os nomes dos parâmetros que o agente manda às ferramentas do servidor. O servidor os declara nos parâmetros dos
     /// métodos das ferramentas, que não aceitam constante: um rename lá quebra o teste do agente com o servidor real.

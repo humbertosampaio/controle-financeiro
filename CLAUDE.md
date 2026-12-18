@@ -16,7 +16,7 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.Infrastructure.Pluggy` | Adaptador do Open Finance pela Pluggy | Application |
 | `src/ControleFinanceiro.Infrastructure.Persistence` | EF Core + Postgres, repositórios, migrations | Domain, Application |
 | `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence |
-| `src/ControleFinanceiro.Mcp` | Servidor MCP local por stdio, iniciado pelo cliente MCP | Application, Persistence, Observabilidade, Importacao (só o registro dos leitores) |
+| `src/ControleFinanceiro.Mcp` | Servidor MCP local por stdio, iniciado pelo cliente MCP | Application, Persistence, Observabilidade |
 | `src/ControleFinanceiro.Agente` | Agente de conciliação, cliente do servidor MCP publicado | Application |
 | `src/ControleFinanceiro.Agente.Cli` | Host de linha de comando do agente | Agente, Observabilidade |
 | `src/ControleFinanceiro.Worker` | Processo que trata as mensagens do outbox pelos tratadores dos eventos | Application, Persistence |

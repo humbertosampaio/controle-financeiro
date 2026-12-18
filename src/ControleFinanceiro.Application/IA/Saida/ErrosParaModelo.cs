@@ -1,12 +1,6 @@
-using ControleFinanceiro.Application.Importacoes;
-using ControleFinanceiro.Domain.Cartoes;
-using ControleFinanceiro.Domain.Categorias;
-using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Transacoes;
 
 namespace ControleFinanceiro.Application.IA.Saida;
 
@@ -55,86 +49,6 @@ public static class ErrosParaModelo
         public static readonly ErroParaModelo ResumoDivergente = Fixo($"O resumo não corresponde ao pagamento da fatura com essa saída, esse cartão e esse mês, e nada foi gravado: chame {Tools.PreverPagamentoFatura} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
     }
 
-    /// <summary>A importação de um extrato ou de uma fatura: a origem do arquivo, a leitura dele e o que falta cadastrar.</summary>
-    public static class Importacao
-    {
-        public static readonly ErroParaModelo OrigemIndisponivel = Fixo("A pasta de origem da importação não existe no servidor: peça ao usuário para criar a pasta dados/ do repositório ou configurar Mcp:OrigemArquivoImportacao.");
-
-        public static readonly ErroParaModelo ArquivoForaDaOrigem = Fixo("O caminho não aponta para um arquivo dentro da pasta de origem da importação, a dados/ do repositório: peça ao usuário o caminho de um arquivo dessa pasta, sem passar por links.");
-
-        public static readonly ErroParaModelo ExtensaoNaoAceita = Fixo("A importação só lê arquivos .csv.");
-
-        public static readonly ErroParaModelo ArquivoNaoEncontrado = Fixo("O arquivo não existe na pasta de origem da importação: confira o caminho com o usuário.");
-
-        public static readonly ErroParaModelo ArquivoGrandeDemais = Fixo("O arquivo passa de 5 MB, o tamanho máximo da importação.");
-
-        public static readonly ErroParaModelo SufixoContaInvalido = Fixo($"A fonte {FonteImportacao.MercadoPagoContaCsv.Value} pede o sufixo da conta: os 4 últimos caracteres do número da conta, que o usuário informa.");
-
-        public static readonly ErroParaModelo VencimentoObrigatorio = Fixo($"A fonte {FonteImportacao.C6CartaoCsv.Value} pede o vencimento da fatura: a data em AAAA-MM-DD, que o usuário informa.");
-
-        public static readonly ErroParaModelo VencimentoIncompativel = Fixo($"O vencimento da fatura não fecha com as datas das compras do arquivo, e nada foi importado: na fonte {FonteImportacao.C6CartaoCsv.Value}, confira com o usuário a data de vencimento informada; nos outros, peça a ele para conferir o arquivo.");
-
-        public static readonly ErroParaModelo FaturaJaImportadaComOutroVencimento = Fixo($"A fatura já foi importada com outro vencimento no mesmo mês, e nada foi importado: na fonte {FonteImportacao.C6CartaoCsv.Value}, confira com o usuário a data de vencimento informada; nos outros, peça a ele para conferir se o arquivo é dessa fatura.");
-
-        public static readonly ErroParaModelo ContaDeOutroTipo = Fixo("O usuário já tem uma conta nesse banco com esse final, mas de outro tipo: peça a ele para resolver pela API antes de importar.");
-
-        public static readonly ErroParaModelo ContaNaoResolvida = Fixo($"A conta do extrato não está cadastrada, e nada foi importado: peça ao usuário para cadastrá-la pela API, que mostra a conta na prévia da importação (na fonte {FonteImportacao.MercadoPagoContaCsv.Value}, confira com ele o sufixo informado), e importe de novo.");
-
-        public static readonly ErroParaModelo CartoesNaoResolvidos = Fixo("A fatura tem finais de cartão sem cartão cadastrado, em pendencias.finais_sem_cartao, e nada foi importado: peça ao usuário para cadastrar os cartões pela API e importe de novo.");
-
-        public static readonly ErroParaModelo CategoriasNaoResolvidas = Fixo("O arquivo tem categorias do banco que ainda não são alias de nenhuma categoria, contadas em pendencias.categorias, e nada foi importado: peça ao usuário para cadastrar os aliases pela API, que lista as categorias na prévia da importação, e importe de novo.");
-
-        public static readonly ErroParaModelo IdentificadorRepetido = Fixo("O arquivo repete o identificador de um lançamento, e nada foi importado: peça ao usuário para conferir o arquivo.");
-
-        /// <summary>A ferramenta de prévia de cada fonte, que o resumo divergente manda chamar de novo.</summary>
-        private static readonly Dictionary<FonteImportacao, string> _previaPorFonte = new()
-        {
-            [FonteImportacao.C6ContaCsv] = Tools.PreverImportacaoC6ContaCsv,
-            [FonteImportacao.MercadoPagoContaCsv] = Tools.PreverImportacaoMercadoPagoContaCsv,
-            [FonteImportacao.C6CartaoCsv] = Tools.PreverImportacaoC6CartaoCsv,
-            [FonteImportacao.MercadoPagoCartaoCsv] = Tools.PreverImportacaoMercadoPagoCartaoCsv,
-        };
-
-        private static readonly Dictionary<FalhaOrigemArquivoImportacao, ErroParaModelo> _porFalhaOrigem = new()
-        {
-            [FalhaOrigemArquivoImportacao.OrigemIndisponivel] = OrigemIndisponivel,
-            [FalhaOrigemArquivoImportacao.ForaDaOrigem] = ArquivoForaDaOrigem,
-            [FalhaOrigemArquivoImportacao.ExtensaoNaoAceita] = ExtensaoNaoAceita,
-            [FalhaOrigemArquivoImportacao.NaoEncontrado] = ArquivoNaoEncontrado,
-            [FalhaOrigemArquivoImportacao.GrandeDemais] = ArquivoGrandeDemais,
-        };
-
-        /// <summary>O fim da frase que começa com "A linha N do arquivo" ou com "O arquivo".</summary>
-        private static readonly Dictionary<TipoFalhaLeituraArquivo, string> _fimPorTipoFalhaLeitura = new()
-        {
-            [TipoFalhaLeituraArquivo.ForaDoLayout] = "não está no formato da fonte escolhida, e nada foi importado: confira a fonte com o usuário.",
-            [TipoFalhaLeituraArquivo.SemColunas] = "não traz as colunas da fonte escolhida, e nada foi importado: confira a fonte com o usuário.",
-            [TipoFalhaLeituraArquivo.LancamentoInvalido] = "traz um lançamento que a importação não aceita, e nada foi importado: peça ao usuário para conferir essa linha.",
-            [TipoFalhaLeituraArquivo.ConteudoInvalido] = "não fecha com a fonte escolhida, no cabeçalho, nos saldos ou nos lançamentos, e nada foi importado: peça ao usuário para importar pela API, que mostra o motivo.",
-        };
-
-        /// <summary>A mensagem fixa de quando o resumo da confirmação não é o da importação recalculada, com a prévia da fonte.</summary>
-        public static ErroParaModelo ResumoDivergente(FonteImportacao fonte) =>
-            Fixo($"O resumo não corresponde à importação desse arquivo, e nada foi gravado: o arquivo mudou ou já foi importado. Chame {_previaPorFonte[fonte]} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
-
-        /// <summary>Os erros da importação que o usuário resolve cadastrando o que falta pela API, e que levam as pendências.</summary>
-        public static bool PedePendencias(Erro erro) =>
-            erro is ErroCartoesNaoResolvidos or ErroCategoriasBancoNaoResolvidas;
-
-        /// <summary>A mensagem fixa de quando a origem não abriu o arquivo, sem repetir o caminho.</summary>
-        public static ErroParaModelo De(FalhaOrigemArquivoImportacao falha) => _porFalhaOrigem[falha];
-
-        /// <summary>
-        /// A mensagem fixa de quando o leitor recusou o arquivo: só o número da linha, quando há um, e o tipo da falha. A
-        /// mensagem do leitor fica de fora, porque pode citar datas do arquivo.
-        /// </summary>
-        public static ErroParaModelo ArquivoInvalido(FalhaLeituraArquivo falha)
-        {
-            string inicio = falha.Linha is long linha ? $"A linha {linha} do arquivo" : "O arquivo";
-            return Fixo($"{inicio} {_fimPorTipoFalhaLeitura[falha.Tipo]}");
-        }
-    }
-
     /// <summary>
     /// A mensagem fixa de um erro do domínio, sem a descrição dele nem a despesa que já usa a transação.
     /// </summary>
@@ -151,13 +65,6 @@ public static class ErrosParaModelo
             ErroParcelaIncompativelComDespesa => Vinculo.ParcelaIncompativel,
             ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
             ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,
-            ErroContaDeOutroTipo => Importacao.ContaDeOutroTipo,
-            ErroContaNaoResolvida => Importacao.ContaNaoResolvida,
-            ErroCartoesNaoResolvidos => Importacao.CartoesNaoResolvidos,
-            ErroCategoriasBancoNaoResolvidas => Importacao.CategoriasNaoResolvidas,
-            ErroIdentificadorRepetido => Importacao.IdentificadorRepetido,
-            ErroVencimentoIncompativelComFatura => Importacao.VencimentoIncompativel,
-            ErroFaturaJaImportadaComOutroVencimento => Importacao.FaturaJaImportadaComOutroVencimento,
             _ => throw new InvalidOperationException($"Erro sem mensagem mapeada: {erro}"),
         };
     }

@@ -55,11 +55,7 @@ public static class DependencyInjection
         {
             return servidor
                 .ComFerramenta<PreverVinculoTool>()
-                .ComFerramenta<PreverPagamentoFaturaTool>()
-                .ComFerramenta<PreverImportacaoC6ContaCsvTool>()
-                .ComFerramenta<PreverImportacaoMercadoPagoContaCsvTool>()
-                .ComFerramenta<PreverImportacaoC6CartaoCsvTool>()
-                .ComFerramenta<PreverImportacaoMercadoPagoCartaoCsvTool>();
+                .ComFerramenta<PreverPagamentoFaturaTool>();
         }
 
         /// <summary>As ferramentas que gravam, depois que o usuário aprova o resumo da prévia no cliente.</summary>
@@ -67,11 +63,7 @@ public static class DependencyInjection
         {
             return servidor
                 .ComFerramenta<ConfirmarVinculoTool>()
-                .ComFerramenta<ConfirmarPagamentoFaturaTool>()
-                .ComFerramenta<ConfirmarImportacaoC6ContaCsvTool>()
-                .ComFerramenta<ConfirmarImportacaoMercadoPagoContaCsvTool>()
-                .ComFerramenta<ConfirmarImportacaoC6CartaoCsvTool>()
-                .ComFerramenta<ConfirmarImportacaoMercadoPagoCartaoCsvTool>();
+                .ComFerramenta<ConfirmarPagamentoFaturaTool>();
         }
     }
 }

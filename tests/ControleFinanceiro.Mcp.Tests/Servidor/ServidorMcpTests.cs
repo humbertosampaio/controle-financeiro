@@ -1,6 +1,5 @@
 using CliWrap.Buffered;
 using ControleFinanceiro.Application.IA;
-using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Mcp.Tests.Infraestrutura;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -26,7 +25,7 @@ public sealed class ServidorMcpTests
     }
 
     [Fact]
-    public async Task ListarFerramentas_Deve_TerAVerificacaoAsLeiturasEAsDuasEtapasDoVinculoDoPagamentoDaFaturaEDaImportacao()
+    public async Task ListarFerramentas_Deve_TerAVerificacaoAsLeiturasEAsDuasEtapasDoVinculoEDoPagamentoDaFatura()
     {
         IList<McpClientTool> ferramentas = await _fixture.ClienteMcp.ListToolsAsync();
 
@@ -48,30 +47,7 @@ public sealed class ServidorMcpTests
                 "listar_cartoes",
                 "listar_candidatos_pagamento_fatura",
                 "prever_pagamento_fatura",
-                "confirmar_pagamento_fatura",
-
-                "prever_importacao_c6_conta_csv",
-                "confirmar_importacao_c6_conta_csv",
-                "prever_importacao_mercado_pago_conta_csv",
-                "confirmar_importacao_mercado_pago_conta_csv",
-                "prever_importacao_c6_cartao_csv",
-                "confirmar_importacao_c6_cartao_csv",
-                "prever_importacao_mercado_pago_cartao_csv",
-                "confirmar_importacao_mercado_pago_cartao_csv");
-    }
-
-    // Os nomes saem do código da fonte, e não da Tools: uma fonte de arquivo nova sem as suas ferramentas quebra este
-    // teste. As fontes do Open Finance não têm ferramenta de arquivo.
-    [Fact]
-    public async Task ListarFerramentas_Deve_TerUmaPreviaEUmaConfirmacaoPorFonte()
-    {
-        IList<McpClientTool> ferramentas = await _fixture.ClienteMcp.ListToolsAsync();
-
-        IEnumerable<string> esperadas = FonteImportacao.Extratos
-            .Concat(FonteImportacao.Faturas)
-            .Select(fonte => fonte.Value.Replace('-', '_'))
-            .SelectMany(codigo => new[] { $"prever_importacao_{codigo}", $"confirmar_importacao_{codigo}" });
-        ferramentas.Select(ferramenta => ferramenta.Name).Should().Contain(esperadas);
+                "confirmar_pagamento_fatura");
     }
 
     // O cliente descarta o tipo em lista, como o ["string", "null"] do parâmetro anulável, e sem o tipo o modelo
@@ -164,7 +140,7 @@ public sealed class ServidorMcpTests
     [Fact]
     public async Task Executar_Quando_CaminhoDoLogRelativo_Deve_GravarAPartirDaPastaDoServidor()
     {
-        string diretorioTrabalho = Directory.CreateDirectory(Path.Combine(ServidorMcpFixture.RepositorioDeTeste, Guid.NewGuid().ToString())).FullName;
+        string diretorioTrabalho = Directory.CreateDirectory(Path.Combine(ServidorMcpFixture.PastaTemporaria, Guid.NewGuid().ToString())).FullName;
         string pastaDestino = Path.GetDirectoryName(ServidorMcpFixture.NovoCaminhoLog())!;
         string caminhoRelativo = Path.Combine(Path.GetRelativePath(ServidorMcpFixture.PastaServidor, pastaDestino), "mcp-.log");
 
