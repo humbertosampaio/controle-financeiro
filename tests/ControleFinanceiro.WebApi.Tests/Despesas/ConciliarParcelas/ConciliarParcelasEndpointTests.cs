@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarParcelas;
@@ -7,7 +8,6 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 
@@ -28,26 +28,30 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_ParcelaImportada_Deve_VincularSoAParcelaDoMesmoNumero(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_ParcelaImportada_Deve_VincularSoAParcelaDoMesmoNumero(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraParcelada);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
         corpo.Should().Be(new ConciliarParcelasResponse(Vinculadas: 1, SemParcela: 0));
         DespesaParcelada gravada = (await _api.ObterParceladasAsync()).Single();
         ParcelaDespesa cobrada = gravada.Parcelas.Single(p => p.TemCobranca);
-        cobrada.NumeroParcela.Should().Be(FaturaCartaoC6.NumeroParcelaCompraAntiga);
+        cobrada.NumeroParcela.Should().Be(fatura.Parcela.Numero);
         cobrada.Cobranca.Should().Be(new Cobranca(transacao.Id, transacao.ValorAbsoluto));
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_FaturaSeguinte_Deve_VincularAsDuasParcelasNaMesmaDespesa(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_FaturaSeguinte_Deve_VincularAsDuasParcelasNaMesmaDespesa(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         await _api.ConciliarComSucessoAsync(idUsuario);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinte());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte());
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
@@ -57,18 +61,21 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
             .Parcelas
             .Where(p => p.TemCobranca)
             .Select(p => p.NumeroParcela)
-            .Should().BeEquivalentTo([FaturaCartaoC6.NumeroParcelaCompraAntiga, FaturaCartaoC6.NumeroParcelaSeguinte]);
+            .Should().BeEquivalentTo([fatura.Parcela.Numero, fatura.ParcelaSeguinte.Numero]);
     }
 
     // O banco troca o texto da mesma compra entre faturas, e o texto novo é alias do mesmo beneficiário.
     [Theory, ApiAutoData]
-    public async Task Post_Quando_FaturaSeguinteComOutroTextoDoMesmoBeneficiario_Deve_VincularNaMesmaDespesa(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_FaturaSeguinteComOutroTextoDoMesmoBeneficiario_Deve_VincularNaMesmaDespesa(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        TextoObrigatorio outroTexto)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         await _api.ConciliarComSucessoAsync(idUsuario);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
-        await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, FaturaCartaoC6.OutroTextoCompraAntiga);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinteOutroTexto());
+        await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, outroTexto);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte(outroTexto));
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
@@ -78,19 +85,16 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
             .Which.Parcelas
             .Where(p => p.TemCobranca)
             .Select(p => p.NumeroParcela)
-            .Should().BeEquivalentTo([FaturaCartaoC6.NumeroParcelaCompraAntiga, FaturaCartaoC6.NumeroParcelaSeguinte]);
+            .Should().BeEquivalentTo([fatura.Parcela.Numero, fatura.ParcelaSeguinte.Numero]);
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_ComprasGemeas_Deve_UsarUmaTransacaoEmCadaDespesa(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_ComprasGemeas_Deve_UsarUmaTransacaoEmCadaDespesa(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
-        byte[] arquivo = FaturaCartaoC6.ComCompraParceladaGemea();
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, arquivo);
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, arquivo);
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, arquivo);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fonte, arquivo);
+        Fatura gemea = fatura.ComCompraParceladaGemea();
+        await _api.ResolverPendenciasFaturaAsync(idUsuario, gemea);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, gemea);
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
@@ -101,9 +105,9 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_ChamadaDeNovo_Deve_NaoVincularNemMudarOBanco(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_ChamadaDeNovo_Deve_NaoVincularNemMudarOBanco(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         await _api.ConciliarComSucessoAsync(idUsuario);
         Pagamento[] pagamentos = (await _api.ObterParceladasAsync())
             .Single()
@@ -124,11 +128,11 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_VinculoManualExistente_Deve_ManterOVinculo(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_VinculoManualExistente_Deve_ManterOVinculo(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraParcelada);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
@@ -138,10 +142,13 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_DoisUsuarios_Deve_ConciliarSoAsTransacoesDoUsuario(CadastrarUsuarioRequest cadastro, CadastrarUsuarioRequest outroCadastro)
+    public async Task Post_Quando_DoisUsuarios_Deve_ConciliarSoAsTransacoesDoUsuario(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarUsuarioRequest outroCadastro,
+        FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        Guid idOutro = await ImportarFaturaAsync(outroCadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        Guid idOutro = await _api.CadastrarEImportarFaturaAsync(outroCadastro, fatura);
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
@@ -158,13 +165,5 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
-    }
-
-    private async Task<Guid> ImportarFaturaAsync(CadastrarUsuarioRequest cadastro)
-    {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarFaturaC6Async(idUsuario);
-
-        return idUsuario;
     }
 }

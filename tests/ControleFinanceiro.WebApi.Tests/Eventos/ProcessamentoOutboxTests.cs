@@ -11,7 +11,7 @@ using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
+using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
@@ -27,14 +27,14 @@ using worker::ControleFinanceiro.Worker;
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
 /// <summary>
-/// O processamento das mensagens que a importação da fatura grava no outbox, pelo container do worker. A fatura do C6
+/// O processamento das mensagens que a importação da fatura grava no outbox, pelo container do worker. A fatura
 /// gera uma mensagem por cartão.
 /// </summary>
 [Collection(ApiCollection.Nome)]
 public sealed class ProcessamentoOutboxTests : IAsyncLifetime
 {
     private const int FalhasMaximas = ProcessamentoOutboxExtensions.FalhasMaximas;
-    private const int QuantidadeMensagensFatura = FaturaCartaoC6.QuantidadeCartoes;
+    private const int QuantidadeMensagensFatura = FaturaDeTeste.QuantidadeCartoes;
     private const string TipoMensagemFatura = "fatura-cartao-importada";
 
     /// <summary>O timeout de comando que faz falhar logo o comando que espera um bloqueio.</summary>
@@ -61,10 +61,10 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_FaturaImportada_Deve_CobrarAParcela(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_FaturaImportada_Deve_CobrarAParcela(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraParcelada);
+        Guid idUsuario = await ImportarFaturaAsync(cadastro, fatura);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
 
         await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
         Result<bool> processamento = await escopo.ServiceProvider
@@ -73,14 +73,16 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
 
         processamento.Should().Succeed().Which.Should().BeTrue();
         ParcelaDespesa cobrada = (await _api.ObterParceladasAsync()).Single().Parcelas.Single(p => p.TemCobranca);
-        cobrada.NumeroParcela.Should().Be(FaturaCartaoC6.NumeroParcelaCompraAntiga);
+        cobrada.NumeroParcela.Should().Be(fatura.Parcela.Numero);
         cobrada.Cobranca.Should().Be(new Cobranca(transacao.Id, transacao.ValorAbsoluto));
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_FaturaImportada_Deve_MarcarAMensagemProcessada(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_FaturaImportada_Deve_MarcarAMensagemProcessada(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
 
         await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
         Result<bool> processamento = await escopo.ServiceProvider
@@ -92,9 +94,11 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_DoisEventosMesmoUsuario_Deve_CobrarApenasUmaVez(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_DoisEventosMesmoUsuario_Deve_CobrarApenasUmaVez(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
 
         await using AsyncServiceScope primeiroEscopo = _api.ServicosWorker.CreateAsyncScope();
         Result<bool> primeiro = await primeiroEscopo.ServiceProvider
@@ -112,12 +116,14 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_FaturaReimportada_Deve_NaoMudarAsCobrancas(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_FaturaReimportada_Deve_NaoMudarAsCobrancas(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await ImportarFaturaAsync(cadastro, fatura);
         await _api.ProcessarPendentesAsync();
         Pagamento[] pagamentos = await ObterPagamentosAsync();
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.Completa());
 
         await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
         Result<bool> processamento = await escopo.ServiceProvider
@@ -129,9 +135,11 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_CanceladoNoTratamento_Deve_DeixarPendenteSemSomarFalha(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_CanceladoNoTratamento_Deve_DeixarPendenteSemSomarFalha(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
         await using NpgsqlConnection bloqueio = await BloquearParcelasAsync();
         // O worker é desligado enquanto o tratador espera a parcela: o cancelamento chega no meio do tratamento.
         using CancellationTokenSource desligamento = new(_esperaAntesDesligar);
@@ -148,9 +156,11 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_ParcelaBloqueada_Deve_DeixarPendenteComAFalhaEOErro(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_ParcelaBloqueada_Deve_DeixarPendenteComAFalhaEOErro(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
         string erro = typeof(DbUpdateException).FullName!;
         await using NpgsqlConnection bloqueio = await BloquearParcelasAsync();
 
@@ -170,10 +180,10 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_FalhasEsgotadas_Deve_IgnorarAMensagem(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_FalhasEsgotadas_Deve_IgnorarAMensagem(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         const int falhasMaximas = 1;
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
         await using NpgsqlConnection bloqueio = await BloquearParcelasAsync();
         await EsgotarFalhasAsync(falhasMaximas);
 
@@ -190,9 +200,12 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_DoisUsuarios_Deve_CobrarCadaUmComoUsuarioEvento(CadastrarUsuarioRequest cadastro, CadastrarUsuarioRequest outroCadastro)
+    public async Task ProcessarProxima_Quando_DoisUsuarios_Deve_CobrarCadaUmComoUsuarioEvento(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarUsuarioRequest outroCadastro,
+        FaturaDeTeste fatura)
     {
-        Guid[] idsUsuarios = await ImportarFaturasAsync(cadastro, outroCadastro);
+        Guid[] idsUsuarios = await ImportarFaturasAsync(fatura, cadastro, outroCadastro);
         int quantidadeMensagens = (await ObterMensagensFaturaAsync()).Count;
 
         List<Result<bool>> processamentos = [];
@@ -222,9 +235,11 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_FaturaImportada_Deve_AbrirSpanApenasComIdETipoMensagem(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_FaturaImportada_Deve_AbrirSpanApenasComIdETipoMensagem(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
         ConcurrentQueue<Activity> spans = [];
         using ActivityListener ouvinte = OuvinteAtividades.Ouvir(OutboxTelemetria.NomeFonte, spans);
 
@@ -245,9 +260,11 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_ParcelaBloqueada_Deve_MarcarOSpanComOErro(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_ParcelaBloqueada_Deve_MarcarOSpanComOErro(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
         await using NpgsqlConnection bloqueio = await BloquearParcelasAsync();
         ConcurrentQueue<Activity> spans = [];
         using ActivityListener ouvinte = OuvinteAtividades.Ouvir(OutboxTelemetria.NomeFonte, spans);
@@ -265,9 +282,9 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_TracesNoSeq_Deve_MandarOSpanDaMensagem(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessarProxima_Quando_TracesNoSeq_Deve_MandarOSpanDaMensagem(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
         using SeqFalso seq = new();
         using IHost worker = MontarWorkerComTracesNoSeq(seq);
         // Na partida do host, o OpenTelemetry cria o TracerProvider; sem partida, ele nasce aqui, antes do span.
@@ -300,9 +317,11 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessamentoOutboxWorker_Quando_Iniciado_Deve_MarcarAsPendentesProcessadas(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessamentoOutboxWorker_Quando_Iniciado_Deve_MarcarAsPendentesProcessadas(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
         IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().Single();
 
         await worker.StartAsync(CancellationToken.None);
@@ -314,9 +333,9 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessamentoOutboxWorker_Quando_Iniciado_Deve_CobrarAParcela(CadastrarUsuarioRequest cadastro)
+    public async Task ProcessamentoOutboxWorker_Quando_Iniciado_Deve_CobrarAParcela(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(cadastro);
+        await ImportarFaturaAsync(cadastro, fatura);
         IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().Single();
 
         await worker.StartAsync(CancellationToken.None);
@@ -326,26 +345,28 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         (await _api.ObterParceladasAsync()).Single().TransacoesCobranca.Should().ContainSingle();
     }
 
-    private async Task<Guid> ImportarFaturaAsync(CadastrarUsuarioRequest cadastro) => (await ImportarFaturasAsync(cadastro)).Single();
+    private async Task<Guid> ImportarFaturaAsync(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura) =>
+        (await ImportarFaturasAsync(fatura, cadastro)).Single();
 
     /// <summary>
-    /// A fatura do C6 importada por cada usuário, com os aliases cadastrados e as mensagens deles processadas antes: as
+    /// A fatura importada por cada usuário, com os aliases cadastrados e as mensagens deles processadas antes: as
     /// pendentes são só as da fatura.
     /// </summary>
-    private async Task<Guid[]> ImportarFaturasAsync(params CadastrarUsuarioRequest[] cadastros)
+    private async Task<Guid[]> ImportarFaturasAsync(FaturaDeTeste cenario, params CadastrarUsuarioRequest[] cadastros)
     {
+        Fatura fatura = cenario.Completa();
         List<Guid> idsUsuarios = [];
         foreach (CadastrarUsuarioRequest cadastro in cadastros)
         {
             Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-            await _api.ResolverPendenciasFaturaC6Async(idUsuario);
+            await _api.ResolverPendenciasFaturaAsync(idUsuario, fatura);
             idsUsuarios.Add(idUsuario);
         }
 
         await _api.ProcessarPendentesAsync();
 
         foreach (Guid idUsuario in idsUsuarios)
-            await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+            await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura);
 
         return idsUsuarios.ToArray();
     }

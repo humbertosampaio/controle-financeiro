@@ -28,6 +28,15 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 [Collection(ApiCollection.Nome)]
 public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
 {
+    /// <summary>A descrição de uma compra à vista do final físico do arquivo.</summary>
+    private const string CompraAVista = "MERCADO FICTICIO";
+
+    /// <summary>A descrição de outra compra à vista do final físico do arquivo, no mesmo mês de vencimento.</summary>
+    private const string CompraInternacional = "SERVICO INTERNACIONAL FICTICIO";
+
+    /// <summary>A descrição da compra à vista do final virtual que aparece duas vezes no arquivo.</summary>
+    private const string CompraRepetidaDoVirtual = "APLICATIVO DE TRANSPORTE FICTICIO";
+
     private readonly ApiComPostgresFixture _api;
 
     public ImportarFaturaEndpointTests(ApiComPostgresFixture api)
@@ -643,7 +652,7 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
             vencimentoEmpurrado);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
-        DespesaAdiada adiada = await _api.ObterAdiadaDaCompraAsync(idUsuario, VinculoExtensions.CompraAVista);
+        DespesaAdiada adiada = await ObterAdiadaDaCompraAsync(idUsuario, CompraAVista);
         adiada.Pagamento.DataProjetada.Should().Be(vencimentoEmpurrado);
         ParcelaDespesa[] parcelas = (await _api.ObterParceladasAsync()).Single().Parcelas.OrderBy(p => p.NumeroParcela).ToArray();
         parcelas[8].Pagamento.DataProjetada.Should().Be(vencimentoEmpurrado);
@@ -659,11 +668,11 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         ImportarFaturaResponse corpo = await ImportarComSucessoAsync(idUsuario, FaturaCartaoC6.Completo());
 
         corpo.Cartoes.Select(c => c.DespesasAdiadasCriadas).Should().Equal(2, 3);
-        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraAVista);
-        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, VinculoExtensions.CompraAVista);
+        Transacao compra = await ObterTransacaoAsync(idUsuario, CompraAVista);
+        DespesaAdiada despesa = await ObterAdiadaDaCompraAsync(idUsuario, CompraAVista);
         Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == FaturaCartaoC6.SufixoFisico);
         Beneficiario beneficiario = (await _api.ObterTodosAsync(db => db.Beneficiarios))
-            .Single(b => b.PossuiAlias((Alias)VinculoExtensions.CompraAVista));
+            .Single(b => b.PossuiAlias((Alias)CompraAVista));
         CategoriaDespesa categoria = (await _api.ObterTodosAsync(db => db.Categorias))
             .Single(c => c.PossuiAlias((Alias)"Supermercado"));
 
@@ -694,11 +703,11 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
             .Select(d => transacoes.Single(t => t.Id == d.Cobranca!.IdTransacao).Descricao.Value)
             .Should()
             .BeEquivalentTo(
-                VinculoExtensions.CompraAVista,
+                CompraAVista,
                 "PADARIA EXEMPLO",
-                VinculoExtensions.CompraInternacional,
-                VinculoExtensions.CompraRepetidaDoVirtual,
-                VinculoExtensions.CompraRepetidaDoVirtual);
+                CompraInternacional,
+                CompraRepetidaDoVirtual,
+                CompraRepetidaDoVirtual);
     }
 
     [Theory, ApiAutoData]
@@ -717,16 +726,17 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_CompraPrevista_Deve_NaoCriarAAdiadaNemCobrarAPrevista(
         CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        DespesaAdiada prevista = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, VinculoExtensions.CompraAVista, recorrente, geracao);
+        DespesaAdiada prevista = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, fatura, fatura.CompraAVista, recorrente, geracao);
 
-        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraAVista);
+        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
         IReadOnlyList<DespesaAdiada> adiadas = await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>());
-        adiadas.Should().HaveCount(5);
+        adiadas.Should().HaveCount(fatura.ComprasAVista.Count);
         adiadas.Single(d => d.Id == prevista.Id).Cobranca.Should().BeNull();
         adiadas.Should().NotContain(d => d.Cobranca != null && d.Cobranca.IdTransacao == compra.Id);
     }
@@ -734,15 +744,16 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_PrevistaEmOutroFinalDaMesmaFatura_Deve_CobrirUmaCompraSo(
         CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        DespesaAdiada prevista = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, VinculoExtensions.CompraRepetidaDoVirtual, recorrente, geracao);
+        DespesaAdiada prevista = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, fatura, fatura.CompraRepetida, recorrente, geracao);
 
         IReadOnlyList<TransacaoCartao> repetidas = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>()))
-            .Where(t => t.Descricao == VinculoExtensions.CompraRepetidaDoVirtual)
+            .Where(t => t.Descricao == fatura.CompraRepetida.Descricao)
             .ToList();
         IReadOnlyList<DespesaAdiada> adiadas = await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>());
         repetidas.Should().HaveCount(2).And.OnlyContain(t => t.IdCartao != prevista.IdCartao);
@@ -816,6 +827,20 @@ public sealed class ImportarFaturaEndpointTests : IAsyncLifetime
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "fonte", "arquivo");
         await _api.DeveEstarSemImportacaoAsync();
+    }
+
+    private async Task<Transacao> ObterTransacaoAsync(Guid idUsuario, string descricao)
+    {
+        return (await _api.ObterTodosAsync(db => db.Transacoes))
+            .First(t => t.IdUsuario == IdUsuario.From(idUsuario) && t.Descricao == descricao);
+    }
+
+    private async Task<DespesaAdiada> ObterAdiadaDaCompraAsync(Guid idUsuario, string descricaoCompra)
+    {
+        Transacao compra = await ObterTransacaoAsync(idUsuario, descricaoCompra);
+
+        return (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
+            .Single(d => d.Cobranca != null && d.Cobranca.IdTransacao == compra.Id);
     }
 
     private Task<HttpResponseMessage> ImportarAsync(Guid idUsuario, byte[] arquivo)

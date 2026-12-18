@@ -1,4 +1,3 @@
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
@@ -104,17 +103,6 @@ internal static class ResolucaoAliasesExtensions
                 fonte,
                 arquivo,
                 texto => new ItemCategoriaDto { Alias = texto, IdCategoria = idCategoria });
-        }
-
-        /// <summary>
-        /// Cadastra o texto como mais um alias do beneficiário, como o banco que muda o texto da mesma compra entre faturas.
-        /// </summary>
-        public async Task AtribuirAliasAsync(Guid idUsuario, IdBeneficiario idBeneficiario, string texto)
-        {
-            await api.CadastrarBeneficiariosAsync(idUsuario, new CadastrarLoteBeneficiariosRequest
-            {
-                Itens = [new ItemBeneficiarioDto { IdBeneficiario = idBeneficiario.Value, Alias = texto }],
-            });
         }
 
         private async Task CadastrarCategoriasPendentesAsync(
