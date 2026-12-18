@@ -18,6 +18,7 @@ As convenções de C# de `src/CLAUDE.md`, importado acima, valem também aqui, m
 | Customização do AutoFixture | `tests/ControleFinanceiro.Tests.Shared/AutoFixture/` | uma por value object com regra, e uma para o tipo que vários testes montariam à mão |
 | Customização de request | na pasta do teste do endpoint, registrada no `ApiFixture` | `fixture.Register((Entidade e) => new XRequest { ... })` |
 | Leitor de extrato ou fatura | `tests/ControleFinanceiro.Infrastructure.Importacao.Tests/` | arquivo fictício em `Fixtures/`, lido pelo `ArquivoFixture` |
+| Tradução da Pluggy | `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests/` | objetos do SDK montados em memória, sem Docker |
 
 Leia dois testes vizinhos antes do primeiro. `Result` se verifica com `result.Should().Succeed()` / `.Fail()` (CSharpFunctionalExtensions.FluentAssertions).
 
