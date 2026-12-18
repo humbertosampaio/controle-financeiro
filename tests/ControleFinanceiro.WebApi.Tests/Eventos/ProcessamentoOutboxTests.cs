@@ -117,7 +117,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         Guid idUsuario = await ImportarFaturaAsync(cadastro);
         await _api.ProcessarPendentesAsync();
         Pagamento[] pagamentos = await ObterPagamentosAsync();
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
         Result<bool> processamento = await escopo.ServiceProvider
@@ -345,7 +345,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         await _api.ProcessarPendentesAsync();
 
         foreach (Guid idUsuario in idsUsuarios)
-            await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+            await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         return idsUsuarios.ToArray();
     }

@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208044924_AliasTextoBeneficiarioNaTransacao";
+    public override string LastMigrationId => "20261218000452_RenomeiaLayoutImportacaoParaFonte";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -402,11 +402,16 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("ControleFinanceiro.Domain.Importacoes.ImportacaoArquivo", b =>
+        modelBuilder.Entity("ControleFinanceiro.Domain.Importacoes.Importacao", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<string>("Fonte")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("fonte");
 
                 b.Property<Guid>("IdUsuario")
                     .HasColumnType("uuid")
@@ -416,21 +421,16 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("importada_em");
 
-                b.Property<string>("Layout")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("layout");
-
                 b.Property<int>("Lidas")
                     .HasColumnType("integer")
                     .HasColumnName("lidas");
 
                 b.Property<string>("tipo")
                     .IsRequired()
-                    .HasMaxLength(21)
-                    .HasColumnType("character varying(21)");
+                    .HasMaxLength(13)
+                    .HasColumnType("character varying(13)");
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "Periodo", "ControleFinanceiro.Domain.Importacoes.ImportacaoArquivo.Periodo#Periodo", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Periodo", "ControleFinanceiro.Domain.Importacoes.Importacao.Periodo#Periodo", b1 =>
                     {
                         b1.IsRequired();
 
@@ -458,7 +458,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_importacoes_vencimento_fatura", "(tipo = 'fatura') = (data_vencimento_fatura IS NOT NULL)");
                     });
 
-                b.HasDiscriminator<string>("tipo").HasValue("ImportacaoArquivo");
+                b.HasDiscriminator<string>("tipo").HasValue("Importacao");
 
                 b.UseTphMappingStrategy();
             });
@@ -767,7 +767,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Importacoes.ImportacaoExtrato", b =>
             {
-                b.HasBaseType("ControleFinanceiro.Domain.Importacoes.ImportacaoArquivo");
+                b.HasBaseType("ControleFinanceiro.Domain.Importacoes.Importacao");
 
                 b.Property<Guid>("IdConta")
                     .HasColumnType("uuid")
@@ -791,7 +791,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Importacoes.ImportacaoFatura", b =>
             {
-                b.HasBaseType("ControleFinanceiro.Domain.Importacoes.ImportacaoArquivo");
+                b.HasBaseType("ControleFinanceiro.Domain.Importacoes.Importacao");
 
                 b.Property<Guid>("IdCartao")
                     .HasColumnType("uuid")
@@ -1191,7 +1191,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("ControleFinanceiro.Domain.Importacoes.ImportacaoArquivo", b =>
+        modelBuilder.Entity("ControleFinanceiro.Domain.Importacoes.Importacao", b =>
             {
                 b.HasOne("ControleFinanceiro.Domain.Usuarios.Usuario", null)
                     .WithMany()
@@ -1202,7 +1202,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Transacoes.Transacao", b =>
             {
-                b.HasOne("ControleFinanceiro.Domain.Importacoes.ImportacaoArquivo", null)
+                b.HasOne("ControleFinanceiro.Domain.Importacoes.Importacao", null)
                     .WithMany()
                     .HasForeignKey("IdImportacao")
                     .OnDelete(DeleteBehavior.NoAction)

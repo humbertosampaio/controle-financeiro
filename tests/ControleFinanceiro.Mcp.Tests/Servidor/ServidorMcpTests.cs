@@ -60,14 +60,16 @@ public sealed class ServidorMcpTests
                 "confirmar_importacao_mercado_pago_cartao_csv");
     }
 
-    // Os nomes saem do código do layout, e não da Tools: um layout novo sem as suas ferramentas quebra este teste.
+    // Os nomes saem do código da fonte, e não da Tools: uma fonte de arquivo nova sem as suas ferramentas quebra este
+    // teste. As fontes do Open Finance não têm ferramenta de arquivo.
     [Fact]
-    public async Task ListarFerramentas_Deve_TerUmaPreviaEUmaConfirmacaoPorLayout()
+    public async Task ListarFerramentas_Deve_TerUmaPreviaEUmaConfirmacaoPorFonte()
     {
         IList<McpClientTool> ferramentas = await _fixture.ClienteMcp.ListToolsAsync();
 
-        IEnumerable<string> esperadas = LayoutArquivoImportacao.List
-            .Select(layout => layout.Value.Replace('-', '_'))
+        IEnumerable<string> esperadas = FonteImportacao.Extratos
+            .Concat(FonteImportacao.Faturas)
+            .Select(fonte => fonte.Value.Replace('-', '_'))
             .SelectMany(codigo => new[] { $"prever_importacao_{codigo}", $"confirmar_importacao_{codigo}" });
         ferramentas.Select(ferramenta => ferramenta.Name).Should().Contain(esperadas);
     }

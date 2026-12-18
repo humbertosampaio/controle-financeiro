@@ -51,10 +51,10 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.Importacao.CartoesNaoResolvidos,
         ErrosParaModelo.Importacao.CategoriasNaoResolvidas,
         ErrosParaModelo.Importacao.IdentificadorRepetido,
-        ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.C6ContaCsv),
-        ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.MercadoPagoContaCsv),
-        ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.C6CartaoCsv),
-        ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.MercadoPagoCartaoCsv));
+        ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.C6ContaCsv),
+        ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.MercadoPagoContaCsv),
+        ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.C6CartaoCsv),
+        ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.MercadoPagoCartaoCsv));
 
     public static readonly TheoryData<Erro, ErroParaModelo> ErrosDoDominio = new()
     {
@@ -86,17 +86,20 @@ public sealed class ErrosParaModeloTests
     [InlineData("mercado-pago-conta-csv", "prever_importacao_mercado_pago_conta_csv")]
     [InlineData("c6-cartao-csv", "prever_importacao_c6_cartao_csv")]
     [InlineData("mercado-pago-cartao-csv", "prever_importacao_mercado_pago_cartao_csv")]
-    public void ResumoDivergente_Deve_CitarAPreviaDoLayout(string layout, string previa)
+    public void ResumoDivergente_Deve_CitarAPreviaDaFonte(string fonte, string previa)
     {
-        ErrosParaModelo.Importacao.ResumoDivergente(LayoutArquivoImportacao.FromValue(layout)).Mensagem.Should()
+        ErrosParaModelo.Importacao.ResumoDivergente(FonteImportacao.FromValue(fonte)).Mensagem.Should()
             .Be($"O resumo não corresponde à importação desse arquivo, e nada foi gravado: o arquivo mudou ou já foi importado. Chame {previa} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
     }
 
-    // Um layout novo sem a sua prévia no dicionário quebra este teste, e não a confirmação.
+    // Uma fonte de arquivo nova sem a sua prévia no dicionário quebra este teste, e não a confirmação.
     [Fact]
-    public void ResumoDivergente_Deve_TerAPreviaDeCadaLayout()
+    public void ResumoDivergente_Deve_TerAPreviaDeCadaFonte()
     {
-        Action act = () => _ = LayoutArquivoImportacao.List.Select(ErrosParaModelo.Importacao.ResumoDivergente).ToArray();
+        Action act = () => _ = FonteImportacao.Extratos
+            .Concat(FonteImportacao.Faturas)
+            .Select(ErrosParaModelo.Importacao.ResumoDivergente)
+            .ToArray();
 
         act.Should().NotThrow();
     }
@@ -188,7 +191,7 @@ public sealed class ErrosParaModeloTests
         FalhaLeituraArquivo falha = new(Linha: null, TipoFalhaLeituraArquivo.ConteudoInvalido, "O saldo do dia 02/03/2026 não fecha com os lançamentos do extrato.");
 
         ErrosParaModelo.Importacao.ArquivoInvalido(falha).Mensagem.Should()
-            .StartWith("O arquivo não fecha com o layout escolhido")
+            .StartWith("O arquivo não fecha com a fonte escolhida")
             .And.NotContain("02/03/2026");
     }
 

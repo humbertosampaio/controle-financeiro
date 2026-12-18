@@ -27,11 +27,11 @@ internal static class ResolucaoAliasesExtensions
     {
         public async Task ResolverContaDoExtratoAsync(
             Guid idUsuario,
-            LayoutArquivoImportacao layout,
+            FonteImportacao fonte,
             byte[] arquivo,
             string? sufixoConta = null)
         {
-            PreVisualizarExtratoResponse previa = await api.PreVisualizarExtratoAsync(idUsuario, layout, arquivo, sufixoConta);
+            PreVisualizarExtratoResponse previa = await api.PreVisualizarExtratoAsync(idUsuario, fonte, arquivo, sufixoConta);
             if (previa.Conta.Cadastrada)
                 return;
 
@@ -45,19 +45,19 @@ internal static class ResolucaoAliasesExtensions
 
         public async Task ResolverBeneficiariosDoExtratoAsync(
             Guid idUsuario,
-            LayoutArquivoImportacao layout,
+            FonteImportacao fonte,
             byte[] arquivo,
             string? sufixoConta = null)
         {
-            PreVisualizarExtratoResponse previa = await api.PreVisualizarExtratoAsync(idUsuario, layout, arquivo, sufixoConta);
+            PreVisualizarExtratoResponse previa = await api.PreVisualizarExtratoAsync(idUsuario, fonte, arquivo, sufixoConta);
 
             await api.CadastrarPendentesAsync(idUsuario, previa.Beneficiarios);
         }
 
-        public async Task ResolverCartoesDaFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
+        public async Task ResolverCartoesDaFaturaAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo)
         {
-            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, layout, arquivo);
-            Banco banco = layout == LayoutArquivoImportacao.C6CartaoCsv ? Banco.C6 : Banco.MercadoPago;
+            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, fonte, arquivo);
+            Banco banco = fonte == FonteImportacao.C6CartaoCsv ? Banco.C6 : Banco.MercadoPago;
 
             foreach (PreVisualizarFaturaResponse.FinalCartao final in previa.FinaisCartao.Where(f => !f.Cadastrado))
             {
@@ -71,37 +71,37 @@ internal static class ResolucaoAliasesExtensions
             }
         }
 
-        public async Task ResolverBeneficiariosDaFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
+        public async Task ResolverBeneficiariosDaFaturaAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo)
         {
-            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, layout, arquivo);
+            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, fonte, arquivo);
 
             await api.CadastrarPendentesAsync(idUsuario, previa.Beneficiarios);
         }
 
         /// <summary>Como o outro, menos o <paramref name="textoSemAlias"/>, que fica pendente.</summary>
-        public async Task ResolverBeneficiariosDaFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo, string textoSemAlias)
+        public async Task ResolverBeneficiariosDaFaturaAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo, string textoSemAlias)
         {
-            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, layout, arquivo);
+            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, fonte, arquivo);
             Alias semAlias = (Alias)textoSemAlias;
 
             await api.CadastrarPendentesAsync(idUsuario, previa.Beneficiarios.Where(texto => (Alias)texto != semAlias).ToArray());
         }
 
-        public Task ResolverCategoriasDaFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
+        public Task ResolverCategoriasDaFaturaAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo)
         {
             return api.CadastrarCategoriasPendentesAsync(
                 idUsuario,
-                layout,
+                fonte,
                 arquivo,
                 texto => new ItemCategoriaDto { Alias = texto, Nome = texto });
         }
 
         /// <summary>Associa cada categoria do banco pendente a uma categoria existente do usuário, como a Outros.</summary>
-        public Task AssociarCategoriasDaFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo, Guid idCategoria)
+        public Task AssociarCategoriasDaFaturaAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo, Guid idCategoria)
         {
             return api.CadastrarCategoriasPendentesAsync(
                 idUsuario,
-                layout,
+                fonte,
                 arquivo,
                 texto => new ItemCategoriaDto { Alias = texto, IdCategoria = idCategoria });
         }
@@ -119,11 +119,11 @@ internal static class ResolucaoAliasesExtensions
 
         private async Task CadastrarCategoriasPendentesAsync(
             Guid idUsuario,
-            LayoutArquivoImportacao layout,
+            FonteImportacao fonte,
             byte[] arquivo,
             Func<string, ItemCategoriaDto> item)
         {
-            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, layout, arquivo);
+            PreVisualizarFaturaResponse previa = await api.PreVisualizarFaturaAsync(idUsuario, fonte, arquivo);
             if (previa.CategoriasBanco.Count == 0)
                 return;
 
@@ -137,7 +137,7 @@ internal static class ResolucaoAliasesExtensions
 
         private async Task<PreVisualizarExtratoResponse> PreVisualizarExtratoAsync(
             Guid idUsuario,
-            LayoutArquivoImportacao layout,
+            FonteImportacao fonte,
             byte[] arquivo,
             string? sufixoConta)
         {
@@ -146,20 +146,20 @@ internal static class ResolucaoAliasesExtensions
                 formulario.Add(new StringContent(sufixoConta), "sufixoConta");
 
             using HttpResponseMessage resposta = await api.Client.PostAsync(
-                new Uri($"/api/usuarios/{idUsuario}/importacoes/extratos/{layout.Value}/previa", UriKind.Relative),
+                new Uri($"/api/usuarios/{idUsuario}/importacoes/extratos/{fonte.Value}/previa", UriKind.Relative),
                 formulario);
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
             return (await resposta.Content.ReadFromJsonAsync<PreVisualizarExtratoResponse>())!;
         }
 
-        private async Task<PreVisualizarFaturaResponse> PreVisualizarFaturaAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
+        private async Task<PreVisualizarFaturaResponse> PreVisualizarFaturaAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo)
         {
             using MultipartFormDataContent formulario = ImportacaoFaturaExtensions.FormularioFatura(
                 arquivo,
-                ImportacaoFaturaExtensions.VencimentoPadrao(layout));
+                ImportacaoFaturaExtensions.VencimentoPadrao(fonte));
 
             using HttpResponseMessage resposta = await api.Client.PostAsync(
-                new Uri($"/api/usuarios/{idUsuario}/importacoes/faturas/{layout.Value}/previa", UriKind.Relative),
+                new Uri($"/api/usuarios/{idUsuario}/importacoes/faturas/{fonte.Value}/previa", UriKind.Relative),
                 formulario);
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
             return (await resposta.Content.ReadFromJsonAsync<PreVisualizarFaturaResponse>())!;

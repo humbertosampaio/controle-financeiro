@@ -12,21 +12,20 @@ using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
-public sealed class ImportacaoArquivoFactoryTests
+public sealed class ImportacaoFactoryTests
 {
     [Theory, DomainAutoData]
     public void Registrar_Quando_Conta_Deve_GuardarOsDadosDaImportacaoComOUsuarioEAConta(
         ContaBancaria conta,
-        LayoutArquivoImportacao layout,
         Periodo periodo,
         byte lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoExtrato result = ImportacaoArquivoFactory.Registrar(conta, layout, periodo, lidas, importadaEm);
+        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas, importadaEm);
 
         result.IdUsuario.Should().Be(conta.IdUsuario);
         result.IdConta.Should().Be(conta.Id);
-        result.Layout.Should().Be(layout);
+        result.Fonte.Should().Be(FonteImportacao.OpenFinanceConta);
         result.Periodo.Should().Be(periodo);
         result.Lidas.Should().Be(lidas);
         result.ImportadaEm.Should().Be(importadaEm);
@@ -35,14 +34,13 @@ public sealed class ImportacaoArquivoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_Cartao_Deve_GuardarOUsuarioOCartaoEOVencimentoDaFatura(
         Cartao cartao,
-        LayoutArquivoImportacao layout,
         Periodo periodo,
         VencimentoFatura vencimento,
         byte lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoFatura result = ImportacaoArquivoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], layout, periodo, vencimento, lidas, importadaEm)
+        ImportacaoFatura result = ImportacaoFactory
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, periodo, vencimento, lidas, importadaEm)
             .Value;
 
         result.IdUsuario.Should().Be(cartao.IdUsuario);
@@ -54,14 +52,13 @@ public sealed class ImportacaoArquivoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_Cartao_Deve_RegistrarFaturaCartaoImportadaEvent(
         Cartao cartao,
-        LayoutArquivoImportacao layout,
         Periodo periodo,
         VencimentoFatura vencimento,
         byte lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoFatura result = ImportacaoArquivoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], layout, periodo, vencimento, lidas, importadaEm)
+        ImportacaoFatura result = ImportacaoFactory
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, periodo, vencimento, lidas, importadaEm)
             .Value;
 
         result.Eventos.Should().Equal(new FaturaCartaoImportadaEvent(cartao.IdUsuario, result.Id, cartao.Id));
@@ -70,12 +67,11 @@ public sealed class ImportacaoArquivoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_Conta_Deve_FicarSemEventos(
         ContaBancaria conta,
-        LayoutArquivoImportacao layout,
         Periodo periodo,
         byte lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoExtrato result = ImportacaoArquivoFactory.Registrar(conta, layout, periodo, lidas, importadaEm);
+        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas, importadaEm);
 
         result.Eventos.Should().BeEmpty();
     }
@@ -83,16 +79,15 @@ public sealed class ImportacaoArquivoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_CartaoComLidasNegativas_Deve_LancarExcecao(
         Cartao cartao,
-        LayoutArquivoImportacao layout,
         Periodo periodo,
         VencimentoFatura vencimento,
         DateTimeOffset importadaEm)
     {
-        Action registrar = () => ImportacaoArquivoFactory.Registrar(
+        Action registrar = () => ImportacaoFactory.Registrar(
             cartao,
             cartoesUsuario: [cartao],
             importacoesFaturaMes: [],
-            layout,
+            FonteImportacao.OpenFinanceCartao,
             periodo,
             vencimento,
             lidas: -1,
@@ -102,13 +97,45 @@ public sealed class ImportacaoArquivoFactoryTests
     }
 
     [Theory, DomainAutoData]
+    public void Registrar_Quando_ContaComFonteCartao_Deve_LancarExcecao(
+        ContaBancaria conta,
+        Periodo periodo,
+        byte lidas,
+        DateTimeOffset importadaEm)
+    {
+        Action registrar = () => ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceCartao, periodo, lidas, importadaEm);
+
+        registrar.Should().ThrowExactly<ArgumentException>().WithParameterName("fonte");
+    }
+
+    [Theory, DomainAutoData]
+    public void Registrar_Quando_CartaoComFonteConta_Deve_LancarExcecao(
+        Cartao cartao,
+        Periodo periodo,
+        VencimentoFatura vencimento,
+        byte lidas,
+        DateTimeOffset importadaEm)
+    {
+        Action registrar = () => ImportacaoFactory.Registrar(
+            cartao,
+            cartoesUsuario: [cartao],
+            importacoesFaturaMes: [],
+            FonteImportacao.OpenFinanceConta,
+            periodo,
+            vencimento,
+            lidas,
+            importadaEm);
+
+        registrar.Should().ThrowExactly<ArgumentException>().WithParameterName("fonte");
+    }
+
+    [Theory, DomainAutoData]
     public void Registrar_Quando_LidasNegativas_Deve_LancarExcecao(
         ContaBancaria conta,
-        LayoutArquivoImportacao layout,
         Periodo periodo,
         DateTimeOffset importadaEm)
     {
-        Action registrar = () => ImportacaoArquivoFactory.Registrar(conta, layout, periodo, lidas: -1, importadaEm);
+        Action registrar = () => ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas: -1, importadaEm);
 
         registrar.Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lidas");
     }
@@ -120,11 +147,11 @@ public sealed class ImportacaoArquivoFactoryTests
         ImportacaoFatura importada,
         DiaVencimentoCartao outroDia)
     {
-        Result<ImportacaoFatura, Erro> result = ImportacaoArquivoFactory.Registrar(
+        Result<ImportacaoFatura, Erro> result = ImportacaoFactory.Registrar(
             cartao,
             cartoesUsuario: [cartao],
             [importada],
-            importada.Layout,
+            importada.Fonte,
             importada.Periodo,
             VencimentoFatura.Projetado(mes, outroDia),
             importada.Lidas,
@@ -140,7 +167,7 @@ public sealed class ImportacaoArquivoFactoryTests
         ImportacaoFatura importada,
         DiaVencimentoCartao outroDia)
     {
-        UnitResult<Erro> result = ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        UnitResult<Erro> result = ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartao.Banco,
             VencimentoFatura.Projetado(mes, outroDia),
@@ -161,7 +188,7 @@ public sealed class ImportacaoArquivoFactoryTests
     {
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
 
-        UnitResult<Erro> result = ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        UnitResult<Erro> result = ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartao.Banco,
             VencimentoFatura.Projetado(mes, outroDia),
@@ -181,7 +208,7 @@ public sealed class ImportacaoArquivoFactoryTests
     {
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
-        UnitResult<Erro> result = ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        UnitResult<Erro> result = ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartaoOutroBanco.Banco,
             VencimentoFatura.Projetado(mes, outroDia),
@@ -195,7 +222,7 @@ public sealed class ImportacaoArquivoFactoryTests
     [Theory, VencimentoCicloCartaoAutoData]
     public void ConferirVencimentoFatura_Quando_MesmaData_Deve_Aceitar([Frozen] Cartao cartao, ImportacaoFatura importada)
     {
-        UnitResult<Erro> result = ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        UnitResult<Erro> result = ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartao.Banco,
             importada.Vencimento,
@@ -213,7 +240,7 @@ public sealed class ImportacaoArquivoFactoryTests
         MesReferencia outroMes,
         DiaVencimentoCartao dia)
     {
-        UnitResult<Erro> result = ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        UnitResult<Erro> result = ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartao.Banco,
             VencimentoFatura.Projetado(outroMes, dia),
@@ -227,7 +254,7 @@ public sealed class ImportacaoArquivoFactoryTests
     [Theory, DomainAutoData]
     public void ConferirVencimentoFatura_Quando_SemImportacoes_Deve_Aceitar(Cartao cartao, VencimentoFatura vencimento)
     {
-        UnitResult<Erro> result = ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        UnitResult<Erro> result = ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartao.Banco,
             vencimento,
@@ -244,7 +271,7 @@ public sealed class ImportacaoArquivoFactoryTests
         ImportacaoFatura importacaoOutroUsuario,
         VencimentoFatura vencimento)
     {
-        Action conferir = () => ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        Action conferir = () => ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartao.Banco,
             vencimento,
@@ -261,7 +288,7 @@ public sealed class ImportacaoArquivoFactoryTests
         Cartao cartaoOutroUsuario,
         VencimentoFatura vencimento)
     {
-        Action conferir = () => ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        Action conferir = () => ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartao.Banco,
             vencimento,
@@ -278,7 +305,7 @@ public sealed class ImportacaoArquivoFactoryTests
         Cartao cartaoOutroUsuario,
         VencimentoFatura vencimento)
     {
-        Action conferir = () => ImportacaoArquivoFactory.ConferirVencimentoFatura(
+        Action conferir = () => ImportacaoFactory.ConferirVencimentoFatura(
             cartao.IdUsuario,
             cartao.Banco,
             vencimento,
@@ -292,12 +319,11 @@ public sealed class ImportacaoArquivoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Deve_GerarIdVersao7(
         ContaBancaria conta,
-        LayoutArquivoImportacao layout,
         Periodo periodo,
         byte lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoExtrato result = ImportacaoArquivoFactory.Registrar(conta, layout, periodo, lidas, importadaEm);
+        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas, importadaEm);
 
         result.Id.Value.Version.Should().Be(7);
     }

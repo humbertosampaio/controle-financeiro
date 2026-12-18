@@ -47,7 +47,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await ImportarFaturaAsync(cadastro);
         await _api.ConciliarComSucessoAsync(idUsuario);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinte());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinte());
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
@@ -68,7 +68,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
         await _api.ConciliarComSucessoAsync(idUsuario);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, FaturaCartaoC6.OutroTextoCompraAntiga);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinteOutroTexto());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinteOutroTexto());
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
@@ -85,12 +85,12 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     public async Task Post_Quando_ComprasGemeas_Deve_UsarUmaTransacaoEmCadaDespesa(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
+        FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
         byte[] arquivo = FaturaCartaoC6.ComCompraParceladaGemea();
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, layout, arquivo);
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, layout, arquivo);
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, arquivo);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, layout, arquivo);
+        await _api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, arquivo);
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, arquivo);
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, arquivo);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fonte, arquivo);
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 

@@ -11,17 +11,17 @@ namespace ControleFinanceiro.Domain.Services;
 /// Registra a importação de um arquivo da conta ou do cartão. O usuário e a conta ou o cartão saem do
 /// próprio agregado, para a importação nunca ficar com o dono de um e o id de outro.
 /// </summary>
-public static class ImportacaoArquivoFactory
+public static class ImportacaoFactory
 {
     /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
     public static ImportacaoExtrato Registrar(
         ContaBancaria conta,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
     {
-        return ImportacaoExtrato.Registrar(conta.IdUsuario, conta.Id, layout, periodo, lidas, importadaEm);
+        return ImportacaoExtrato.Registrar(conta.IdUsuario, conta.Id, fonte, periodo, lidas, importadaEm);
     }
 
     /// <summary>
@@ -37,7 +37,7 @@ public static class ImportacaoArquivoFactory
         Cartao cartao,
         IReadOnlyCollection<Cartao> cartoesUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturaMes,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
@@ -47,7 +47,7 @@ public static class ImportacaoArquivoFactory
             .Map(() => ImportacaoFatura.Registrar(
                 cartao.IdUsuario,
                 cartao.Id,
-                layout,
+                fonte,
                 periodo,
                 vencimento,
                 lidas,

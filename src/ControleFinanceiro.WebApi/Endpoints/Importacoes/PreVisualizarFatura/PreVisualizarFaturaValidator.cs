@@ -8,7 +8,7 @@ using FluentValidation;
 namespace ControleFinanceiro.WebApi.Endpoints.Importacoes.PreVisualizarFatura;
 
 /// <summary>
-/// As mesmas regras da importação da fatura para o layout, o arquivo e o vencimento, para a prévia aceitar o que ela aceita.
+/// As mesmas regras da importação da fatura para a fonte, o arquivo e o vencimento, para a prévia aceitar o que ela aceita.
 /// </summary>
 public sealed class PreVisualizarFaturaValidator : Validator<PreVisualizarFaturaRequest>
 {
@@ -19,8 +19,8 @@ public sealed class PreVisualizarFaturaValidator : Validator<PreVisualizarFatura
         RuleFor(x => x.IdUsuario)
             .MustBeId(IdUsuario.TryFrom);
 
-        RuleFor(x => x.Layout)
-            .MustBeSmartEnum(LayoutArquivoImportacao.Faturas);
+        RuleFor(x => x.Fonte)
+            .MustBeSmartEnum(FonteImportacao.Faturas);
 
         RuleFor(x => x.Arquivo)
             .NotNull()
@@ -34,11 +34,11 @@ public sealed class PreVisualizarFaturaValidator : Validator<PreVisualizarFatura
         RuleFor(x => x.DataVencimento)
             .NotNull()
             .WithMessage(ImportarFaturaValidator.MensagemVencimentoObrigatorio)
-            .When(x => ImportarFaturaValidator.EhVencimentoInformado(x.Layout));
+            .When(x => ImportarFaturaValidator.EhVencimentoInformado(x.Fonte));
 
         RuleFor(x => x.DataVencimento)
             .Null()
             .WithMessage(ImportarFaturaValidator.MensagemVencimentoNoArquivo)
-            .When(x => ImportarFaturaValidator.EhVencimentoNoArquivo(x.Layout));
+            .When(x => ImportarFaturaValidator.EhVencimentoNoArquivo(x.Fonte));
     }
 }

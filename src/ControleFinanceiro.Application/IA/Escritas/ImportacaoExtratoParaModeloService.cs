@@ -14,18 +14,18 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 /// A importação de um extrato de conta que o modelo pede, já como tipo de saída, em duas etapas, como no
 /// <see cref="PagamentoFaturaParaModeloService"/>. A regra é a da API, pelo <see cref="ImportacaoExtratoAppService"/>,
 /// aplicada em memória nas duas: a prévia nunca grava, e a confirmação, chamada depois que o usuário aprova o resumo no
-/// cliente, lê o arquivo de novo e grava pelo <see cref="ConfirmacaoImportacaoParaModeloService"/>. O layout decide de
+/// cliente, lê o arquivo de novo e grava pelo <see cref="ConfirmacaoImportacaoParaModeloService"/>. A fonte decide de
 /// onde vem a conta: do arquivo, ou do sufixo que o usuário informa nos <see cref="ParametrosImportacaoExtratoDto"/>. O
 /// serviço recebe o arquivo já aberto e não sabe de onde ele veio.
 /// </summary>
 public sealed class ImportacaoExtratoParaModeloService
 {
     /// <summary>
-    /// Como cada layout de extrato obtém o sufixo da conta, pelos grupos do <see cref="LayoutArquivoImportacao"/>: o
-    /// informado, nos layouts sem a conta no arquivo, e nenhum, nos que a trazem.
+    /// Como cada fonte de extrato obtém o sufixo da conta, pelos grupos do <see cref="FonteImportacao"/>: o
+    /// informado, nas fontes sem a conta no arquivo, e nenhum, nos que a trazem.
     /// </summary>
-    private static readonly Dictionary<LayoutArquivoImportacao, Func<ParametrosImportacaoExtratoDto, Result<Maybe<SufixoConta>, ImportacaoParaModelo>>> _sufixoPorLayout =
-        LayoutArquivoImportacao.Extratos.ToDictionary(layout => layout, LeituraSufixo);
+    private static readonly Dictionary<FonteImportacao, Func<ParametrosImportacaoExtratoDto, Result<Maybe<SufixoConta>, ImportacaoParaModelo>>> _sufixoPorFonte =
+        FonteImportacao.Extratos.ToDictionary(fonte => fonte, LeituraSufixo);
 
     private readonly IUsuarioAtual _usuarioAtual;
     private readonly IUsuarioRepository _usuarios;
@@ -51,32 +51,32 @@ public sealed class ImportacaoExtratoParaModeloService
     }
 
     /// <param name="arquivo">O arquivo já aberto; quem chama o fecha.</param>
-    /// <param name="layout">Um layout de extrato, fixo na ferramenta que chama.</param>
+    /// <param name="fonte">Uma fonte de extrato, fixo na ferramenta que chama.</param>
     public async Task<ImportacaoParaModelo> PreverAsync(
         Stream arquivo,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         ParametrosImportacaoExtratoDto parametros,
         CancellationToken cancellationToken)
     {
-        Result<ImportacaoAplicada<ExtratoImportadoDto>, ImportacaoParaModelo> aplicada = await AplicarAsync(arquivo, layout, parametros, cancellationToken);
+        Result<ImportacaoAplicada<ExtratoImportadoDto>, ImportacaoParaModelo> aplicada = await AplicarAsync(arquivo, fonte, parametros, cancellationToken);
         return aplicada.Match(importacao => importacao.Saida, falha => falha);
     }
 
     /// <param name="arquivo">O arquivo já aberto, lido de novo; quem chama o fecha.</param>
-    /// <param name="layout">Um layout de extrato, fixo na ferramenta que chama.</param>
+    /// <param name="fonte">Uma fonte de extrato, fixo na ferramenta que chama.</param>
     /// <param name="parametros">Os mesmos da prévia.</param>
     /// <param name="resumo">O resumo da prévia que o usuário aprovou, nos argumentos da chamada.</param>
     public async Task<ImportacaoParaModelo> ConfirmarAsync(
         Stream arquivo,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         ParametrosImportacaoExtratoDto parametros,
         string resumo,
         CancellationToken cancellationToken)
     {
-        Result<ImportacaoAplicada<ExtratoImportadoDto>, ImportacaoParaModelo> aplicada = await AplicarAsync(arquivo, layout, parametros, cancellationToken);
+        Result<ImportacaoAplicada<ExtratoImportadoDto>, ImportacaoParaModelo> aplicada = await AplicarAsync(arquivo, fonte, parametros, cancellationToken);
         return await _confirmacaoImportacaoParaModeloService.ConfirmarAsync(
             aplicada,
-            layout,
+            fonte,
             resumo,
             _candidatosPagamentoFaturaAppService.ListarCandidatosExtratoAsync,
             cancellationToken);
@@ -85,11 +85,11 @@ public sealed class ImportacaoExtratoParaModeloService
     /// <remarks>A falha é a própria saída, que leva as pendências quando o usuário as resolve pela API.</remarks>
     private async Task<Result<ImportacaoAplicada<ExtratoImportadoDto>, ImportacaoParaModelo>> AplicarAsync(
         Stream arquivo,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         ParametrosImportacaoExtratoDto parametros,
         CancellationToken cancellationToken)
     {
-        Result<Maybe<SufixoConta>, ImportacaoParaModelo> sufixo = _sufixoPorLayout[layout](parametros);
+        Result<Maybe<SufixoConta>, ImportacaoParaModelo> sufixo = _sufixoPorFonte[fonte](parametros);
         if (sufixo.IsFailure)
             return sufixo.Error;
 
@@ -97,26 +97,26 @@ public sealed class ImportacaoExtratoParaModeloService
         if (usuario.HasNoValue)
             return ImportacaoParaModelo.Falha(ErrosParaModelo.Consulta.UsuarioNaoEncontrado);
 
-        Result<ExtratoArquivo, FalhaLeituraArquivo> lido = await _leituraExtratoAppService.LerAsync(layout, arquivo, sufixo.Value, cancellationToken);
+        Result<ExtratoArquivo, FalhaLeituraArquivo> lido = await _leituraExtratoAppService.LerAsync(fonte, arquivo, sufixo.Value, cancellationToken);
         if (lido.IsFailure)
             return ImportacaoParaModelo.Falha(ErrosParaModelo.Importacao.ArquivoInvalido(lido.Error));
 
         Extrato extrato = lido.Value;
-        Result<ExtratoImportadoDto, Erro> importado = await _importacaoExtratoAppService.AplicarAsync(_usuarioAtual.Id, layout, extrato, cancellationToken);
+        Result<ExtratoImportadoDto, Erro> importado = await _importacaoExtratoAppService.AplicarAsync(_usuarioAtual.Id, fonte, extrato, cancellationToken);
         if (importado.IsSuccess)
-            return new ImportacaoAplicada<ExtratoImportadoDto>(ImportacaoParaModelo.DoExtrato(layout, importado.Value), importado.Value);
+            return new ImportacaoAplicada<ExtratoImportadoDto>(ImportacaoParaModelo.DoExtrato(fonte, importado.Value), importado.Value);
 
-        // Nenhum layout de extrato traz categoria do banco: a falha não pede pendências.
+        // Nenhuma fonte de extrato traz categoria do banco: a falha não pede pendências.
         return ImportacaoParaModelo.Falha(ErrosParaModelo.De(importado.Error));
     }
 
-    private static Func<ParametrosImportacaoExtratoDto, Result<Maybe<SufixoConta>, ImportacaoParaModelo>> LeituraSufixo(LayoutArquivoImportacao layout) =>
-        LayoutArquivoImportacao.ExtratosContaInformada.Contains(layout) ? LerSufixoInformado : SemSufixoInformado;
+    private static Func<ParametrosImportacaoExtratoDto, Result<Maybe<SufixoConta>, ImportacaoParaModelo>> LeituraSufixo(FonteImportacao fonte) =>
+        FonteImportacao.ExtratosContaInformada.Contains(fonte) ? LerSufixoInformado : SemSufixoInformado;
 
-    /// <summary>Nenhum sufixo, no layout que traz a conta no arquivo.</summary>
+    /// <summary>Nenhum sufixo, na fonte que traz a conta no arquivo.</summary>
     private static Result<Maybe<SufixoConta>, ImportacaoParaModelo> SemSufixoInformado(ParametrosImportacaoExtratoDto _) => Maybe<SufixoConta>.None;
 
-    /// <summary>O sufixo que o usuário informou, no layout sem a conta no arquivo.</summary>
+    /// <summary>O sufixo que o usuário informou, na fonte sem a conta no arquivo.</summary>
     private static Result<Maybe<SufixoConta>, ImportacaoParaModelo> LerSufixoInformado(ParametrosImportacaoExtratoDto parametros)
     {
         Result<SufixoConta> sufixo = SufixoConta.Criar(parametros.SufixoConta);

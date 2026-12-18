@@ -175,7 +175,7 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     public async Task Post_Quando_ParcelaDaFaturaSeguinte_Deve_CobrarAParcelaSeguinteNaMesmaDespesa(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinte());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinte());
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         TransacaoCartao decima = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Single(t => t.Parcela == (Parcela)(FaturaCartaoC6.NumeroParcelaSeguinte, FaturaCartaoC6.QuantidadeParcelasCompraAntiga));
 
@@ -195,7 +195,7 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         (await _api.ObterParceladasAsync()).Single().Parcelas
             .Single(p => p.NumeroParcela == 9)

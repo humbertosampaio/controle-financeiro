@@ -12,8 +12,8 @@ public static class DependencyInjection
     {
         /// <summary>
         /// Registra um <see cref="ILeitorExtrato"/>, um <see cref="ILeitorExtratoContaInformada"/>, um
-        /// <see cref="ILeitorFatura"/> ou um <see cref="ILeitorFaturaVencimentoInformado"/> por layout; a importação escolhe
-        /// pelo layout.
+        /// <see cref="ILeitorFatura"/> ou um <see cref="ILeitorFaturaVencimentoInformado"/> por fonte; a importação escolhe
+        /// pela fonte.
         /// </summary>
         public IServiceCollection AddInfrastructureImportacao()
         {

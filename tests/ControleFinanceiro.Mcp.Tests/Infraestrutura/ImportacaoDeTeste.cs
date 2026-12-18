@@ -62,19 +62,19 @@ internal sealed class ImportacaoDeTeste
     }
 
     /// <summary>Os lançamentos do arquivo, lidos pelo leitor do layout.</summary>
-    public static async Task<IReadOnlyList<Lancamento>> LerLancamentosAsync(LayoutArquivoImportacao layout, string caminho)
+    public static async Task<IReadOnlyList<Lancamento>> LerLancamentosAsync(FonteImportacao fonte, string caminho)
     {
-        if (LayoutArquivoImportacao.Faturas.Contains(layout))
-            return (await LerFaturaAsync(layout, caminho)).Lancamentos.Select(lancamento => lancamento.Lancamento).ToArray();
+        if (FonteImportacao.Faturas.Contains(fonte))
+            return (await LerFaturaAsync(fonte, caminho)).Lancamentos.Select(lancamento => lancamento.Lancamento).ToArray();
 
-        return (await LerExtratoAsync(layout, caminho)).Lancamentos;
+        return (await LerExtratoAsync(fonte, caminho)).Lancamentos;
     }
 
-    public static async Task<Fatura> LerFaturaAsync(LayoutArquivoImportacao layout, string caminho)
+    public static async Task<Fatura> LerFaturaAsync(FonteImportacao fonte, string caminho)
     {
         await using FileStream arquivo = File.OpenRead(Completo(caminho));
 
-        return layout == LayoutArquivoImportacao.C6CartaoCsv
+        return fonte == FonteImportacao.C6CartaoCsv
             ? (await new LeitorFaturaCartaoC6().LerAsync(arquivo, (VencimentoFatura)DateOnly.Parse(VencimentoFaturaC6, CultureInfo.InvariantCulture), CancellationToken.None)).Value
             : (await new LeitorFaturaCartaoMercadoPago().LerAsync(arquivo, CancellationToken.None)).Value;
     }
@@ -82,37 +82,37 @@ internal sealed class ImportacaoDeTeste
     /// <summary>
     /// Cadastra tudo o que o arquivo pede para ser importado: a conta ou os cartões, os beneficiários e as categorias.
     /// </summary>
-    public async Task ResolverAsync(LayoutArquivoImportacao layout, string caminho)
+    public async Task ResolverAsync(FonteImportacao fonte, string caminho)
     {
-        await ResolverAliasesAsync(layout, caminho);
+        await ResolverAliasesAsync(fonte, caminho);
 
-        if (LayoutArquivoImportacao.Faturas.Contains(layout))
+        if (FonteImportacao.Faturas.Contains(fonte))
         {
-            await CadastrarCartoesAsync(await LerFaturaAsync(layout, caminho));
+            await CadastrarCartoesAsync(await LerFaturaAsync(fonte, caminho));
             return;
         }
 
-        await CadastrarContaDoExtratoAsync(layout, caminho);
+        await CadastrarContaDoExtratoAsync(fonte, caminho);
     }
 
     /// <summary>Cadastra só a conta do extrato, sem os beneficiários.</summary>
-    public async Task CadastrarContaDoExtratoAsync(LayoutArquivoImportacao layout, string caminho)
+    public async Task CadastrarContaDoExtratoAsync(FonteImportacao fonte, string caminho)
     {
-        Extrato extrato = await LerExtratoAsync(layout, caminho);
+        Extrato extrato = await LerExtratoAsync(fonte, caminho);
         await CadastrarContaAsync(extrato.Banco, extrato.TipoConta, extrato.SufixoConta);
     }
 
     /// <summary>Cadastra a conta do extrato do Mercado Pago com outro sufixo, como o usuário que tem duas contas no banco.</summary>
     public async Task CadastrarContaMercadoPagoAsync(string sufixoConta)
     {
-        Extrato extrato = await LerExtratoAsync(LayoutArquivoImportacao.MercadoPagoContaCsv, ExtratoMercadoPago);
+        Extrato extrato = await LerExtratoAsync(FonteImportacao.MercadoPagoContaCsv, ExtratoMercadoPago);
         await CadastrarContaAsync(extrato.Banco, extrato.TipoConta, (SufixoConta)sufixoConta);
     }
 
     /// <summary>Cadastra os beneficiários e as categorias do arquivo, mas não os cartões.</summary>
-    public async Task ResolverAliasesAsync(LayoutArquivoImportacao layout, string caminho)
+    public async Task ResolverAliasesAsync(FonteImportacao fonte, string caminho)
     {
-        IReadOnlyList<Lancamento> lancamentos = await LerLancamentosAsync(layout, caminho);
+        IReadOnlyList<Lancamento> lancamentos = await LerLancamentosAsync(fonte, caminho);
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(_servidor.Usuario.Id, lancamentos);
         IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas(lancamentos);
 
@@ -157,11 +157,11 @@ internal sealed class ImportacaoDeTeste
         return await dbContext.MensagensOutbox.AsNoTracking().ToListAsync();
     }
 
-    private static async Task<Extrato> LerExtratoAsync(LayoutArquivoImportacao layout, string caminho)
+    private static async Task<Extrato> LerExtratoAsync(FonteImportacao fonte, string caminho)
     {
         await using FileStream arquivo = File.OpenRead(Completo(caminho));
 
-        return layout == LayoutArquivoImportacao.C6ContaCsv
+        return fonte == FonteImportacao.C6ContaCsv
             ? (await new LeitorExtratoContaC6().LerAsync(arquivo, CancellationToken.None)).Value
             : (await new LeitorExtratoContaMercadoPago().LerAsync(arquivo, (SufixoConta)SufixoContaMercadoPago, CancellationToken.None)).Value;
     }

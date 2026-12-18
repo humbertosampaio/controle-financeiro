@@ -28,7 +28,7 @@ public sealed class ConfirmacaoImportacaoParaModeloService
     /// </param>
     public async Task<ImportacaoParaModelo> ConfirmarAsync<TRelato>(
         Result<ImportacaoAplicada<TRelato>, ImportacaoParaModelo> aplicada,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         string resumo,
         Func<TRelato, CancellationToken, Task<IReadOnlyList<CandidatoPagamentoFaturaDto>>> listarCandidatos,
         CancellationToken cancellationToken)
@@ -38,7 +38,7 @@ public sealed class ConfirmacaoImportacaoParaModeloService
 
         (ImportacaoParaModelo saida, TRelato relato) = aplicada.Value;
         if (!saida.ConfereResumo(resumo))
-            return ImportacaoParaModelo.Falha(ErrosParaModelo.Importacao.ResumoDivergente(layout));
+            return ImportacaoParaModelo.Falha(ErrosParaModelo.Importacao.ResumoDivergente(fonte));
 
         await _unitOfWork.CommitAsync(cancellationToken);
 

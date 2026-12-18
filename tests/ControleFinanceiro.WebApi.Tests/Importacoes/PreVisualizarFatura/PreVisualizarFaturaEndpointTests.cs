@@ -49,7 +49,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         corpo.DataVencimento.Should().Be(FaturaCartaoC6.Vencimento);
         corpo.FinaisCartao.Should().Equal(
@@ -76,7 +76,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
             ],
         });
 
-        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         corpo.Beneficiarios.Should().Equal(_descricoesC6.Except(resolvidas));
     }
@@ -86,7 +86,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         corpo.CategoriasBanco.Should().Equal(_categoriasC6);
         await DeveEstarSemGravacaoAsync();
@@ -98,7 +98,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.CadastrarCategoriasAsync(idUsuario, new() { Itens = [new ItemCategoriaDto { Nome = nome, Alias = "ELETRONICOS" }] });
 
-        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         corpo.CategoriasBanco.Should().Equal(_categoriasC6.Except(["Eletrônicos"]));
     }
@@ -113,7 +113,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
         Guid idOutro = await _api.CadastrarUsuarioAsync(cadastroOutro);
         await _api.CadastrarCategoriasAsync(idOutro, new() { Itens = [new ItemCategoriaDto { Nome = nome, Alias = _categoriasC6[0] }] });
 
-        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         corpo.CategoriasBanco.Should().Equal(_categoriasC6);
     }
@@ -127,7 +127,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
         AdicionarCartaoRequest fisico = cartao with { Banco = Banco.C6, Sufixo = FaturaCartaoC6.SufixoFisico };
         await _api.AdicionarCartaoAsync(idUsuario, fisico);
 
-        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         corpo.FinaisCartao.Should().Equal(
             new PreVisualizarFaturaResponse.FinalCartao(FaturaCartaoC6.SufixoFisico, Cadastrado: true, fisico.DiaVencimento, fisico.DiaFechamento),
@@ -143,7 +143,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.AdicionarCartaoAsync(idUsuario, cartao with { Banco = Banco.MercadoPago, Sufixo = FaturaCartaoC6.SufixoFisico });
 
-        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         corpo.FinaisCartao.Should().AllSatisfy(f => f.Cadastrado.Should().BeFalse());
     }
@@ -155,7 +155,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
 
         PreVisualizarFaturaResponse corpo = await PreVisualizarComSucessoAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoCartaoCsv,
+            FonteImportacao.MercadoPagoCartaoCsv,
             FaturaCartaoMercadoPago.Completo());
 
         corpo.FinaisCartao.Should().Equal(new PreVisualizarFaturaResponse.FinalCartao(FaturaCartaoMercadoPago.Sufixo, Cadastrado: false, DiaVencimento: null, DiaFechamento: null));
@@ -171,7 +171,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             Encoding.UTF8.GetBytes("isto não é uma fatura"));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
@@ -181,7 +181,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_UsuarioNaoExiste_Deve_RetornarNaoEncontrado(Guid idUsuario)
     {
-        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -194,7 +194,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             new byte[PreVisualizarFaturaEndpoint.TamanhoMaximoFormulario + 1]);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -208,7 +208,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             FaturaCartaoC6.Completo(),
             FaturaCartaoC6.UltimaCompraFisico);
 
@@ -225,7 +225,7 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             FaturaCartaoC6.Completo(),
             FaturaCartaoC6.Vencimento.AddDays(3));
 
@@ -238,25 +238,25 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
         CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.MercadoPagoCartaoCsv;
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, layout, FaturaCartaoMercadoPago.Completo());
-        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, layout, FaturaCartaoMercadoPago.Completo());
-        _ = await _api.ImportarFaturaComSucessoAsync(idUsuario, layout, FaturaCartaoMercadoPago.Completo());
+        FonteImportacao fonte = FonteImportacao.MercadoPagoCartaoCsv;
+        await _api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, FaturaCartaoMercadoPago.Completo());
+        await _api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, FaturaCartaoMercadoPago.Completo());
+        _ = await _api.ImportarFaturaComSucessoAsync(idUsuario, fonte, FaturaCartaoMercadoPago.Completo());
 
-        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, layout, FaturaCartaoMercadoPago.ComVencimentoEmOutraDataNoMesmoMes());
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, fonte, FaturaCartaoMercadoPago.ComVencimentoEmOutraDataNoMesmoMes());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.CamposComErroAsync()).Should().Equal("arquivo");
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_SemVencimentoNoLayoutQueOPede_Deve_RetornarErroNoVencimento(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_SemVencimentoNaFonteQueOPede_Deve_RetornarErroNoVencimento(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.C6CartaoCsv,
+            FonteImportacao.C6CartaoCsv,
             FaturaCartaoC6.Completo(),
             dataVencimento: null);
 
@@ -265,13 +265,13 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_VencimentoNoLayoutQueOTraz_Deve_RetornarErroNoVencimento(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_VencimentoNaFonteQueOTraz_Deve_RetornarErroNoVencimento(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
         using HttpResponseMessage resposta = await PreVisualizarAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoCartaoCsv,
+            FonteImportacao.MercadoPagoCartaoCsv,
             FaturaCartaoMercadoPago.Completo(),
             FaturaCartaoMercadoPago.Vencimento);
 
@@ -285,37 +285,37 @@ public sealed class PreVisualizarFaturaEndpointTests : IAsyncLifetime
         // O formulário multipart vazio não chega ao validator; o campo a mais só o deixa não vazio.
         using MultipartFormDataContent formulario = new() { { new StringContent("ignorado"), "outro" } };
 
-        using HttpResponseMessage resposta = await _api.Client.PostAsync(Rota(Guid.Empty, layout: "layout-desconhecido"), formulario);
+        using HttpResponseMessage resposta = await _api.Client.PostAsync(Rota(Guid.Empty, fonte: "fonte-desconhecida"), formulario);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "layout", "arquivo");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "fonte", "arquivo");
     }
 
-    /// <summary>A prévia com o <see cref="ImportacaoFaturaExtensions.VencimentoPadrao"/> do layout.</summary>
-    private Task<HttpResponseMessage> PreVisualizarAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
+    /// <summary>A prévia com o <see cref="ImportacaoFaturaExtensions.VencimentoPadrao"/> da fonte.</summary>
+    private Task<HttpResponseMessage> PreVisualizarAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo)
     {
-        return PreVisualizarAsync(idUsuario, layout, arquivo, ImportacaoFaturaExtensions.VencimentoPadrao(layout));
+        return PreVisualizarAsync(idUsuario, fonte, arquivo, ImportacaoFaturaExtensions.VencimentoPadrao(fonte));
     }
 
     private async Task<HttpResponseMessage> PreVisualizarAsync(
         Guid idUsuario,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         byte[] arquivo,
         DateOnly? dataVencimento)
     {
         using MultipartFormDataContent formulario = ImportacaoFaturaExtensions.FormularioFatura(arquivo, dataVencimento);
 
-        return await _api.Client.PostAsync(Rota(idUsuario, layout), formulario);
+        return await _api.Client.PostAsync(Rota(idUsuario, fonte), formulario);
     }
 
-    private async Task<PreVisualizarFaturaResponse> PreVisualizarComSucessoAsync(Guid idUsuario, LayoutArquivoImportacao layout, byte[] arquivo)
+    private async Task<PreVisualizarFaturaResponse> PreVisualizarComSucessoAsync(Guid idUsuario, FonteImportacao fonte, byte[] arquivo)
     {
-        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, layout, arquivo);
+        using HttpResponseMessage resposta = await PreVisualizarAsync(idUsuario, fonte, arquivo);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         return (await resposta.Content.ReadFromJsonAsync<PreVisualizarFaturaResponse>())!;
     }
 
-    private static Uri Rota(Guid idUsuario, string layout) => new($"/api/usuarios/{idUsuario}/importacoes/faturas/{layout}/previa", UriKind.Relative);
+    private static Uri Rota(Guid idUsuario, string fonte) => new($"/api/usuarios/{idUsuario}/importacoes/faturas/{fonte}/previa", UriKind.Relative);
 
     private async Task DeveEstarSemGravacaoAsync()
     {

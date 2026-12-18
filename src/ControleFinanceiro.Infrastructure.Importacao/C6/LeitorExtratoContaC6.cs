@@ -50,7 +50,7 @@ public sealed partial class LeitorExtratoContaC6 : ILeitorExtrato
         LinhasAntesColunas + 1,
         "não traz as colunas do extrato da conta do C6.");
 
-    public LayoutArquivoImportacao Layout => LayoutArquivoImportacao.C6ContaCsv;
+    public FonteImportacao Fonte => FonteImportacao.C6ContaCsv;
 
     /// <summary>
     /// Lê o cabeçalho, tira dele a conta e o período, e depois lê os lançamentos e monta o extrato.

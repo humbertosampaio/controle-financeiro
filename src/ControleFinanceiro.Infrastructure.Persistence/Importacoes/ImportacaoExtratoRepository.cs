@@ -7,7 +7,7 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Importacoes;
 
 internal sealed class ImportacaoExtratoRepository : IImportacaoExtratoRepository
 {
-    private readonly DbSet<ImportacaoArquivo> _dbSet;
+    private readonly DbSet<Importacao> _dbSet;
 
     public ImportacaoExtratoRepository(ControleFinanceiroDbContext dbContext)
     {

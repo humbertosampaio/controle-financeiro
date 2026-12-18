@@ -17,8 +17,8 @@ public sealed class ImportarExtratoValidator : Validator<ImportarExtratoRequest>
         RuleFor(x => x.IdUsuario)
             .MustBeId(IdUsuario.TryFrom);
 
-        RuleFor(x => x.Layout)
-            .MustBeSmartEnum(LayoutArquivoImportacao.Extratos);
+        RuleFor(x => x.Fonte)
+            .MustBeSmartEnum(FonteImportacao.Extratos);
 
         RuleFor(x => x.Arquivo)
             .NotNull()
@@ -31,6 +31,6 @@ public sealed class ImportarExtratoValidator : Validator<ImportarExtratoRequest>
 
         RuleFor(x => x.SufixoConta)
             .MustBeValueObject(SufixoConta.Criar)
-            .When(x => LayoutArquivoImportacao.ExtratosContaInformada.Any(l => l == x.Layout));
+            .When(x => FonteImportacao.ExtratosContaInformada.Any(l => l == x.Fonte));
     }
 }

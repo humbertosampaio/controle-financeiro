@@ -75,11 +75,11 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
     /// <summary>A fatura do C6 importada com os cartões e as categorias cadastrados, mas sem nenhum beneficiário.</summary>
     private async Task<ImportarFaturaResponse> ImportarFaturaSemAliasesAsync(Guid idUsuario)
     {
-        LayoutArquivoImportacao layout = LayoutArquivoImportacao.C6CartaoCsv;
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo());
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, layout, FaturaCartaoC6.Completo());
+        FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
+        await _api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
+        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
 
-        return await _api.ImportarFaturaComSucessoAsync(idUsuario, layout, FaturaCartaoC6.Completo());
+        return await _api.ImportarFaturaComSucessoAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
     }
 
     private async Task<ListarPendenciasBeneficiarioResponse> ListarComSucessoAsync(Guid idUsuario)

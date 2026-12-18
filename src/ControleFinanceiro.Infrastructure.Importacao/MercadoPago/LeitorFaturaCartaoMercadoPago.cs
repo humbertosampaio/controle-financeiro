@@ -79,7 +79,7 @@ public sealed partial class LeitorFaturaCartaoMercadoPago : ILeitorFatura
         linha: 1,
         "não traz as colunas do prompt da fatura do cartão do Mercado Pago (docs/fatura-mercado-pago.md).");
 
-    public LayoutArquivoImportacao Layout => LayoutArquivoImportacao.MercadoPagoCartaoCsv;
+    public FonteImportacao Fonte => FonteImportacao.MercadoPagoCartaoCsv;
 
     /// <summary>Confere as colunas, lê cada lançamento, confere o vencimento, põe o pagamento num cartão e monta a fatura.</summary>
     public async Task<Result<Fatura, FalhaLeituraArquivo>> LerAsync(Stream arquivo, CancellationToken cancellationToken)

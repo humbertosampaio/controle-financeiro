@@ -61,7 +61,7 @@ public sealed class ImportarExtratoEndpointTests : IAsyncLifetime
         ImportacaoExtrato importacao = (await _api.ObterTodosAsync(db => db.Importacoes)).Should().ContainSingle().Which.Should().BeOfType<ImportacaoExtrato>().Subject;
         ((Guid)importacao.Id).Should().Be(corpo.IdImportacao);
         importacao.IdConta.Should().Be(conta.Id);
-        importacao.Layout.Should().BeSameAs(LayoutArquivoImportacao.C6ContaCsv);
+        importacao.Fonte.Should().BeSameAs(FonteImportacao.C6ContaCsv);
 
         List<TransacaoConta> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>());
         transacoes.Should().HaveCount(ExtratoContaC6.QuantidadeLancamentos);
@@ -305,13 +305,13 @@ public sealed class ImportarExtratoEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
     {
-        // O formulário multipart vazio não chega ao validator. O sufixo só é conferido nos layouts que o pedem.
+        // O formulário multipart vazio não chega ao validator. O sufixo só é conferido nas fontes que o pedem.
         using MultipartFormDataContent formulario = new() { { new StringContent("12a4"), "sufixoConta" } };
 
-        using HttpResponseMessage resposta = await _api.Client.PostAsync(Rota(Guid.Empty, layout: "layout-desconhecido"), formulario);
+        using HttpResponseMessage resposta = await _api.Client.PostAsync(Rota(Guid.Empty, fonte: "fonte-desconhecida"), formulario);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "layout", "arquivo");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "fonte", "arquivo");
         await DeveEstarSemImportacaoAsync();
     }
 
@@ -383,9 +383,9 @@ public sealed class ImportarExtratoEndpointTests : IAsyncLifetime
         return (await resposta.Content.ReadFromJsonAsync<ImportarExtratoResponse>())!;
     }
 
-    private static Uri Rota(Guid idUsuario) => Rota(idUsuario, LayoutArquivoImportacao.C6ContaCsv);
+    private static Uri Rota(Guid idUsuario) => Rota(idUsuario, FonteImportacao.C6ContaCsv);
 
-    private static Uri Rota(Guid idUsuario, string layout) => new($"/api/usuarios/{idUsuario}/importacoes/extratos/{layout}", UriKind.Relative);
+    private static Uri Rota(Guid idUsuario, string fonte) => new($"/api/usuarios/{idUsuario}/importacoes/extratos/{fonte}", UriKind.Relative);
 
     /// <summary>A conta é cadastro, e não fruto da importação: a importação recusada não grava transação nem importação.</summary>
     private async Task DeveEstarSemImportacaoAsync()
@@ -395,10 +395,10 @@ public sealed class ImportarExtratoEndpointTests : IAsyncLifetime
     }
 
     private Task ResolverContaAsync(Guid idUsuario, byte[] arquivo) =>
-        _api.ResolverContaDoExtratoAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, arquivo);
+        _api.ResolverContaDoExtratoAsync(idUsuario, FonteImportacao.C6ContaCsv, arquivo);
 
     private Task ResolverBeneficiariosAsync(Guid idUsuario, byte[] arquivo) =>
-        _api.ResolverBeneficiariosDoExtratoAsync(idUsuario, LayoutArquivoImportacao.C6ContaCsv, arquivo);
+        _api.ResolverBeneficiariosDoExtratoAsync(idUsuario, FonteImportacao.C6ContaCsv, arquivo);
 
     /// <summary>Cadastra a conta do extrato e resolve os beneficiários, o que a importação pede.</summary>
     private async Task ResolverPendenciasAsync(Guid idUsuario, byte[] arquivo)

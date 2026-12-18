@@ -17,7 +17,7 @@ using System.Net.Http.Json;
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.ImportarExtrato;
 
 /// <summary>
-/// O endpoint de importação do extrato com um layout de <see cref="LayoutArquivoImportacao.ExtratosContaInformada"/>,
+/// O endpoint de importação do extrato com uma fonte de <see cref="FonteImportacao.ExtratosContaInformada"/>,
 /// hoje só o do Mercado Pago, cujo arquivo não traz a conta: o sufixo vem no formulário.
 /// </summary>
 [Collection(ApiCollection.Nome)]
@@ -60,7 +60,7 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
         ImportacaoExtrato importacao = (await _api.ObterTodosAsync(db => db.Importacoes)).Should().ContainSingle().Which.Should().BeOfType<ImportacaoExtrato>().Subject;
         ((Guid)importacao.Id).Should().Be(corpo.IdImportacao);
         importacao.IdConta.Should().Be(conta.Id);
-        importacao.Layout.Should().BeSameAs(LayoutArquivoImportacao.MercadoPagoContaCsv);
+        importacao.Fonte.Should().BeSameAs(FonteImportacao.MercadoPagoContaCsv);
         importacao.Periodo.Should().Be(ExtratoContaMercadoPago.Periodo);
 
         List<TransacaoConta> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>());
@@ -235,7 +235,7 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
         return (await resposta.Content.ReadFromJsonAsync<ImportarExtratoResponse>())!;
     }
 
-    private static Uri Rota(Guid idUsuario) => new($"/api/usuarios/{idUsuario}/importacoes/extratos/{LayoutArquivoImportacao.MercadoPagoContaCsv.Value}", UriKind.Relative);
+    private static Uri Rota(Guid idUsuario) => new($"/api/usuarios/{idUsuario}/importacoes/extratos/{FonteImportacao.MercadoPagoContaCsv.Value}", UriKind.Relative);
 
     /// <summary>A conta é cadastro, e não fruto da importação: a importação recusada não grava transação nem importação.</summary>
     private async Task DeveEstarSemImportacaoAsync()
@@ -248,7 +248,7 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     {
         return _api.ResolverContaDoExtratoAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            FonteImportacao.MercadoPagoContaCsv,
             arquivo,
             ExtratoContaMercadoPago.SufixoConta);
     }
@@ -264,7 +264,7 @@ public sealed class ImportarExtratoContaInformadaEndpointTests : IAsyncLifetime
     {
         return _api.ResolverBeneficiariosDoExtratoAsync(
             idUsuario,
-            LayoutArquivoImportacao.MercadoPagoContaCsv,
+            FonteImportacao.MercadoPagoContaCsv,
             arquivo,
             ExtratoContaMercadoPago.SufixoConta);
     }

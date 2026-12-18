@@ -6,14 +6,14 @@ namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
 /// Porta de leitura de um extrato de conta cujo arquivo não traz a conta: o usuário informa o sufixo ao importar.
-/// Cada layout é um adaptador, escolhido pelo <see cref="Layout"/> da rota.
+/// Cada layout é um adaptador, escolhido pela <see cref="Fonte"/> da rota.
 /// </summary>
 public interface ILeitorExtratoContaInformada
 {
-    LayoutArquivoImportacao Layout { get; }
+    FonteImportacao Fonte { get; }
 
     /// <summary>
-    /// Lê o arquivo inteiro. Falha quando ele não está no layout do <see cref="Layout"/> ou quando os saldos não
+    /// Lê o arquivo inteiro. Falha quando ele não está no layout da <see cref="Fonte"/> ou quando os saldos não
     /// fecham com os lançamentos (<see cref="ExtratoArquivo.Criar"/>); a mensagem cita no máximo o número da linha ou as
     /// datas, e nunca o conteúdo do arquivo.
     /// </summary>

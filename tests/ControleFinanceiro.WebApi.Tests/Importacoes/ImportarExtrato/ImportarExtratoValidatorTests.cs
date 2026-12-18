@@ -35,20 +35,20 @@ public sealed class ImportarExtratoValidatorTests
     [InlineApiAutoData("")]
     [InlineApiAutoData("c6-conta")]
     [InlineApiAutoData("C6-CONTA-CSV")]
-    public void Validate_Quando_LayoutDesconhecido_Deve_RetornarErroNoLayout(string layout, ImportarExtratoRequest requisicao)
+    public void Validate_Quando_FonteDesconhecida_Deve_RetornarErroNaFonte(string fonte, ImportarExtratoRequest requisicao)
     {
-        TestValidationResult<ImportarExtratoRequest> resultado = _sut.TestValidate(requisicao with { Layout = layout });
+        TestValidationResult<ImportarExtratoRequest> resultado = _sut.TestValidate(requisicao with { Fonte = fonte });
 
-        resultado.ShouldHaveValidationErrorFor(r => r.Layout);
+        resultado.ShouldHaveValidationErrorFor(r => r.Fonte);
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutDeFatura_Deve_RetornarErroNoLayout(ImportarExtratoRequest requisicao)
+    public void Validate_Quando_FonteDeFatura_Deve_RetornarErroNaFonte(ImportarExtratoRequest requisicao)
     {
         TestValidationResult<ImportarExtratoRequest> resultado = _sut.TestValidate(
-            requisicao with { Layout = LayoutArquivoImportacao.C6CartaoCsv });
+            requisicao with { Fonte = FonteImportacao.C6CartaoCsv });
 
-        resultado.ShouldHaveValidationErrorFor(r => r.Layout);
+        resultado.ShouldHaveValidationErrorFor(r => r.Fonte);
     }
 
     [Theory, ApiAutoData]
@@ -78,10 +78,10 @@ public sealed class ImportarExtratoValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutDoMercadoPagoComSufixo_Deve_Passar(ImportarExtratoRequest requisicao, SufixoConta sufixo)
+    public void Validate_Quando_FonteDoMercadoPagoComSufixo_Deve_Passar(ImportarExtratoRequest requisicao, SufixoConta sufixo)
     {
         TestValidationResult<ImportarExtratoRequest> resultado = _sut.TestValidate(
-            requisicao with { Layout = LayoutArquivoImportacao.MercadoPagoContaCsv, SufixoConta = sufixo });
+            requisicao with { Fonte = FonteImportacao.MercadoPagoContaCsv, SufixoConta = sufixo });
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
@@ -91,16 +91,16 @@ public sealed class ImportarExtratoValidatorTests
     [InlineApiAutoData("")]
     [InlineApiAutoData("123")]
     [InlineApiAutoData("12a4")]
-    public void Validate_Quando_LayoutDoMercadoPagoComSufixoAusenteOuMalformado_Deve_RetornarErroNoSufixo(string? sufixo, ImportarExtratoRequest requisicao)
+    public void Validate_Quando_FonteDoMercadoPagoComSufixoAusenteOuMalformado_Deve_RetornarErroNoSufixo(string? sufixo, ImportarExtratoRequest requisicao)
     {
         TestValidationResult<ImportarExtratoRequest> resultado = _sut.TestValidate(
-            requisicao with { Layout = LayoutArquivoImportacao.MercadoPagoContaCsv, SufixoConta = sufixo });
+            requisicao with { Fonte = FonteImportacao.MercadoPagoContaCsv, SufixoConta = sufixo });
 
         resultado.ShouldHaveValidationErrorFor(r => r.SufixoConta);
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LayoutComAContaNoArquivoSemSufixo_Deve_Passar(ImportarExtratoRequest requisicao)
+    public void Validate_Quando_FonteComAContaNoArquivoSemSufixo_Deve_Passar(ImportarExtratoRequest requisicao)
     {
         TestValidationResult<ImportarExtratoRequest> resultado = _sut.TestValidate(requisicao with { SufixoConta = null });
 

@@ -77,7 +77,7 @@ public static class CandidatosPagamentoFaturaService
 
     /// <summary>
     /// A fatura aberta, quando alguma importação a trouxe e o total é positivo. Todas as importações da fatura no mês têm
-    /// o mesmo vencimento, pela <see cref="ImportacaoArquivoFactory.ConferirVencimentoFatura"/>, então qualquer uma serve.
+    /// o mesmo vencimento, pela <see cref="ImportacaoFactory.ConferirVencimentoFatura"/>, então qualquer uma serve.
     /// </summary>
     private static Maybe<FaturaCartaoAberta> Abrir(
         FaturaCartao fatura,

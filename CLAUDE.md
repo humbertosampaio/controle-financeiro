@@ -13,6 +13,7 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.Domain` | Agregados, value objects, serviços de domínio | nada de infraestrutura |
 | `src/ControleFinanceiro.Application` | Portas (`IUnitOfWork`), validação de entrada, tipos de saída para o modelo (`IA/Saida/`, e as leituras que vão ao modelo em `IA/Leituras/`) | Domain |
 | `src/ControleFinanceiro.Infrastructure.Importacao` | Leitores de extrato e fatura, um adaptador por layout | Application |
+| `src/ControleFinanceiro.Infrastructure.Pluggy` | Adaptador do Open Finance pela Pluggy | Application |
 | `src/ControleFinanceiro.Infrastructure.Persistence` | EF Core + Postgres, repositórios, migrations | Domain, Application |
 | `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence |
 | `src/ControleFinanceiro.Mcp` | Servidor MCP local por stdio, iniciado pelo cliente MCP | Application, Persistence, Observabilidade, Importacao (só o registro dos leitores) |
@@ -23,15 +24,16 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | Observabilidade |
 | `src/ControleFinanceiro.Observabilidade` | Serilog dos hosts e envio do log ao Seq | — |
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
-| `tests/ControleFinanceiro.Domain.Tests` | Testes de domínio | Domain |
-| `tests/ControleFinanceiro.Infrastructure.Importacao.Tests` | Testes dos leitores de extrato com arquivos fictícios em `Fixtures/` | Importacao, Tests.Shared |
-| `tests/ControleFinanceiro.WebApi.Tests` | Testes de integração dos endpoints e do processamento do outbox: API em memória + Postgres do Testcontainers | WebApi, Worker, Tests.Shared |
-| `tests/ControleFinanceiro.Mcp.Tests` | Testes do servidor MCP e do agente contra ele: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
+| `tests/ControleFinanceiro.Domain.Tests` | Domínio | Domain |
+| `tests/ControleFinanceiro.Infrastructure.Importacao.Tests` | Leitores de extrato com arquivos fictícios em `Fixtures/` | Importacao, Tests.Shared |
+| `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests` | Tradução das respostas da Pluggy; sem Docker | Pluggy, Tests.Shared |
+| `tests/ControleFinanceiro.WebApi.Tests` | Endpoints e outbox: API em memória + Postgres do Testcontainers | WebApi, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.Mcp.Tests` | Servidor MCP e o agente contra ele: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Agente.Tests` | Regras puras do agente; sem Docker | Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Worker.Tests` | Validação das opções do worker; sem Docker | Worker, Tests.Shared |
-| `tests/ControleFinanceiro.SaidaModelo.Tests` | Payload dos tipos de saída para o modelo, regras de arquitetura da fronteira (ArchUnitNET) e dependências entre camadas; sem Docker | Mcp, Agente, Agente.Cli, Importacao, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.SaidaModelo.Tests` | Saída para o modelo, fronteira e dependências entre camadas (ArchUnitNET); sem Docker | Mcp, Agente, Agente.Cli, Importacao, Pluggy, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Observabilidade.Tests` | Envio ao Seq e ao dashboard, contra um Seq falso; sem Docker | Observabilidade, ServiceDefaults, Tests.Shared |
-| `tests/ControleFinanceiro.Analyzers.Tests` | Testes dos analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
+| `tests/ControleFinanceiro.Analyzers.Tests` | Analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
 | `tests/ControleFinanceiro.Tests.Shared` | Customizações do AutoFixture e o Seq falso | Domain |
 
 ## Regras invioláveis
@@ -74,6 +76,7 @@ Os agentes e a `implementar-issue` leem os que valem pelo `scripts/harness/claud
 | Agente de conciliação | `src/ControleFinanceiro.Agente/CLAUDE.md` e [docs/agente-conciliacao.md](docs/agente-conciliacao.md) |
 | Endpoints | `src/ControleFinanceiro.WebApi/CLAUDE.md` |
 | Leitores de extrato e fatura | `src/ControleFinanceiro.Infrastructure.Importacao/CLAUDE.md` |
+| Adaptador da Pluggy | `src/ControleFinanceiro.Infrastructure.Pluggy/CLAUDE.md` |
 | EF Core e migrations | `src/ControleFinanceiro.Infrastructure.Persistence/CLAUDE.md` |
 
 Valem no repositório inteiro:

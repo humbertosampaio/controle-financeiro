@@ -68,17 +68,17 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo ArquivoGrandeDemais = Fixo("O arquivo passa de 5 MB, o tamanho máximo da importação.");
 
-        public static readonly ErroParaModelo SufixoContaInvalido = Fixo($"O layout {LayoutArquivoImportacao.MercadoPagoContaCsv.Value} pede o sufixo da conta: os 4 últimos caracteres do número da conta, que o usuário informa.");
+        public static readonly ErroParaModelo SufixoContaInvalido = Fixo($"A fonte {FonteImportacao.MercadoPagoContaCsv.Value} pede o sufixo da conta: os 4 últimos caracteres do número da conta, que o usuário informa.");
 
-        public static readonly ErroParaModelo VencimentoObrigatorio = Fixo($"O layout {LayoutArquivoImportacao.C6CartaoCsv.Value} pede o vencimento da fatura: a data em AAAA-MM-DD, que o usuário informa.");
+        public static readonly ErroParaModelo VencimentoObrigatorio = Fixo($"A fonte {FonteImportacao.C6CartaoCsv.Value} pede o vencimento da fatura: a data em AAAA-MM-DD, que o usuário informa.");
 
-        public static readonly ErroParaModelo VencimentoIncompativel = Fixo($"O vencimento da fatura não fecha com as datas das compras do arquivo, e nada foi importado: no layout {LayoutArquivoImportacao.C6CartaoCsv.Value}, confira com o usuário a data de vencimento informada; nos outros, peça a ele para conferir o arquivo.");
+        public static readonly ErroParaModelo VencimentoIncompativel = Fixo($"O vencimento da fatura não fecha com as datas das compras do arquivo, e nada foi importado: na fonte {FonteImportacao.C6CartaoCsv.Value}, confira com o usuário a data de vencimento informada; nos outros, peça a ele para conferir o arquivo.");
 
-        public static readonly ErroParaModelo FaturaJaImportadaComOutroVencimento = Fixo($"A fatura já foi importada com outro vencimento no mesmo mês, e nada foi importado: no layout {LayoutArquivoImportacao.C6CartaoCsv.Value}, confira com o usuário a data de vencimento informada; nos outros, peça a ele para conferir se o arquivo é dessa fatura.");
+        public static readonly ErroParaModelo FaturaJaImportadaComOutroVencimento = Fixo($"A fatura já foi importada com outro vencimento no mesmo mês, e nada foi importado: na fonte {FonteImportacao.C6CartaoCsv.Value}, confira com o usuário a data de vencimento informada; nos outros, peça a ele para conferir se o arquivo é dessa fatura.");
 
         public static readonly ErroParaModelo ContaDeOutroTipo = Fixo("O usuário já tem uma conta nesse banco com esse final, mas de outro tipo: peça a ele para resolver pela API antes de importar.");
 
-        public static readonly ErroParaModelo ContaNaoResolvida = Fixo($"A conta do extrato não está cadastrada, e nada foi importado: peça ao usuário para cadastrá-la pela API, que mostra a conta na prévia da importação (no layout {LayoutArquivoImportacao.MercadoPagoContaCsv.Value}, confira com ele o sufixo informado), e importe de novo.");
+        public static readonly ErroParaModelo ContaNaoResolvida = Fixo($"A conta do extrato não está cadastrada, e nada foi importado: peça ao usuário para cadastrá-la pela API, que mostra a conta na prévia da importação (na fonte {FonteImportacao.MercadoPagoContaCsv.Value}, confira com ele o sufixo informado), e importe de novo.");
 
         public static readonly ErroParaModelo CartoesNaoResolvidos = Fixo("A fatura tem finais de cartão sem cartão cadastrado, em pendencias.finais_sem_cartao, e nada foi importado: peça ao usuário para cadastrar os cartões pela API e importe de novo.");
 
@@ -86,13 +86,13 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo IdentificadorRepetido = Fixo("O arquivo repete o identificador de um lançamento, e nada foi importado: peça ao usuário para conferir o arquivo.");
 
-        /// <summary>A ferramenta de prévia de cada layout, que o resumo divergente manda chamar de novo.</summary>
-        private static readonly Dictionary<LayoutArquivoImportacao, string> _previaPorLayout = new()
+        /// <summary>A ferramenta de prévia de cada fonte, que o resumo divergente manda chamar de novo.</summary>
+        private static readonly Dictionary<FonteImportacao, string> _previaPorFonte = new()
         {
-            [LayoutArquivoImportacao.C6ContaCsv] = Tools.PreverImportacaoC6ContaCsv,
-            [LayoutArquivoImportacao.MercadoPagoContaCsv] = Tools.PreverImportacaoMercadoPagoContaCsv,
-            [LayoutArquivoImportacao.C6CartaoCsv] = Tools.PreverImportacaoC6CartaoCsv,
-            [LayoutArquivoImportacao.MercadoPagoCartaoCsv] = Tools.PreverImportacaoMercadoPagoCartaoCsv,
+            [FonteImportacao.C6ContaCsv] = Tools.PreverImportacaoC6ContaCsv,
+            [FonteImportacao.MercadoPagoContaCsv] = Tools.PreverImportacaoMercadoPagoContaCsv,
+            [FonteImportacao.C6CartaoCsv] = Tools.PreverImportacaoC6CartaoCsv,
+            [FonteImportacao.MercadoPagoCartaoCsv] = Tools.PreverImportacaoMercadoPagoCartaoCsv,
         };
 
         private static readonly Dictionary<FalhaOrigemArquivoImportacao, ErroParaModelo> _porFalhaOrigem = new()
@@ -107,15 +107,15 @@ public static class ErrosParaModelo
         /// <summary>O fim da frase que começa com "A linha N do arquivo" ou com "O arquivo".</summary>
         private static readonly Dictionary<TipoFalhaLeituraArquivo, string> _fimPorTipoFalhaLeitura = new()
         {
-            [TipoFalhaLeituraArquivo.ForaDoLayout] = "não está no layout escolhido, e nada foi importado: confira o layout com o usuário.",
-            [TipoFalhaLeituraArquivo.SemColunas] = "não traz as colunas do layout escolhido, e nada foi importado: confira o layout com o usuário.",
+            [TipoFalhaLeituraArquivo.ForaDoLayout] = "não está no formato da fonte escolhida, e nada foi importado: confira a fonte com o usuário.",
+            [TipoFalhaLeituraArquivo.SemColunas] = "não traz as colunas da fonte escolhida, e nada foi importado: confira a fonte com o usuário.",
             [TipoFalhaLeituraArquivo.LancamentoInvalido] = "traz um lançamento que a importação não aceita, e nada foi importado: peça ao usuário para conferir essa linha.",
-            [TipoFalhaLeituraArquivo.ConteudoInvalido] = "não fecha com o layout escolhido, no cabeçalho, nos saldos ou nos lançamentos, e nada foi importado: peça ao usuário para importar pela API, que mostra o motivo.",
+            [TipoFalhaLeituraArquivo.ConteudoInvalido] = "não fecha com a fonte escolhida, no cabeçalho, nos saldos ou nos lançamentos, e nada foi importado: peça ao usuário para importar pela API, que mostra o motivo.",
         };
 
-        /// <summary>A mensagem fixa de quando o resumo da confirmação não é o da importação recalculada, com a prévia do layout.</summary>
-        public static ErroParaModelo ResumoDivergente(LayoutArquivoImportacao layout) =>
-            Fixo($"O resumo não corresponde à importação desse arquivo, e nada foi gravado: o arquivo mudou ou já foi importado. Chame {_previaPorLayout[layout]} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
+        /// <summary>A mensagem fixa de quando o resumo da confirmação não é o da importação recalculada, com a prévia da fonte.</summary>
+        public static ErroParaModelo ResumoDivergente(FonteImportacao fonte) =>
+            Fixo($"O resumo não corresponde à importação desse arquivo, e nada foi gravado: o arquivo mudou ou já foi importado. Chame {_previaPorFonte[fonte]} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
 
         /// <summary>Os erros da importação que o usuário resolve cadastrando o que falta pela API, e que levam as pendências.</summary>
         public static bool PedePendencias(Erro erro) =>

@@ -11,30 +11,33 @@ public readonly partial struct IdImportacao
 }
 
 /// <summary>
-/// O registro de um arquivo importado: em qual layout, que período cobria e quantos lançamentos trazia. O extrato de uma
+/// O registro de uma importação: de qual fonte, que período cobria e quantos lançamentos trazia. O extrato de uma
 /// conta é a <see cref="ImportacaoExtrato"/>, e a fatura de um cartão, com o vencimento, a <see cref="ImportacaoFatura"/>.
 /// </summary>
 /// <remarks>
 /// Cada transação guarda o <see cref="IdImportacao"/> da importação que a criou. Quantas eram novas não fica
 /// aqui: são as transações ligadas a ela.
 /// </remarks>
-public abstract class ImportacaoArquivo : AggregateRoot<IdImportacao>, IPertenceAoUsuario
+public abstract class Importacao : AggregateRoot<IdImportacao>, IPertenceAoUsuario
 {
     public IdUsuario IdUsuario { get; private set; }
-    public LayoutArquivoImportacao Layout { get; private set; } = null!;
+    public FonteImportacao Fonte { get; private set; } = null!;
     public Periodo Periodo { get; private set; } = null!;
     public int Lidas { get; private set; }
     public DateTimeOffset ImportadaEm { get; private set; }
 
-    protected ImportacaoArquivo()
+    /// <summary>Verdadeiro quando a importação veio do Open Finance, e não de um arquivo.</summary>
+    public bool EhOpenFinance => FonteImportacao.OpenFinance.Contains(Fonte);
+
+    protected Importacao()
     {
     }
 
     /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
-    protected ImportacaoArquivo(
+    protected Importacao(
         IdImportacao id,
         IdUsuario idUsuario,
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
@@ -43,7 +46,7 @@ public abstract class ImportacaoArquivo : AggregateRoot<IdImportacao>, IPertence
         ArgumentOutOfRangeException.ThrowIfNegative(lidas);
 
         IdUsuario = idUsuario;
-        Layout = layout;
+        Fonte = fonte;
         Periodo = periodo;
         Lidas = lidas;
         ImportadaEm = importadaEm;

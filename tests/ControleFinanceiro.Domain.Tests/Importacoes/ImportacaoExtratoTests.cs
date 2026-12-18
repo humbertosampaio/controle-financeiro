@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
@@ -58,6 +59,29 @@ public sealed class ImportacaoExtratoTests
         Action conferir = () => sut.PeriodoNaoImportado(importacaoOutraConta);
 
         conferir.Should().ThrowExactly<ArgumentException>().WithParameterName("ultima");
+    }
+
+    [Theory, DomainAutoData]
+    public void EhOpenFinance_Quando_FonteOpenFinance_Deve_SerVerdadeiro(ContaBancaria conta, Periodo periodo, byte lidas, DateTimeOffset importadaEm)
+    {
+        ImportacaoExtrato sut = ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas, importadaEm);
+
+        sut.EhOpenFinance.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineDomainAutoData("c6-conta-csv")]
+    [InlineDomainAutoData("mercado-pago-conta-csv")]
+    public void EhOpenFinance_Quando_FonteArquivo_Deve_SerFalso(
+        string codigoFonte,
+        ContaBancaria conta,
+        Periodo periodo,
+        byte lidas,
+        DateTimeOffset importadaEm)
+    {
+        ImportacaoExtrato sut = ImportacaoFactory.Registrar(conta, FonteImportacao.FromValue(codigoFonte), periodo, lidas, importadaEm);
+
+        sut.EhOpenFinance.Should().BeFalse();
     }
 
     private static ImportacaoExtrato Com(Fixture fixture, ContaBancaria conta, Periodo periodo)

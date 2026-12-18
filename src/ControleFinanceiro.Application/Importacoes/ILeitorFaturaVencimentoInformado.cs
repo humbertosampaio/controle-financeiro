@@ -6,14 +6,14 @@ namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
 /// Porta de leitura de uma fatura de cartão cujo arquivo não traz o vencimento: o usuário informa a data ao importar.
-/// Cada layout é um adaptador, escolhido pelo <see cref="Layout"/> da rota.
+/// Cada layout é um adaptador, escolhido pela <see cref="Fonte"/> da rota.
 /// </summary>
 public interface ILeitorFaturaVencimentoInformado
 {
-    LayoutArquivoImportacao Layout { get; }
+    FonteImportacao Fonte { get; }
 
     /// <summary>
-    /// Lê o arquivo inteiro. Falha quando ele não está no layout do <see cref="Layout"/> ou quando não traz
+    /// Lê o arquivo inteiro. Falha quando ele não está no layout da <see cref="Fonte"/> ou quando não traz
     /// lançamentos (<see cref="Fatura.Criar"/>); a mensagem cita no máximo o número da linha, e nunca o conteúdo do
     /// arquivo.
     /// </summary>

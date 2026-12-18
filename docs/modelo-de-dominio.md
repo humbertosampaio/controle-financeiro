@@ -136,7 +136,7 @@ classDiagram
     }
 
     namespace Importacoes {
-        class ImportacaoArquivo {
+        class Importacao {
             <<AggregateRoot, abstract>>
         }
         class ImportacaoExtrato
@@ -205,18 +205,18 @@ classDiagram
     Transacao <|-- TransacaoCartao
     TransacaoCartao *-- "0..1" Parcela
     Transacao ..> Usuario : IdUsuario
-    Transacao ..> ImportacaoArquivo : IdImportacao
+    Transacao ..> Importacao : IdImportacao
     TransacaoConta ..> ContaBancaria : IdConta
     TransacaoCartao ..> Cartao : IdCartao
     TransacaoCartao ..> FaturaCartao : CompoeTotalFatura
-    ImportacaoArquivo <|-- ImportacaoExtrato
-    ImportacaoArquivo <|-- ImportacaoFatura
+    Importacao <|-- ImportacaoExtrato
+    Importacao <|-- ImportacaoFatura
     ImportacaoExtrato ..> ContaBancaria : IdConta
     ImportacaoFatura ..> Cartao : IdCartao
     ImportacaoFatura *-- VencimentoFatura
     ImportacaoFatura ..> FaturaCartao : TemOutroVencimentoNoMesmoMes, VencimentoImportado
     ImportacaoFatura ..> FaturaCartaoImportadaEvent : registra
-    ImportacaoArquivo ..> Usuario : IdUsuario
+    Importacao ..> Usuario : IdUsuario
 ```
 
 ### Invariantes que valem saber
@@ -240,7 +240,7 @@ classDiagram
 - **ChaveCompraParcelada**: reconhece a mesma compra parcelada entre faturas, por cartão, data, beneficiário e total de parcelas. O texto fica de fora porque o banco o muda entre faturas, e os aliases ligam cada variação ao beneficiário: quem monta a chave da compra ou da transação resolve antes o beneficiário pelo alias do texto. A `DespesaParcelada` não a guarda: o `EhDaCompra` a monta com o beneficiário que ela grava.
 - **Transacao**: base abstrata da `TransacaoConta`, que veio do extrato de uma conta e guarda o `IdConta`, e da `TransacaoCartao`, que veio da fatura de um cartão e guarda o `IdCartao`; o tipo é a origem, e não há campo que a diga. Valor com sinal do ponto de vista do usuário (negativo é saída). A da conta só nasce pela `LoteTransacoesContaFactory`, e a do cartão, pela `LoteTransacoesCartaoFactory`: cada uma confere que a importação é da mesma conta ou do mesmo cartão, aplica as conferências comuns do `LoteTransacoesService` (a conta ou o cartão é do usuário, nenhum id do banco se repete no lote e toda categoria do banco já é alias de uma categoria dele; o texto de beneficiário sem alias não impede o lote) e garante a `ChaveDeduplicacao` do lote. A identidade é o `IdTransacao`; a chave só reconhece o lançamento numa reimportação. Guarda a importação que a criou: a reimportação não a recria, então ela fica ligada à primeira importação que a trouxe. O `TextoBeneficiario`, calculado e sem coluna, é o texto do arquivo que diz quem recebeu o dinheiro de uma saída; a base o declara, e cada filha aplica a regra do seu lançamento (`LancamentoConta` ou `LancamentoCartao`). O alias dele, o `AliasTextoBeneficiario`, é gravado na coluna `alias_texto_beneficiario` (o texto normalizado, nulo na entrada), para as saídas de um alias e a fila de pendências serem consultadas no banco; um CHECK a liga às saídas. O beneficiário é o que tem esse texto como alias, resolvido na leitura: a transação não guarda o id dele. Só a `TransacaoCartao` tem parcela (`EhParcelada`, e o `EhParcelaPaga` na saída parcelada), a saída que gera despesa adiada (`GeraDespesaAdiada`: saída sem parcela que `MencionaBeneficiario`), a marca do pagamento da fatura anterior e o mês da fatura. O `EhPagamentoFaturaAnterior` é copiado do lançamento; a transação importada antes da marca fica falsa, e a reimportação não a atualiza. O `MesVencimentoFatura` é o mês da fatura que trouxe a transação, copiado da importação que a criou. A importação de uma fatura com vencimento em outro mês, que é outra fatura, não o muda: só as transações novas pegam o mês novo. Com outra data no mesmo mês, a importação é recusada (`ImportacaoFatura`). Quem recebe o id da transação de fora (o `VinculoTransacaoService`, o `PagamentoFaturaService` e o `ObterQueUsaAsync`) recebe a `Transacao` e decide pelo tipo; quem só trabalha com uma origem recebe a filha.
 - **Parcela**: a parcela que o banco informou (`3/10`), com total a partir de 2 e número de 1 ao total. A compra à vista, e a `1/1`, não têm parcela. Só a fatura traz parcela, então só o `LancamentoCartao` e a `TransacaoCartao` a têm, e a `TransacaoCartao` diz se é parcelada pelo `EhParcelada`; o `CK_transacoes_parcela` repete no banco que só a linha do cartão tem parcela. Não é a `ParcelaDespesa`.
-- **ImportacaoArquivo**: base abstrata da `ImportacaoExtrato`, de uma conta (`IdConta`), e da `ImportacaoFatura`, de um cartão (`IdCartao`). As duas só nascem pela `ImportacaoArquivoFactory`, que tira o usuário e o id da própria conta ou do próprio cartão, antes do lote de transações. Só a da fatura tem vencimento: o `Vencimento` (`VencimentoFatura`) é obrigatório nela, com o `MesVencimento` derivado. Uma fatura tem um vencimento só: o `Registrar` do cartão falha com `ErroFaturaJaImportadaComOutroVencimento`, sem registrar nada, quando um cartão da mesma fatura (`Cartao.EhDaMesmaFaturaQue`, pelo ciclo atual dos cartões) já tem uma importação com vencimento no mesmo mês e em outra data (`ImportacaoFatura.TemOutroVencimentoNoMesmoMes`, que recebe a `FaturaCartao.Importada` do arquivo). A conferência (`ConferirVencimentoFatura`) é pública, para a prévia da API, que não registra importação, e compara com qualquer importação desses cartões no mês, e não só com as das linhas repetidas: um arquivo parcial seguido de outro sem linha em comum também é recusado. Não há índice único, porque a regra depende do ciclo dos cartões, que não é coluna da importação. Corrigir um vencimento importado errado depende de desfazer a importação (#54). Quantas eram novas não fica nela: são as transações ligadas a ela. O `ImportacaoExtrato.PeriodoNaoImportado` aponta o buraco entre a importação anterior da mesma conta e esta, e recusa a importação de outra conta. A `ImportacaoFatura` registra, ao nascer, o `FaturaCartaoImportadaEvent` (em `Importacoes/Eventos/`, com o usuário, a importação e o cartão), que o commit grava no outbox: uma fatura com dois finais gera dois eventos. A `ImportacaoExtrato` não registra evento.
+- **Importacao**: base abstrata da `ImportacaoExtrato`, de uma conta (`IdConta`), e da `ImportacaoFatura`, de um cartão (`IdCartao`). As duas só nascem pela `ImportacaoFactory`, que tira o usuário e o id da própria conta ou do próprio cartão, antes do lote de transações. A do extrato só aceita uma fonte de conta (`FonteImportacao.Contas`), e a da fatura, uma de cartão (`FonteImportacao.Cartoes`): a outra é bug de quem chama. Só a da fatura tem vencimento: o `Vencimento` (`VencimentoFatura`) é obrigatório nela, com o `MesVencimento` derivado. Uma fatura tem um vencimento só: o `Registrar` do cartão falha com `ErroFaturaJaImportadaComOutroVencimento`, sem registrar nada, quando um cartão da mesma fatura (`Cartao.EhDaMesmaFaturaQue`, pelo ciclo atual dos cartões) já tem uma importação com vencimento no mesmo mês e em outra data (`ImportacaoFatura.TemOutroVencimentoNoMesmoMes`, que recebe a `FaturaCartao.Importada` do arquivo). A conferência (`ConferirVencimentoFatura`) é pública, para a prévia da API, que não registra importação, e compara com qualquer importação desses cartões no mês, e não só com as das linhas repetidas: um arquivo parcial seguido de outro sem linha em comum também é recusado. Não há índice único, porque a regra depende do ciclo dos cartões, que não é coluna da importação. Corrigir um vencimento importado errado depende de desfazer a importação (#54). Quantas eram novas não fica nela: são as transações ligadas a ela. O `ImportacaoExtrato.PeriodoNaoImportado` aponta o buraco entre a importação anterior da mesma conta e esta, e recusa a importação de outra conta. A `ImportacaoFatura` registra, ao nascer, o `FaturaCartaoImportadaEvent` (em `Importacoes/Eventos/`, com o usuário, a importação e o cartão), que o commit grava no outbox: uma fatura com dois finais gera dois eventos. A `ImportacaoExtrato` não registra evento.
 
 ### Erros
 
@@ -255,7 +255,7 @@ Cada falha prevista que é uma situação de negócio com nome próprio é um ti
 | `ErroContaNaoResolvida` | `Contas` | O extrato a importar é de uma conta que o usuário não cadastrou. Não traz a conta: a tela refaz a prévia. |
 | `ErroContaJaCadastrada` | `Contas` | O usuário já tem uma conta do banco com o mesmo final, de qualquer tipo. |
 | `ErroContaDeOutroTipo` | `Contas` | O usuário já tem a conta, mas de outro tipo. |
-| `ErroFaturaJaImportadaComOutroVencimento` | `Importacoes` | Um cartão da mesma fatura já tem importação com vencimento no mesmo mês e em outra data, pela `ImportacaoArquivoFactory.ConferirVencimentoFatura`: cada fatura tem um vencimento só. |
+| `ErroFaturaJaImportadaComOutroVencimento` | `Importacoes` | Um cartão da mesma fatura já tem importação com vencimento no mesmo mês e em outra data, pela `ImportacaoFactory.ConferirVencimentoFatura`: cada fatura tem um vencimento só. |
 | `ErroVencimentoIncompativelComFatura` | `Importacoes` | O vencimento da fatura não fecha com as datas das compras dela, pela regra do `Fatura.ConferirVencimento`: costuma ser a data digitada errada ou o arquivo de outra fatura. |
 | `ErroOrigemNaoPertenceAoUsuario` | `Transacoes` | A conta ou o cartão do lote é de outro usuário. |
 | `ErroIdentificadorRepetido` | `Transacoes` | Dois lançamentos do lote têm o mesmo id do banco. |
@@ -274,13 +274,13 @@ Cada falha prevista que é uma situação de negócio com nome próprio é um ti
 
 O extrato, a fatura e os seus lançamentos são value objects: não têm identidade nem são gravados, mas são linguagem do negócio.
 
-- **Extrato:** o adaptador de cada layout produz o `ExtratoArquivo`, a `ContaBancariaFactory.Obter` acha a conta cadastrada do banco e do final dele, a `ImportacaoArquivoFactory` registra a `ImportacaoExtrato`, a `LoteTransacoesContaFactory` transforma os `LancamentoConta` em `TransacaoConta` ligadas a ela e a `ConferenciaSomaPeriodo`, antes da gravação, compara a soma do período com o que já estava gravado mais as novas.
+- **Extrato:** o adaptador de cada layout produz o `ExtratoArquivo`, a `ContaBancariaFactory.Obter` acha a conta cadastrada do banco e do final dele, a `ImportacaoFactory` registra a `ImportacaoExtrato`, a `LoteTransacoesContaFactory` transforma os `LancamentoConta` em `TransacaoConta` ligadas a ela e a `ConferenciaSomaPeriodo`, antes da gravação, compara a soma do período com o que já estava gravado mais as novas.
   - **Conta cadastrada:** o extrato só é importado quando o usuário já tem a conta, com o tipo do arquivo; senão, nada é gravado (`ErroContaNaoResolvida` ou `ErroContaDeOutroTipo`). A prévia diz se a conta está cadastrada, e o usuário a cadastra antes de importar. Esta é a primeira conferência, porque sem a conta não há importação nem lote.
   - Quando o arquivo não traz a conta (`ExtratosContaInformada`, como o do Mercado Pago), o usuário informa o sufixo, e o adaptador o recebe.
   - Quando o arquivo traz o saldo inicial, ele vira o saldo da véspera do primeiro dia: o primeiro dia também é conferido, e o saldo final tem de ser o do último dia.
   - O período de um arquivo que não o declara vai da primeira à última data dos lançamentos.
 - **Fatura:** o adaptador produz a `Fatura`, a `CartaoFactory.ObterDosFinais` devolve um cartão por final, e cada cartão ganha a sua `ImportacaoFatura` e o seu lote de `TransacaoCartao`, pela `LoteTransacoesCartaoFactory`, todos gravados juntos. A fatura não tem saldo, então não há conferência de soma nem aviso de período não importado.
-  - Os layouts da lista `Faturas` entram pela mesma rota, escolhidos pelo campo `layout`.
+  - As fontes da lista `Faturas` entram pela mesma rota, escolhidos pelo campo `fonte`.
   - A fatura do Mercado Pago identifica cada lançamento pelo número da transação, com a parcela e o valor (a identidade composta pelo identificador do banco), porque a parcela seguinte da mesma compra traz o mesmo número. O pagamento da fatura vem sem final e vai para o menor final do arquivo.
   - Limitação aceita no C6: duas compras à vista idênticas no dia do fechamento, uma em cada fatura, ganham a mesma chave, e a da segunda fatura é descartada.
   - Cada saída com parcela que ainda não tem despesa vira uma `DespesaParcelada` do cartão, pela `DespesaParceladaFactory`, gravada no mesmo commit das transações. O beneficiário e a categoria são os que têm os textos do lançamento como alias; sem categoria do banco, a despesa fica sem categoria. A parcela informada vence na data exata da fatura importada, e as outras, no mês delas, contado a partir do dela, no dia de vencimento do cartão.
@@ -298,8 +298,10 @@ O extrato, a fatura e os seus lançamentos são value objects: não têm identid
 - **Lancamento**: base abstrata da linha do arquivo que vira transação: o `LancamentoConta`, do extrato, e o `LancamentoCartao`, da fatura, cada um com o seu `Criar`. Traz a categoria do banco quando o layout a traz, fora da identidade. O `TextoBeneficiario` diz quem recebeu o dinheiro de uma saída: a contraparte no `LancamentoConta` e a descrição no `LancamentoCartao`; a entrada (inclusive o estorno e o pagamento da fatura) não tem. A prévia da importação o lê antes de existir transação. O `AliasTextoBeneficiario` e o `AliasCategoriaBanco` são nulos quando o texto falta ou fica vazio depois de normalizado. Só o `LancamentoCartao` tem parcela (`Parcela`, `EhAVista` e `PrimeiroMesVencimentoPossivel`) e o `GeraDespesaParcelada`, a saída com parcela que `MencionaBeneficiario`: o texto de beneficiário serve de alias, e só então a linha pode ganhar despesa. O `LancamentoCartao` e a `TransacaoCartao` são `ICompraCartao`, a linha de onde nasce a despesa do cartão, na importação ou quando o alias chega depois. O `EhPagamentoFaturaAnterior` marca a linha da fatura que é o pagamento da fatura anterior e só nasce pelo `LancamentoCartao.PagamentoFaturaAnterior`, sem parcela e com valor não negativo; continua sendo uma entrada no cartão e não paga despesa. A marca fica fora da identidade, então reimportar não muda a chave, e entra na igualdade, como a categoria. Duas linhas com os mesmos campos são iguais como valor, e uma linha da conta nunca é igual a uma do cartão: a base declara o `ComponentesIgualdadeOrigem`, que cada filha preenche, e o usa na própria igualdade. Quem distingue duas linhas iguais é a posição no lote, na `ChaveDeduplicacao`.
 - **ExtratoOpenFinance**: o extrato que vem do Open Finance, sem saldos diários, porque a fonte só informa o saldo atual. O `Criar` falha quando um lançamento tem a data fora do período, e a mensagem cita só as datas, sem repetir. A conferência que sobra é a da `ConferenciaSomaPeriodo`.
 - **LancamentoContabilizado**: o lançamento com o dia contábil em que entrou no saldo. A data contábil só serve à conferência de saldo do `ExtratoArquivo` e não é gravada.
-- **Fatura**: o banco, o vencimento (`VencimentoFatura`) e os lançamentos na ordem do arquivo, com pelo menos um. O vencimento vem do arquivo no Mercado Pago, que o traz em toda linha, e do usuário no C6, cujo arquivo não traz vencimento nem fechamento (`LayoutArquivoImportacao.FaturasVencimentoInformado`). O `ConferirVencimento` olha só as compras, as saídas: falha com `ErroVencimentoIncompativelComFatura` quando uma compra à vista é do dia do vencimento ou depois, ou quando o mês do vencimento fica antes do primeiro mês em que a compra pode vencer (`LancamentoCartao.PrimeiroMesVencimentoPossivel`: o mês da data, avançado um mês por parcela anterior) ou mais de `MaximoMesesAteVencimento` (2) meses depois dele. Separa os lançamentos por final (`Sufixos`, `LancamentosCartao`) e dá o período de cada cartão, da menor à maior data de compra (`PeriodoCartao`), e o da fatura inteira, de todos os cartões (`Periodo`). Um final fora da fatura é bug de quem chama. A linha do pagamento da fatura anterior chega marcada (`EhPagamentoFaturaAnterior`): o Mercado Pago a marca pelo tipo do lançamento, e o C6, que não tem coluna de tipo, pela descrição igual ao rótulo fixo do banco. Um rótulo diferente deixa de marcar a linha. O `ConferirPagamentoAnterior` falha quando nenhum lançamento do arquivo é o pagamento, e a importação grava assim mesmo, com o texto da falha como aviso na resposta da API e na prévia e na confirmação do servidor MCP: na primeira fatura do cartão e depois de uma fatura zerada isso é esperado, e nas demais costuma ser o rótulo ou o tipo que mudou.
+- **Fatura**: o banco, o vencimento (`VencimentoFatura`) e os lançamentos na ordem do arquivo, com pelo menos um. O vencimento vem do arquivo no Mercado Pago, que o traz em toda linha, e do usuário no C6, cujo arquivo não traz vencimento nem fechamento (`FonteImportacao.FaturasVencimentoInformado`). O `ConferirVencimento` olha só as compras, as saídas: falha com `ErroVencimentoIncompativelComFatura` quando uma compra à vista é do dia do vencimento ou depois, ou quando o mês do vencimento fica antes do primeiro mês em que a compra pode vencer (`LancamentoCartao.PrimeiroMesVencimentoPossivel`: o mês da data, avançado um mês por parcela anterior) ou mais de `MaximoMesesAteVencimento` (2) meses depois dele. Separa os lançamentos por final (`Sufixos`, `LancamentosCartao`) e dá o período de cada cartão, da menor à maior data de compra (`PeriodoCartao`), e o da fatura inteira, de todos os cartões (`Periodo`). Um final fora da fatura é bug de quem chama. A linha do pagamento da fatura anterior chega marcada (`EhPagamentoFaturaAnterior`): o Mercado Pago a marca pelo tipo do lançamento, e o C6, que não tem coluna de tipo, pela descrição igual ao rótulo fixo do banco. Um rótulo diferente deixa de marcar a linha. O `ConferirPagamentoAnterior` falha quando nenhum lançamento do arquivo é o pagamento, e a importação grava assim mesmo, com o texto da falha como aviso na resposta da API e na prévia e na confirmação do servidor MCP: na primeira fatura do cartão e depois de uma fatura zerada isso é esperado, e nas demais costuma ser o rótulo ou o tipo que mudou.
 - **LancamentoFatura**: o lançamento com o final do cartão que fez a compra. O final só separa os cartões e não é gravado: a transação guarda o id do cartão.
+- **ConexaoOpenFinance**: uma conexão que o usuário autorizou no Open Finance, num banco, com a situação (`SituacaoConexaoOpenFinance`: atualizada, atualizando, desatualizada ou expirada), o dia em que o consentimento vence, quando a fonte o informa, e as origens que ela dá a ler, todas do banco dela. É o que a porta do Open Finance devolve ao listar as conexões, e não é gravada.
+- **OrigemOpenFinance**: base abstrata de uma conta (`ContaOpenFinance`, com o tipo e o sufixo que acham a conta cadastrada) ou de um cartão (`CartaoOpenFinance`, sem final, porque cada lançamento da fatura traz o seu) de uma conexão. A `ReferenciaOpenFinance` é o id opaco que a fonte dá à origem: só serve para pedir a leitura dela na mesma sincronização, não vai ao modelo e não é gravada, porque muda quando a autorização é renovada.
 
 ```mermaid
 classDiagram
@@ -318,6 +320,18 @@ classDiagram
         <<ValueObject>>
     }
     class LancamentoFatura {
+        <<ValueObject>>
+    }
+    class ConexaoOpenFinance {
+        <<ValueObject>>
+    }
+    class OrigemOpenFinance {
+        <<ValueObject, abstract>>
+    }
+    class ContaOpenFinance {
+        <<ValueObject>>
+    }
+    class CartaoOpenFinance {
         <<ValueObject>>
     }
     class VencimentoFatura {
@@ -359,7 +373,7 @@ classDiagram
     class ConferenciaSomaPeriodo {
         <<service>>
     }
-    class ImportacaoArquivoFactory {
+    class ImportacaoFactory {
         <<service>>
     }
     class LoteTransacoesContaFactory {
@@ -407,12 +421,17 @@ classDiagram
     Fatura "1" *-- "*" LancamentoFatura
     Fatura *-- VencimentoFatura
     LancamentoFatura *-- LancamentoCartao
+    ConexaoOpenFinance "1" *-- "*" OrigemOpenFinance
+    ConexaoOpenFinance *-- SituacaoConexaoOpenFinance
+    OrigemOpenFinance <|-- ContaOpenFinance
+    OrigemOpenFinance <|-- CartaoOpenFinance
+    OrigemOpenFinance *-- ReferenciaOpenFinance
     CartaoFactory ..> Fatura : um cartão por final
     CartaoFactory ..> Cartao : obtém
     ConferenciaSomaPeriodo ..> Extrato : soma os lançamentos
     ConferenciaSomaPeriodo ..> TransacaoConta : soma as gravadas e as novas
-    ImportacaoArquivoFactory ..> ImportacaoExtrato : registra
-    ImportacaoArquivoFactory ..> ImportacaoFatura : registra
+    ImportacaoFactory ..> ImportacaoExtrato : registra
+    ImportacaoFactory ..> ImportacaoFatura : registra
     LoteTransacoesContaFactory ..> ImportacaoExtrato : liga as transações
     LoteTransacoesContaFactory ..> LancamentoConta : lê
     LoteTransacoesContaFactory ..> ChaveDeduplicacao : calcula pelo lote
@@ -450,7 +469,7 @@ Puros, sem infraestrutura: recebem os agregados e as listas de que precisam, e q
 | `ConciliacaoParcelasService` | Cobra cada saída parcelada livre, no cartão, na parcela de mesmo número da mesma compra (`Conciliar`), pelo `VinculoTransacaoService`. Entre gêmeas, casa primeiro o valor igual ao projetado e depois a ordem de valor (`EmparelhamentoParcelasService`), com desempate pelo id. Recebe os beneficiários do usuário, para resolver o beneficiário de cada transação pelo alias do texto. A transação sem parcela livre, ou de texto ainda sem alias, conta em `SemParcela` e é tentada de novo na próxima chamada; recebe só `TransacaoCartao`, e entrada, valor zero e transação sem parcela são ignorados. Só vincula: não cria despesa nem altera transação. |
 | `AlteracaoCategoriaDespesaService` | Troca a categoria de uma despesa, conferindo que a despesa e a categoria são do mesmo usuário. |
 | `DespesaRecorrenteFactory` | Cria a despesa recorrente no crédito (`CriarNoCredito`) ou sem cartão (`CriarSemCartao`), conferindo que não repete beneficiário e descrição de uma recorrente do usuário. |
-| `ImportacaoArquivoFactory` | Registra a `ImportacaoExtrato` de uma conta ou a `ImportacaoFatura` de um cartão, com o usuário e o id da própria conta ou do próprio cartão; a do cartão, com o vencimento da fatura, recusada quando a mesma fatura já foi importada com outro vencimento no mesmo mês. |
+| `ImportacaoFactory` | Registra a `ImportacaoExtrato` de uma conta ou a `ImportacaoFatura` de um cartão, com o usuário e o id da própria conta ou do próprio cartão; a do cartão, com o vencimento da fatura, recusada quando a mesma fatura já foi importada com outro vencimento no mesmo mês. |
 | `GeracaoDespesasDoMesService` | Gera as despesas de um mês a partir das recorrentes, ligadas a elas: `DespesaSimples` pendente, com o pagamento projetado no dia da ocorrência, ou `DespesaAdiada` com pagamento no vencimento do cartão no mês pedido e a ocorrência no mês da compra que cai nessa fatura (`Cartao.DataOcorrenciaQueVenceEm`). Recebe as despesas do usuário no mês e gera só para as recorrentes que ainda não têm uma, então gerar o mesmo mês de novo não duplica; o índice único `(id_despesa_recorrente, mes_referencia)` é a rede. |
 | `LoteTransacoesContaFactory` | Cria as `TransacaoConta` do extrato de uma conta, ligadas à `ImportacaoExtrato` da mesma conta, com as chaves calculadas pela conta, depois das conferências do `LoteTransacoesService`. A importação de outra conta lança `ArgumentException`. |
 | `LoteTransacoesCartaoFactory` | Cria as `TransacaoCartao` da fatura de um cartão, ligadas à `ImportacaoFatura` do mesmo cartão, com as chaves calculadas pelo cartão e o mês de vencimento da importação, depois das conferências do `LoteTransacoesService`. A importação de outro cartão lança `ArgumentException`. |
@@ -483,7 +502,7 @@ Cada value object mora na pasta do agregado dono, mesmo quando outro agregado o 
 - `Contas`: `SufixoConta` e o SmartEnum `TipoConta`, com os tipos de conta do Open Finance Brasil: corrente (depósito à vista), pagamento pré-paga e poupança.
 - `Despesas`: `DiaOcorrenciaRecorrente`, `Pagamento` (valores projetado e efetivo, `StatusPagamento`, data projetada, sempre presente, e efetiva, o mês de referência, que é o da data projetada e não muda ao pagar nem ao reabrir, e a transação que o pagou; o `CK_despesas_pagamento_mes` e o `CK_parcelas_despesa_pagamento_mes` repetem o mês no banco), `Cobranca` (a compra do cartão que cobrou a despesa adiada ou a parcela e o valor que ela fixou; os CHECKs fazem as duas colunas andarem juntas, só na adiada e na parcela, e exigem a cobrança na despesa do cartão paga por transação), `ChaveCompraParcelada`, `ParcelaDaCompra` (a chave e o número, que agrupam a conciliação), `CandidatoPagamentoFatura` (a saída, pelo id, e a `FaturaCartaoAberta` que ela paga, que só o `CandidatosPagamentoFaturaService` monta) e os SmartEnums `FormaPagamento` e `StatusPagamento`.
 - `Sugestoes`: `SugestaoVinculo` (a despesa que o agente de conciliação sugere para uma transação sem vínculo, pelos ids, com o SmartEnum `NivelConfianca`, `Baixa`, `Media` e `Alta`, em ordem, os `CriterioSugestao` que pesaram, `Beneficiario`, `AliasExtrato`, `Valor` e `Data`, ao menos um e sem repetição, e o motivo; só o `Criar` a monta, e sugerir não vincula). A pasta é própria porque ainda não há agregado dono: a sugestão não é gravada.
-- `Importacoes`: o `Extrato` abstrato, com o `ExtratoArquivo` e o `ExtratoOpenFinance`, `LancamentoContabilizado`, `Fatura`, `LancamentoFatura`, `SaldoDiario` e o SmartEnum `LayoutArquivoImportacao`, com os grupos `Extratos`, dividido em `ExtratosContaNoArquivo` e `ExtratosContaInformada` (o usuário informa o sufixo, numa rota própria do layout), e `Faturas`, dividido em `FaturasVencimentoNoArquivo` e `FaturasVencimentoInformado` (o usuário informa o vencimento, que o arquivo não traz). Os dois grupos dividem a lista dos layouts, e cada um é dividido pelos seus subgrupos, sem sobra nem repetição.
+- `Importacoes`: o `Extrato` abstrato, com o `ExtratoArquivo` e o `ExtratoOpenFinance`, `LancamentoContabilizado`, `Fatura`, `LancamentoFatura`, `SaldoDiario`, a `ConexaoOpenFinance` com as origens (`OrigemOpenFinance`, com a `ContaOpenFinance` e o `CartaoOpenFinance`, e a `ReferenciaOpenFinance`), os SmartEnums `SituacaoConexaoOpenFinance` e `FonteImportacao`, com os grupos `Extratos`, dividido em `ExtratosContaNoArquivo` e `ExtratosContaInformada` (o usuário informa o sufixo, numa rota própria do layout), `Faturas`, dividido em `FaturasVencimentoNoArquivo` e `FaturasVencimentoInformado` (o usuário informa o vencimento, que o arquivo não traz), e `OpenFinance`, a conta e o cartão lidos do Open Finance, sem arquivo. Os três grupos dividem a lista das fontes, e cada grupo de arquivo é dividido pelos seus subgrupos, sem sobra nem repetição. Os grupos `Contas` (os `Extratos` e a `OpenFinanceConta`) e `Cartoes` (as `Faturas` e a `OpenFinanceCartao`) dividem as fontes pelo tipo de origem.
 - `Transacoes`: o `Lancamento` abstrato, com o `LancamentoConta` e o `LancamentoCartao`, `Parcela`, `IdentidadeLancamento` e `ChaveDeduplicacao` (reconhece o mesmo lançamento numa reimportação, pela conta ou pelo cartão).
 
 Em `Shared/ValueObjects` ficam só os conceitos sem dono: `Reais` (com sinal, e o zero sempre sem sinal) e `ReaisPositivo` para dinheiro; `TextoObrigatorio`; `Periodo`, um intervalo de dias com o início e o fim inclusos, como os dias que um arquivo importado cobre, que se amplia alguns dias para cada lado (`Ampliado`); `MesReferencia`, o calendário do balanço, nos anos de 1 a 9999 que o `DateOnly` representa, ordenado; `BalancoMensal`, o balanço de um mês, com a renda líquida, os totais pago e pendente (`ReaisPositivo`) e o `SaldoPrevisto`, a renda menos os dois, que só o `BalancoMensalService` monta; `DiaValidoEmTodoMes`, a base dos dias de 1 a 28 que o `MesReferencia` aceita (o `DiaVencimentoCartao` só vai até o 24); o SmartEnum `Banco` (código COMPE); `TextoNormalizado`, a forma de um texto usada para comparar (aparado, espaços juntos, sem acentos, em maiúsculas), que o `Alias` e o nome da `CategoriaDespesa` usam; `Alias`, um texto do arquivo com o original, para exibir, e o normalizado, que decide a igualdade; `Alfanumerico`, só as letras e os dígitos ASCII de um texto; `DocumentoMascarado`, um texto do banco com os CPFs e CNPJs de verificadores válidos mascarados parcialmente (o CPF com os dígitos 4 a 8, `***.456.78*-**`, e o CNPJ com a raiz, `12.345.678/****-**`) e o CPF já mascarado pelo banco (`***.456.789-**`) normalizado para o mesmo formato, para o mesmo documento dar o mesmo texto em qualquer campo; e o `Documento` abstrato, com o `Cpf` e o `Cnpj`.

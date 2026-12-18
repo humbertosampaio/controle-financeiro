@@ -5,7 +5,7 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
-/// Escolhe o leitor do extrato pelo layout, em qualquer rota: o layout cujo arquivo não traz a conta é lido com o
+/// Escolhe o leitor do extrato pela fonte, em qualquer rota: a fonte cujo arquivo não traz a conta é lido com o
 /// sufixo que o usuário informou.
 /// </summary>
 public sealed class LeituraExtratoAppService
@@ -19,22 +19,22 @@ public sealed class LeituraExtratoAppService
         _leitoresContaInformada = leitoresContaInformada;
     }
 
-    /// <param name="layout">Um layout de extrato.</param>
-    /// <param name="sufixoConta">Presente quando o layout é de conta informada; nos outros, não é lido.</param>
-    /// <exception cref="InvalidOperationException">Quando o layout é de conta informada e o sufixo não veio.</exception>
+    /// <param name="fonte">Uma fonte de extrato.</param>
+    /// <param name="sufixoConta">Presente quando a fonte é de conta informada; nos outros, não é lido.</param>
+    /// <exception cref="InvalidOperationException">Quando a fonte é de conta informada e o sufixo não veio.</exception>
     public Task<Result<ExtratoArquivo, FalhaLeituraArquivo>> LerAsync(
-        LayoutArquivoImportacao layout,
+        FonteImportacao fonte,
         Stream arquivo,
         Maybe<SufixoConta> sufixoConta,
         CancellationToken ct)
     {
-        if (LayoutArquivoImportacao.ExtratosContaInformada.Contains(layout))
+        if (FonteImportacao.ExtratosContaInformada.Contains(fonte))
         {
             return _leitoresContaInformada
-                .Single(l => l.Layout == layout)
-                .LerAsync(arquivo, sufixoConta.GetValueOrThrow($"O layout {layout.Value} pede o sufixo da conta."), ct);
+                .Single(l => l.Fonte == fonte)
+                .LerAsync(arquivo, sufixoConta.GetValueOrThrow($"A fonte {fonte.Value} pede o sufixo da conta."), ct);
         }
 
-        return _leitores.Single(l => l.Layout == layout).LerAsync(arquivo, ct);
+        return _leitores.Single(l => l.Fonte == fonte).LerAsync(arquivo, ct);
     }
 }

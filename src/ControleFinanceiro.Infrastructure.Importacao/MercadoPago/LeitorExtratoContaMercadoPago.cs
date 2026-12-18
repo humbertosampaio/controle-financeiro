@@ -61,7 +61,7 @@ public sealed partial class LeitorExtratoContaMercadoPago : ILeitorExtratoContaI
         LinhasAntesColunas + 1,
         "não traz as colunas do extrato da conta do Mercado Pago.");
 
-    public LayoutArquivoImportacao Layout => LayoutArquivoImportacao.MercadoPagoContaCsv;
+    public FonteImportacao Fonte => FonteImportacao.MercadoPagoContaCsv;
 
     /// <summary>Lê o resumo, tira dele os saldos inicial e final, e depois lê as transações e monta o extrato.</summary>
     public async Task<Result<ExtratoArquivo, FalhaLeituraArquivo>> LerAsync(Stream arquivo, SufixoConta sufixoConta, CancellationToken cancellationToken)

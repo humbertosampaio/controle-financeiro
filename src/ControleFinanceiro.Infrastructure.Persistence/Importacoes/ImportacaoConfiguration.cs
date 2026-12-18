@@ -8,12 +8,12 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Importacoes;
 /// <summary>
 /// Uma tabela para toda a hierarquia (TPH), com o tipo na coluna <c>tipo</c>.
 /// </summary>
-internal sealed class ImportacaoArquivoConfiguration : IEntityTypeConfiguration<ImportacaoArquivo>
+internal sealed class ImportacaoConfiguration : IEntityTypeConfiguration<Importacao>
 {
     internal const string TipoExtrato = "extrato";
     internal const string TipoFatura = "fatura";
 
-    public void Configure(EntityTypeBuilder<ImportacaoArquivo> entity)
+    public void Configure(EntityTypeBuilder<Importacao> entity)
     {
         // Os CHECK repetem no esquema o que o domínio já garante; a API é a única porta de entrada dos dados.
         entity.ToTable("importacoes", tabela =>
@@ -45,8 +45,8 @@ internal sealed class ImportacaoArquivoConfiguration : IEntityTypeConfiguration<
             .HasForeignKey(i => i.IdUsuario)
             .OnDelete(DeleteBehavior.Cascade);
 
-        entity.Property(i => i.Layout)
-            .HasColumnName("layout");
+        entity.Property(i => i.Fonte)
+            .HasColumnName("fonte");
 
         entity.ComplexProperty(i => i.Periodo, periodo =>
         {
