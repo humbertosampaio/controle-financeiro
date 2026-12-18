@@ -106,9 +106,10 @@ public sealed class DespesasCartaoAliasAppService
         if (parceladasNovas.Count == 0)
             return 0;
 
+        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<TransacaoCartao> transacoesParceladas = await _transacaoCartaoRepository.ListarParceladasAsync(ct);
         DespesaParcelada[] todas = parceladas.Concat(parceladasNovas).ToArray();
 
-        return ConciliacaoParcelasService.Conciliar(idUsuario, todas, transacoesParceladas).Vinculadas;
+        return ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios, todas, transacoesParceladas).Vinculadas;
     }
 }

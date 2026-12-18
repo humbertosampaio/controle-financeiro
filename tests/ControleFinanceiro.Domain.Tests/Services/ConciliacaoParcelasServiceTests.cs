@@ -196,10 +196,35 @@ public sealed class ConciliacaoParcelasServiceTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_OutraDescricao_Deve_ContarEmSemParcela(CompraDeTeste compra, TextoObrigatorio outraDescricao)
+    public void Conciliar_Quando_OutroTextoDoMesmoBeneficiario_Deve_VincularNaMesmaDespesa(CompraDeTeste compra, TextoObrigatorio outroTexto)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
-        TransacaoCartao transacao = compra.Transacao(compra.Parcela(descricao: outraDescricao));
+        compra.AtribuirAliasBeneficiarioCompra(outroTexto);
+        TransacaoCartao transacao = compra.Transacao(compra.Parcela(descricao: outroTexto));
+
+        ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
+
+        result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:0));
+        despesa.Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacao.Id);
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Conciliar_Quando_TextoSemAlias_Deve_ContarEmSemParcela(CompraDeTeste compra, TextoObrigatorio textoSemAlias)
+    {
+        DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
+        TransacaoCartao transacao = compra.Transacao(compra.Parcela(descricao: textoSemAlias));
+
+        ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
+
+        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Conciliar_Quando_OutroBeneficiario_Deve_ContarEmSemParcela(CompraDeTeste compra, TextoObrigatorio textoOutroBeneficiario)
+    {
+        DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
+        compra.CriarBeneficiario(textoOutroBeneficiario);
+        TransacaoCartao transacao = compra.Transacao(compra.Parcela(descricao: textoOutroBeneficiario));
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
@@ -269,9 +294,17 @@ public sealed class ConciliacaoParcelasServiceTests
     [Theory, DomainAutoData]
     public void Conciliar_Quando_DespesaDeOutroUsuario_Deve_LancarExcecao(DespesaParcelada deOutroUsuario, IdUsuario idUsuario)
     {
-        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, [deOutroUsuario], transacoesParceladas: []);
+        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios: [], [deOutroUsuario], transacoesParceladas: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("parceladas");
+    }
+
+    [Theory, DomainAutoData]
+    public void Conciliar_Quando_BeneficiarioDeOutroUsuario_Deve_LancarExcecao(Beneficiario deOutroUsuario, IdUsuario idUsuario)
+    {
+        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, [deOutroUsuario], parceladas: [], transacoesParceladas: []);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiarios");
     }
 
     // O id vem antes do [Frozen]: só o que é pedido depois dele sai do usuário congelado.
@@ -281,7 +314,7 @@ public sealed class ConciliacaoParcelasServiceTests
         TransacaoCartao deOutroUsuario = compra.Transacao(compra.Parcela());
         deOutroUsuario.IdUsuario.Should().Be(outroUsuario);
 
-        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, parceladas: [], [deOutroUsuario]);
+        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios: [], parceladas: [], [deOutroUsuario]);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesParceladas");
     }
@@ -289,14 +322,22 @@ public sealed class ConciliacaoParcelasServiceTests
     [Theory, DomainAutoData]
     public void Conciliar_Quando_ListasVazias_Deve_RetornarContagensZeradas(IdUsuario idUsuario)
     {
-        ConciliacaoParcelas result = ConciliacaoParcelasService.Conciliar(idUsuario, parceladas: [], transacoesParceladas: []);
+        ConciliacaoParcelas result = ConciliacaoParcelasService.Conciliar(
+            idUsuario,
+            beneficiarios: [],
+            parceladas: [],
+            transacoesParceladas: []);
 
         result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:0));
     }
 
-    /// <summary>Uma compra num cartão, com os lançamentos, as despesas e as transações que os testes derivam dela.</summary>
+    /// <summary>
+    /// Uma compra num cartão, com os lançamentos, as despesas e as transações que os testes derivam dela, e os
+    /// beneficiários do usuário, que os textos das despesas criadas ganham e que a conciliação recebe.
+    /// </summary>
     public sealed class CompraDeTeste
     {
+        private readonly List<Beneficiario> _beneficiarios = [];
         private readonly Cartao _cartao;
         private readonly TransacoesDeTeste _transacoes;
         private readonly DateOnly _data;
@@ -326,15 +367,17 @@ public sealed class ConciliacaoParcelasServiceTests
                 _identidade);
         }
 
-        /// <summary>Uma despesa por lançamento: repetir a mesma chave cria compras gêmeas.</summary>
+        /// <summary>
+        /// Uma despesa por lançamento: repetir a mesma chave cria compras gêmeas. O texto ainda sem beneficiário ganha um.
+        /// </summary>
         public IReadOnlyList<DespesaParcelada> Despesas(params LancamentoCartao[] lancamentos)
         {
-            IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(_cartao.IdUsuario, lancamentos);
+            _beneficiarios.AddRange(BeneficiariosResolvidos.Novos(_cartao.IdUsuario, _beneficiarios, lancamentos));
             VencimentoFatura vencimento = _cartao.VencimentoNoMes(lancamentos[0].PrimeiroMesVencimentoPossivel.Posterior());
 
             return DespesaParceladaFactory.CriarDaFatura(
                 _cartao.IdUsuario,
-                beneficiarios,
+                _beneficiarios,
                 categoriasDoUsuario: [],
                 _cartao,
                 _cartao.FaturaCom(vencimento, lancamentos),
@@ -347,9 +390,21 @@ public sealed class ConciliacaoParcelasServiceTests
             return (gemeas[0], gemeas[1]);
         }
 
+        /// <summary>Cadastra o texto como outro alias do beneficiário da compra, como o banco que muda o texto entre faturas.</summary>
+        public void AtribuirAliasBeneficiarioCompra(TextoObrigatorio texto)
+        {
+            Beneficiario beneficiarioCompra = _beneficiarios.Single(b => b.PossuiAlias((Alias)_descricao.ToString()));
+
+            BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, beneficiarioCompra, texto.ToString());
+        }
+
+        /// <summary>Cadastra um beneficiário só do texto, sem despesa.</summary>
+        public void CriarBeneficiario(TextoObrigatorio texto) =>
+            _beneficiarios.AddRange(BeneficiariosResolvidos.Novos(_cartao.IdUsuario, _beneficiarios, [Parcela(descricao: texto)]));
+
         public TransacaoCartao Transacao(LancamentoCartao lancamento) => _transacoes.DoCartao(_cartao, lancamento);
 
         public ConciliacaoParcelas Conciliar(IReadOnlyCollection<DespesaParcelada> despesas, IReadOnlyCollection<TransacaoCartao> transacoes) =>
-            ConciliacaoParcelasService.Conciliar(_cartao.IdUsuario, despesas, transacoes);
+            ConciliacaoParcelasService.Conciliar(_cartao.IdUsuario, _beneficiarios, despesas, transacoes);
     }
 }

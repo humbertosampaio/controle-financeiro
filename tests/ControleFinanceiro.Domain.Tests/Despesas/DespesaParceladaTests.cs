@@ -1,4 +1,5 @@
 using AutoFixture.Xunit2;
+using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
@@ -167,11 +168,11 @@ public sealed class DespesaParceladaTests
     }
 
     [Theory, DomainAutoData]
-    public void EhDaCompra_Quando_MesmaChave_Deve_RetornarTrueSemContarCaixaEAcentos([Frozen] IdUsuario idUsuario, Cartao cartao)
+    public void EhDaCompra_Quando_MesmaChave_Deve_RetornarTrue([Frozen] IdUsuario idUsuario, Cartao cartao)
     {
         DespesaParcelada despesa = Parcelar(idUsuario, cartao, numero: 3, total: 10);
 
-        ChaveCompraParcelada chave = new(cartao.Id, _dataOcorrencia, (TextoNormalizado)(TextoObrigatorio)"Lója de  Exemplo", totalParcelas: 10);
+        ChaveCompraParcelada chave = new(cartao.Id, _dataOcorrencia, despesa.IdBeneficiario, totalParcelas: 10);
 
         despesa.EhDaCompra(chave).Should().BeTrue();
     }
@@ -181,7 +182,7 @@ public sealed class DespesaParceladaTests
     {
         DespesaParcelada despesa = Parcelar(idUsuario, cartao, numero: 3, total: 10);
 
-        ChaveCompraParcelada chave = new(outroCartao, _dataOcorrencia, (TextoNormalizado)despesa.Descricao, totalParcelas: 10);
+        ChaveCompraParcelada chave = new(outroCartao, _dataOcorrencia, despesa.IdBeneficiario, totalParcelas: 10);
 
         despesa.EhDaCompra(chave).Should().BeFalse();
     }
@@ -191,17 +192,17 @@ public sealed class DespesaParceladaTests
     {
         DespesaParcelada despesa = Parcelar(idUsuario, cartao, numero: 3, total: 10);
 
-        ChaveCompraParcelada chave = new(cartao.Id, _dataOcorrencia.AddDays(1), (TextoNormalizado)despesa.Descricao, totalParcelas: 10);
+        ChaveCompraParcelada chave = new(cartao.Id, _dataOcorrencia.AddDays(1), despesa.IdBeneficiario, totalParcelas: 10);
 
         despesa.EhDaCompra(chave).Should().BeFalse();
     }
 
     [Theory, DomainAutoData]
-    public void EhDaCompra_Quando_OutraDescricao_Deve_RetornarFalse([Frozen] IdUsuario idUsuario, Cartao cartao, TextoObrigatorio outraDescricao)
+    public void EhDaCompra_Quando_OutroBeneficiario_Deve_RetornarFalse([Frozen] IdUsuario idUsuario, Cartao cartao, IdBeneficiario outroBeneficiario)
     {
         DespesaParcelada despesa = Parcelar(idUsuario, cartao, numero: 3, total: 10);
 
-        ChaveCompraParcelada chave = new(cartao.Id, _dataOcorrencia, (TextoNormalizado)outraDescricao, totalParcelas: 10);
+        ChaveCompraParcelada chave = new(cartao.Id, _dataOcorrencia, outroBeneficiario, totalParcelas: 10);
 
         despesa.EhDaCompra(chave).Should().BeFalse();
     }
@@ -211,7 +212,7 @@ public sealed class DespesaParceladaTests
     {
         DespesaParcelada despesa = Parcelar(idUsuario, cartao, numero: 3, total: 10);
 
-        ChaveCompraParcelada chave = new(cartao.Id, _dataOcorrencia, (TextoNormalizado)despesa.Descricao, totalParcelas: 12);
+        ChaveCompraParcelada chave = new(cartao.Id, _dataOcorrencia, despesa.IdBeneficiario, totalParcelas: 12);
 
         despesa.EhDaCompra(chave).Should().BeFalse();
     }

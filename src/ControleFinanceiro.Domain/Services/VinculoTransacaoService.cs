@@ -103,8 +103,10 @@ public static class VinculoTransacaoService
     }
 
     /// <remarks>
-    /// O mês da parcela não entra na conferência, para um fechamento deslocado por feriado não impedir o vínculo. Interno
-    /// para a <see cref="ConciliacaoParcelasService"/>, que já conferiu o usuário, a saída e a transação livre.
+    /// O mês da parcela não entra na conferência, para um fechamento deslocado por feriado não impedir o vínculo. A chave
+    /// da compra leva o beneficiário da própria despesa, porque o beneficiário não bloqueia o vínculo: a conferência é de
+    /// cartão, data, total e número, e a parcela de texto ainda sem alias pode ser ligada à mão. Interno para a
+    /// <see cref="ConciliacaoParcelasService"/>, que já conferiu o usuário, a saída e a transação livre.
     /// </remarks>
     internal static UnitResult<Erro> VincularParcelada(TransacaoCartao compra, DespesaParcelada parcelada)
     {
@@ -114,7 +116,7 @@ public static class VinculoTransacaoService
         if (compra.IdCartao != parcelada.IdCartao)
             return ErroOrigemIncompativelComDespesa.Instancia;
 
-        if (!parcelada.EhDaCompra(ChaveCompraParcelada.DaTransacao(compra)))
+        if (!parcelada.EhDaCompra(ChaveCompraParcelada.DaTransacao(compra, parcelada.IdBeneficiario)))
             return ErroParcelaIncompativelComDespesa.Instancia;
 
         return parcelada.CobrarParcela(parcela, new Cobranca(compra.Id, compra.ValorAbsoluto));

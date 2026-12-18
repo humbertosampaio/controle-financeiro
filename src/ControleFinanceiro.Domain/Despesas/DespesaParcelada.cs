@@ -124,7 +124,7 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     internal ParcelaDespesa ParcelaNumero(int numero) => _parcelas.First(p => p.NumeroParcela == numero);
 
     public bool EhDaCompra(ChaveCompraParcelada chave) =>
-        chave == new ChaveCompraParcelada(IdCartao, DataOcorrencia, (TextoNormalizado)Descricao, _parcelas.Count);
+        chave == new ChaveCompraParcelada(IdCartao, DataOcorrencia, IdBeneficiario, _parcelas.Count);
 
     /// <summary>Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere que a transação é desta compra.</summary>
     /// <param name="parcela">A parcela como o banco a informou, de uma compra com o mesmo total.</param>
