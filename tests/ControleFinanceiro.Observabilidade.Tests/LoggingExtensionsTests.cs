@@ -5,7 +5,10 @@ using Serilog;
 
 namespace ControleFinanceiro.Observabilidade.Tests;
 
-/// <summary>A chave de ingestão do Seq, lida pelo <c>AddLogging</c> de <c>Seq:ApiKey</c> e entregue ao sink do Serilog.</summary>
+/// <summary>
+/// O que o <c>AddLogging</c> manda ao Seq: a chave de ingestão, lida de <c>Seq:ApiKey</c> e entregue ao sink do Serilog, e o
+/// <c>IdProcesso</c> em cada evento.
+/// </summary>
 [Collection(LogGlobalCollection.Nome)]
 public sealed class LoggingExtensionsTests : IDisposable
 {
@@ -27,6 +30,15 @@ public sealed class LoggingExtensionsTests : IDisposable
         await RegistrarAsync(new Dictionary<string, string?> { ["Serilog:WriteTo:Seq:Args:apiKey"] = apiKey });
 
         _seq.Requisicoes.Should().NotBeEmpty().And.OnlyContain(requisicao => requisicao.ApiKey == null);
+    }
+
+    /// <summary>Vários processos do servidor MCP podem mandar ao mesmo Seq: o <c>IdProcesso</c> os separa.</summary>
+    [Fact]
+    public async Task AddLogging_Deve_MandarAoSeqOIdProcesso()
+    {
+        await RegistrarAsync([]);
+
+        _seq.Texto.Should().Contain("IdProcesso");
     }
 
     [Theory, AutoData]
