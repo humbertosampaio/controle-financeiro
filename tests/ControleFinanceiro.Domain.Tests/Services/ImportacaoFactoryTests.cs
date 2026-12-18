@@ -17,16 +17,15 @@ public sealed class ImportacaoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_Conta_Deve_GuardarOsDadosDaImportacaoComOUsuarioEAConta(
         ContaBancaria conta,
-        FonteImportacao fonte,
         Periodo periodo,
         byte lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, fonte, periodo, lidas, importadaEm);
+        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas, importadaEm);
 
         result.IdUsuario.Should().Be(conta.IdUsuario);
         result.IdConta.Should().Be(conta.Id);
-        result.Fonte.Should().Be(fonte);
+        result.Fonte.Should().Be(FonteImportacao.OpenFinanceConta);
         result.Periodo.Should().Be(periodo);
         result.Lidas.Should().Be(lidas);
         result.ImportadaEm.Should().Be(importadaEm);
@@ -35,14 +34,13 @@ public sealed class ImportacaoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_Cartao_Deve_GuardarOUsuarioOCartaoEOVencimentoDaFatura(
         Cartao cartao,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         byte lidas,
         DateTimeOffset importadaEm)
     {
         ImportacaoFatura result = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], fonte, periodo, vencimento, lidas, importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, periodo, vencimento, lidas, importadaEm)
             .Value;
 
         result.IdUsuario.Should().Be(cartao.IdUsuario);
@@ -54,14 +52,13 @@ public sealed class ImportacaoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_Cartao_Deve_RegistrarFaturaCartaoImportadaEvent(
         Cartao cartao,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         byte lidas,
         DateTimeOffset importadaEm)
     {
         ImportacaoFatura result = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], fonte, periodo, vencimento, lidas, importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, periodo, vencimento, lidas, importadaEm)
             .Value;
 
         result.Eventos.Should().Equal(new FaturaCartaoImportadaEvent(cartao.IdUsuario, result.Id, cartao.Id));
@@ -70,12 +67,11 @@ public sealed class ImportacaoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_Conta_Deve_FicarSemEventos(
         ContaBancaria conta,
-        FonteImportacao fonte,
         Periodo periodo,
         byte lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, fonte, periodo, lidas, importadaEm);
+        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas, importadaEm);
 
         result.Eventos.Should().BeEmpty();
     }
@@ -83,7 +79,6 @@ public sealed class ImportacaoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Quando_CartaoComLidasNegativas_Deve_LancarExcecao(
         Cartao cartao,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         DateTimeOffset importadaEm)
@@ -92,7 +87,7 @@ public sealed class ImportacaoFactoryTests
             cartao,
             cartoesUsuario: [cartao],
             importacoesFaturaMes: [],
-            fonte,
+            FonteImportacao.OpenFinanceCartao,
             periodo,
             vencimento,
             lidas: -1,
@@ -102,13 +97,45 @@ public sealed class ImportacaoFactoryTests
     }
 
     [Theory, DomainAutoData]
+    public void Registrar_Quando_ContaComFonteCartao_Deve_LancarExcecao(
+        ContaBancaria conta,
+        Periodo periodo,
+        byte lidas,
+        DateTimeOffset importadaEm)
+    {
+        Action registrar = () => ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceCartao, periodo, lidas, importadaEm);
+
+        registrar.Should().ThrowExactly<ArgumentException>().WithParameterName("fonte");
+    }
+
+    [Theory, DomainAutoData]
+    public void Registrar_Quando_CartaoComFonteConta_Deve_LancarExcecao(
+        Cartao cartao,
+        Periodo periodo,
+        VencimentoFatura vencimento,
+        byte lidas,
+        DateTimeOffset importadaEm)
+    {
+        Action registrar = () => ImportacaoFactory.Registrar(
+            cartao,
+            cartoesUsuario: [cartao],
+            importacoesFaturaMes: [],
+            FonteImportacao.OpenFinanceConta,
+            periodo,
+            vencimento,
+            lidas,
+            importadaEm);
+
+        registrar.Should().ThrowExactly<ArgumentException>().WithParameterName("fonte");
+    }
+
+    [Theory, DomainAutoData]
     public void Registrar_Quando_LidasNegativas_Deve_LancarExcecao(
         ContaBancaria conta,
-        FonteImportacao fonte,
         Periodo periodo,
         DateTimeOffset importadaEm)
     {
-        Action registrar = () => ImportacaoFactory.Registrar(conta, fonte, periodo, lidas: -1, importadaEm);
+        Action registrar = () => ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas: -1, importadaEm);
 
         registrar.Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lidas");
     }
@@ -292,12 +319,11 @@ public sealed class ImportacaoFactoryTests
     [Theory, DomainAutoData]
     public void Registrar_Deve_GerarIdVersao7(
         ContaBancaria conta,
-        FonteImportacao fonte,
         Periodo periodo,
         byte lidas,
         DateTimeOffset importadaEm)
     {
-        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, fonte, periodo, lidas, importadaEm);
+        ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas, importadaEm);
 
         result.Id.Value.Version.Should().Be(7);
     }

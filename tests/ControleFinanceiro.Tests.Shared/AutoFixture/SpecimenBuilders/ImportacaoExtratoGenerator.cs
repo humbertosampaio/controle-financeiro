@@ -8,7 +8,8 @@ namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 
 /// <summary>
 /// Monta a <see cref="ImportacaoExtrato"/> pela <see cref="ImportacaoFactory"/>, a única entrada, a
-/// partir de uma conta. Com <c>[Frozen] ContaBancaria</c> no teste, a importação sai dessa conta.
+/// partir de uma conta, com uma das fontes de conta. Com <c>[Frozen] ContaBancaria</c> no teste, a importação sai dessa
+/// conta.
 /// </summary>
 public sealed class ImportacaoExtratoGenerator : ISpecimenBuilder
 {
@@ -19,7 +20,7 @@ public sealed class ImportacaoExtratoGenerator : ISpecimenBuilder
 
         return ImportacaoFactory.Registrar(
             context.Create<ContaBancaria>(),
-            context.Create<FonteImportacao>(),
+            FonteImportacao.Contas[context.Create<int>() % FonteImportacao.Contas.Count],
             context.Create<Periodo>(),
             context.Create<byte>(),
             context.Create<DateTimeOffset>());

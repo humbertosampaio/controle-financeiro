@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
@@ -60,14 +61,10 @@ public sealed class ImportacaoExtratoTests
         conferir.Should().ThrowExactly<ArgumentException>().WithParameterName("ultima");
     }
 
-    [Theory]
-    [InlineDomainAutoData("open-finance-conta")]
-    [InlineDomainAutoData("open-finance-cartao")]
-    public void EhOpenFinance_Quando_FonteOpenFinance_Deve_SerVerdadeiro(string codigoFonte, Fixture fixture)
+    [Theory, DomainAutoData]
+    public void EhOpenFinance_Quando_FonteOpenFinance_Deve_SerVerdadeiro(ContaBancaria conta, Periodo periodo, byte lidas, DateTimeOffset importadaEm)
     {
-        fixture.Inject(FonteImportacao.FromValue(codigoFonte));
-
-        ImportacaoExtrato sut = fixture.Create<ImportacaoExtrato>();
+        ImportacaoExtrato sut = ImportacaoFactory.Registrar(conta, FonteImportacao.OpenFinanceConta, periodo, lidas, importadaEm);
 
         sut.EhOpenFinance.Should().BeTrue();
     }
@@ -75,13 +72,14 @@ public sealed class ImportacaoExtratoTests
     [Theory]
     [InlineDomainAutoData("c6-conta-csv")]
     [InlineDomainAutoData("mercado-pago-conta-csv")]
-    [InlineDomainAutoData("c6-cartao-csv")]
-    [InlineDomainAutoData("mercado-pago-cartao-csv")]
-    public void EhOpenFinance_Quando_FonteArquivo_Deve_SerFalso(string codigoFonte, Fixture fixture)
+    public void EhOpenFinance_Quando_FonteArquivo_Deve_SerFalso(
+        string codigoFonte,
+        ContaBancaria conta,
+        Periodo periodo,
+        byte lidas,
+        DateTimeOffset importadaEm)
     {
-        fixture.Inject(FonteImportacao.FromValue(codigoFonte));
-
-        ImportacaoExtrato sut = fixture.Create<ImportacaoExtrato>();
+        ImportacaoExtrato sut = ImportacaoFactory.Registrar(conta, FonteImportacao.FromValue(codigoFonte), periodo, lidas, importadaEm);
 
         sut.EhOpenFinance.Should().BeFalse();
     }

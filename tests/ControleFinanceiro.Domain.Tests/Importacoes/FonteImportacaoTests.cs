@@ -27,6 +27,18 @@ public sealed class FonteImportacaoTests
     }
 
     [Fact]
+    public void Contas_Deve_SerOsExtratosEAContaDoOpenFinance()
+    {
+        FonteImportacao.Contas.Should().BeEquivalentTo([.. FonteImportacao.Extratos, FonteImportacao.OpenFinanceConta]);
+    }
+
+    [Fact]
+    public void Cartoes_Deve_SerAsFaturasEOCartaoDoOpenFinance()
+    {
+        FonteImportacao.Cartoes.Should().BeEquivalentTo([.. FonteImportacao.Faturas, FonteImportacao.OpenFinanceCartao]);
+    }
+
+    [Fact]
     public void List_Deve_SerAUniaoSemRepeticaoDosExtratosDasFaturasEDoOpenFinance()
     {
         FonteImportacao.Extratos

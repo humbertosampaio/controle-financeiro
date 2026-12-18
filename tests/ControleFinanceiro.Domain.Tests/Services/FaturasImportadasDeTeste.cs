@@ -16,7 +16,6 @@ namespace ControleFinanceiro.Domain.Tests.Services;
 /// </summary>
 public class FaturasImportadasDeTeste
 {
-    private readonly FonteImportacao _fonte;
     private readonly Periodo _periodo;
     private readonly DateTimeOffset _importadaEm;
     private readonly List<Beneficiario> _beneficiarios = [];
@@ -28,10 +27,9 @@ public class FaturasImportadasDeTeste
     public IReadOnlyList<CategoriaDespesa> Categorias => _categorias;
     public IReadOnlyList<ImportacaoFatura> Importacoes => _importacoes;
 
-    public FaturasImportadasDeTeste(IdUsuario idUsuario, FonteImportacao fonte, Periodo periodo, DateTimeOffset importadaEm)
+    public FaturasImportadasDeTeste(IdUsuario idUsuario, Periodo periodo, DateTimeOffset importadaEm)
     {
         IdUsuario = idUsuario;
-        _fonte = fonte;
         _periodo = periodo;
         _importadaEm = importadaEm;
     }
@@ -41,7 +39,7 @@ public class FaturasImportadasDeTeste
     {
         Resolver(compras);
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _fonte, _periodo, vencimento, compras.Length, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, _periodo, vencimento, compras.Length, _importadaEm)
             .Value;
         _importacoes.Add(importacao);
 

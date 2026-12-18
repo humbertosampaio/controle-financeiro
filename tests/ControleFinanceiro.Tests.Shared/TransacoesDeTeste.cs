@@ -13,7 +13,6 @@ public sealed class TransacoesDeTeste
 {
     private readonly IdUsuario _idUsuario;
     private readonly ContaBancaria _conta;
-    private readonly FonteImportacao _fonte;
     private readonly Periodo _periodo;
     private readonly VencimentoFatura _vencimentoFatura;
     private readonly DateTimeOffset _importadaEm;
@@ -22,14 +21,12 @@ public sealed class TransacoesDeTeste
     public TransacoesDeTeste(
         IdUsuario idUsuario,
         ContaBancaria conta,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimentoFatura,
         DateTimeOffset importadaEm)
     {
         _idUsuario = idUsuario;
         _conta = conta;
-        _fonte = fonte;
         _periodo = periodo;
         _vencimentoFatura = vencimentoFatura;
         _importadaEm = importadaEm;
@@ -39,7 +36,7 @@ public sealed class TransacoesDeTeste
     public TransacaoConta DaConta(Lancamento linha)
     {
         LancamentoConta lancamento = linha.NaConta();
-        ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, _fonte, _periodo, lidas: 1, _importadaEm);
+        ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, FonteImportacao.OpenFinanceConta, _periodo, lidas: 1, _importadaEm);
         return LoteTransacoesContaFactory.Criar(_idUsuario, categoriasDoUsuario: [], _conta, importacao, [lancamento]).Value.Single();
     }
 
@@ -55,7 +52,7 @@ public sealed class TransacoesDeTeste
     {
         LancamentoCartao lancamento = linha.NoCartao();
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _fonte, _periodo, _vencimentoFatura, lidas: 1, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, _periodo, _vencimentoFatura, lidas: 1, _importadaEm)
             .Value;
         return LoteTransacoesCartaoFactory.Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, [lancamento]).Value.Single();
     }

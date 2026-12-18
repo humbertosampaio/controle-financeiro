@@ -9,7 +9,9 @@ namespace ControleFinanceiro.Domain.Importacoes;
 /// </summary>
 /// <remarks>
 /// Os grupos <see cref="Extratos"/>, <see cref="Faturas"/> e <see cref="OpenFinance"/> dividem as fontes sem sobra nem
-/// repetição. Os dois primeiros têm só as fontes de arquivo, que a importação de arquivo aceita.
+/// repetição. Os dois primeiros têm só as fontes de arquivo, que a importação de arquivo aceita. Os grupos
+/// <see cref="Contas"/> e <see cref="Cartoes"/> também dividem as fontes, pelo tipo de origem: a importação do extrato
+/// só aceita uma fonte de conta, e a da fatura, uma de cartão.
 /// </remarks>
 public sealed class FonteImportacao : SmartEnum<FonteImportacao, string>
 {
@@ -40,6 +42,12 @@ public sealed class FonteImportacao : SmartEnum<FonteImportacao, string>
 
     /// <summary>As fontes do Open Finance, que não vêm de arquivo: a sincronização lê a conta e o cartão pela API.</summary>
     public static readonly IReadOnlyCollection<FonteImportacao> OpenFinance = [OpenFinanceConta, OpenFinanceCartao];
+
+    /// <summary>As fontes de conta, de arquivo ou do Open Finance: as que a <see cref="ImportacaoExtrato"/> aceita.</summary>
+    public static readonly IReadOnlyList<FonteImportacao> Contas = [.. Extratos, OpenFinanceConta];
+
+    /// <summary>As fontes de cartão, de arquivo ou do Open Finance: as que a <see cref="ImportacaoFatura"/> aceita.</summary>
+    public static readonly IReadOnlyList<FonteImportacao> Cartoes = [.. Faturas, OpenFinanceCartao];
 
     private FonteImportacao(string codigo, string name) : base(name, codigo)
     {

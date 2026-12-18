@@ -17,18 +17,16 @@ public sealed class CenarioPagamentoFatura
 {
     private readonly IdUsuario _idUsuario;
     private readonly ContaBancaria _conta;
-    private readonly FonteImportacao _fonte;
     private readonly Periodo _periodo;
     private readonly DateTimeOffset _importadaEm;
     private readonly List<ImportacaoFatura> _importacoes = [];
     private readonly List<TransacaoCartao> _transacoesFaturas = [];
     private readonly List<TransacaoConta> _saidasConta = [];
 
-    public CenarioPagamentoFatura(IdUsuario idUsuario, ContaBancaria conta, FonteImportacao fonte, Periodo periodo, DateTimeOffset importadaEm)
+    public CenarioPagamentoFatura(IdUsuario idUsuario, ContaBancaria conta, Periodo periodo, DateTimeOffset importadaEm)
     {
         _idUsuario = idUsuario;
         _conta = conta;
-        _fonte = fonte;
         _periodo = periodo;
         _importadaEm = importadaEm;
     }
@@ -37,7 +35,7 @@ public sealed class CenarioPagamentoFatura
     public IReadOnlyList<TransacaoCartao> ImportarFatura(Cartao cartao, VencimentoFatura vencimento, params LancamentoCartao[] linhas)
     {
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _fonte, _periodo, vencimento, linhas.Length, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, _periodo, vencimento, linhas.Length, _importadaEm)
             .Value;
         IReadOnlyList<TransacaoCartao> transacoes = LoteTransacoesCartaoFactory
             .Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, linhas)
@@ -52,7 +50,7 @@ public sealed class CenarioPagamentoFatura
     public TransacaoConta Saida(Lancamento linha, DateOnly data, ReaisPositivo valor)
     {
         LancamentoConta lancamento = linha.NaContaComValor(data, -valor);
-        ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, _fonte, _periodo, lidas: 1, _importadaEm);
+        ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, FonteImportacao.OpenFinanceConta, _periodo, lidas: 1, _importadaEm);
         TransacaoConta saida = LoteTransacoesContaFactory
             .Criar(_idUsuario, categoriasDoUsuario: [], _conta, importacao, [lancamento])
             .Value

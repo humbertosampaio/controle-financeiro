@@ -34,6 +34,7 @@ public sealed class ImportacaoExtrato : Importacao
     /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono da conta, e só a
     /// <see cref="Services.ImportacaoFactory"/>, que recebe a conta, garante isso.
     /// </remarks>
+    /// <exception cref="ArgumentException">Quando a <paramref name="fonte"/> não é de conta.</exception>
     internal static ImportacaoExtrato Registrar(
         IdUsuario idUsuario,
         IdConta idConta,
@@ -42,6 +43,9 @@ public sealed class ImportacaoExtrato : Importacao
         int lidas,
         DateTimeOffset importadaEm)
     {
+        if (!FonteImportacao.Contas.Contains(fonte))
+            throw new ArgumentException("A importação do extrato é de uma fonte de conta.", nameof(fonte));
+
         return new ImportacaoExtrato(IdImportacao.FromNewVersion7Guid(), idUsuario, idConta, fonte, periodo, lidas, importadaEm);
     }
 

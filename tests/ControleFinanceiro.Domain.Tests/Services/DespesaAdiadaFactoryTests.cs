@@ -543,8 +543,8 @@ public sealed class DespesaAdiadaFactoryTests
     /// </summary>
     public sealed class FaturaDeTeste : FaturasImportadasDeTeste
     {
-        public FaturaDeTeste(IdUsuario idUsuario, FonteImportacao fonte, Periodo periodo, DateTimeOffset importadaEm)
-            : base(idUsuario, fonte, periodo, importadaEm)
+        public FaturaDeTeste(IdUsuario idUsuario, Periodo periodo, DateTimeOffset importadaEm)
+            : base(idUsuario, periodo, importadaEm)
         {
         }
 
