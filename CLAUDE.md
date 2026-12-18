@@ -26,9 +26,9 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `tests/ControleFinanceiro.Domain.Tests` | Testes de domínio | Domain |
 | `tests/ControleFinanceiro.Infrastructure.Importacao.Tests` | Testes dos leitores de extrato com arquivos fictícios em `Fixtures/` | Importacao, Tests.Shared |
 | `tests/ControleFinanceiro.WebApi.Tests` | Testes de integração dos endpoints e do processamento do outbox: API em memória + Postgres do Testcontainers | WebApi, Worker, Tests.Shared |
-| `tests/ControleFinanceiro.Mcp.Tests` | Testes do servidor MCP: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
-| `tests/ControleFinanceiro.Agente.Tests` | Agente com modelo dublê; sem Docker | Agente, Tests.Shared |
-| `tests/ControleFinanceiro.Worker.Tests` | Laço do worker com dublês, sem banco; sem Docker | Worker, Tests.Shared |
+| `tests/ControleFinanceiro.Mcp.Tests` | Testes do servidor MCP e do agente contra ele: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
+| `tests/ControleFinanceiro.Agente.Tests` | Regras puras do agente; sem Docker | Agente, Tests.Shared |
+| `tests/ControleFinanceiro.Worker.Tests` | Validação das opções do worker; sem Docker | Worker, Tests.Shared |
 | `tests/ControleFinanceiro.SaidaModelo.Tests` | Payload dos tipos de saída para o modelo, regras de arquitetura da fronteira (ArchUnitNET) e dependências entre camadas; sem Docker | Mcp, Agente, Agente.Cli, Importacao, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Observabilidade.Tests` | Envio ao Seq e ao dashboard, contra um Seq falso; sem Docker | Observabilidade, ServiceDefaults, Tests.Shared |
 | `tests/ControleFinanceiro.Analyzers.Tests` | Testes dos analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
