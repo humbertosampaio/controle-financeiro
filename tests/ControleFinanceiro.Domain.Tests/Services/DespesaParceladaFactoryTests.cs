@@ -17,6 +17,7 @@ public sealed class DespesaParceladaFactoryTests
     private const string DescricaoCompra = "LOJA DE EXEMPLO";
     private const string CategoriaCompra = "Eletrônicos";
     private const string TextoQueNormalizaParaVazio = "́";
+    private const string OutroTextoCompra = "LOJA DE EXEMPLO FILIAL CENTRO";
     private static readonly DateOnly _dataCompra = new(2026, 03, 15);
 
     /// <summary>
@@ -24,6 +25,9 @@ public sealed class DespesaParceladaFactoryTests
     /// 24), para o teste distinguir a data exata do arquivo do dia de vencimento do cartão.
     /// </summary>
     private static readonly VencimentoFatura _vencimento = (VencimentoFatura)new DateOnly(2026, 05, 25);
+
+    /// <summary>Os beneficiários que o teste já resolveu, para a compra vista de novo cair no mesmo.</summary>
+    private readonly List<Beneficiario> _beneficiarios = [];
 
     [Theory, CompraAutoData]
     public void CriarDaFatura_Quando_CompraSemDespesa_Deve_CriarADespesaDoCartao([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
@@ -142,6 +146,51 @@ public sealed class DespesaParceladaFactoryTests
             Compra(compra.Identidade, descricao: descricao));
 
         result.Should().BeEmpty();
+    }
+
+    [Theory, CompraAutoData]
+    public void CriarDaFatura_Quando_OutroTextoDoMesmoBeneficiario_Deve_NaoCriar([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
+    {
+        DespesaParcelada existente = CriarDaFatura(idUsuario, cartao, parceladas: [], compra).Single();
+        BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, _beneficiarios.Single(), OutroTextoCompra);
+
+        IReadOnlyList<DespesaParcelada> result = CriarDaFatura(
+            idUsuario,
+            cartao,
+            [existente],
+            Compra(compra.Identidade, numero: 4, descricao: OutroTextoCompra));
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, CompraAutoData]
+    public void CriarDaFatura_Quando_OutroBeneficiarioNoMesmoDia_Deve_CriarOutraDespesa([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
+    {
+        DespesaParcelada existente = CriarDaFatura(idUsuario, cartao, parceladas: [], compra).Single();
+
+        IReadOnlyList<DespesaParcelada> result = CriarDaFatura(
+            idUsuario,
+            cartao,
+            [existente],
+            Compra(compra.Identidade, descricao: OutroTextoCompra));
+
+        result.Should().ContainSingle().Which.IdBeneficiario.Should().NotBe(existente.IdBeneficiario);
+    }
+
+    [Theory, CompraAutoData]
+    public void CriarDaFatura_Quando_GemeasDeTextosDoMesmoBeneficiario_Deve_CriarUmaPorCompra([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
+    {
+        _beneficiarios.AddRange(BeneficiariosResolvidos.Dos(idUsuario, [compra]));
+        BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, _beneficiarios.Single(), OutroTextoCompra);
+
+        IReadOnlyList<DespesaParcelada> result = CriarDaFatura(
+            idUsuario,
+            cartao,
+            parceladas: [],
+            compra,
+            Compra(compra.Identidade, descricao: OutroTextoCompra));
+
+        result.Should().HaveCount(2).And.OnlyContain(d => d.IdBeneficiario == _beneficiarios.Single().Id);
     }
 
     [Theory, CompraAutoData]
@@ -294,15 +343,18 @@ public sealed class DespesaParceladaFactoryTests
         result.Should().ContainSingle().Which.IdCategoria.Should().BeNull();
     }
 
-    private static IReadOnlyList<DespesaParcelada> CriarDaFatura(
+    /// <summary>A fatura com os lançamentos, cujos textos ainda sem beneficiário ganham um.</summary>
+    private IReadOnlyList<DespesaParcelada> CriarDaFatura(
         IdUsuario idUsuario,
         Cartao cartao,
         IReadOnlyCollection<DespesaParcelada> parceladas,
         params LancamentoCartao[] lancamentos)
     {
+        _beneficiarios.AddRange(BeneficiariosResolvidos.Novos(idUsuario, _beneficiarios, lancamentos));
+
         return DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
-            BeneficiariosResolvidos.Dos(idUsuario, lancamentos),
+            _beneficiarios,
             CategoriasResolvidas.Dos(idUsuario, lancamentos),
             cartao,
             cartao.FaturaCom(_vencimento, lancamentos),
@@ -398,6 +450,25 @@ public sealed class DespesaParceladaFactoryTests
         IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra).Concat(saidasSeguinte).ToArray();
 
         IReadOnlyList<DespesaParcelada> result = CriarDoAlias(faturas, compra, cartao, [existente], saidas);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, CompraFaturasImportadasAutoData]
+    public void CriarDoAlias_Quando_DespesaDeOutroAliasDoBeneficiario_Deve_NaoCriar(
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        LancamentoCartao compra,
+        LancamentoCartao parcelaSeguinte)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = faturas.Importar(cartao, _vencimento, compra);
+        DespesaParcelada existente = CriarDoAlias(faturas, compra, cartao, parceladas: [], saidas).Single();
+        BeneficiariosResolvidos.AtribuirAlias(faturas.Beneficiarios, faturas.BeneficiarioDe(compra), OutroTextoCompra);
+        LancamentoCartao parcelaOutroTexto = Compra(parcelaSeguinte.Identidade, numero: 4, descricao: OutroTextoCompra);
+        VencimentoFatura vencimentoSeguinte = (VencimentoFatura)_vencimento.Value.AddMonths(1);
+        IReadOnlyList<TransacaoCartao> saidasOutroTexto = faturas.Importar(cartao, vencimentoSeguinte, parcelaOutroTexto);
+
+        IReadOnlyList<DespesaParcelada> result = CriarDoAlias(faturas, parcelaOutroTexto, cartao, [existente], saidasOutroTexto);
 
         result.Should().BeEmpty();
     }

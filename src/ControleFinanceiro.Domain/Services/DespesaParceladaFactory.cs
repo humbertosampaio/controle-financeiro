@@ -6,13 +6,15 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ChaveLinha = (ControleFinanceiro.Domain.Despesas.ChaveCompraParcelada Chave, ControleFinanceiro.Domain.Transacoes.ICompraCartao Linha);
 
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
 /// Cria as despesas parceladas que as compras de uma fatura revelam e que o usuário ainda não tem. Só cria, nunca altera
-/// uma despesa existente. A mesma compra é reconhecida pela <see cref="ChaveCompraParcelada"/>. Compras gêmeas, com a
-/// mesma chave e o mesmo número na mesma fatura, viram uma despesa cada.
+/// uma despesa existente. A mesma compra é reconhecida pela <see cref="ChaveCompraParcelada"/>, que leva o beneficiário
+/// do alias, e não o texto: a compra cujo texto muda entre faturas continua a mesma. Compras gêmeas, com a mesma chave e o
+/// mesmo número na mesma fatura, viram uma despesa cada.
 /// </summary>
 public static class DespesaParceladaFactory
 {
@@ -125,11 +127,23 @@ public static class DespesaParceladaFactory
     {
         return compras
             .Where(c => c.GeraDespesaParcelada)
-            .GroupBy(c => ChaveCompraParcelada.DaCompra(cartao.Id, c))
-            .SelectMany(compra => LinhasSemDespesa(compra, compra.Key, parceladasDoUsuario))
-            .Select(linha => Criar(idUsuario, beneficiariosDoUsuario, categoriasDoUsuario, cartao, vencimento, linha))
+            .Select(c => ObterChaveCompra(beneficiariosDoUsuario, cartao, c))
             .Choose()
+            .GroupBy(c => c.Chave, c => c.Linha)
+            .SelectMany(compra => LinhasSemDespesa(compra, compra.Key, parceladasDoUsuario)
+                .Select(linha => Criar(idUsuario, compra.Key.IdBeneficiario, categoriasDoUsuario, cartao, vencimento, linha)))
             .ToArray();
+    }
+
+    /// <returns>Vazio quando o texto da compra ainda não é alias de nenhum beneficiário: ela espera o alias.</returns>
+    private static Maybe<ChaveLinha> ObterChaveCompra(
+        IReadOnlyCollection<Beneficiario> beneficiarios,
+        Cartao cartao,
+        ICompraCartao compra)
+    {
+        return AliasesResolvidosService
+            .IdBeneficiarioDo(compra.AliasTextoBeneficiario, beneficiarios)
+            .Map(idBeneficiario => (ChaveCompraParcelada.DaCompra(cartao.Id, compra, idBeneficiario), compra));
     }
 
     /// <summary>
@@ -151,27 +165,24 @@ public static class DespesaParceladaFactory
             .Skip(existentes);
     }
 
-    /// <returns>Vazio quando o texto da compra ainda não é alias de nenhum beneficiário.</returns>
-    private static Maybe<DespesaParcelada> Criar(
+    private static DespesaParcelada Criar(
         IdUsuario idUsuario,
-        IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
+        IdBeneficiario idBeneficiario,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
         Cartao cartao,
         VencimentoFatura vencimento,
         ICompraCartao compra)
     {
-        return AliasesResolvidosService
-            .IdBeneficiarioDo(beneficiariosDoUsuario, compra.AliasTextoBeneficiario!)
-            .Map(idBeneficiario => DespesaParcelada.Criar(
-                idUsuario,
-                idBeneficiario,
-                compra.Descricao,
-                AliasesResolvidosService.IdCategoriaDo(categoriasDoUsuario, compra.AliasCategoriaBanco),
-                compra.Data,
-                compra.ValorAbsoluto,
-                cartao.Id,
-                vencimento,
-                cartao.DiaVencimento,
-                compra.Parcela!));
+        return DespesaParcelada.Criar(
+            idUsuario,
+            idBeneficiario,
+            compra.Descricao,
+            AliasesResolvidosService.IdCategoriaDo(compra.AliasCategoriaBanco, categoriasDoUsuario),
+            compra.Data,
+            compra.ValorAbsoluto,
+            cartao.Id,
+            vencimento,
+            cartao.DiaVencimento,
+            compra.Parcela!);
     }
 }

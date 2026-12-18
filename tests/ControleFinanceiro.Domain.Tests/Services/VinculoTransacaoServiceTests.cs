@@ -353,8 +353,9 @@ public sealed class VinculoTransacaoServiceTests
         result.Should().Fail().Which.Should().Be(ErroParcelaIncompativelComDespesa.Instancia);
     }
 
+    // O beneficiário não bloqueia o vínculo: a parcela de outro texto, com ou sem alias, é cobrada.
     [Theory, VinculoAutoData]
-    public void Vincular_Quando_ParcelaDeOutraDescricao_Deve_RetornarParcelaIncompativel(
+    public void Vincular_Quando_ParcelaDeOutraDescricao_Deve_CobrarAParcela(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
@@ -362,10 +363,12 @@ public sealed class VinculoTransacaoServiceTests
         TextoObrigatorio outraDescricao)
     {
         LancamentoCartao compra = saida.DaCompra(despesa.DataOcorrencia, outraDescricao, (Parcela)(3, despesa.Parcelas.Count));
+        Transacao transacao = transacoes.DoCartao(cartao, compra);
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, compra), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
 
-        result.Should().Fail().Which.Should().Be(ErroParcelaIncompativelComDespesa.Instancia);
+        result.Should().Succeed();
+        despesa.Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacao.Id);
     }
 
     [Theory, VinculoAutoData]

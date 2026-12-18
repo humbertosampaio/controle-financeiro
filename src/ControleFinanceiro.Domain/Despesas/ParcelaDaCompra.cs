@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Transacoes;
 
 namespace ControleFinanceiro.Domain.Despesas;
@@ -15,8 +16,9 @@ internal sealed class ParcelaDaCompra : ValueObject
     }
 
     /// <param name="transacao">Uma transação com <see cref="TransacaoCartao.EhParcelaPaga"/>, que quem chama já filtrou.</param>
-    public static ParcelaDaCompra DaTransacao(TransacaoCartao transacao) =>
-        new(ChaveCompraParcelada.DaTransacao(transacao), transacao.Parcela!.Numero);
+    /// <param name="idBeneficiario">O beneficiário a quem o texto da transação foi atribuído.</param>
+    public static ParcelaDaCompra DaTransacao(TransacaoCartao transacao, IdBeneficiario idBeneficiario) =>
+        new(ChaveCompraParcelada.DaTransacao(transacao, idBeneficiario), transacao.Parcela!.Numero);
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {

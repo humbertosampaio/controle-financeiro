@@ -60,6 +60,27 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
             .Should().BeEquivalentTo([FaturaCartaoC6.NumeroParcelaCompraAntiga, FaturaCartaoC6.NumeroParcelaSeguinte]);
     }
 
+    // O banco troca o texto da mesma compra entre faturas, e o texto novo é alias do mesmo beneficiário.
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaSeguinteComOutroTextoDoMesmoBeneficiario_Deve_VincularNaMesmaDespesa(CadastrarUsuarioRequest cadastro)
+    {
+        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        await _api.ConciliarComSucessoAsync(idUsuario);
+        DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
+        await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, FaturaCartaoC6.OutroTextoCompraAntiga);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinteOutroTexto());
+
+        ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
+
+        corpo.Should().Be(new ConciliarParcelasResponse(Vinculadas: 1, SemParcela: 0));
+        (await _api.ObterParceladasAsync())
+            .Should().ContainSingle()
+            .Which.Parcelas
+            .Where(p => p.TemCobranca)
+            .Select(p => p.NumeroParcela)
+            .Should().BeEquivalentTo([FaturaCartaoC6.NumeroParcelaCompraAntiga, FaturaCartaoC6.NumeroParcelaSeguinte]);
+    }
+
     [Theory, ApiAutoData]
     public async Task Post_Quando_ComprasGemeas_Deve_UsarUmaTransacaoEmCadaDespesa(CadastrarUsuarioRequest cadastro)
     {
