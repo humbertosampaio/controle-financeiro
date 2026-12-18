@@ -2,6 +2,7 @@ using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Infrastructure.Pluggy.Extensions;
 using Pluggy.SDK.Model;
 
 namespace ControleFinanceiro.Infrastructure.Pluggy;
@@ -34,14 +35,9 @@ internal static class ExtratoPluggy
     {
         List<LancamentoConta> lancamentos = [];
 
-        foreach (Transaction transacao in transacoes.Where(t => t.Status == TransactionStatus.POSTED))
+        foreach (Transaction transacao in transacoes.Where(t => t.EhEfetivada && t.LancadaEm(periodo)))
         {
-            DateOnly data = DatasPluggy.ObterDataBrasilia(transacao.Date);
-
-            if (!periodo.Contem(data))
-                continue;
-
-            Result<LancamentoConta, FalhaOpenFinance> lancamento = CriarLancamento(data, transacao);
+            Result<LancamentoConta, FalhaOpenFinance> lancamento = CriarLancamento(transacao);
 
             if (lancamento.IsFailure)
                 return lancamento.Error;
@@ -54,13 +50,13 @@ internal static class ExtratoPluggy
             .MapError(FalhasPluggy.RespostaInvalida);
     }
 
-    private static Result<LancamentoConta, FalhaOpenFinance> CriarLancamento(DateOnly data, Transaction transacao)
+    private static Result<LancamentoConta, FalhaOpenFinance> CriarLancamento(Transaction transacao)
     {
-        Reais valor = ValoresPluggy.ObterReais(transacao.Amount);
+        DateOnly data = transacao.DataLancamento;
+        Reais valor = transacao.ValorConta;
 
-        return TextoObrigatorio
-            .Criar(transacao.DescriptionRaw, "A descrição da transação")
-            .MapError(_ => FalhasPluggy.RespostaInvalida("Uma transação da conta na Pluggy não tem descrição."))
+        return transacao
+            .ObterDescricao()
             .Map(descricao => LancamentoConta.Criar(
                 data,
                 hora: null,

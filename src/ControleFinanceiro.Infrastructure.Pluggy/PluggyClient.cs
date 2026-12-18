@@ -40,15 +40,15 @@ internal sealed class PluggyClient
         ChamarAsync(_api.FetchItem(idItem), cancellationToken);
 
     /// <summary>As contas e os cartões do item.</summary>
-    public Task<Result<IList<Account>, FalhaOpenFinance>> ListarContasAsync(Guid idItem, CancellationToken cancellationToken) =>
-        ChamarAsync(ListarContasAsync(idItem), cancellationToken);
+    public Task<Result<IReadOnlyList<Account>, FalhaOpenFinance>> ListarContasAsync(Guid idItem, CancellationToken cancellationToken) =>
+        ChamarAsync(BuscarContasAsync(idItem), cancellationToken);
 
     /// <summary>
     /// As transações da conta ou do cartão no período, de todas as páginas do cursor do <c>/v2/transactions</c>. Pede um
     /// dia a mais de cada lado, porque a Pluggy filtra pela data em UTC: as pontas do período em Brasília vêm inteiras,
     /// e quem lê descarta o que cai fora dele.
     /// </summary>
-    public Task<Result<IList<Transaction>, FalhaOpenFinance>> ListarTransacoesAsync(
+    public Task<Result<IReadOnlyList<Transaction>, FalhaOpenFinance>> ListarTransacoesAsync(
         Guid idConta,
         Periodo periodo,
         CancellationToken cancellationToken)
@@ -59,14 +59,35 @@ internal sealed class PluggyClient
             DateTo = periodo.Fim.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
         };
 
-        return ChamarAsync(_api.FetchAllTransactions(idConta, parametros), cancellationToken);
+        return ChamarAsync(BuscarTransacoesAsync(idConta, parametros), cancellationToken);
     }
 
-    private async Task<IList<Account>> ListarContasAsync(Guid idItem)
+    private async Task<IReadOnlyList<Transaction>> BuscarTransacoesAsync(Guid idConta, TransactionCursorParameters parametros)
+    {
+        IList<Transaction> transacoes = await _api.FetchAllTransactions(idConta, parametros);
+
+        return transacoes.AsReadOnly();
+    }
+
+    /// <summary>
+    /// As faturas fechadas do cartão. A Pluggy conta cada pedido numa cota de 30 consultas de faturas por mês: quem
+    /// chama pede uma vez por leitura, e só quando alguma transação aponta uma fatura.
+    /// </summary>
+    public Task<Result<IReadOnlyList<Bill>, FalhaOpenFinance>> ListarFaturasAsync(Guid idCartao, CancellationToken cancellationToken) =>
+        ChamarAsync(BuscarFaturasAsync(idCartao), cancellationToken);
+
+    private async Task<IReadOnlyList<Bill>> BuscarFaturasAsync(Guid idCartao)
+    {
+        PageResults<Bill> faturas = await _api.FetchBills(idCartao);
+
+        return faturas.Results.AsReadOnly();
+    }
+
+    private async Task<IReadOnlyList<Account>> BuscarContasAsync(Guid idItem)
     {
         PageResults<Account> contas = await _api.FetchAccounts(idItem, type: null);
 
-        return contas.Results;
+        return contas.Results.AsReadOnly();
     }
 
     /// <summary>

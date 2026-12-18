@@ -2,6 +2,7 @@ using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Infrastructure.Pluggy.Extensions;
 using Pluggy.SDK.Model;
 
 namespace ControleFinanceiro.Infrastructure.Pluggy;
@@ -29,7 +30,7 @@ internal static class ConexaoPluggy
             .Bind(lida => ObterSituacao(item.Status).Map(situacao => ConexaoOpenFinance.Criar(
                 lida.banco,
                 situacao,
-                item.ConsentExpiresAt is DateTime vencimento ? DatasPluggy.ObterDataBrasilia(vencimento) : null,
+                item.ConsentimentoVenceEm,
                 lida.origens)));
     }
 
@@ -71,18 +72,19 @@ internal static class ConexaoPluggy
     {
         ReferenciaOpenFinance referencia = (ReferenciaOpenFinance)conta.Id.ToString();
 
-        return conta.Type switch
-        {
-            AccountType.CREDIT => CartaoOpenFinance.Criar(banco, referencia),
-            AccountType.BANK => CriarConta(banco, referencia, conta),
-            _ => FalhasPluggy.RespostaInvalida("Uma conta da Pluggy tem um tipo que a leitura não conhece."),
-        };
+        if (conta.EhCartao)
+            return CartaoOpenFinance.Criar(banco, referencia);
+
+        if (conta.EhContaBanco)
+            return CriarConta(banco, referencia, conta);
+
+        return FalhasPluggy.RespostaInvalida("Uma conta da Pluggy tem um tipo que a leitura não conhece.");
     }
 
     private static Result<OrigemOpenFinance, FalhaOpenFinance> CriarConta(Banco banco, ReferenciaOpenFinance referencia, Account conta)
     {
         return ObterTipoConta(conta.Subtype)
-            .Bind(tipo => ObterSufixo(conta.Number).Map(sufixo => (tipo, sufixo)))
+            .Bind(tipo => ObterSufixo(conta).Map(sufixo => (tipo, sufixo)))
             .Map(OrigemOpenFinance (lida) => ContaOpenFinance.Criar(banco, referencia, lida.tipo, lida.sufixo));
     }
 
@@ -96,15 +98,10 @@ internal static class ConexaoPluggy
         };
     }
 
-    /// <summary>Os 4 últimos caracteres do número, sem separadores. A mensagem de falha não cita o número.</summary>
-    private static Result<SufixoConta, FalhaOpenFinance> ObterSufixo(string? numero)
+    /// <summary>A mensagem de falha não cita o número.</summary>
+    private static Result<SufixoConta, FalhaOpenFinance> ObterSufixo(Account conta)
     {
-        string semSeparadores = string.Concat((numero ?? string.Empty).Where(char.IsAsciiLetterOrDigit));
-        string final = semSeparadores.Length >= SufixoConta.QuantidadeCaracteres
-            ? semSeparadores[^SufixoConta.QuantidadeCaracteres..]
-            : semSeparadores;
-
-        return SufixoConta.Criar(final)
+        return SufixoConta.Criar(conta.FinalNumero)
             .MapError(_ => FalhasPluggy.RespostaInvalida("O número de uma conta da Pluggy não tem o formato esperado."));
     }
 }
