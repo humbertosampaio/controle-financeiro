@@ -84,7 +84,7 @@ public sealed class DespesasCartaoAliasAppService
 
         await _despesaRepository.AdicionarAsync(adiadasNovas, ct);
         await _despesaRepository.AdicionarAsync(parceladasNovas, ct);
-        int parcelasLigadas = await ConciliarAsync(idUsuario, parceladas, parceladasNovas, ct);
+        int parcelasLigadas = await ConciliarAsync(idUsuario, parceladas, parceladasNovas, saidasAlias, ct);
         Despesa[] despesasNovas = adiadasNovas.Concat<Despesa>(parceladasNovas).ToArray();
         RepeticaoPagamentoFaturaDto pagamentosFatura = await _repeticaoPagamentoFaturaAppService.RepetirAsync(cartoes, saidasAlias, despesasNovas, ct);
 
@@ -94,16 +94,19 @@ public sealed class DespesasCartaoAliasAppService
     }
 
     /// <summary>
-    /// Liga às parcelas das despesas novas as saídas das outras faturas da compra. Sem parcelada nova, não há o que ligar:
-    /// a conciliação de cada fatura importada já ligou o resto.
+    /// Liga às parcelas as saídas parceladas que esperavam o alias, e às das despesas novas as saídas das outras faturas da
+    /// compra. O alias pode não criar despesa e ainda assim liberar parcelas: a compra já tem a dela, criada por outro
+    /// alias do beneficiário. Sem parcela paga entre as saídas do alias, não há o que ligar: a conciliação de cada fatura
+    /// importada já ligou o resto.
     /// </summary>
     private async Task<int> ConciliarAsync(
         IdUsuario idUsuario,
         IReadOnlyList<DespesaParcelada> parceladas,
         IReadOnlyList<DespesaParcelada> parceladasNovas,
+        IReadOnlyList<TransacaoCartao> saidasAlias,
         CancellationToken ct)
     {
-        if (parceladasNovas.Count == 0)
+        if (!saidasAlias.Any(t => t.EhParcelaPaga))
             return 0;
 
         IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);

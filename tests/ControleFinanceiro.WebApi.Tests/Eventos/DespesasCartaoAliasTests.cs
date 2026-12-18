@@ -71,6 +71,28 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Despesas)).Should().BeEquivalentTo(criadas);
     }
 
+    // O alias novo não cria despesa, porque a compra já tem a dela, mas libera a parcela que esperava por ele.
+    [Theory, ApiAutoData]
+    public async Task ProcessarPendentes_Quando_AliasDoOutroTextoDaCompraCadastradoDepois_Deve_CobrarAParcelaSemCriarDespesa(CadastrarUsuarioRequest cadastro)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ImportarFaturaC6Async(idUsuario);
+        await _api.ProcessarPendentesAsync();
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, LayoutArquivoImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinteOutroTexto());
+        await _api.ProcessarPendentesAsync();
+        DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
+        await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, FaturaCartaoC6.OutroTextoCompraAntiga);
+
+        await _api.ProcessarPendentesAsync();
+
+        (await _api.ObterParceladasAsync())
+            .Should().ContainSingle()
+            .Which.Parcelas
+            .Where(p => p.TemCobranca)
+            .Select(p => p.NumeroParcela)
+            .Should().BeEquivalentTo([FaturaCartaoC6.NumeroParcelaCompraAntiga, FaturaCartaoC6.NumeroParcelaSeguinte]);
+    }
+
     // Pagar a fatura antes exige alguma cobrança: todos os textos têm alias, menos o da compra à vista do final 1111.
     [Theory, ApiAutoData]
     public async Task ProcessarPendentes_Quando_FaturaJaPagaPorUmaSaida_Deve_PagarADespesaNovaPelaMesmaSaida(

@@ -33,6 +33,12 @@ internal static class FaturaCartaoC6
 
     public const int QuantidadeParcelasCompraAntiga = 10;
 
+    /// <summary>
+    /// O texto da compra antiga na <see cref="ComParcelaSeguinteOutroTexto"/>, como o banco que troca o texto da mesma
+    /// compra entre faturas.
+    /// </summary>
+    public const string OutroTextoCompraAntiga = "LOJA DE EXEMPLO FILIAL CENTRO";
+
     private static readonly string _parcelaCompraAntiga = LinhaParcelaCompraAntiga(NumeroParcelaCompraAntiga);
     public static readonly DateOnly PrimeiraCompraFisico = new(2025, 7, 15);
     public static readonly DateOnly UltimaCompraFisico = new(2026, 3, 10);
@@ -62,6 +68,14 @@ internal static class FaturaCartaoC6
     public static byte[] ComParcelaSeguinte()
     {
         string conteudo = File.ReadAllText(_caminho, Encoding.UTF8).Replace(_parcelaCompraAntiga, LinhaParcelaCompraAntiga(NumeroParcelaSeguinte), StringComparison.Ordinal);
+        return Encoding.UTF8.GetBytes(conteudo);
+    }
+
+    /// <summary>A fatura seguinte da compra parcelada, com o texto dela trocado pelo <see cref="OutroTextoCompraAntiga"/>.</summary>
+    public static byte[] ComParcelaSeguinteOutroTexto()
+    {
+        string parcelaSeguinte = $"{OutroTextoCompraAntiga};{NumeroParcelaSeguinte}/{QuantidadeParcelasCompraAntiga}";
+        string conteudo = File.ReadAllText(_caminho, Encoding.UTF8).Replace(_parcelaCompraAntiga, parcelaSeguinte, StringComparison.Ordinal);
         return Encoding.UTF8.GetBytes(conteudo);
     }
 
