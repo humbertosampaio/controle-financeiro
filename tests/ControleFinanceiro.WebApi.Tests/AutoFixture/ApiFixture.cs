@@ -11,9 +11,6 @@ using ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarExtrato;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
-using ControleFinanceiro.WebApi.Tests.Importacoes.PreVisualizarFatura;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
@@ -34,9 +31,6 @@ public sealed class ApiFixture : DomainFixture
             .Customize(new AdicionarCartaoRequestCustomization())
             .Customize(new AdicionarContaRequestCustomization())
             .Customize(new AlterarCicloFaturaCartaoRequestCustomization())
-            .Customize(new ImportarExtratoRequestCustomization())
-            .Customize(new ImportarFaturaRequestCustomization())
-            .Customize(new PreVisualizarFaturaRequestCustomization())
             .Customize(new CadastrarLoteCategoriasRequestCustomization())
             .Customize(new RenomearCategoriaRequestCustomization())
             .Customize(new RemoverAliasCategoriaRequestCustomization())
