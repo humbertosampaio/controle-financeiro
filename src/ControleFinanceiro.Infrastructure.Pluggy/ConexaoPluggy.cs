@@ -20,7 +20,7 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <item>O vencimento do consentimento vem em UTC, com hora.</item>
 /// </list>
 /// </remarks>
-internal static class ConexaoPluggy
+public static class ConexaoPluggy
 {
     public static Result<ConexaoOpenFinance, FalhaOpenFinance> Criar(Item item, IEnumerable<Account> contas)
     {

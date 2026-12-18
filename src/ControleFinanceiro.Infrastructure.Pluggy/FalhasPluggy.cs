@@ -8,7 +8,7 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// As falhas da fonte, com mensagens fixas. Nenhuma traz o corpo da resposta da Pluggy nem a mensagem da exceção,
 /// que podem citar dados das contas: só o código HTTP.
 /// </summary>
-internal static class FalhasPluggy
+public static class FalhasPluggy
 {
     public static readonly FalhaOpenFinance Autenticacao = new(
         TipoFalhaOpenFinance.Autenticacao,

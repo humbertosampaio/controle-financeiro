@@ -25,7 +25,7 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <item>A identidade é composta, pela data, o valor, o <c>descriptionRaw</c> e a parcela, como no arquivo do C6.</item>
 /// </list>
 /// </remarks>
-internal static class FaturasPluggy
+public static class FaturasPluggy
 {
     /// <summary>
     /// Verdadeiro quando alguma transação efetivada do período é de fatura fechada: só então vale pedir as faturas, que

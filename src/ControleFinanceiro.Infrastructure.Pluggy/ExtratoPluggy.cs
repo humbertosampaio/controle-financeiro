@@ -22,7 +22,7 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// quando a transação é recriada ou o banco é reconectado.</item>
 /// </list>
 /// </remarks>
-internal static class ExtratoPluggy
+public static class ExtratoPluggy
 {
     /// <summary>
     /// Os lançamentos efetivados com a data no período, na ordem da Pluggy. Falha quando uma transação não tem
