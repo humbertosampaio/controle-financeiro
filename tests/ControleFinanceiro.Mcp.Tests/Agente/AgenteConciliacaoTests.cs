@@ -19,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.Mcp.Tests.Agente;
@@ -41,6 +42,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
     private readonly ServidorMcpFixture _servidor;
     private readonly VinculoDeTeste _vinculo;
+    private readonly PagamentoFaturaDeTeste _fatura;
     private readonly IDestinoSugestoes _destinoSugestoes = Substitute.For<IDestinoSugestoes>();
     private readonly List<ChatMessage[]> _enviadas = [];
     private readonly List<ChatOptions?> _opcoesEnviadas = [];
@@ -49,6 +51,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     {
         _servidor = servidor;
         _vinculo = new VinculoDeTeste(servidor);
+        _fatura = new PagamentoFaturaDeTeste(servidor);
     }
 
     public Task InitializeAsync() => _servidor.ResetarBancoAsync();
@@ -60,7 +63,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     {
         (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
 
-        Result<RelatoConciliacao> result = await ConciliarAsync(saida, despesa);
+        Result<RelatoConciliacao> result = await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa));
 
         result.Should().Succeed().Which.QuantidadeAceitas.Should().Be(1);
         await _destinoSugestoes.Received(1).EntregarAsync(
@@ -73,7 +76,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     {
         (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
 
-        await ConciliarAsync(saida, despesa);
+        await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa));
 
         JsonObject[] listagens = ResultadosDevolvidos().Select(ResultadoFerramentaServidor.Ler).OfType<JsonObject>().ToArray();
         JsonObject transacoes = listagens.Single(json => json.ContainsKey("transacoes"));
@@ -93,7 +96,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     {
         (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
 
-        await ConciliarAsync(saida, despesa);
+        await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa));
 
         object? registro = ResultadosDevolvidos().Single(resultado => ResultadoFerramentaServidor.Ler(resultado) is null);
         JsonNode.Parse(registro!.ToString()!)!.AsObject().Select(campo => campo.Key).Should().Equal("aceita");
@@ -104,13 +107,105 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     {
         (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
 
-        await ConciliarAsync(saida, despesa);
+        await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa));
 
         _opcoesEnviadas.Should().AllSatisfy(opcoes => opcoes!.Tools!.Select(ferramenta => ferramenta.Name).Should().BeEquivalentTo(
             Tools.ListarTransacoesSemVinculo,
             Tools.ListarDespesasPendentes,
             RegistrarSugestaoFerramenta.NomeRegistrarSugestao,
             RegistrarSugestaoFerramenta.NomeRegistrarSemSugestao));
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ModeloPedeFerramentaNaoOferecida_Deve_ResponderSemExecutar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        Dictionary<string, object?> par = new()
+        {
+            [Tools.Parametros.IdTransacao] = saida.Id.Value,
+            [Tools.Parametros.IdDespesa] = despesa.Id.Value,
+        };
+
+        await ConciliarAsync(saida.Data, [Chamando(new FunctionCallContent("1", Tools.ConfirmarVinculo, par)), Concluindo()]);
+
+        ResultadosDevolvidos().Should().Equal("Ferramenta desconhecida: nada foi executado.");
+        await _vinculo.DeveEstarPendenteAsync(despesa, saida.Data);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ModeloPassaDoMaximoIteracoes_Deve_Falhar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+
+        Result<RelatoConciliacao> result = await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa), maximoIteracoes: 2);
+
+        result.Should().FailWith("A conciliação passou de 2 idas ao modelo sem terminar; as sugestões já entregues ficam.");
+    }
+
+    /// <summary>A compra do cartão não paga a despesa Pix: só a prévia do servidor sabe disso.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorRecusaOPar_Deve_RecusarSemEntregar(Fixture fixture)
+    {
+        Transacao compra = await _fatura.GravarCompraSemCobrancaAsync(fixture);
+        Despesa despesa = await _vinculo.GravarDespesaAsync(fixture, compra.Data);
+
+        await ConciliarAsync(compra.Data, MontarRoteiroSugestao(compra, despesa));
+
+        object? registro = ResultadosDevolvidos().Single(resultado => ResultadoFerramentaServidor.Ler(resultado) is null);
+        string json = registro!.ToString()!;
+        JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse("""{"aceita":false,"recusa":"VinculoIncompativel"}""")).Should().BeTrue(json);
+        await _destinoSugestoes.DidNotReceiveWithAnyArgs().EntregarAsync(default!, default);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ModeloRegistraSemSugestao_Deve_RelatarATransacaoComOMotivo(Fixture fixture)
+    {
+        const string Motivo = "Nenhuma despesa pendente serve.";
+        (Transacao saida, _) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        Dictionary<string, object?> semSugestao = new()
+        {
+            [Tools.Parametros.IdTransacao] = saida.Id.Value,
+            ["motivo"] = Motivo,
+        };
+
+        Result<RelatoConciliacao> result = await ConciliarAsync(
+            saida.Data,
+            [
+                ListandoOutroMes(saida.Data),
+                Chamando(new FunctionCallContent("3", RegistrarSugestaoFerramenta.NomeRegistrarSemSugestao, semSugestao)),
+                Concluindo(),
+            ]);
+
+        result.Should().Succeed().Which.SemSugestao.Should().Equal(new TransacaoSemSugestao(saida.Id, (TextoObrigatorio)Motivo));
+    }
+
+    /// <summary>
+    /// Um argumento que não converte faz a ferramenta local lançar, e a mensagem da exceção, que pode trazer o que o modelo
+    /// mandou, não volta a ele.
+    /// </summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_FerramentaLanca_Deve_ResponderSemAMensagemDaExcecao(MesReferencia mes, Guid idDespesa)
+    {
+        const string Marcador = "conta 12345-6";
+
+        await ConciliarAsync(
+            mes,
+            [Chamando(new FunctionCallContent("1", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, MontarArgumentosSugestao(Marcador, idDespesa))), Concluindo()]);
+
+        ResultadosDevolvidos().Should().Equal("A ferramenta falhou. Siga com as demais transações.");
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Deve_SomarOUsoDeTodasAsIdas(MesReferencia mes)
+    {
+        ChatResponse primeiraIda = Chamando(new FunctionCallContent("1", Tools.ConfirmarVinculo, new Dictionary<string, object?>()));
+        primeiraIda.Usage = new UsageDetails { InputTokenCount = 10, OutputTokenCount = 1 };
+        ChatResponse segundaIda = Concluindo();
+        segundaIda.Usage = new UsageDetails { InputTokenCount = 20, OutputTokenCount = 2 };
+
+        Result<RelatoConciliacao> result = await ConciliarAsync(mes, [primeiraIda, segundaIda]);
+
+        result.Should().Succeed().Which.Uso.Should().Be(new UsoTokens(Entrada: 30, Saida: 3));
     }
 
     /// <summary>A partida do host barra a configuração inválida, com a chave da configuração na falha e sem o valor.</summary>
@@ -135,10 +230,10 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// O modelo roteirizado lista as duas, sugere a despesa para a saída e conclui, no mês da saída. A partida valida as
+    /// O agente concilia o <paramref name="mes"/> com o modelo seguindo o <paramref name="roteiro"/>. A partida valida as
     /// opções, como no host.
     /// </summary>
-    private async Task<Result<RelatoConciliacao>> ConciliarAsync(Transacao saida, Despesa despesa)
+    private async Task<Result<RelatoConciliacao>> ConciliarAsync(MesReferencia mes, ChatResponse[] roteiro, int? maximoIteracoes = null)
     {
         IChatClient modelo = Substitute.For<IChatClient>();
         modelo
@@ -146,26 +241,52 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
                 Arg.Do<IEnumerable<ChatMessage>>(mensagens => _enviadas.Add(mensagens.ToArray())),
                 Arg.Do<ChatOptions?>(opcoes => _opcoesEnviadas.Add(opcoes)),
                 Arg.Any<CancellationToken>())
-            .Returns(
-                Chamando(
-                    new FunctionCallContent("1", Tools.ListarTransacoesSemVinculo, new Dictionary<string, object?>()),
-                    new FunctionCallContent("2", Tools.ListarDespesasPendentes, new Dictionary<string, object?>())),
-                Chamando(new FunctionCallContent("3", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, Sugestao(saida, despesa))),
-                new ChatResponse(new ChatMessage(ChatRole.Assistant, "Concluído")));
+            .Returns(roteiro[0], roteiro[1..]);
 
-        await using ServiceProvider servicos = MontarAgente(modelo);
+        await using ServiceProvider servicos = MontarAgente(modelo, maximoIteracoes: maximoIteracoes);
         await servicos.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
 
-        MesReferencia mes = saida.Data;
         using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
         return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes.Mes, mes.Ano, CancellationToken.None);
+    }
+
+    /// <summary>O modelo lista as duas, sugere a despesa para a transação e conclui, no mês da transação.</summary>
+    private static ChatResponse[] MontarRoteiroSugestao(Transacao transacao, Despesa despesa)
+    {
+        return
+        [
+            ListandoOutroMes(transacao.Data),
+            Chamando(new FunctionCallContent(
+                "3",
+                RegistrarSugestaoFerramenta.NomeRegistrarSugestao,
+                MontarArgumentosSugestao(transacao.Id.Value, despesa.Id.Value))),
+            Concluindo(),
+        ];
+    }
+
+    /// <summary>
+    /// O modelo pede as duas listagens do mês anterior ao <paramref name="mes"/> da conciliação: o agente as chama com o
+    /// mês da conciliação, senão a transação e a despesa não seriam listadas e o registro seria recusado.
+    /// </summary>
+    private static ChatResponse ListandoOutroMes(MesReferencia mes)
+    {
+        MesReferencia outroMes = mes.Anterior();
+        Dictionary<string, object?> argumentosOutroMes = new()
+        {
+            [Tools.Parametros.Mes] = outroMes.Mes,
+            [Tools.Parametros.Ano] = outroMes.Ano,
+        };
+
+        return Chamando(
+            new FunctionCallContent("1", Tools.ListarTransacoesSemVinculo, argumentosOutroMes),
+            new FunctionCallContent("2", Tools.ListarDespesasPendentes, argumentosOutroMes));
     }
 
     /// <summary>
     /// O container do host, com a configuração do <c>appsettings.json</c> dele trocada pela do teste: a DLL do servidor da
     /// fixture e uma chave fictícia, que o modelo roteirizado nunca manda a lugar nenhum.
     /// </summary>
-    private ServiceProvider MontarAgente(IChatClient modelo, string? chaveAnthropic = ChaveFicticia)
+    private ServiceProvider MontarAgente(IChatClient modelo, string? chaveAnthropic = ChaveFicticia, int? maximoIteracoes = null)
     {
         Dictionary<string, string?> configuracao = new()
         {
@@ -173,6 +294,8 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             [$"{ServidorMcpOptions.Secao}:{nameof(ServidorMcpOptions.CaminhoDll)}"] = ServidorMcpFixture.DllServidor,
             [$"{AnthropicOptions.Secao}:{nameof(AnthropicOptions.ApiKey)}"] = chaveAnthropic,
         };
+        if (maximoIteracoes is int maximo)
+            configuracao[$"{AgenteOptions.Secao}:{nameof(AgenteOptions.MaximoIteracoes)}"] = maximo.ToString(CultureInfo.InvariantCulture);
 
         ServiceCollection servicos = new();
         servicos
@@ -195,12 +318,15 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
     private static ChatResponse Chamando(params FunctionCallContent[] chamadas) => new(new ChatMessage(ChatRole.Assistant, chamadas.ToList<AIContent>()));
 
-    private static Dictionary<string, object?> Sugestao(Transacao saida, Despesa despesa)
+    private static ChatResponse Concluindo() => new(new ChatMessage(ChatRole.Assistant, "Concluído"));
+
+    /// <summary>Os argumentos de uma sugestão de confiança alta, com o <paramref name="idTransacao"/> como o modelo o mandar.</summary>
+    private static Dictionary<string, object?> MontarArgumentosSugestao(object idTransacao, Guid idDespesa)
     {
         return new Dictionary<string, object?>
         {
-            [Tools.Parametros.IdTransacao] = saida.Id.Value,
-            [Tools.Parametros.IdDespesa] = despesa.Id.Value,
+            [Tools.Parametros.IdTransacao] = idTransacao,
+            [Tools.Parametros.IdDespesa] = idDespesa,
             ["confianca"] = NivelConfianca.Alta.Name,
             ["criterios"] = new[] { CriterioSugestao.Valor.Name },
             ["motivo"] = "O valor bate.",

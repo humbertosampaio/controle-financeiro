@@ -2,10 +2,7 @@ using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
-using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
-using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.AI;
 using System.ComponentModel;
@@ -59,30 +56,10 @@ public sealed class RegistrarSugestaoFerramenta
         [Description("Por que a despesa é a mais provável, em uma frase.")] string motivo,
         CancellationToken cancellationToken)
     {
-        IdTransacao transacao = IdTransacao.From(idTransacao);
-        IdDespesa despesa = IdDespesa.From(idDespesa);
-
-        if (!_estado.TransacaoListada(transacao))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.TransacaoDesconhecida);
-        if (_estado.TransacaoAvaliada(transacao))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.TransacaoJaAvaliada);
-        if (!_estado.DespesaListada(despesa))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.DespesaDesconhecida);
-        if (_estado.DespesaSugerida(despesa))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.DespesaJaSugerida);
-        if (!NivelConfianca.TryFromName(confianca, ignoreCase: true, out NivelConfianca nivel))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.ConfiancaInvalida);
-        if (!LerCriterios(criterios, out CriterioSugestao[] criteriosLidos))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.CriterioInvalido);
-
-        Result<TextoObrigatorio> motivoLido = TextoObrigatorio.Criar(motivo);
-        if (motivoLido.IsFailure)
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.MotivoVazio);
-
-        // Os critérios e o motivo já foram conferidos acima: uma falha aqui é de uma regra nova da sugestão.
-        Result<SugestaoVinculo> sugestao = SugestaoVinculo.Criar(transacao, despesa, nivel, criteriosLidos, motivoLido.Value);
+        Result<SugestaoVinculo, MotivoRecusaSugestao> sugestao =
+            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca, criterios, motivo);
         if (sugestao.IsFailure)
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.SugestaoInvalida);
+            return RegistroSugestaoParaModelo.Recusado(sugestao.Error);
         if (!await VinculoAceitoAsync(idTransacao, idDespesa, cancellationToken))
             return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.VinculoIncompativel);
 
@@ -95,39 +72,9 @@ public sealed class RegistrarSugestaoFerramenta
         [Description($"O id da transação, de {Tools.ListarTransacoesSemVinculo}.")] Guid idTransacao,
         [Description("Por que nenhuma despesa pendente serve, em uma frase.")] string motivo)
     {
-        IdTransacao transacao = IdTransacao.From(idTransacao);
-
-        if (!_estado.TransacaoListada(transacao))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.TransacaoDesconhecida);
-        if (_estado.TransacaoAvaliada(transacao))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.TransacaoJaAvaliada);
-
-        Result<TextoObrigatorio> motivoLido = TextoObrigatorio.Criar(motivo);
-        if (motivoLido.IsFailure)
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.MotivoVazio);
-
-        _estado.RegistrarSemSugestao(transacao, motivoLido.Value);
-        return RegistroSugestaoParaModelo.Aceito();
-    }
-
-    /// <summary>Os critérios pelo nome, sem diferenciar maiúsculas; falha sem critério ou com um nome fora da lista.</summary>
-    private static bool LerCriterios(string[]? nomes, out CriterioSugestao[] criterios)
-    {
-        criterios = [];
-        if (nomes is null || nomes.Length == 0)
-            return false;
-
-        List<CriterioSugestao> lidos = [];
-        foreach (string nome in nomes)
-        {
-            if (!CriterioSugestao.TryFromName(nome, ignoreCase: true, out CriterioSugestao criterio))
-                return false;
-
-            lidos.Add(criterio);
-        }
-
-        criterios = lidos.ToArray();
-        return true;
+        return ConferenciaSugestao.ConferirSemSugestao(_estado, idTransacao, motivo)
+            .Tap(_estado.RegistrarSemSugestao)
+            .Match(_ => RegistroSugestaoParaModelo.Aceito(), RegistroSugestaoParaModelo.Recusado);
     }
 
     /// <summary>A prévia do servidor aceita o par quando devolve o vínculo, e não o erro. O resultado não vai ao modelo.</summary>

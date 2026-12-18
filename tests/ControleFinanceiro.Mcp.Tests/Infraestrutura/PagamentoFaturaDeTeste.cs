@@ -50,21 +50,7 @@ internal sealed class PagamentoFaturaDeTeste
     /// </summary>
     public async Task<DespesaAdiada> GravarAdiadaCobradaAsync(IFixture fixture, Cartao cartao)
     {
-        LancamentoCartao compra = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida().NoCartao();
-
-        // O Postgres só grava o instante em UTC, como o TimeProvider da aplicação o dá.
-        ImportacaoFatura importacao = ImportacaoArquivoFactory
-            .Registrar(
-                cartao,
-                cartoesUsuario: [cartao],
-                importacoesFaturaMes: [],
-                fixture.Create<LayoutArquivoImportacao>(),
-                fixture.Create<Periodo>(),
-                cartao.VencimentoNoMes(compra.Data),
-                lidas: 1,
-                fixture.Create<DateTimeOffset>().ToUniversalTime())
-            .Value;
-        Transacao transacao = (await _banco.GravarFaturaAsync(cartao, importacao, [compra])).Single();
+        Transacao transacao = await GravarCompraAVistaAsync(fixture, cartao);
 
         TextoObrigatorio descricao = fixture.Create<TextoObrigatorio>();
         Beneficiario beneficiario = BeneficiarioFactory
@@ -84,6 +70,13 @@ internal sealed class PagamentoFaturaDeTeste
 
         await _banco.GravarDespesaAsync(adiada, beneficiario);
         return adiada;
+    }
+
+    /// <summary>Um cartão do usuário do servidor e a fatura dele importada com uma compra à vista, sem despesa que ela cobre.</summary>
+    public async Task<Transacao> GravarCompraSemCobrancaAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        return await GravarCompraAVistaAsync(fixture, fixture.Create<Cartao>());
     }
 
     /// <summary>
@@ -177,6 +170,26 @@ internal sealed class PagamentoFaturaDeTeste
     {
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
         gravada.PagamentosRealizadosPor(saida.Id).Should().ContainSingle().Which.Status.Should().Be(StatusPagamento.Pago);
+    }
+
+    /// <summary>Uma compra à vista no cartão, gravada como uma fatura importada, com o vencimento do mês dela.</summary>
+    private async Task<Transacao> GravarCompraAVistaAsync(IFixture fixture, Cartao cartao)
+    {
+        LancamentoCartao compra = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida().NoCartao();
+
+        // O Postgres só grava o instante em UTC, como o TimeProvider da aplicação o dá.
+        ImportacaoFatura importacao = ImportacaoArquivoFactory
+            .Registrar(
+                cartao,
+                cartoesUsuario: [cartao],
+                importacoesFaturaMes: [],
+                fixture.Create<LayoutArquivoImportacao>(),
+                fixture.Create<Periodo>(),
+                cartao.VencimentoNoMes(compra.Data),
+                lidas: 1,
+                fixture.Create<DateTimeOffset>().ToUniversalTime())
+            .Value;
+        return (await _banco.GravarFaturaAsync(cartao, importacao, [compra])).Single();
     }
 }
 

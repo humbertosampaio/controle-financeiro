@@ -12,8 +12,7 @@ As convenções de C# de `src/CLAUDE.md`, importado acima, valem também aqui, m
 | Endpoint da API | `tests/ControleFinanceiro.WebApi.Tests/<Area>/<Acao>/`, espelhando `src/ControleFinanceiro.WebApi/Endpoints/<Area>/<Acao>/` | `[Collection(ApiCollection.Nome)]`, `ResetarBancoAsync()` no `InitializeAsync`, `[Theory, ApiAutoData]`, leitura de volta com `ConsultarAsync` |
 | Validator do endpoint (regra que não é de value object) | mesma pasta do teste do endpoint, `<Acao>ValidatorTests` | sem `ApiCollection`, `[Theory, ApiAutoData]`, `TestValidate` |
 | Processamento do outbox | `tests/ControleFinanceiro.WebApi.Tests/Eventos/` | `[Collection(ApiCollection.Nome)]`, importa pela API e chama o `ProcessadorOutbox` de um escopo do `ServicosWorker` da fixture, sem dublê |
-| Laço do worker | `tests/ControleFinanceiro.Worker.Tests/` | sem Docker, container do `AddWorker` com o `IUnitOfWork` do NSubstitute |
-| Agente | `tests/ControleFinanceiro.Agente.Tests/`; com o servidor real, `Mcp.Tests/Agente/` | sem Docker, `ModeloDeTeste` e `ServidorDeTeste` |
+| Agente | regra pura em `tests/ControleFinanceiro.Agente.Tests/`; conversa e ferramentas em `Mcp.Tests/Agente/` | unidade sem dublê; na integração, só o `IChatClient` roteirizado |
 | Servidor MCP | `tests/ControleFinanceiro.Mcp.Tests/Servidor/` | `[Collection(ServidorMcpCollection.Nome)]`, processo real pelo `ClienteMcp` da `ServidorMcpFixture`, `[Fact]` quando não há entrada gerada |
 | Tipo de saída para o modelo e fronteira da saída | `tests/ControleFinanceiro.SaidaModelo.Tests/Tipos/` para o payload, `Arquitetura/` para as regras da fronteira e as dependências entre camadas | sem Docker, `[Theory, DomainAutoData]`, `.ParaModelo().Serializar()` comparado como JSON; regra de dependência entre tipos pelo ArchUnitNET (`NotDependOnAny`), como o `SaidaModeloArquiteturaTests`, com o assembly proibido carregado (`LoadAssembliesIncludingDependencies` ou o `LoadAssemblies` dele), senão a regra passa vazia; regra nova vista falhando antes |
 | Customização do AutoFixture | `tests/ControleFinanceiro.Tests.Shared/AutoFixture/` | uma por value object com regra, e uma para o tipo que vários testes montariam à mão |
@@ -21,6 +20,8 @@ As convenções de C# de `src/CLAUDE.md`, importado acima, valem também aqui, m
 | Leitor de extrato ou fatura | `tests/ControleFinanceiro.Infrastructure.Importacao.Tests/` | arquivo fictício em `Fixtures/`, lido pelo `ArquivoFixture` |
 
 Leia dois testes vizinhos antes do primeiro. `Result` se verifica com `result.Should().Succeed()` / `.Fail()` (CSharpFunctionalExtensions.FluentAssertions).
+
+**Orquestração e chamada externa só na integração**, ponderada pelo custo-benefício ([guia](../docs/testes-com-autofixture.md#orquestração-e-chamada-externa)): a unidade fica com a regra de domínio e a tradução pura.
 
 ## Docker
 

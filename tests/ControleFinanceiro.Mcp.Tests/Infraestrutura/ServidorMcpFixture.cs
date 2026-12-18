@@ -135,14 +135,13 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     /// </summary>
     /// <param name="idUsuario">O usuário do servidor, ou nulo para iniciá-lo sem um usuário válido.</param>
     /// <param name="caminhoLog">O caminho do arquivo de log, ou nulo para uma pasta nova em <see cref="PastaLogs"/>.</param>
-    /// <param name="endpointSeq">O endpoint de logs do Seq, ou nulo para não mandar o log a Seq nenhum.</param>
-    public static Task<McpClient> IniciarClienteMcpAsync(string conexao, IdUsuario? idUsuario, string? caminhoLog = null, string? endpointSeq = null)
+    public static Task<McpClient> IniciarClienteMcpAsync(string conexao, IdUsuario? idUsuario, string? caminhoLog = null)
     {
         StdioClientTransport transporte = new(new StdioClientTransportOptions
         {
             Command = "dotnet",
             Arguments = [DllServidor],
-            EnvironmentVariables = AmbienteServidor(conexao, idUsuario, caminhoLog, endpointSeq),
+            EnvironmentVariables = AmbienteServidor(conexao, idUsuario, caminhoLog),
         });
 
         return McpClient.CreateAsync(transporte);

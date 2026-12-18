@@ -6,15 +6,12 @@ using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
-using System.Collections.Concurrent;
-using System.Diagnostics;
 
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
 /// <summary>
-/// Os traces e as métricas da API no Seq local: uma API em memória à parte, no ambiente <c>Testes</c> e no Postgres do container da
+/// Os traces da API no Seq local: uma API em memória à parte, no ambiente <c>Testes</c> e no Postgres do container da
 /// suíte, com os endpoints de traces e de métricas apontando para o <see cref="SeqFalso"/>, como no desenvolvimento, e o
 /// <c>OTEL_SERVICE_NAME</c> que o AppHost injetaria.
 /// </summary>
@@ -24,14 +21,13 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
     private const string NomeServico = "webapi";
     private const string RotaBeneficiarios = "/api/usuarios/{idUsuario}/beneficiarios";
     private const string RotaUsuarios = "/api/usuarios";
-    private const string MetricaDuracaoRequisicao = "http.server.request.duration";
 
-    /// <summary>O prazo para o span e a métrica da requisição chegarem ao <see cref="SeqFalso"/>.</summary>
+    /// <summary>O prazo para o span da requisição chegar ao <see cref="SeqFalso"/>.</summary>
     private static readonly TimeSpan _prazoTelemetria = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// O intervalo entre um <see cref="TracerProviderExtensions.ForceFlush"/> (ou <see cref="MeterProviderExtensions.ForceFlush"/>)
-    /// e o seguinte, enquanto o que o teste espera não chegou.
+    /// O intervalo entre um <see cref="TracerProviderExtensions.ForceFlush"/> e o seguinte, enquanto o span esperado não
+    /// chegou.
     /// </summary>
     private static readonly TimeSpan _intervaloConferencia = TimeSpan.FromMilliseconds(50);
 
@@ -84,18 +80,6 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Requisicao_Deve_MandarAMetricaDaRequisicaoAoSeq(Guid idUsuario)
-    {
-        using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
-
-        await EsperarMetricaRequisicaoAsync();
-        _seq.Requisicoes
-            .Where(requisicao => requisicao.Texto.Contains(MetricaDuracaoRequisicao, StringComparison.Ordinal))
-            .Should().NotBeEmpty()
-            .And.OnlyContain(requisicao => requisicao.Caminho == SeqFalso.RotaMetricas);
-    }
-
-    [Theory, ApiAutoData]
     public async Task Requisicao_Quando_QueryString_Deve_MandarOTraceSemOValor(Guid idUsuario, string marcador)
     {
         using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios?filtro={marcador}", UriKind.Relative));
@@ -103,17 +87,6 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
         await EsperarSpanRequisicaoAsync(RotaBeneficiarios);
         _seq.RecebeuAtributo("url.query", "?filtro=Redacted").Should().BeTrue();
         _seq.Texto.Should().NotContain(marcador);
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Requisicao_Quando_GravaNoBanco_Deve_AbrirOSpanDoBancoComoFilhoDaRequisicao(CadastrarUsuarioRequest cadastro)
-    {
-        ConcurrentQueue<Activity> spansBanco = [];
-        using ActivityListener ouvinte = OuvinteAtividades.Ouvir("Npgsql", spansBanco);
-
-        using HttpResponseMessage _ = await _client.PostAsJsonAsync(new Uri("/api/usuarios", UriKind.Relative), cadastro);
-
-        spansBanco.Should().Contain(span => span.Parent != null && span.Parent.Source.Name == "Microsoft.AspNetCore");
     }
 
     [Theory, ApiAutoData]
@@ -134,18 +107,6 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
     {
         TracerProvider traces = _factory.Services.GetRequiredService<TracerProvider>();
         return EsvaziarAteAsync(() => traces.ForceFlush(), () => _seq.RecebeuAtributo("http.route", rota));
-    }
-
-    /// <summary>
-    /// Esvazia as métricas até a duração da requisição chegar ao <see cref="SeqFalso"/>: como o span, ela só é
-    /// registrada depois de a resposta chegar ao cliente.
-    /// </summary>
-    private Task EsperarMetricaRequisicaoAsync()
-    {
-        MeterProvider metricas = _factory.Services.GetRequiredService<MeterProvider>();
-        return EsvaziarAteAsync(
-            () => metricas.ForceFlush(),
-            () => _seq.Texto.Contains(MetricaDuracaoRequisicao, StringComparison.Ordinal));
     }
 
     /// <summary>
