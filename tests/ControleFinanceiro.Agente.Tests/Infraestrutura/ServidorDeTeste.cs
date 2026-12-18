@@ -1,4 +1,3 @@
-using ControleFinanceiro.Application.IA;
 using Microsoft.Extensions.AI;
 using System.Text.Json.Nodes;
 
@@ -40,15 +39,6 @@ internal static class ServidorDeTeste
             .ToArray();
 
         return new JsonObject { ["vinculos"] = new JsonArray(vinculos) };
-    }
-
-    /// <summary>A prévia que aceita o par: devolve o vínculo, sem o erro.</summary>
-    public static AIFunction PreverVinculoAceito() => Ferramenta(Tools.PreverVinculo, new JsonObject { ["resumo"] = "resumo" });
-
-    /// <summary>A prévia que recusa o par, como a despesa já paga.</summary>
-    public static AIFunction PreverVinculoComErro()
-    {
-        return Ferramenta(Tools.PreverVinculo, new JsonObject { ["erro"] = new JsonObject { ["mensagem"] = "A despesa já está paga." } });
     }
 
     /// <summary>
