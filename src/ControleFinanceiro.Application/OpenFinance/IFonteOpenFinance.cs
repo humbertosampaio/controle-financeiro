@@ -17,8 +17,8 @@ public interface IFonteOpenFinance
 {
     /// <summary>
     /// As conexões configuradas, com a situação, o vencimento do consentimento e as contas e os cartões de cada uma.
-    /// Falha quando a fonte não está configurada, quando o provedor recusa a credencial ou está fora do ar, ou quando uma
-    /// conexão configurada não existe mais nele.
+    /// Falha quando o provedor recusa a credencial ou está fora do ar, ou quando uma conexão configurada não existe mais
+    /// nele.
     /// </summary>
     Task<Result<IReadOnlyList<ConexaoOpenFinance>, FalhaOpenFinance>> ListarConexoesAsync(CancellationToken cancellationToken);
 
