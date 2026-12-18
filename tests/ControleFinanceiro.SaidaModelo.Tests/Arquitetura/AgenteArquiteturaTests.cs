@@ -66,8 +66,8 @@ public sealed class AgenteArquiteturaTests
 
     [Theory]
     [InlineData("ControleFinanceiro.Infrastructure.Persistence")]
-    [InlineData("ControleFinanceiro.Infrastructure.Importacao")]
-    public void Agente_Deve_NaoReferenciarPersistenceNemImportacao(string assembly)
+    [InlineData("ControleFinanceiro.Infrastructure.Pluggy")]
+    public void Agente_Deve_NaoReferenciarPersistenceNemPluggy(string assembly)
     {
         _agente.GetReferencedAssemblies().Select(referencia => referencia.Name).Should().NotContain(assembly);
     }
