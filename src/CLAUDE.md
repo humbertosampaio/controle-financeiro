@@ -2,28 +2,7 @@
 
 Valem para todo o código de `src/` e, salvo onde está escrito "só em `src/`", também para o de `tests/`. Código novo segue as regras, e o existente só muda quando for tocado.
 
-O build confere as regras com gate, e o texto delas fica no [catálogo dos analisadores](ControleFinanceiro.Analyzers/README.md):
-
-- CF0001: block body em método multilinha;
-- CF0002: ternário sem ramo multilinha;
-- CF0003: sem construtor primário em classe;
-- CF0004: extensões no bloco `extension`;
-- CF0005: `.ToArray()` em vez de spread;
-- CF0006: duas conversões seguidas, só em `src/`;
-- CF0007: argumentos irmãos no mesmo grau;
-- CF0008: ordem dos usings;
-- CF0009: nome de teste;
-- CF0009b: sufixo `Result`;
-- CF0011: argumento literal nomeado;
-- CF0012: `is T x`, e não `is { } x`, para desembrulhar nullable;
-- CF0013: sem `.Value` onde o operador implícito já basta;
-- CF0014: tipo sem membros vai sem corpo (`class C;`);
-- CF0015: id Vogen, só no Domain;
-- CF0016: sem `SELECT *` no SQL;
-- IDE0021: block body em construtor;
-- só em `src/`, IDE0005 (using sem uso) e CA1851 (enumeração múltipla no mesmo método).
-
-O resto o `revisor-convencoes` cobra.
+O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (using sem uso) e o CA1851 (enumeração múltipla no mesmo método); o texto de cada uma fica no [catálogo dos analisadores](ControleFinanceiro.Analyzers/README.md). O resto o `revisor-convencoes` cobra.
 
 ## Nomes
 
@@ -57,7 +36,9 @@ O resto o `revisor-convencoes` cobra.
 
 ## Configuração
 
-**Valor que só vale na máquina de desenvolvimento** (endereço local, porta, caminho do repositório) vai no `appsettings.Development.json` do entrypoint, e o endereço vai completo, sem rota montada no código. O host que roda fora de Development (o MCP e o agente) carrega esse arquivo sempre. Secret, só nos User Secrets.
+**Valor que só vale na máquina de desenvolvimento** (endereço local, porta, caminho do repositório) vai no `appsettings.Development.json` do entrypoint, e o endereço vai completo, sem rota montada no código. O host que roda fora de Development (o MCP e o agente) carrega esse arquivo sempre. Secret fica na configuração do host, nunca em arquivo versionado: User Secrets em dev, variável de ambiente ou cofre no servidor.
+
+**Options é `sealed record` com `init`**, conferido na partida (`AddValidatedOptions`), e o teste o varia com `with`. O `required` só diz ao compilador que a propriedade não fica nula; quem exige o valor é o validator, e o `Must` dele leva `WithMessage`.
 
 ## Injeção de dependência
 
