@@ -7,7 +7,6 @@ using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
 using Microsoft.EntityFrameworkCore;
@@ -20,12 +19,10 @@ using System.Xml.Linq;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using Architecture = ArchUnitNET.Domain.Architecture;
 using ArchLoader = ArchUnitNET.Loader.ArchLoader;
-using DependencyInjectionImportacao = ControleFinanceiro.Infrastructure.Importacao.DependencyInjection;
 using DependencyInjectionPersistence = ControleFinanceiro.Infrastructure.Persistence.DependencyInjection;
 using DiaFechamentoCartao = ControleFinanceiro.Domain.Cartoes.DiaFechamentoCartao;
 using DiaOcorrenciaRecorrente = ControleFinanceiro.Domain.Despesas.DiaOcorrenciaRecorrente;
 using DiaVencimentoCartao = ControleFinanceiro.Domain.Cartoes.DiaVencimentoCartao;
-using FonteImportacao = ControleFinanceiro.Domain.Importacoes.FonteImportacao;
 using Periodo = ControleFinanceiro.Domain.Shared.ValueObjects.Periodo;
 using SufixoCartao = ControleFinanceiro.Domain.Cartoes.SufixoCartao;
 using SufixoConta = ControleFinanceiro.Domain.Contas.SufixoConta;
@@ -46,7 +43,6 @@ public sealed class SaidaModeloArquiteturaTests
     private static readonly Assembly _application = typeof(ApplicationAssemblyMarker).Assembly;
     private static readonly Assembly _domain = typeof(DomainAssemblyMarker).Assembly;
     private static readonly Assembly _persistence = typeof(PersistenceAssemblyMarker).Assembly;
-    private static readonly Assembly _importacao = typeof(ImportacaoAssemblyMarker).Assembly;
     private static readonly Assembly _efCore = typeof(DbContext).Assembly;
     private static readonly Assembly _efRelational = typeof(RelationalDatabaseFacadeExtensions).Assembly;
     private static readonly Assembly _sdkMcp = typeof(McpServer).Assembly;
@@ -61,7 +57,6 @@ public sealed class SaidaModeloArquiteturaTests
             _application,
             _domain,
             _persistence,
-            _importacao,
             _efCore,
             _efRelational,
             _sdkMcp,
@@ -109,6 +104,7 @@ public sealed class SaidaModeloArquiteturaTests
     [Theory]
     [InlineData("ControleFinanceiro.WebApi")]
     [InlineData("Npgsql")]
+    [InlineData("ControleFinanceiro.Infrastructure.Importacao")]
     public void QuemFalaComOModelo_Deve_NaoReferenciarOAssembly(string assembly)
     {
         _falamComOModelo
@@ -123,7 +119,7 @@ public sealed class SaidaModeloArquiteturaTests
     /// continua fora dos tipos de saída. O servidor não os usa, como confere a regra seguinte.
     /// </remarks>
     [Fact]
-    public void QuemFalaComOModelo_Deve_UsarDoDomainApenasIdsVogenAFonteImportacaoEASugestao()
+    public void QuemFalaComOModelo_Deve_UsarDoDomainApenasIdsVogenEASugestao()
     {
         Type[] proibidos = TiposDomainMenos(typeof(TextoObrigatorio))
             .Where(tipo => tipo.Namespace != typeof(SugestaoVinculo).Namespace)
@@ -132,12 +128,8 @@ public sealed class SaidaModeloArquiteturaTests
         TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
     }
 
-    /// <remarks>
-    /// O <see cref="FonteImportacao"/> é a exceção: cada ferramenta de importação passa a sua fonte fixa ao
-    /// serviço. É um SmartEnum de valores fixos, sem dado do usuário, e o código dele já vai ao modelo na saída.
-    /// </remarks>
     [Fact]
-    public void ServidorMcp_Deve_UsarDoDomainApenasIdsVogenEAFonteImportacao()
+    public void ServidorMcp_Deve_UsarDoDomainApenasIdsVogen()
     {
         TiposDoServidor().Should().NotDependOnAny(TiposDomainMenos().ToArray()).Check(_arquitetura);
     }
@@ -148,18 +140,6 @@ public sealed class SaidaModeloArquiteturaTests
         Type[] proibidos = TiposDe(_persistence)
             .Where(tipo => tipo != typeof(ControleFinanceiroDbContext) && tipo != typeof(DependencyInjectionPersistence))
             .ToArray();
-
-        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
-    }
-
-    /// <summary>
-    /// Os leitores e a origem dos arquivos entram pelas portas da Application: do projeto da importação, quem fala com
-    /// o modelo só chama o registro.
-    /// </summary>
-    [Fact]
-    public void QuemFalaComOModelo_Deve_UsarDaImportacaoSoORegistro()
-    {
-        Type[] proibidos = TiposDe(_importacao).Where(tipo => tipo != typeof(DependencyInjectionImportacao)).ToArray();
 
         TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
     }
@@ -318,11 +298,11 @@ public sealed class SaidaModeloArquiteturaTests
             .SelectMany(tipo => tipo.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic));
     }
 
-    /// <summary>Os tipos do Domain, menos os ids Vogen, o <see cref="FonteImportacao"/> e os <paramref name="permitidos"/>.</summary>
+    /// <summary>Os tipos do Domain, menos os ids Vogen e os <paramref name="permitidos"/>.</summary>
     private static IEnumerable<Type> TiposDomainMenos(params Type[] permitidos)
     {
         return TiposDe(_domain)
-            .Where(tipo => !EhIdVogen(tipo) && tipo != typeof(FonteImportacao) && !permitidos.Contains(tipo));
+            .Where(tipo => !EhIdVogen(tipo) && !permitidos.Contains(tipo));
     }
 
     /// <summary>Sem os tipos que o compilador gera, que o ArchUnitNET não carrega.</summary>
