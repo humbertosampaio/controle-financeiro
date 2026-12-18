@@ -1,5 +1,4 @@
 using ControleFinanceiro.Application;
-using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
 using ControleFinanceiro.Observabilidade;
@@ -39,20 +38,12 @@ builder.AddLogging();
 
 try
 {
-    // A pasta dados/ do repositório, de onde a cópia publicada em artifacts/mcp/ sobe duas pastas. Fora dela, como no bin
-    // do src ou dos testes, a pasta padrão não existe e a importação falha fechado: nunca se procura o repositório subindo
-    // pastas, porque nos testes isso acharia os dados reais.
-    string origemImportacao = builder.Configuration["Mcp:OrigemArquivoImportacao"]
-        ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "dados"));
-
     // A lista de ferramentas é fixada no registro, antes de haver o IServiceProvider: a flag é avaliada aqui, da configuração.
     bool modoAvaliacao = await Features.IsEnabledAsync(builder.Configuration, Features.ModoAvaliacao);
 
     builder.Services
         .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
-        .AddInfrastructureImportacao()
-        .AddOrigemArquivoImportacao(origemImportacao)
         .AddMcp(modoAvaliacao);
 
     await builder.Build().RunAsync();

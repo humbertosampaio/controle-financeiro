@@ -17,16 +17,13 @@ namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
 
 /// <summary>
 /// Sobe um Postgres descartável, aplica as migrations reais, cadastra o usuário do servidor e inicia o processo real
-/// dele, como um cliente MCP faria. A conexão, o usuário e a pasta de origem da importação vão por variável de ambiente,
-/// que vence os User Secrets: nenhum teste chega ao banco local nem à pasta dados/ do repositório, com dados reais. A
-/// pasta de origem é temporária, com as fixtures fictícias dos leitores. Sem Docker, a fixture falha e os testes falham
-/// junto: não são pulados.
+/// dele, como um cliente MCP faria. A conexão e o usuário vão por variável de ambiente, que vence os User Secrets: nenhum
+/// teste chega ao banco local, com dados reais. Sem Docker, a fixture falha e os testes falham junto: não são pulados.
 /// </summary>
 public sealed class ServidorMcpFixture : IAsyncLifetime
 {
     private const string VariavelConexao = "ConnectionStrings__controlefinanceiro";
     private const string VariavelIdUsuario = "Mcp__IdUsuario";
-    private const string VariavelOrigemImportacao = "Mcp__OrigemArquivoImportacao";
 
     /// <summary>O caminho do arquivo de log, dentro do sink <c>Async</c> da chave <c>Arquivo</c> do <c>appsettings.json</c>.</summary>
     private const string VariavelCaminhoLog = "Serilog__WriteTo__Arquivo__Args__configure__0__Args__path";
@@ -52,16 +49,11 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
     private static readonly TimeSpan _tempoMaximoExecucao = TimeSpan.FromMinutes(1);
 
-    /// <summary>Faz o papel da raiz do repositório: o caminho relativo das ferramentas de importação parte dela.</summary>
-    public static string RepositorioDeTeste { get; } = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-
-    /// <summary>A pasta de origem da importação, com as fixtures copiadas de <c>Importacao/Fixtures</c>.</summary>
-    public static string PastaOrigemImportacao => Path.Combine(RepositorioDeTeste, "dados");
+    /// <summary>A pasta temporária dos testes, apagada no fim: recebe os logs e os diretórios de trabalho dos processos.</summary>
+    public static string PastaTemporaria { get; } = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
 
     /// <summary>Recebe o log de cada processo do servidor, numa pasta própria: nenhum teste grava log no bin.</summary>
-    public static string PastaLogs => Path.Combine(RepositorioDeTeste, "logs");
-
-    private static string FixturesImportacao => Path.Combine(PastaServidor, "Importacao", "Fixtures");
+    public static string PastaLogs => Path.Combine(PastaTemporaria, "logs");
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImagem.Completa).Build();
 
@@ -83,7 +75,6 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        CopiarFixturesImportacao();
         await _postgres.StartAsync();
 
         await using (ControleFinanceiroDbContext dbContext = CriarDbContext(Usuario.Id))
@@ -148,8 +139,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, a pasta de origem, o
-    /// log de teste e o Seq vencem o <c>appsettings.Development.json</c> e os User Secrets da máquina.
+    /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, o log de teste e o Seq vencem o <c>appsettings.Development.json</c> e os User Secrets da máquina.
     /// </summary>
     /// <param name="idUsuario">O usuário do servidor, ou nulo para iniciá-lo sem um usuário válido.</param>
     /// <param name="caminhoLog">O caminho do arquivo de log, ou nulo para uma pasta nova em <see cref="PastaLogs"/>.</param>
@@ -161,7 +151,6 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
             ["DOTNET_ENVIRONMENT"] = "Production",
             [VariavelConexao] = conexao,
             [VariavelIdUsuario] = idUsuario?.ToString() ?? SemIdUsuario,
-            [VariavelOrigemImportacao] = PastaOrigemImportacao,
             [VariavelCaminhoLog] = caminhoLog ?? NovoCaminhoLog(),
             [VariavelEndpointSeq] = endpointSeq ?? SemSeq,
         };
@@ -203,22 +192,12 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
             await ClienteMcp.DisposeAsync();
         await _postgres.DisposeAsync();
 
-        if (Directory.Exists(RepositorioDeTeste))
-            Directory.Delete(RepositorioDeTeste, recursive: true);
+        if (Directory.Exists(PastaTemporaria))
+            Directory.Delete(PastaTemporaria, recursive: true);
     }
 
     /// <summary>Um arquivo de log numa pasta nova: o servidor da fixture segue de pé enquanto outros testes sobem o seu.</summary>
     public static string NovoCaminhoLog() => Path.Combine(PastaLogs, Guid.NewGuid().ToString(), "mcp-.log");
-
-    private static void CopiarFixturesImportacao()
-    {
-        foreach (string arquivo in Directory.EnumerateFiles(FixturesImportacao, "*", SearchOption.AllDirectories))
-        {
-            string destino = Path.Combine(PastaOrigemImportacao, Path.GetRelativePath(FixturesImportacao, arquivo));
-            Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
-            File.Copy(arquivo, destino);
-        }
-    }
 
     private async Task<NpgsqlConnection> AbrirConexaoAsync()
     {
