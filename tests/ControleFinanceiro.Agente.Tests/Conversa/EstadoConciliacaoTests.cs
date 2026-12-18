@@ -5,6 +5,7 @@ using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
 namespace ControleFinanceiro.Agente.Tests.Conversa;
 
@@ -50,12 +51,20 @@ public sealed class EstadoConciliacaoTests
     public void Relatar_Quando_TransacaoListadaSemRegistro_Deve_FicarNaoAvaliada(Guid avaliada, Guid naoAvaliada, UsoTokens uso)
     {
         _sut.AnotarListagem(Tools.ListarTransacoesSemVinculo, ServidorDeTeste.TransacoesListadas(avaliada, naoAvaliada));
-        _sut.RegistrarSemSugestao(IdTransacao.From(avaliada), (TextoObrigatorio)"Nenhuma despesa serve.");
+        _sut.RegistrarSemSugestao(new TransacaoSemSugestao(IdTransacao.From(avaliada), (TextoObrigatorio)"Nenhuma despesa serve."));
 
         RelatoConciliacao relato = _sut.Relatar(uso);
 
         relato.NaoAvaliadas.Should().Equal(IdTransacao.From(naoAvaliada));
         relato.Uso.Should().Be(uso);
+    }
+
+    [Theory, DomainAutoData]
+    public void Relatar_Quando_TransacaoRegistradaSemSugestao_Deve_TrazerOMotivo(TransacaoSemSugestao semSugestao, UsoTokens uso)
+    {
+        _sut.RegistrarSemSugestao(semSugestao);
+
+        _sut.Relatar(uso).SemSugestao.Should().Equal(semSugestao);
     }
 
     /// <summary>A mesma transação listada de novo, numa segunda chamada da listagem, não aparece duas vezes no relato.</summary>

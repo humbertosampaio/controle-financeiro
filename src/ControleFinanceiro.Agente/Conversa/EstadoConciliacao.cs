@@ -1,7 +1,6 @@
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using System.Text.Json.Nodes;
@@ -60,10 +59,10 @@ public sealed class EstadoConciliacao
         _quantidadeAceitas++;
     }
 
-    public void RegistrarSemSugestao(IdTransacao idTransacao, TextoObrigatorio motivo)
+    public void RegistrarSemSugestao(TransacaoSemSugestao semSugestao)
     {
-        _transacoesAvaliadas.Add(idTransacao);
-        _semSugestao.Add(new TransacaoSemSugestao(idTransacao, motivo));
+        _transacoesAvaliadas.Add(semSugestao.IdTransacao);
+        _semSugestao.Add(semSugestao);
     }
 
     /// <summary>O relato da conversa: as listadas sem registro ficam como não avaliadas, na ordem em que vieram.</summary>
