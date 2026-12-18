@@ -163,6 +163,7 @@ Registro no container (DI, fonte do OpenTelemetry) não ganha teste próprio: é
 - O custo é o tempo de execução: processo filho, host novo, espera com prazo.
 - O benefício é a chance de acontecer o erro que o teste protege, pesada pelo estrago: dado que sai da máquina, ferramenta que grava, custo de API.
 - Sai o teste caro que protege um erro improvável e barato, e também o que outro teste de integração já cobre.
+- O teste que não grava nada, ou só grava o arranjo, custa pouco (de meio a um segundo no `AgenteConciliacaoTests`): nele, até um estrago pequeno e visível, como um número errado no relato, justifica o teste.
 - Antes de criar um teste, veja se o cenário cabe no arranjo de um teste existente sem que ele passe a conferir dois comportamentos.
 
 ## Exceção esperada
@@ -211,7 +212,7 @@ Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada
 
 Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio.
 
-**Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca fica sem teste, a não ser que a parte que decide seja pura e possa ir para um tipo testado na unidade. O `src` não ganha interface, opção nem parâmetro que só o teste usa: o teste troca o que a aplicação leria pela configuração dele, como um `appsettings` próprio, valores acrescentados ao `IConfiguration` ou variáveis de ambiente que um processo filho herda.
+**Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca fica sem teste, a não ser que a parte que decide seja pura e possa ir para um tipo testado na unidade. Antes de concluir que só um dublê provoca uma falha, procure a entrada real que a provoca: na #290, um argumento que não converte, mandado pelo modelo, faz a ferramenta local do agente lançar. O `src` não ganha interface, opção nem parâmetro que só o teste usa: o teste troca o que a aplicação leria pela configuração dele, como um `appsettings` próprio, valores acrescentados ao `IConfiguration` ou variáveis de ambiente que um processo filho herda.
 
 **Dublê, só se for necessário.** Antes de usar um, confira se o teste não passa pelo código real: cada dublê troca comportamento por suposição e enfraquece o teste. Quando é necessário, o de interface é NSubstitute, montado no teste; classe de dublê só quando o NSubstitute não alcança (`AggregateRootStub`).
 
