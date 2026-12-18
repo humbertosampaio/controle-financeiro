@@ -35,12 +35,14 @@ internal sealed class FontePluggy : IFonteOpenFinance
         return conexoes;
     }
 
-    public Task<Result<ExtratoOpenFinance, FalhaOpenFinance>> LerExtratoAsync(
+    public async Task<Result<ExtratoOpenFinance, FalhaOpenFinance>> LerExtratoAsync(
         ContaOpenFinance conta,
         Periodo periodo,
         CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        return await _pluggyClient
+            .ListarTransacoesAsync(ObterIdConta(conta), periodo, cancellationToken)
+            .Bind(transacoes => ExtratoPluggy.Criar(conta, periodo, transacoes));
     }
 
     public Task<Result<IReadOnlyList<Fatura>, FalhaOpenFinance>> LerFaturasFechadasAsync(
@@ -50,6 +52,9 @@ internal sealed class FontePluggy : IFonteOpenFinance
     {
         throw new NotImplementedException();
     }
+
+    /// <summary>A referência da origem é o id da conta na Pluggy, que esta fonte mesma deu na listagem das conexões.</summary>
+    private static Guid ObterIdConta(OrigemOpenFinance origem) => Guid.Parse(origem.Referencia);
 
     private async Task<Result<ConexaoOpenFinance, FalhaOpenFinance>> LerConexaoAsync(Guid idItem, CancellationToken cancellationToken)
     {

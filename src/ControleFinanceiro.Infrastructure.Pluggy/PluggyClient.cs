@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.OpenFinance;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Infrastructure.Pluggy.Options;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
@@ -41,6 +42,25 @@ internal sealed class PluggyClient
     /// <summary>As contas e os cartões do item.</summary>
     public Task<Result<IList<Account>, FalhaOpenFinance>> ListarContasAsync(Guid idItem, CancellationToken cancellationToken) =>
         ChamarAsync(ListarContasAsync(idItem), cancellationToken);
+
+    /// <summary>
+    /// As transações da conta ou do cartão no período, de todas as páginas do cursor do <c>/v2/transactions</c>. Pede um
+    /// dia a mais de cada lado, porque a Pluggy filtra pela data em UTC: as pontas do período em Brasília vêm inteiras,
+    /// e quem lê descarta o que cai fora dele.
+    /// </summary>
+    public Task<Result<IList<Transaction>, FalhaOpenFinance>> ListarTransacoesAsync(
+        Guid idConta,
+        Periodo periodo,
+        CancellationToken cancellationToken)
+    {
+        TransactionCursorParameters parametros = new()
+        {
+            DateFrom = periodo.Inicio.AddDays(-1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            DateTo = periodo.Fim.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+        };
+
+        return ChamarAsync(_api.FetchAllTransactions(idConta, parametros), cancellationToken);
+    }
 
     private async Task<IList<Account>> ListarContasAsync(Guid idItem)
     {
