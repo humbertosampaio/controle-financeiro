@@ -18,8 +18,7 @@ const SECRET_PATTERNS = [
   { re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/, nome: "chave privada" },
 ];
 
-const DATA_EXTENSIONS = /\.(ofx|csv|xlsx|db|sqlite)$/i;
-const FIXTURES = /(^|[\\/])tests[\\/].*[\\/]Fixtures[\\/]/i;
+const DATA_EXTENSIONS = /\.(ofx|csv|xlsx|db|sqlite|dump|backup|sql)$/i;
 const DADOS_DIR = /(^|[\\/])dados([\\/]|$)/i;
 
 const deny = (motivo) => ({ decision: "deny", motivo });
@@ -32,7 +31,7 @@ function normalizePath(p) {
 function isRealDataPath(p) {
   const path = normalizePath(p);
   if (DADOS_DIR.test(path)) return true;
-  return DATA_EXTENSIONS.test(path) && !FIXTURES.test(path);
+  return DATA_EXTENSIONS.test(path);
 }
 
 function findSecret(text) {
@@ -117,7 +116,7 @@ export function checkCommand(command, { branch } = {}) {
     // As aspas saem do caminho: "dados/x.csv" é o mesmo arquivo que dados/x.csv.
     const caminhos = addArgs.split(/\s+/).map((arg) => arg.replace(/["']/g, ""));
     if (caminhos.some((arg) => arg && !arg.startsWith("-") && isRealDataPath(arg))) {
-      return deny("Esse git add inclui dados/ ou um extrato fora de tests/**/Fixtures/. Dados financeiros reais nunca entram no git.");
+      return deny("Esse git add inclui dados/, um extrato ou um dump do banco. Dados financeiros reais nunca entram no git, e teste usa dado fictício montado em memória.");
     }
   }
 
@@ -179,8 +178,8 @@ export function checkWrite(filePath, content) {
     return deny("dados/ guarda os arquivos reais do dono do repositório. O agente lê para entender o layout, mas não escreve ali.");
   }
 
-  if (DATA_EXTENSIONS.test(path) && !FIXTURES.test(path)) {
-    return ask("Arquivo de extrato fora de tests/**/Fixtures/. Se é fixture, mova para lá; se é dado real, não deve ser criado pelo agente.");
+  if (DATA_EXTENSIONS.test(path)) {
+    return ask("Arquivo de extrato ou dump do banco. Teste usa dado fictício montado em memória, e dado real não deve ser criado pelo agente.");
   }
 
   const guarded = [

@@ -47,10 +47,9 @@ for f in $files; do
       continue ;;
   esac
 
-  case "$f" in
-    tests/*/Fixtures/*) ;;
-    *.ofx|*.OFX|*.csv|*.CSV|*.xlsx|*.XLSX|*.db|*.sqlite)
-      erro "$f: extrato ou banco fora de tests/**/Fixtures/"
+  case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in
+    *.ofx|*.csv|*.xlsx|*.db|*.sqlite|*.dump|*.backup|*.sql)
+      erro "$f: extrato, banco ou dump do banco"
       continue ;;
   esac
 

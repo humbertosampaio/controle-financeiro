@@ -415,8 +415,8 @@ FodyWeavers.xsd
 # Resultados do script de cobertura de código
 /coveragereport
 
-# Dados financeiros reais: extratos, faturas e bancos locais nunca vão para o git.
-# Fixtures fictícias de teste ficam em tests/**/Fixtures/ e são liberadas abaixo.
+# Dados financeiros reais: extratos, faturas, bancos locais e dumps do banco nunca vão para o git,
+# em pasta nenhuma. Teste usa dado fictício montado em memória.
 /dados/
 /volumes/
 *.ofx
@@ -424,4 +424,6 @@ FodyWeavers.xsd
 *.xlsx
 *.db
 *.sqlite
-!tests/**/Fixtures/**
+*.dump
+*.backup
+*.sql
