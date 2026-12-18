@@ -45,11 +45,59 @@ public sealed class ExtratoDeTeste
         TarifaRepetida = tarifaRepetida.SemCategoria().ComoSaida();
     }
 
-    public Extrato Completo()
-    {
-        LancamentoConta[] lancamentos = [Saida, Entrada, OutraSaida, TarifaRepetida, TarifaRepetida];
-        Periodo periodo = Periodo.Criar(lancamentos.Min(l => l.Data), lancamentos.Max(l => l.Data)).Value;
+    public Extrato Completo() => Montar(Lancamentos());
 
-        return ExtratoOpenFinance.Criar(Banco, TipoConta, SufixoConta, periodo, lancamentos).Value;
+    /// <summary>O extrato completo sem a <see cref="Saida"/>, como o que a conta trazia antes de ela entrar.</summary>
+    public Extrato SemSaida() => Montar(Lancamentos().Where(l => l != Saida));
+
+    /// <summary>
+    /// O extrato completo sem a <see cref="Saida"/>, no mesmo período do <see cref="Completo"/>, como o banco que deixa de
+    /// trazer um lançamento já importado.
+    /// </summary>
+    public Extrato SemSaidaNoMesmoPeriodo() => Montar(Lancamentos().Where(l => l != Saida), Completo().Periodo);
+
+    /// <summary>
+    /// O extrato seguinte da conta, que começa <paramref name="diasSemImportacao"/> dias depois do fim do
+    /// <see cref="Completo"/>: as mesmas linhas, deslocadas para o período seguinte, com a identidade remontada da data nova.
+    /// </summary>
+    public Extrato Seguinte(int diasSemImportacao)
+    {
+        Periodo periodo = Completo().Periodo;
+        int dias = periodo.Fim.DayNumber - periodo.Inicio.DayNumber + 1 + diasSemImportacao;
+
+        return Montar(Lancamentos().Select(l => Deslocado(l, dias)));
+    }
+
+    private LancamentoConta[] Lancamentos() => [Saida, Entrada, OutraSaida, TarifaRepetida, TarifaRepetida];
+
+    private Extrato Montar(IEnumerable<LancamentoConta> lancamentos)
+    {
+        LancamentoConta[] lancamentosExtrato = lancamentos.ToArray();
+        Periodo periodo = Periodo.Criar(lancamentosExtrato.Min(l => l.Data), lancamentosExtrato.Max(l => l.Data)).Value;
+
+        return Montar(lancamentosExtrato, periodo);
+    }
+
+    private Extrato Montar(IEnumerable<LancamentoConta> lancamentos, Periodo periodo) =>
+        ExtratoOpenFinance.Criar(Banco, TipoConta, SufixoConta, periodo, lancamentos.ToArray()).Value;
+
+    /// <summary>O lançamento <paramref name="dias"/> dias depois, com a identidade dos campos dele, como o gerado.</summary>
+    private static LancamentoConta Deslocado(LancamentoConta lancamento, int dias)
+    {
+        DateOnly data = lancamento.Data.AddDays(dias);
+        IdentidadeLancamento identidade = IdentidadeLancamento.Composta(data)
+            .ComHora(lancamento.Hora)
+            .ComValor(lancamento.Valor)
+            .ComTexto(lancamento.Descricao)
+            .ComTexto(lancamento.Contraparte);
+
+        return LancamentoConta.Criar(
+            data,
+            lancamento.Hora,
+            lancamento.Valor,
+            lancamento.Descricao,
+            lancamento.Contraparte,
+            categoriaBanco: null,
+            identidade);
     }
 }

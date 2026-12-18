@@ -24,8 +24,11 @@ public sealed class FaturaDeTeste
     /// <summary>Os cartões da fatura: o físico e o virtual.</summary>
     public const int QuantidadeCartoes = 2;
 
-    private readonly LancamentoCartao _pagamentoFaturaAnterior;
-    private readonly LancamentoCartao _estorno;
+    /// <summary>
+    /// Quantos dias depois do dia do cartão o banco empurra o vencimento na <see cref="ComVencimentoEmpurrado"/>, dentro da
+    /// tolerância do ciclo (<see cref="Cartao.ToleranciaDiasVencimento"/>) e no mesmo mês.
+    /// </summary>
+    private const int DiasVencimentoEmpurrado = 3;
 
     /// <summary>A primeira parcela que tem outra antes dela.</summary>
     private const int NumeroPrimeiraParcelaComAnterior = 2;
@@ -35,6 +38,9 @@ public sealed class FaturaDeTeste
     public SufixoCartao SufixoVirtual { get; }
     public VencimentoFatura Vencimento { get; }
     public MesReferencia MesVencimento => Vencimento.Mes;
+
+    /// <summary>O vencimento da <see cref="ComVencimentoEmpurrado"/>, no mesmo mês, alguns dias depois do <see cref="Vencimento"/>.</summary>
+    public VencimentoFatura VencimentoEmpurrado => (VencimentoFatura)Vencimento.Value.AddDays(DiasVencimentoEmpurrado);
 
     /// <summary>Do cartão físico.</summary>
     public LancamentoCartao CompraAVista { get; }
@@ -50,6 +56,12 @@ public sealed class FaturaDeTeste
 
     /// <summary>Do cartão físico, numa parcela que não é a primeira nem a última.</summary>
     public LancamentoCartao CompraParcelada { get; }
+
+    /// <summary>Do cartão físico, a entrada que paga a fatura anterior.</summary>
+    public LancamentoCartao PagamentoFaturaAnterior { get; }
+
+    /// <summary>A entrada do cartão virtual que estorna uma compra.</summary>
+    public LancamentoCartao Estorno { get; }
 
     /// <summary>A parcela da <see cref="CompraParcelada"/> que a fatura traz.</summary>
     public Parcela Parcela => CompraParcelada.Parcela!;
@@ -85,8 +97,8 @@ public sealed class FaturaDeTeste
         CompraAVistaVirtual = CompraNoMes(compraAVistaVirtual, mesCompras);
         CompraRepetida = CompraNoMes(compraRepetida, mesCompras);
         CompraParcelada = Parcelada(compraParcelada, mesCompras);
-        _estorno = Remontar(NoMes(estorno, mesCompras, parcela: null).ComoEntrada());
-        _pagamentoFaturaAnterior = Remontar(NoMes(pagamentoFaturaAnterior, mesCompras, parcela: null)).ComoPagamentoFaturaAnterior();
+        Estorno = Remontar(NoMes(estorno, mesCompras, parcela: null).ComoEntrada());
+        PagamentoFaturaAnterior = Remontar(NoMes(pagamentoFaturaAnterior, mesCompras, parcela: null)).ComoPagamentoFaturaAnterior();
     }
 
     public Fatura Completa() => Montar(Lancamentos(CompraParcelada));
@@ -105,6 +117,23 @@ public sealed class FaturaDeTeste
         return Montar(Lancamentos(NaParcelaSeguinte(comOutroTexto)));
     }
 
+    /// <summary>
+    /// A fatura do mês seguinte ao do <see cref="Vencimento"/>, no mesmo dia, com os lançamentos da completa e a compra
+    /// parcelada na <see cref="ParcelaSeguinte"/>, como o banco que repete na fatura seguinte o que a anterior já trazia.
+    /// </summary>
+    public Fatura NaFaturaSeguinte() =>
+        Fatura.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Lancamentos(NaParcelaSeguinte(CompraParcelada))).Value;
+
+    /// <summary>A fatura completa sem o <see cref="PagamentoFaturaAnterior"/>, como a primeira fatura do cartão.</summary>
+    public Fatura SemPagamentoFaturaAnterior() =>
+        Montar(Lancamentos(CompraParcelada).Where(l => !l.Lancamento.EhPagamentoFaturaAnterior));
+
+    /// <summary>
+    /// A fatura completa vencendo no <see cref="VencimentoEmpurrado"/>, como o banco que empurra o vencimento de um fim de
+    /// semana ou feriado para o dia útil seguinte.
+    /// </summary>
+    public Fatura ComVencimentoEmpurrado() => Fatura.Criar(Banco, VencimentoEmpurrado, Lancamentos(CompraParcelada)).Value;
+
     /// <summary>A fatura só com os lançamentos de um cartão, como a de um cartão importada à parte.</summary>
     public Fatura ApenasLancamentosFinal(SufixoCartao sufixo) =>
         Montar(Lancamentos(CompraParcelada).Where(l => l.SufixoCartao == sufixo));
@@ -121,8 +150,8 @@ public sealed class FaturaDeTeste
             LancamentoFatura.Criar(CompraAVistaVirtual, SufixoVirtual),
             LancamentoFatura.Criar(parcelada, SufixoFisico),
             LancamentoFatura.Criar(OutraCompraAVista, SufixoFisico),
-            LancamentoFatura.Criar(_pagamentoFaturaAnterior, SufixoFisico),
-            LancamentoFatura.Criar(_estorno, SufixoVirtual),
+            LancamentoFatura.Criar(PagamentoFaturaAnterior, SufixoFisico),
+            LancamentoFatura.Criar(Estorno, SufixoVirtual),
             LancamentoFatura.Criar(CompraRepetida, SufixoVirtual),
             LancamentoFatura.Criar(CompraRepetida, SufixoVirtual),
         ];

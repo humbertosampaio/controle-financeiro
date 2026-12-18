@@ -44,6 +44,13 @@ internal static class ImportacaoExtensions
                 (ImportacaoExtratoAppService importacao, IdUsuario id) => importacao.ImportarAsync(id, FonteImportacao.OpenFinanceConta, extrato, CancellationToken.None));
         }
 
+        public async Task<ExtratoImportadoDto> ImportarExtratoComSucessoAsync(Guid idUsuario, Extrato extrato)
+        {
+            Result<ExtratoImportadoDto, Erro> importacao = await api.ImportarExtratoAsync(idUsuario, extrato);
+            importacao.Should().Succeed();
+            return importacao.Value;
+        }
+
         public Task<Result<FaturaImportadaDto, Erro>> ImportarFaturaAsync(Guid idUsuario, Fatura fatura)
         {
             return api.ExecutarComoUsuarioAsync(
@@ -65,9 +72,7 @@ internal static class ImportacaoExtensions
             await api.ResolverContaExtratoAsync(idUsuario, extrato);
             await api.ResolverBeneficiariosExtratoAsync(idUsuario, extrato);
 
-            Result<ExtratoImportadoDto, Erro> importacao = await api.ImportarExtratoAsync(idUsuario, extrato);
-            importacao.Should().Succeed();
-            return importacao.Value;
+            return await api.ImportarExtratoComSucessoAsync(idUsuario, extrato);
         }
 
         /// <summary>A fatura completa importada depois de cadastrados os cartões, os beneficiários e as categorias dela.</summary>
@@ -202,7 +207,7 @@ internal static class ImportacaoExtensions
             });
         }
 
-        private async Task<PendenciasExtratoDto> ListarPendenciasExtratoAsync(Guid idUsuario, Extrato extrato)
+        public async Task<PendenciasExtratoDto> ListarPendenciasExtratoAsync(Guid idUsuario, Extrato extrato)
         {
             Result<PendenciasExtratoDto, Erro> pendencias = await api.ExecutarComoUsuarioAsync(
                 idUsuario,
@@ -211,11 +216,20 @@ internal static class ImportacaoExtensions
             return pendencias.Value;
         }
 
-        private Task<PendenciasFaturaDto> ListarPendenciasFaturaAsync(Guid idUsuario, Fatura fatura)
+        public Task<PendenciasFaturaDto> ListarPendenciasFaturaAsync(Guid idUsuario, Fatura fatura)
         {
             return api.ExecutarComoUsuarioAsync(
                 idUsuario,
                 (PendenciasImportacaoAppService pendenciasImportacao, IdUsuario id) => pendenciasImportacao.ListarDaFaturaAsync(id, fatura, CancellationToken.None));
+        }
+
+        /// <summary>A importação recusada não grava transação, importação, despesa nem a mensagem da fatura importada.</summary>
+        public async Task DeveEstarSemImportacaoAsync()
+        {
+            (await api.ObterTodosAsync(db => db.Transacoes)).Should().BeEmpty();
+            (await api.ObterTodosAsync(db => db.Importacoes)).Should().BeEmpty();
+            (await api.ObterTodosAsync(db => db.Despesas)).Should().BeEmpty();
+            (await api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "fatura-cartao-importada"))).Should().BeEmpty();
         }
 
         private async Task CadastrarBeneficiariosPendentesAsync(Guid idUsuario, IReadOnlyList<Alias> pendentes)
