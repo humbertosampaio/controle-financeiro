@@ -28,4 +28,15 @@ public sealed class ConexaoOpenFinanceTests
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("origens");
     }
+
+    [Theory, DomainAutoData]
+    public void Equals_Quando_MesmosCamposEOrigens_Deve_SerIgual(ReferenciaOpenFinance referenciaCartao)
+    {
+        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(Banco.C6, referenciaCartao);
+        ConexaoOpenFinance conexao = ConexaoOpenFinance.Criar(Banco.C6, SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: null, [cartao]);
+
+        ConexaoOpenFinance outraConexao = ConexaoOpenFinance.Criar(Banco.C6, SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: null, [cartao]);
+
+        outraConexao.Should().Be(conexao);
+    }
 }
