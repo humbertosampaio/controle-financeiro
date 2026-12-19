@@ -58,11 +58,10 @@ public sealed class ImportacaoFaturaAppService
     /// <param name="idUsuario">Um usuário que existe.</param>
     public async Task<Result<FaturaImportadaDto, Erro>> ImportarAsync(
         IdUsuario idUsuario,
-        FonteImportacao fonte,
         Fatura fatura,
         CancellationToken ct)
     {
-        return await AplicarAsync(idUsuario, fonte, fatura, ct)
+        return await AplicarAsync(idUsuario, fatura, ct)
             .Tap(() => _unitOfWork.CommitAsync(ct));
     }
 
@@ -74,7 +73,6 @@ public sealed class ImportacaoFaturaAppService
     /// <param name="idUsuario">Um usuário que existe.</param>
     public async Task<Result<FaturaImportadaDto, Erro>> AplicarAsync(
         IdUsuario idUsuario,
-        FonteImportacao fonte,
         Fatura fatura,
         CancellationToken ct)
     {
@@ -98,7 +96,6 @@ public sealed class ImportacaoFaturaAppService
                 beneficiariosDoUsuario,
                 categoriasDoUsuario,
                 parceladasDoUsuario,
-                fonte,
                 fatura,
                 cartoes))
             .Map(lotes => AcrescentarAsync(
@@ -124,7 +121,6 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
-        FonteImportacao fonte,
         Fatura fatura,
         IReadOnlyList<Cartao> cartoes)
     {
@@ -140,7 +136,6 @@ public sealed class ImportacaoFaturaAppService
                 beneficiariosDoUsuario,
                 categoriasDoUsuario,
                 parceladasDoUsuario,
-                fonte,
                 fatura,
                 cartao,
                 importadaEm);
@@ -160,7 +155,6 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
-        FonteImportacao fonte,
         Fatura fatura,
         Cartao cartao,
         DateTimeOffset importadaEm)
@@ -172,7 +166,6 @@ public sealed class ImportacaoFaturaAppService
                 cartao,
                 cartoesUsuario,
                 importacoesFaturaMes,
-                fonte,
                 fatura.PeriodoCartao(cartao.Sufixo),
                 fatura.Vencimento,
                 lancamentos.Count,

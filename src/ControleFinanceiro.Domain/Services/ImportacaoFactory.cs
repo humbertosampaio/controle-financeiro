@@ -16,12 +16,11 @@ public static class ImportacaoFactory
     /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
     public static ImportacaoExtrato Registrar(
         ContaBancaria conta,
-        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
     {
-        return ImportacaoExtrato.Registrar(conta.IdUsuario, conta.Id, fonte, periodo, lidas, importadaEm);
+        return ImportacaoExtrato.Registrar(conta.IdUsuario, conta.Id, periodo, lidas, importadaEm);
     }
 
     /// <summary>
@@ -37,7 +36,6 @@ public static class ImportacaoFactory
         Cartao cartao,
         IReadOnlyCollection<Cartao> cartoesUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturaMes,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
@@ -47,7 +45,6 @@ public static class ImportacaoFactory
             .Map(() => ImportacaoFatura.Registrar(
                 cartao.IdUsuario,
                 cartao.Id,
-                fonte,
                 periodo,
                 vencimento,
                 lidas,

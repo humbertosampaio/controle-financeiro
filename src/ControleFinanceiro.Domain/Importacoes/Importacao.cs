@@ -11,7 +11,7 @@ public readonly partial struct IdImportacao
 }
 
 /// <summary>
-/// O registro de uma importação: de qual fonte, que período cobria e quantos lançamentos trazia. O extrato de uma
+/// O registro de uma importação: que período cobria e quantos lançamentos trazia. O extrato de uma
 /// conta é a <see cref="ImportacaoExtrato"/>, e a fatura de um cartão, com o vencimento, a <see cref="ImportacaoFatura"/>.
 /// </summary>
 /// <remarks>
@@ -21,13 +21,9 @@ public readonly partial struct IdImportacao
 public abstract class Importacao : AggregateRoot<IdImportacao>, IPertenceAoUsuario
 {
     public IdUsuario IdUsuario { get; private set; }
-    public FonteImportacao Fonte { get; private set; } = null!;
     public Periodo Periodo { get; private set; } = null!;
     public int Lidas { get; private set; }
     public DateTimeOffset ImportadaEm { get; private set; }
-
-    /// <summary>Verdadeiro quando a importação veio do Open Finance, e não de um arquivo.</summary>
-    public bool EhOpenFinance => FonteImportacao.OpenFinance.Contains(Fonte);
 
     protected Importacao()
     {
@@ -37,7 +33,6 @@ public abstract class Importacao : AggregateRoot<IdImportacao>, IPertenceAoUsuar
     protected Importacao(
         IdImportacao id,
         IdUsuario idUsuario,
-        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
@@ -46,7 +41,6 @@ public abstract class Importacao : AggregateRoot<IdImportacao>, IPertenceAoUsuar
         ArgumentOutOfRangeException.ThrowIfNegative(lidas);
 
         IdUsuario = idUsuario;
-        Fonte = fonte;
         Periodo = periodo;
         Lidas = lidas;
         ImportadaEm = importadaEm;

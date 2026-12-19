@@ -52,11 +52,10 @@ public sealed class ImportacaoExtratoAppService
     /// <param name="idUsuario">Um usuário que existe.</param>
     public async Task<Result<ExtratoImportadoDto, Erro>> ImportarAsync(
         IdUsuario idUsuario,
-        FonteImportacao fonte,
         Extrato extrato,
         CancellationToken ct)
     {
-        return await AplicarAsync(idUsuario, fonte, extrato, ct)
+        return await AplicarAsync(idUsuario, extrato, ct)
             .Tap(() => _unitOfWork.CommitAsync(ct));
     }
 
@@ -66,7 +65,6 @@ public sealed class ImportacaoExtratoAppService
     /// <param name="idUsuario">Um usuário que existe.</param>
     public async Task<Result<ExtratoImportadoDto, Erro>> AplicarAsync(
         IdUsuario idUsuario,
-        FonteImportacao fonte,
         Extrato extrato,
         CancellationToken ct)
     {
@@ -77,7 +75,7 @@ public sealed class ImportacaoExtratoAppService
 
         return await ContaBancariaFactory
             .Obter(idUsuario, contasDoUsuario, extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
-            .Bind(conta => MontarLote(idUsuario, categoriasDoUsuario, fonte, extrato, conta))
+            .Bind(conta => MontarLote(idUsuario, categoriasDoUsuario, extrato, conta))
             .Map(lote => AcrescentarAsync(extrato, beneficiariosSemAlias, lote, ct));
     }
 
@@ -85,13 +83,11 @@ public sealed class ImportacaoExtratoAppService
     private Result<LoteConta, Erro> MontarLote(
         IdUsuario idUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
-        FonteImportacao fonte,
         Extrato extrato,
         ContaBancaria conta)
     {
         ImportacaoExtrato importacao = ImportacaoFactory.Registrar(
             conta,
-            fonte,
             extrato.Periodo,
             extrato.Lancamentos.Count,
             _timeProvider.GetUtcNow());

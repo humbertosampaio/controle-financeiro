@@ -41,7 +41,7 @@ internal static class ImportacaoExtensions
         {
             return api.ExecutarComoUsuarioAsync(
                 idUsuario,
-                (ImportacaoExtratoAppService importacao, IdUsuario id) => importacao.ImportarAsync(id, FonteImportacao.OpenFinanceConta, extrato, CancellationToken.None));
+                (ImportacaoExtratoAppService importacao, IdUsuario id) => importacao.ImportarAsync(id, extrato, CancellationToken.None));
         }
 
         public async Task<ExtratoImportadoDto> ImportarExtratoComSucessoAsync(Guid idUsuario, Extrato extrato)
@@ -55,7 +55,7 @@ internal static class ImportacaoExtensions
         {
             return api.ExecutarComoUsuarioAsync(
                 idUsuario,
-                (ImportacaoFaturaAppService importacao, IdUsuario id) => importacao.ImportarAsync(id, FonteImportacao.OpenFinanceCartao, fatura, CancellationToken.None));
+                (ImportacaoFaturaAppService importacao, IdUsuario id) => importacao.ImportarAsync(id, fatura, CancellationToken.None));
         }
 
         public async Task<FaturaImportadaDto> ImportarFaturaComSucessoAsync(Guid idUsuario, Fatura fatura)

@@ -20,7 +20,6 @@ public sealed class ImportacaoExtratoGenerator : ISpecimenBuilder
 
         return ImportacaoFactory.Registrar(
             context.Create<ContaBancaria>(),
-            FonteImportacao.Contas[context.Create<int>() % FonteImportacao.Contas.Count],
             context.Create<Periodo>(),
             context.Create<byte>(),
             context.Create<DateTimeOffset>());

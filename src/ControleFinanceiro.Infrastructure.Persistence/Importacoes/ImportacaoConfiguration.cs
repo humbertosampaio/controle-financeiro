@@ -45,9 +45,6 @@ internal sealed class ImportacaoConfiguration : IEntityTypeConfiguration<Importa
             .HasForeignKey(i => i.IdUsuario)
             .OnDelete(DeleteBehavior.Cascade);
 
-        entity.Property(i => i.Fonte)
-            .HasColumnName("fonte");
-
         entity.ComplexProperty(i => i.Periodo, periodo =>
         {
             periodo.Property(p => p.Inicio)

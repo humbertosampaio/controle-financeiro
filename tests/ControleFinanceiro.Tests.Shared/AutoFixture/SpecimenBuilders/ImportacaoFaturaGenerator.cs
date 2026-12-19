@@ -25,7 +25,6 @@ public sealed class ImportacaoFaturaGenerator : ISpecimenBuilder
                 cartao,
                 cartoesUsuario: [cartao],
                 importacoesFaturaMes: [],
-                FonteImportacao.Cartoes[context.Create<int>() % FonteImportacao.Cartoes.Count],
                 context.Create<Periodo>(),
                 context.Create<VencimentoFatura>(),
                 context.Create<byte>(),

@@ -44,7 +44,6 @@ public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
         ContaBancaria conta = (await _api.ObterTodosAsync(db => db.Contas)).Should().ContainSingle().Subject;
         ImportacaoExtrato importacao = (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoExtrato>())).Should().ContainSingle().Subject;
         importacao.IdConta.Should().Be(conta.Id);
-        importacao.Fonte.Should().BeSameAs(FonteImportacao.OpenFinanceConta);
         importacao.Periodo.Should().Be(completo.Periodo);
         (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>())).Should()
             .HaveSameCount(completo.Lancamentos)

@@ -24,12 +24,11 @@ public sealed class ImportacaoFatura : Importacao
         IdImportacao id,
         IdUsuario idUsuario,
         IdCartao idCartao,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
         DateTimeOffset importadaEm)
-            : base(id, idUsuario, fonte, periodo, lidas, importadaEm)
+            : base(id, idUsuario, periodo, lidas, importadaEm)
     {
         IdCartao = idCartao;
         Vencimento = vencimento;
@@ -41,20 +40,15 @@ public sealed class ImportacaoFatura : Importacao
     /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono do cartão, e só a
     /// <see cref="Services.ImportacaoFactory"/>, que recebe o cartão, garante isso.
     /// </remarks>
-    /// <exception cref="ArgumentException">Quando a <paramref name="fonte"/> não é de cartão.</exception>
     internal static ImportacaoFatura Registrar(
         IdUsuario idUsuario,
         IdCartao idCartao,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
         DateTimeOffset importadaEm)
     {
-        if (!FonteImportacao.Cartoes.Contains(fonte))
-            throw new ArgumentException("A importação da fatura é de uma fonte de cartão.", nameof(fonte));
-
-        ImportacaoFatura importacao = new(IdImportacao.FromNewVersion7Guid(), idUsuario, idCartao, fonte, periodo, vencimento, lidas, importadaEm);
+        ImportacaoFatura importacao = new(IdImportacao.FromNewVersion7Guid(), idUsuario, idCartao, periodo, vencimento, lidas, importadaEm);
         importacao.RegistrarEvento(new FaturaCartaoImportadaEvent(idUsuario, importacao.Id, idCartao));
 
         return importacao;

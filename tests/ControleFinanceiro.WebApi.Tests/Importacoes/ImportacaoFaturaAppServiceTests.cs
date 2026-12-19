@@ -49,7 +49,7 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
         List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
         List<ImportacaoFatura> importacoes = await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>());
         importacoes.Select(i => i.IdCartao).Should().BeEquivalentTo(cartoes.Select(c => c.Id));
-        importacoes.Should().OnlyContain(i => i.Fonte == FonteImportacao.OpenFinanceCartao && i.Vencimento == fatura.Vencimento);
+        importacoes.Should().OnlyContain(i => i.Vencimento == fatura.Vencimento);
 
         List<TransacaoCartao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>());
         transacoes.Should()

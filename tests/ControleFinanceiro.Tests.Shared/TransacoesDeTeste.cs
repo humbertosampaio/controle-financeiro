@@ -36,7 +36,7 @@ public sealed class TransacoesDeTeste
     public TransacaoConta DaConta(Lancamento linha)
     {
         LancamentoConta lancamento = linha.NaConta();
-        ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, FonteImportacao.OpenFinanceConta, _periodo, lidas: 1, _importadaEm);
+        ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, _periodo, lidas: 1, _importadaEm);
         return LoteTransacoesContaFactory.Criar(_idUsuario, categoriasDoUsuario: [], _conta, importacao, [lancamento]).Value.Single();
     }
 
@@ -52,7 +52,7 @@ public sealed class TransacoesDeTeste
     {
         LancamentoCartao lancamento = linha.NoCartao();
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, _periodo, _vencimentoFatura, lidas: 1, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _periodo, _vencimentoFatura, lidas: 1, _importadaEm)
             .Value;
         return LoteTransacoesCartaoFactory.Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, [lancamento]).Value.Single();
     }
