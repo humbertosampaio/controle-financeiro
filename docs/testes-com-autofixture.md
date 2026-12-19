@@ -2,7 +2,7 @@
 
 O AutoFixture existe aqui para uma coisa: **dar ao teste um objeto válido sem que ele precise saber os valores de dentro.** Um teste do cadastro de cartão precisa de um `Usuario` cadastrado, mas não liga para o nome nem para a renda. Se o teste montasse o usuário à mão, um `"Maria"` e um `5000m` apareceriam no código como se importassem para o resultado.
 
-Por isso, a regra é: **o que o teste não verifica, o AutoFixture gera; o que ele verifica, o teste declara.**
+Por isso, a regra é: **o que o teste não verifica, o AutoFixture gera; o que ele verifica, o teste declara.** Declarar não é fixar: o valor gerado que o teste lê no assert, como o parâmetro ou a propriedade do cenário, já está declarado. O literal fica para o valor que é a própria regra, como um limite ou o texto de uma mensagem.
 
 ## Como um objeto válido nasce
 
