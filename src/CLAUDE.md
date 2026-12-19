@@ -49,9 +49,9 @@ O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (us
 Prefira uma cadeia plana de métodos ao encadear etapas que devolvem `Result` ou `Maybe`, mas a legibilidade decide: quando a forma plana ficar mais difícil de ler que um `Bind` aninhado curto, um `if (result.IsFailure) return ...` ou um laço comum, use a alternativa. A forma preferida:
 
 - as etapas se encadeiam com `Bind`, `Map`, `Ensure`, `MapError` e `Match` no mesmo nível, sem `Bind` dentro do lambda de outro e sem query syntax;
-- cada etapa é um método privado que recebe só o que a anterior produziu, como method group quando a assinatura bate (`.Bind(LerContaEPeriodo)`);
-- quando a etapa seguinte precisa de mais de um valor, a anterior devolve uma tupla nomeada com alias no topo do arquivo, com namespace completo (`using ContaEPeriodo = (ControleFinanceiro.Domain.Contas.SufixoConta Sufixo, ...);`), em vez de record auxiliar ou closure;
-- o método que monta a tupla pode aninhar um nível: `LerSufixoConta(c).Bind(sufixo => LerPeriodo(c).Map(periodo => (sufixo, periodo)))`. O `Result.Combine` só serve quando todas as falhas devem aparecer juntas;
+- cada etapa é um método privado que recebe só o que a anterior produziu, como method group quando a assinatura bate (`.Bind(Resolver)`);
+- quando a etapa seguinte precisa de mais de um valor, a anterior devolve uma tupla nomeada com alias no topo do arquivo, com namespace completo (`using Resolvido = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> Novas, ...);`), em vez de record auxiliar ou closure;
+- o método que monta a tupla pode aninhar um nível: `ObterTipoConta(conta.Subtype).Bind(tipo => ObterSufixo(conta).Map(sufixo => (tipo, sufixo)))`, do `ConexaoPluggy.CriarConta`. O `Result.Combine` só serve quando todas as falhas devem aparecer juntas;
 - laço sobre I/O pode ser imperativo, dentro de um método que devolve `Result`.
 
 Exemplo: `CadastrarLoteCategoriasEndpoint.HandleAsync`.
