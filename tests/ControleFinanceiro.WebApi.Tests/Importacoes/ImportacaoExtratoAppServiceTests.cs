@@ -15,7 +15,7 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 
 /// <summary>
 /// A importação do extrato pelo <see cref="ImportacaoExtratoAppService"/>, pela ponte <see cref="ImportacaoExtensions"/>,
-/// com a conta e os beneficiários cadastrados pela API e o que foi gravado lido do banco.
+/// com os beneficiários cadastrados pela API e o que foi gravado lido do banco.
 /// </summary>
 [Collection(ApiCollection.Nome)]
 public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
@@ -32,7 +32,7 @@ public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Importar_Quando_PrimeiroExtratoConta_Deve_GravarAsTransacoesEAImportacaoNaContaCadastrada(
+    public async Task Importar_Quando_PrimeiroExtratoConta_Deve_GravarAsTransacoesEAImportacaoNaConta(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
     {
@@ -68,14 +68,36 @@ public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Importar_Quando_ContaNaoCadastrada_Deve_FalharSemGravar(CadastrarUsuarioRequest cadastro, ExtratoDeTeste extrato)
+    public async Task Importar_Quando_ContaNaoCadastrada_Deve_CriarAContaEGravar(CadastrarUsuarioRequest cadastro, ExtratoDeTeste extrato)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Extrato completo = extrato.Completo();
 
-        Result<ExtratoImportadoDto, Erro> importacao = await _api.ImportarExtratoAsync(idUsuario, extrato.Completo());
+        ExtratoImportadoDto importado = await _api.ImportarExtratoComSucessoAsync(idUsuario, completo);
 
-        importacao.Should().FailWith(ErroContaNaoResolvida.Instancia);
-        await _api.DeveEstarSemImportacaoAsync();
+        importado.ContaCriada.Should().BeTrue();
+        ContaBancaria conta = (await _api.ObterTodosAsync(db => db.Contas)).Should().ContainSingle().Subject;
+        conta.Id.Should().Be(importado.IdConta);
+        conta.IdUsuario.Value.Should().Be(idUsuario);
+        conta.Banco.Should().Be(completo.Banco);
+        conta.Tipo.Should().Be(completo.TipoConta);
+        conta.Sufixo.Should().Be(completo.SufixoConta);
+        (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>())).Should()
+            .HaveSameCount(completo.Lancamentos)
+            .And.OnlyContain(t => t.IdConta == conta.Id);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Importar_Quando_ContaJaExiste_Deve_UsarAContaSemCriarOutra(CadastrarUsuarioRequest cadastro, ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        ExtratoImportadoDto primeiro = await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+
+        ExtratoImportadoDto seguinte = await _api.ImportarExtratoComSucessoAsync(idUsuario, extrato.Seguinte(diasSemImportacao: 1));
+
+        seguinte.ContaCriada.Should().BeFalse();
+        seguinte.IdConta.Should().Be(primeiro.IdConta);
+        (await _api.ObterTodosAsync(db => db.Contas)).Should().ContainSingle();
     }
 
     [Theory, ApiAutoData]
@@ -98,20 +120,26 @@ public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Importar_Quando_ContaCadastradaApenasPorOutroUsuario_Deve_FalharSemGravar(
+    public async Task Importar_Quando_ContaCadastradaApenasPorOutroUsuario_Deve_CriarAContaDoUsuario(
         CadastrarUsuarioRequest cadastro,
         CadastrarUsuarioRequest cadastroOutroUsuario,
         ExtratoDeTeste extrato)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Guid idOutroUsuario = await _api.CadastrarUsuarioAsync(cadastroOutroUsuario);
-        Extrato completo = extrato.Completo();
-        await _api.ResolverContaExtratoAsync(idOutroUsuario, completo);
+        Guid idContaOutroUsuario = await _api.AdicionarContaAsync(idOutroUsuario, new AdicionarContaRequest
+        {
+            Banco = extrato.Banco,
+            Tipo = extrato.TipoConta,
+            Sufixo = extrato.SufixoConta.ToString(),
+        });
 
-        Result<ExtratoImportadoDto, Erro> importacao = await _api.ImportarExtratoAsync(idUsuario, completo);
+        ExtratoImportadoDto importado = await _api.ImportarExtratoComSucessoAsync(idUsuario, extrato.Completo());
 
-        importacao.Should().FailWith(ErroContaNaoResolvida.Instancia);
-        await _api.DeveEstarSemImportacaoAsync();
+        importado.ContaCriada.Should().BeTrue();
+        importado.IdConta.Value.Should().NotBe(idContaOutroUsuario);
+        (await _api.ObterTodosAsync(db => db.Contas)).Should().ContainSingle(c => c.Id == importado.IdConta)
+            .Which.IdUsuario.Value.Should().Be(idUsuario);
     }
 
     [Theory, ApiAutoData]
@@ -121,7 +149,6 @@ public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Extrato completo = extrato.Completo();
-        await _api.ResolverContaExtratoAsync(idUsuario, completo);
         await _api.ImportarExtratoComSucessoAsync(idUsuario, extrato.SemSaida());
 
         ExtratoImportadoDto importado = await _api.ImportarExtratoComSucessoAsync(idUsuario, completo);
@@ -152,7 +179,6 @@ public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Extrato completo = extrato.Completo();
-        await _api.ResolverContaExtratoAsync(idUsuario, completo);
         await _api.ImportarExtratoComSucessoAsync(idUsuario, extrato.SemSaidaNoMesmoPeriodo());
 
         ExtratoImportadoDto importado = await _api.ImportarExtratoComSucessoAsync(idUsuario, completo);
@@ -167,7 +193,6 @@ public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Extrato completo = extrato.Completo();
-        await _api.ResolverContaExtratoAsync(idUsuario, completo);
         PendenciasExtratoDto pendencias = await _api.ListarPendenciasExtratoAsync(idUsuario, completo);
 
         ExtratoImportadoDto importado = await _api.ImportarExtratoComSucessoAsync(idUsuario, completo);
@@ -183,7 +208,6 @@ public sealed class ImportacaoExtratoAppServiceTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Extrato completo = extrato.Completo();
-        await _api.ResolverContaExtratoAsync(idUsuario, completo);
         await _api.ImportarExtratoComSucessoAsync(idUsuario, completo);
 
         ExtratoImportadoDto seguinte = await _api.ImportarExtratoComSucessoAsync(idUsuario, extrato.Seguinte(diasSemImportacao));

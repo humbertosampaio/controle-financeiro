@@ -49,23 +49,6 @@ public static class ContaBancariaFactory
     }
 
     /// <summary>
-    /// A conta de onde veio um extrato, o que a importação usa: falha com <see cref="ErroContaNaoResolvida"/> quando o
-    /// usuário não a tem, e com <see cref="ErroContaDeOutroTipo"/> quando a tem com outro tipo.
-    /// </summary>
-    /// <param name="contasDoUsuario">Todas as contas do usuário, e só as dele.</param>
-    /// <exception cref="ArgumentException">Quando a lista traz uma conta de outro usuário.</exception>
-    public static Result<ContaBancaria, Erro> Obter(
-        IdUsuario idUsuario,
-        IReadOnlyCollection<ContaBancaria> contasDoUsuario,
-        Banco banco,
-        TipoConta tipo,
-        SufixoConta sufixo)
-    {
-        return ObterDoFinal(idUsuario, contasDoUsuario, banco, tipo, sufixo)
-            .Bind(conta => conta.ToResult<ContaBancaria, Erro>(ErroContaNaoResolvida.Instancia));
-    }
-
-    /// <summary>
     /// A conta do usuário com o banco e o final de um extrato, o que a prévia usa para dizer se a conta está cadastrada.
     /// Vazia quando o usuário não tem conta no banco com o final; falha com <see cref="ErroContaDeOutroTipo"/> quando a
     /// tem, mas de outro tipo.

@@ -162,45 +162,6 @@ public sealed class ContaBancariaFactoryTests
     }
 
     [Theory, DomainAutoData]
-    public void Obter_Quando_SemContaNoBancoComOSufixo_Deve_RetornarFalha(
-        IdUsuario idUsuario,
-        Banco banco,
-        TipoConta tipo,
-        SufixoConta sufixo)
-    {
-        Result<ContaBancaria, Erro> result = ContaBancariaFactory.Obter(idUsuario, contasDoUsuario: [], banco, tipo, sufixo);
-
-        result.Should().Fail().Which.Should().BeSameAs(ErroContaNaoResolvida.Instancia);
-    }
-
-    [Theory, DomainAutoData]
-    public void Obter_Quando_ContaComMesmoBancoSufixoETipo_Deve_RetornarAConta(
-        [Frozen] IdUsuario idUsuario,
-        [Frozen] Banco banco,
-        [Frozen] TipoConta tipo,
-        [Frozen] SufixoConta sufixo,
-        ContaBancaria existente)
-    {
-        Result<ContaBancaria, Erro> result = ContaBancariaFactory.Obter(idUsuario, [existente], banco, tipo, sufixo);
-
-        result.Should().Succeed().Which.Should().BeSameAs(existente);
-    }
-
-    [Theory, DomainAutoData]
-    public void Obter_Quando_ContaComMesmoBancoESufixoDeOutroTipo_Deve_RetornarFalha(
-        [Frozen] IdUsuario idUsuario,
-        [Frozen] Banco banco,
-        [Frozen] SufixoConta sufixo,
-        ContaBancaria existente)
-    {
-        TipoConta outroTipo = TipoConta.List.First(t => t != existente.Tipo);
-
-        Result<ContaBancaria, Erro> result = ContaBancariaFactory.Obter(idUsuario, [existente], banco, outroTipo, sufixo);
-
-        result.Should().Fail().Which.Should().BeOfType<ErroContaDeOutroTipo>();
-    }
-
-    [Theory, DomainAutoData]
     public void ObterOuCriar_Quando_ContaComMesmoBancoSufixoETipo_Deve_RetornarAContaSemCriar(
         [Frozen] IdUsuario idUsuario,
         [Frozen] Banco banco,
