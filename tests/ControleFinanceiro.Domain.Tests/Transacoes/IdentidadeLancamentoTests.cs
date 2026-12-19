@@ -15,7 +15,6 @@ public sealed class IdentidadeLancamentoTests
         IdentidadeLancamento result = IdentidadeLancamento.Composta(_dia);
 
         result.Campos.Should().Equal("2026-03-05");
-        result.EhUnica.Should().BeFalse();
     }
 
     [Fact]
@@ -107,34 +106,12 @@ public sealed class IdentidadeLancamentoTests
     }
 
     [Fact]
-    public void Unica_Deve_ManterOIdComoOBancoEscreveuSoAparado()
-    {
-        Result<IdentidadeLancamento> result = IdentidadeLancamento.Unica(" aB-123 ");
-
-        IdentidadeLancamento identidade = result.Should().Succeed().Subject;
-        identidade.Campos.Should().Equal("aB-123");
-        identidade.EhUnica.Should().BeTrue();
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Unica_Quando_IdEmBranco_Deve_RetornarFalha(string? idExterno)
-    {
-        Result<IdentidadeLancamento> result = IdentidadeLancamento.Unica(idExterno);
-
-        result.Should().FailWith("O identificador do lançamento no banco está em branco.");
-    }
-
-    [Fact]
     public void Composta_Quando_Identificador_Deve_ComecarPeloIdentificadorComoOBancoEscreveuSoAparado()
     {
         Result<IdentidadeLancamento> result = IdentidadeLancamento.Composta(" aB-123 ");
 
         IdentidadeLancamento identidade = result.Should().Succeed().Subject;
         identidade.Campos.Should().Equal("aB-123");
-        identidade.EhUnica.Should().BeFalse();
     }
 
     [Theory]
@@ -156,14 +133,6 @@ public sealed class IdentidadeLancamentoTests
             .ComValor(-123.4m);
 
         result.Campos.Should().Equal("100000000001", "3/10", "-123.40");
-    }
-
-    [Theory, DomainAutoData]
-    public void ComHora_Quando_IdentidadeUnica_Deve_LancarExcecao(IdentidadeLancamento unica, TimeOnly hora)
-    {
-        Func<IdentidadeLancamento> act = () => unica.ComHora(hora);
-
-        act.Should().ThrowExactly<InvalidOperationException>();
     }
 
     [Theory, DomainAutoData]

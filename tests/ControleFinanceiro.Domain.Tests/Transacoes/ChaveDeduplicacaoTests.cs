@@ -22,7 +22,7 @@ public sealed class ChaveDeduplicacaoTests
     [Fact]
     public void Calcular_Quando_IdentidadeComposta_Deve_RetornarHashDoTextoCanonico()
     {
-        // v1|336|conta|0192a5b0-0000-7000-8000-000000000001|composta|2026-03-05|14:30:00|-123.40|PADARIA SÃO JOÃO||1
+        // v1|336|conta|0192a5b0-0000-7000-8000-000000000001|2026-03-05|14:30:00|-123.40|PADARIA SÃO JOÃO||1
         IdConta idConta = IdConta.From(Guid.Parse("0192a5b0-0000-7000-8000-000000000001"));
         IdentidadeLancamento identidade = IdentidadeLancamento.Composta(_dia)
             .ComHora(new TimeOnly(14, 30))
@@ -32,45 +32,18 @@ public sealed class ChaveDeduplicacaoTests
 
         ChaveDeduplicacao result = ChaveDeduplicacao.Calcular(Banco.C6, idConta, identidade, ordinal: 1);
 
-        result.Value.Should().Be("76b82abae72afb9f1a6997ce782577f1fad8a1548d003f98093497f5e8094ccd");
+        result.Value.Should().Be("8291c95715ac914ebfe285b05fd092a1964f389c6ba3106b11b0485352e8d5d0");
     }
 
     [Fact]
-    public void Calcular_Quando_IdentidadeUnica_Deve_RetornarHashDoTextoCanonico()
+    public void Calcular_Quando_IdentidadeCompostaPeloIdentificador_Deve_RetornarHashDoTextoCanonico()
     {
-        // v1|323|cartao|0192a5b0-0000-7000-8000-000000000002|unica|aB-123|1
+        // v1|323|cartao|0192a5b0-0000-7000-8000-000000000002|aB-123|1
         IdCartao idCartao = IdCartao.From(Guid.Parse("0192a5b0-0000-7000-8000-000000000002"));
 
-        ChaveDeduplicacao result = ChaveDeduplicacao.Calcular(Banco.MercadoPago, idCartao, IdentidadeLancamento.Unica(" aB-123 ").Value, ordinal: 1);
+        ChaveDeduplicacao result = ChaveDeduplicacao.Calcular(Banco.MercadoPago, idCartao, IdentidadeLancamento.Composta(" aB-123 ").Value, ordinal: 1);
 
-        result.Value.Should().Be("fb19f7c1e07acfa84ac9a5197b6a09acf4016dc1293e1fe0ead8ef1247a4f168");
-    }
-
-    [Theory, DomainAutoData]
-    public void Calcular_Quando_UnicaECompostaComOsMesmosCampos_Deve_RetornarChavesDiferentes(
-        Banco banco,
-        IdConta idConta,
-        DateOnly data)
-    {
-        IdentidadeLancamento composta = IdentidadeLancamento.Composta(data);
-        IdentidadeLancamento unica = IdentidadeLancamento.Unica(composta.Campos[0]).Value;
-
-        ChaveDeduplicacao result = ChaveDeduplicacao.Calcular(banco, idConta, unica, ordinal: 1);
-
-        result.Should().NotBe(ChaveDeduplicacao.Calcular(banco, idConta, composta, ordinal: 1));
-    }
-
-    [Theory, DomainAutoData]
-    public void Calcular_Quando_UnicaECompostaComOMesmoIdentificador_Deve_RetornarChavesDiferentes(
-        Banco banco,
-        IdConta idConta,
-        IdentidadeLancamento unica)
-    {
-        IdentidadeLancamento composta = IdentidadeLancamento.Composta(unica.Campos[0]).Value;
-
-        ChaveDeduplicacao result = ChaveDeduplicacao.Calcular(banco, idConta, composta, ordinal: 1);
-
-        result.Should().NotBe(ChaveDeduplicacao.Calcular(banco, idConta, unica, ordinal: 1));
+        result.Value.Should().Be("0914a0ffdce00d7c4976292d05a99fb60a981855172335c3e9c948819942cc55");
     }
 
     [Theory, DomainAutoData]
@@ -178,7 +151,7 @@ public sealed class ChaveDeduplicacaoTests
     [Fact]
     public void Criar_Quando_SessentaEQuatroHexMinusculos_Deve_RetornarSucesso()
     {
-        string chave = "76b82abae72afb9f1a6997ce782577f1fad8a1548d003f98093497f5e8094ccd";
+        string chave = "8291c95715ac914ebfe285b05fd092a1964f389c6ba3106b11b0485352e8d5d0";
 
         Result<ChaveDeduplicacao> result = ChaveDeduplicacao.Criar(chave);
 
@@ -197,7 +170,7 @@ public sealed class ChaveDeduplicacaoTests
     [Fact]
     public void OperadorExplicito_Quando_ValorValido_Deve_RetornarInstancia()
     {
-        string chave = "76b82abae72afb9f1a6997ce782577f1fad8a1548d003f98093497f5e8094ccd";
+        string chave = "8291c95715ac914ebfe285b05fd092a1964f389c6ba3106b11b0485352e8d5d0";
 
         ChaveDeduplicacao result = (ChaveDeduplicacao)chave;
 

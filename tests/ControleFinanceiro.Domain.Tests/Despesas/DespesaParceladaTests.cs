@@ -422,7 +422,7 @@ public sealed class DespesaParceladaTests
             contraparte: null,
             (Parcela)(numero, total),
             categoriaBanco: null,
-            IdentidadeLancamento.Unica("1").Value);
+            IdentidadeLancamento.Composta(_dataOcorrencia));
 
         return DespesaParceladaFactory
             .CriarDaFatura(

@@ -12,9 +12,8 @@ namespace ControleFinanceiro.Domain.Transacoes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A identidade é única quando o banco dá ao lançamento um identificador que basta sozinho. Senão, ela é
-/// composta: começa pela data, quando o banco não dá identificador, ou por um identificador do banco que não
-/// basta sozinho, como o número que se repete em todas as parcelas da mesma compra.
+/// A identidade é composta: começa pela data, quando o banco não dá identificador, ou por um identificador do banco
+/// que não basta sozinho, como o número que se repete em todas as parcelas da mesma compra.
 /// </para>
 /// <para>
 /// Mudar a formatação de um campo muda as chaves já gravadas: exige uma versão nova da
@@ -33,26 +32,9 @@ public sealed partial class IdentidadeLancamento : ValueObject
     /// <summary>Os campos já formatados, na ordem declarada.</summary>
     public IReadOnlyList<string> Campos => _campos;
 
-    /// <summary>
-    /// Verdadeiro quando o banco dá um identificador próprio ao lançamento: ele não pode se repetir no lote.
-    /// </summary>
-    public bool EhUnica { get; }
-
-    private IdentidadeLancamento(string[] campos, bool ehUnica)
+    private IdentidadeLancamento(string[] campos)
     {
         _campos = campos;
-        EhUnica = ehUnica;
-    }
-
-    /// <summary>
-    /// Identidade pelo identificador que o banco dá ao lançamento, como ele o escreveu, só aparado. Falha
-    /// quando a linha traz o identificador em branco.
-    /// </summary>
-    public static Result<IdentidadeLancamento> Unica(string? idExterno)
-    {
-        return string.IsNullOrWhiteSpace(idExterno)
-            ? Result.Failure<IdentidadeLancamento>("O identificador do lançamento no banco está em branco.")
-            : new IdentidadeLancamento([idExterno.Trim()], ehUnica: true);
     }
 
     /// <summary>
@@ -62,7 +44,7 @@ public sealed partial class IdentidadeLancamento : ValueObject
     /// </summary>
     public static IdentidadeLancamento Composta(DateOnly data)
     {
-        return new([data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)], ehUnica: false);
+        return new([data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)]);
     }
 
     /// <summary>
@@ -74,7 +56,7 @@ public sealed partial class IdentidadeLancamento : ValueObject
     {
         return string.IsNullOrWhiteSpace(identificador)
             ? Result.Failure<IdentidadeLancamento>("O identificador do lançamento no banco está em branco.")
-            : new IdentidadeLancamento([identificador.Trim()], ehUnica: false);
+            : new IdentidadeLancamento([identificador.Trim()]);
     }
 
     /// <summary>Hora no formato <c>HH:mm:ss</c>; vazia quando o lançamento não traz.</summary>
@@ -106,18 +88,10 @@ public sealed partial class IdentidadeLancamento : ValueObject
         return Com(campo);
     }
 
-    private IdentidadeLancamento Com(string campo)
-    {
-        if (EhUnica)
-            throw new InvalidOperationException("A identidade única é só o identificador do banco: não recebe outros campos.");
-
-        return new([.. _campos, campo], ehUnica: false);
-    }
+    private IdentidadeLancamento Com(string campo) => new([.. _campos, campo]);
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {
-        yield return EhUnica;
-
         foreach (string campo in _campos)
             yield return campo;
     }

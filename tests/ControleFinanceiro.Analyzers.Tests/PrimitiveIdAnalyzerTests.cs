@@ -32,7 +32,7 @@ public sealed class PrimitiveIdAnalyzerTests
         apontados.Should().BeEmpty();
     }
 
-    /// <summary>A factory do value object recebe o primitivo, como o <c>IdentidadeLancamento.Unica</c>.</summary>
+    /// <summary>A factory do value object recebe o primitivo, como o <c>IdentidadeLancamento.Composta</c>.</summary>
     [Fact]
     public async Task Analisar_Quando_FactoryValueObject_Deve_NaoApontar()
     {
@@ -177,7 +177,7 @@ public sealed class PrimitiveIdAnalyzerTests
             {
             }
 
-            public static Result<Identidade> Unica(string? idExterno) => new Identidade();
+            public static Result<Identidade> Composta(string? identificador) => new Identidade();
 
             protected override IEnumerable<object?> GetEqualityComponents()
             {
