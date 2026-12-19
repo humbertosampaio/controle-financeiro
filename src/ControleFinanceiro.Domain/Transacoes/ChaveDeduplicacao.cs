@@ -10,21 +10,19 @@ namespace ControleFinanceiro.Domain.Transacoes;
 /// <summary>
 /// Identifica o lançamento de um extrato entre importações, para reimportar um período sem duplicar
 /// transações. É o SHA-256, em hex minúsculo, do texto canônico
-/// <c>v1|&lt;COMPE&gt;|&lt;conta ou cartao&gt;|&lt;id da conta ou do cartão&gt;|&lt;tipo da identidade&gt;|&lt;campos da identidade&gt;|&lt;ordinal&gt;</c>.
+/// <c>v1|&lt;COMPE&gt;|&lt;conta ou cartao&gt;|&lt;id da conta ou do cartão&gt;|&lt;campos da identidade&gt;|&lt;ordinal&gt;</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Os campos vêm da <see cref="IdentidadeLancamento"/>, que o adaptador de cada layout declara. O banco
-/// e a origem (<c>conta</c> ou <c>cartao</c>) no prefixo identificam o layout, então layouts diferentes nunca produzem o mesmo
-/// texto. O tipo da identidade (<c>unica</c> ou <c>composta</c>) impede que um id externo e um campo de
-/// texto iguais produzam a mesma chave.
+/// Os campos vêm da <see cref="IdentidadeLancamento"/>, que o adaptador declara. O banco e a origem (<c>conta</c> ou
+/// <c>cartao</c>) no prefixo separam as fontes, então a conta e o cartão nunca produzem o mesmo texto.
 /// </para>
 /// <para>
 /// O ordinal numera de 1 a n os lançamentos de identidade igual no lote, qualquer que seja o primeiro campo
 /// da identidade composta: duas compras iguais no mesmo dia, ou duas linhas com o mesmo identificador do
 /// banco, a mesma parcela e o mesmo valor, continuam sendo duas. Como a identidade composta pela data
 /// começa por ela e o extrato traz sempre o dia inteiro, reimportar um período sobreposto gera as mesmas
-/// chaves; a composta pelo identificador gera as mesmas chaves ao reimportar o mesmo arquivo.
+/// chaves; a composta pelo identificador gera as mesmas chaves ao reimportar a mesma fatura.
 /// </para>
 /// <para>Mudar o texto canônico exige uma versão nova (<c>v2</c>): as chaves gravadas deixariam de bater.</para>
 /// </remarks>
@@ -110,7 +108,6 @@ public sealed class ChaveDeduplicacao : SimpleValueObject<string>
             banco,
             rotuloOrigem,
             idOrigem.ToString("D"),
-            identidade.EhUnica ? "unica" : "composta",
             .. identidade.Campos,
         ];
 

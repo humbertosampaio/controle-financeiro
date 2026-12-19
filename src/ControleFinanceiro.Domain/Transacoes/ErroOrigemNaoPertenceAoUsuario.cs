@@ -3,7 +3,7 @@ using ControleFinanceiro.Domain.Shared;
 namespace ControleFinanceiro.Domain.Transacoes;
 
 /// <summary>
-/// A conta ou o cartão da origem não é do usuário: erro de quem escolheu a origem, não do arquivo.
+/// A conta ou o cartão da origem não é do usuário: erro de quem escolheu a origem, não da fonte.
 /// </summary>
 public sealed class ErroOrigemNaoPertenceAoUsuario : Erro
 {

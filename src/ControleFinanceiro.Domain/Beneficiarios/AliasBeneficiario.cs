@@ -4,7 +4,7 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Beneficiarios;
 
 /// <summary>
-/// Um texto do arquivo que aponta para o beneficiário. Guarda o dono do beneficiário para o banco garantir um só
+/// Um texto da transação que aponta para o beneficiário. Guarda o dono do beneficiário para o banco garantir um só
 /// beneficiário por alias em cada usuário.
 /// </summary>
 public sealed class AliasBeneficiario : ValueObject

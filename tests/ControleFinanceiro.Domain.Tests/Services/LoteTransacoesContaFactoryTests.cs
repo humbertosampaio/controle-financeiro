@@ -119,28 +119,6 @@ public sealed class LoteTransacoesContaFactoryTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_IdExternoRepetidoNoLote_Deve_RetornarFalha(
-        [Frozen] IdUsuario idUsuario,
-        [Frozen] ContaBancaria conta,
-        ImportacaoExtrato importacao,
-        IdentidadeLancamento identidade,
-        DateOnly data,
-        Reais valor1,
-        Reais valor2,
-        TextoObrigatorio descricao,
-        LancamentoConta outro)
-    {
-        LancamentoConta primeiro = LancamentoConta.Criar(data, hora: null, valor1, descricao, contraparte: null, categoriaBanco: null, identidade);
-        LancamentoConta segundo = LancamentoConta.Criar(data, hora: null, valor2, descricao, contraparte: null, categoriaBanco: null, identidade);
-
-        Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [outro, primeiro, outro, segundo]);
-
-        ErroIdentificadorRepetido erro = result.Should().Fail().Which.Should().BeOfType<ErroIdentificadorRepetido>().Subject;
-        erro.Posicoes.Should().Equal(2, 4);
-        erro.Descricao.Should().Be("Os lançamentos 2 e 4 do lote têm o mesmo identificador atribuído pelo banco do extrato.");
-    }
-
-    [Theory, DomainAutoData]
     public void Criar_Quando_SaidaNaContaComContraparte_Deve_TerAContraparteComoTextoBeneficiario(
         [Frozen] IdUsuario idUsuario,
         [Frozen] ContaBancaria conta,
@@ -326,29 +304,6 @@ public sealed class LoteTransacoesContaFactoryTests
             [saida]);
 
         result.Should().FailWith(ErroCategoriasBancoNaoResolvidas.Instancia);
-    }
-
-    [Theory, DomainAutoData]
-    public void Criar_Quando_IdentificadorRepetidoECategoriaPendente_Deve_RetornarIdentificadorRepetido(
-        [Frozen] IdUsuario idUsuario,
-        [Frozen] ContaBancaria conta,
-        ImportacaoExtrato importacao,
-        IdentidadeLancamento identidade,
-        DateOnly data,
-        ReaisPositivo valor,
-        TextoObrigatorio descricao,
-        string categoriaBanco)
-    {
-        LancamentoConta entrada = LancamentoConta.Criar(data, hora: null, valor, descricao, contraparte: null, categoriaBanco, identidade);
-
-        Result<IReadOnlyList<TransacaoConta>, Erro> result = LoteTransacoesContaFactory.Criar(
-            idUsuario,
-            categoriasDoUsuario: [],
-            conta,
-            importacao,
-            [entrada, entrada]);
-
-        result.Should().Fail().Which.Should().BeOfType<ErroIdentificadorRepetido>();
     }
 
     [Theory, DomainAutoData]

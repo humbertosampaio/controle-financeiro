@@ -4,7 +4,7 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Outbox;
 
 /// <summary>
 /// O rastreio do processamento do outbox: um span por mensagem tratada, com o id e o tipo dela. O <c>Conteudo</c> nunca
-/// vai ao span, porque traz dados do arquivo importado.
+/// vai ao span, porque traz dados importados.
 /// </summary>
 public static class OutboxTelemetria
 {

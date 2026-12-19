@@ -17,7 +17,7 @@ public sealed class ConferenciaSomaPeriodoTests
 {
     [Theory, LancamentosNoPeriodoAutoData]
     public void Conferir_Quando_PrimeiraImportacao_Deve_RetornarSucesso(
-        ExtratoArquivo extrato,
+        Extrato extrato,
         [Frozen] ContaBancaria conta,
         ImportacaoExtrato importacao)
     {
@@ -28,7 +28,7 @@ public sealed class ConferenciaSomaPeriodoTests
 
     [Theory, LancamentosNoPeriodoAutoData]
     public void Conferir_Quando_ParteDoPeriodoJaGravada_Deve_SomarAsGravadasEAsNovas(
-        ExtratoArquivo extrato,
+        Extrato extrato,
         [Frozen] ContaBancaria conta,
         ImportacaoExtrato importacao)
     {
@@ -42,7 +42,7 @@ public sealed class ConferenciaSomaPeriodoTests
     [Theory, LancamentosNoPeriodoAutoData]
     public void Conferir_Quando_GravadaQueOExtratoNaoTraz_Deve_RetornarFalhaComOPeriodo(
         [Frozen] Periodo periodo,
-        ExtratoArquivo extrato,
+        Extrato extrato,
         [Frozen] ContaBancaria conta,
         ImportacaoExtrato importacao,
         LancamentoConta naoReconhecido)
@@ -53,31 +53,6 @@ public sealed class ConferenciaSomaPeriodoTests
 
         result.Should().FailWith(
             $"A soma das transações gravadas de {Formatar(periodo.Inicio)} a {Formatar(periodo.Fim)} não fecha com a soma dos lançamentos do extrato.");
-    }
-
-    [Theory, LancamentosNoPeriodoAutoData]
-    public void Conferir_Quando_ExtratoTrazLancamentoForaDoPeriodo_Deve_RetornarFalha(
-        [Frozen] Periodo periodo,
-        ExtratoArquivo arquivo,
-        [Frozen] ContaBancaria conta,
-        ImportacaoExtrato importacao,
-        Reais valor,
-        TextoObrigatorio descricao)
-    {
-        DateOnly depoisDoFim = periodo.Fim.AddDays(1);
-        LancamentoConta foraDoPeriodo = LancamentoConta.Criar(
-            depoisDoFim, hora: null, valor, descricao, contraparte: null, categoriaBanco: null, IdentidadeLancamento.Composta(depoisDoFim).ComValor(valor).ComTexto(descricao));
-        ExtratoArquivo extrato = ExtratoArquivo.Criar(
-            arquivo.Banco,
-            arquivo.TipoConta,
-            arquivo.SufixoConta,
-            periodo,
-            [.. arquivo.LancamentosContabilizados, LancamentoContabilizado.Criar(foraDoPeriodo, depoisDoFim)],
-            saldos: []).Value;
-
-        Result result = ConferenciaSomaPeriodo.Conferir(extrato, gravadasNoPeriodo: [], Lote(conta, importacao, extrato.Lancamentos));
-
-        result.Should().Fail();
     }
 
     private static TransacaoConta[] Lote(ContaBancaria conta, ImportacaoExtrato importacao, IReadOnlyList<LancamentoConta> lancamentos)
@@ -99,15 +74,13 @@ public sealed class ConferenciaSomaPeriodoTests
             {
                 fixture.Register((Periodo periodo, Reais valor, TextoObrigatorio descricao) => NoInicio(periodo, valor, descricao));
 
-                fixture.Register((Banco banco, TipoConta tipo, SufixoConta sufixo, Periodo periodo) => ExtratoArquivo.Criar(
+                fixture.Register((Banco banco, TipoConta tipo, SufixoConta sufixo, Periodo periodo) => Extrato.Criar(
                     banco,
                     tipo,
                     sufixo,
                     periodo,
                     Enumerable.Range(start: 0, count: 3)
-                        .Select(_ => NoInicio(periodo, fixture.Create<Reais>(), fixture.Create<TextoObrigatorio>()))
-                        .Select(l => LancamentoContabilizado.Criar(l, l.Data)),
-                    saldos: []).Value);
+                        .Select(_ => NoInicio(periodo, fixture.Create<Reais>(), fixture.Create<TextoObrigatorio>()))).Value);
             })
         {
         }

@@ -11,7 +11,7 @@ namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>
 /// As importações e as transações de um usuário, montadas pelas factories, e o <see cref="CandidatosPagamentoFaturaService"/>
-/// sobre elas. Cada fatura importada é um arquivo próprio. Com <c>[Frozen] IdUsuario</c> no teste, tudo sai desse usuário.
+/// sobre elas. Com <c>[Frozen] IdUsuario</c> no teste, tudo sai desse usuário.
 /// </summary>
 public sealed class CenarioPagamentoFatura
 {
@@ -35,7 +35,7 @@ public sealed class CenarioPagamentoFatura
     public IReadOnlyList<TransacaoCartao> ImportarFatura(Cartao cartao, VencimentoFatura vencimento, params LancamentoCartao[] linhas)
     {
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, _periodo, vencimento, linhas.Length, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _periodo, vencimento, linhas.Length, _importadaEm)
             .Value;
         IReadOnlyList<TransacaoCartao> transacoes = LoteTransacoesCartaoFactory
             .Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, linhas)
@@ -50,7 +50,7 @@ public sealed class CenarioPagamentoFatura
     public TransacaoConta Saida(Lancamento linha, DateOnly data, ReaisPositivo valor)
     {
         LancamentoConta lancamento = linha.NaContaComValor(data, -valor);
-        ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, FonteImportacao.OpenFinanceConta, _periodo, lidas: 1, _importadaEm);
+        ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, _periodo, lidas: 1, _importadaEm);
         TransacaoConta saida = LoteTransacoesContaFactory
             .Criar(_idUsuario, categoriasDoUsuario: [], _conta, importacao, [lancamento])
             .Value

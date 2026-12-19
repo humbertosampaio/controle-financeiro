@@ -5,7 +5,7 @@ namespace ControleFinanceiro.Domain.Transacoes;
 /// <summary>Uma linha da fatura de um cartão: a compra, à vista ou parcelada, o estorno, a tarifa ou o pagamento da fatura anterior.</summary>
 public sealed class LancamentoCartao : Lancamento, ICompraCartao
 {
-    /// <summary>Preenchida quando o layout traz a parcela; nula na compra à vista e nos layouts sem parcela.</summary>
+    /// <summary>Preenchida quando a fonte traz a parcela; nula na compra à vista.</summary>
     public Parcela? Parcela { get; }
 
     /// <summary>Verdadeiro quando o lançamento não traz parcela: a compra à vista, ou a entrada.</summary>

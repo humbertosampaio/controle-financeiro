@@ -4,7 +4,7 @@ namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
 /// O vencimento da fatura não fecha com as datas das compras dela, pela regra do <see cref="Fatura.ConferirVencimento"/>:
-/// costuma ser a data digitada errada, ou o arquivo de outra fatura.
+/// costuma ser a fonte que agrupou na fatura compras de outra fatura.
 /// </summary>
 public sealed class ErroVencimentoIncompativelComFatura : Erro
 {

@@ -39,7 +39,7 @@ public class FaturasImportadasDeTeste
     {
         Resolver(compras);
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], FonteImportacao.OpenFinanceCartao, _periodo, vencimento, compras.Length, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _periodo, vencimento, compras.Length, _importadaEm)
             .Value;
         _importacoes.Add(importacao);
 

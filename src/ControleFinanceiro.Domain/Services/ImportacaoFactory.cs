@@ -8,20 +8,19 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Registra a importação de um arquivo da conta ou do cartão. O usuário e a conta ou o cartão saem do
+/// Registra a importação do extrato da conta ou da fatura do cartão. O usuário e a conta ou o cartão saem do
 /// próprio agregado, para a importação nunca ficar com o dono de um e o id de outro.
 /// </summary>
 public static class ImportacaoFactory
 {
-    /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
+    /// <param name="lidas">Quantos lançamentos o extrato trazia.</param>
     public static ImportacaoExtrato Registrar(
         ContaBancaria conta,
-        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
     {
-        return ImportacaoExtrato.Registrar(conta.IdUsuario, conta.Id, fonte, periodo, lidas, importadaEm);
+        return ImportacaoExtrato.Registrar(conta.IdUsuario, conta.Id, periodo, lidas, importadaEm);
     }
 
     /// <summary>
@@ -30,14 +29,13 @@ public static class ImportacaoFactory
     /// </summary>
     /// <param name="cartoesUsuario">Todos os cartões do usuário, e só os dele.</param>
     /// <param name="importacoesFaturaMes">As importações de fatura do usuário com vencimento no mês do <paramref name="vencimento"/>.</param>
-    /// <param name="vencimento">O vencimento da fatura do arquivo.</param>
-    /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
+    /// <param name="vencimento">O vencimento da fatura importada.</param>
+    /// <param name="lidas">Quantos lançamentos a fatura do cartão trazia.</param>
     /// <exception cref="ArgumentException">Quando um cartão ou uma importação é de outro usuário.</exception>
     public static Result<ImportacaoFatura, Erro> Registrar(
         Cartao cartao,
         IReadOnlyCollection<Cartao> cartoesUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturaMes,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
@@ -47,7 +45,6 @@ public static class ImportacaoFactory
             .Map(() => ImportacaoFatura.Registrar(
                 cartao.IdUsuario,
                 cartao.Id,
-                fonte,
                 periodo,
                 vencimento,
                 lidas,
@@ -64,8 +61,8 @@ public static class ImportacaoFactory
     /// Sem índice único: a regra depende do ciclo atual dos cartões, que não é coluna da importação, e duas importações
     /// ao mesmo tempo podem passar.
     /// </remarks>
-    /// <param name="banco">O banco da fatura, que o layout do arquivo define.</param>
-    /// <param name="cartoesFatura">Os cartões dos finais do arquivo.</param>
+    /// <param name="banco">O banco da fatura.</param>
+    /// <param name="cartoesFatura">Os cartões dos finais da fatura.</param>
     /// <param name="cartoesUsuario">Todos os cartões do usuário, e só os dele.</param>
     /// <param name="importacoesFaturaMes">As importações de fatura do usuário com vencimento no mês do <paramref name="vencimento"/>.</param>
     /// <exception cref="ArgumentException">Quando um cartão ou uma importação é de outro usuário.</exception>

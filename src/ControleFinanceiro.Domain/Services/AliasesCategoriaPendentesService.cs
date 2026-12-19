@@ -7,16 +7,16 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// As categorias do banco de um arquivo que ainda não são alias de nenhuma categoria do usuário: o que ele precisa
-/// resolver antes de importar o arquivo. Vale para todo lançamento, inclusive a entrada e o estorno, que abate o gasto
-/// da categoria no balanço. A prévia as lista, e a importação recusa o arquivo enquanto houver alguma.
+/// As categorias do banco de um extrato ou de uma fatura que ainda não são alias de nenhuma categoria do usuário: o que
+/// ele precisa resolver antes de importar. Vale para todo lançamento, inclusive a entrada e o estorno, que abate o gasto
+/// da categoria no balanço. A prévia as lista, e a importação recusa os lançamentos enquanto houver alguma.
 /// </summary>
 public static class AliasesCategoriaPendentesService
 {
     /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
-    /// <param name="lancamentos">Os lançamentos do arquivo, na ordem dele.</param>
+    /// <param name="lancamentos">Os lançamentos, na ordem da fonte.</param>
     /// <returns>
-    /// Um alias por forma normalizada, com o texto original da primeira vez que ela aparece, na ordem do arquivo. O
+    /// Um alias por forma normalizada, com o texto original da primeira vez que ela aparece, na ordem dos lançamentos. O
     /// lançamento sem categoria do banco fica de fora, assim como o texto que fica vazio depois de normalizado.
     /// </returns>
     /// <exception cref="ArgumentException">Quando a lista traz uma categoria de outro usuário.</exception>
@@ -35,7 +35,7 @@ public static class AliasesCategoriaPendentesService
             .ToList();
     }
 
-    /// <summary>Falha quando o <see cref="Listar"/> traz algum texto: o arquivo inteiro fica sem importar.</summary>
+    /// <summary>Falha quando o <see cref="Listar"/> traz algum texto: nenhum lançamento é importado.</summary>
     /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <exception cref="ArgumentException">Quando a lista traz uma categoria de outro usuário.</exception>
     public static UnitResult<Erro> Conferir(

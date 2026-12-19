@@ -20,38 +20,32 @@ public sealed class ImportacaoExtrato : Importacao
         IdImportacao id,
         IdUsuario idUsuario,
         IdConta idConta,
-        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
-            : base(id, idUsuario, fonte, periodo, lidas, importadaEm)
+            : base(id, idUsuario, periodo, lidas, importadaEm)
     {
         IdConta = idConta;
     }
 
-    /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
+    /// <param name="lidas">Quantos lançamentos o extrato trazia.</param>
     /// <remarks>
     /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono da conta, e só a
     /// <see cref="Services.ImportacaoFactory"/>, que recebe a conta, garante isso.
     /// </remarks>
-    /// <exception cref="ArgumentException">Quando a <paramref name="fonte"/> não é de conta.</exception>
     internal static ImportacaoExtrato Registrar(
         IdUsuario idUsuario,
         IdConta idConta,
-        FonteImportacao fonte,
         Periodo periodo,
         int lidas,
         DateTimeOffset importadaEm)
     {
-        if (!FonteImportacao.Contas.Contains(fonte))
-            throw new ArgumentException("A importação do extrato é de uma fonte de conta.", nameof(fonte));
-
-        return new ImportacaoExtrato(IdImportacao.FromNewVersion7Guid(), idUsuario, idConta, fonte, periodo, lidas, importadaEm);
+        return new ImportacaoExtrato(IdImportacao.FromNewVersion7Guid(), idUsuario, idConta, periodo, lidas, importadaEm);
     }
 
     /// <summary>
-    /// Os dias entre o fim da <paramref name="ultima"/> importação da conta e o início desta, que nenhum
-    /// arquivo cobriu. Nada quando é a primeira importação ou quando os períodos se tocam ou se sobrepõem.
+    /// Os dias entre o fim da <paramref name="ultima"/> importação da conta e o início desta, que nenhuma
+    /// importação cobriu. Nada quando é a primeira importação ou quando os períodos se tocam ou se sobrepõem.
     /// </summary>
     /// <param name="ultima">A importação mais recente da mesma conta, antes desta.</param>
     /// <exception cref="ArgumentException">Quando a importação anterior é de outra conta.</exception>

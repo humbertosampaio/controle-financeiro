@@ -49,7 +49,7 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
         List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
         List<ImportacaoFatura> importacoes = await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>());
         importacoes.Select(i => i.IdCartao).Should().BeEquivalentTo(cartoes.Select(c => c.Id));
-        importacoes.Should().OnlyContain(i => i.Fonte == FonteImportacao.OpenFinanceCartao && i.Vencimento == fatura.Vencimento);
+        importacoes.Should().OnlyContain(i => i.Vencimento == fatura.Vencimento);
 
         List<TransacaoCartao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>());
         transacoes.Should()
@@ -91,7 +91,7 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
         FaturaImportadaDto importada = await _api.ImportarFaturaComSucessoAsync(idUsuario, semPagamento);
 
         importada.PagamentoFaturaAnterior.Should().FailWith(
-            "A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se o layout do banco mudou.");
+            "A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se a fonte mudou a forma do lançamento.");
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(semPagamento.Lancamentos);
     }
 

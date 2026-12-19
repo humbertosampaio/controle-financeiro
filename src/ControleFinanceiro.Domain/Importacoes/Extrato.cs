@@ -5,15 +5,15 @@ using ControleFinanceiro.Domain.Transacoes;
 namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
-/// O extrato de uma conta: a conta, o período e os lançamentos. O que veio de um arquivo é o
-/// <see cref="ExtratoArquivo"/>, com o saldo de cada dia contábil, e o que veio do Open Finance, o
-/// <see cref="ExtratoOpenFinance"/>, sem saldos. Da conta, só o banco, o tipo e o sufixo: o número completo, a agência
-/// e o titular não entram nele.
+/// O extrato de uma conta pelo Open Finance: a conta, o período e os lançamentos, sem saldos diários, porque a fonte só
+/// informa o saldo atual. Da conta, só o banco, o tipo e o sufixo: o número completo, a agência e o titular não entram
+/// nele. Só existe com todos os lançamentos dentro do período.
 /// </summary>
 /// <remarks>
-/// Dois extratos de fontes diferentes nunca são iguais, mesmo com os mesmos lançamentos.
+/// Sem os saldos, a conferência que sobra é a da <see cref="ConferenciaSomaPeriodo"/>, que compara a soma dos
+/// lançamentos com a das transações já gravadas no período.
 /// </remarks>
-public abstract class Extrato : ValueObject
+public sealed class Extrato : ValueObject
 {
     public Banco Banco { get; }
     public TipoConta TipoConta { get; }
@@ -23,24 +23,52 @@ public abstract class Extrato : ValueObject
     /// <summary>Os lançamentos na ordem da fonte, como a <see cref="Services.LoteTransacoesContaFactory"/> os recebe.</summary>
     public IReadOnlyList<LancamentoConta> Lancamentos { get; }
 
-    protected Extrato(
+    private Extrato(
+        Banco banco,
+        TipoConta tipoConta,
+        SufixoConta sufixoConta,
+        Periodo periodo,
+        LancamentoConta[] lancamentos)
+    {
+        Banco = banco;
+        TipoConta = tipoConta;
+        SufixoConta = sufixoConta;
+        Periodo = periodo;
+        Lancamentos = lancamentos.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Falha quando algum lançamento tem a data fora do período: a fonte filtra pelo período, então um lançamento fora
+    /// dele é erro de quem montou a consulta. A mensagem cita só as datas.
+    /// </summary>
+    public static Result<Extrato> Criar(
         Banco banco,
         TipoConta tipoConta,
         SufixoConta sufixoConta,
         Periodo periodo,
         IEnumerable<LancamentoConta> lancamentos)
     {
-        Banco = banco;
-        TipoConta = tipoConta;
-        SufixoConta = sufixoConta;
-        Periodo = periodo;
-        Lancamentos = lancamentos.ToList().AsReadOnly();
+        LancamentoConta[] lancamentosExtrato = lancamentos.ToArray();
+
+        return ConferirPeriodo(periodo, lancamentosExtrato)
+            .Map(() => new Extrato(banco, tipoConta, sufixoConta, periodo, lancamentosExtrato));
     }
 
-    /// <summary>Os componentes de igualdade que só a fonte da filha tem.</summary>
-    protected abstract IEnumerable<object?> ComponentesIgualdadeFonte();
+    private static Result ConferirPeriodo(Periodo periodo, IEnumerable<LancamentoConta> lancamentos)
+    {
+        List<DateOnly> diasForaPeriodo = lancamentos
+            .Select(l => l.Data)
+            .Where(data => !periodo.Contem(data))
+            .Distinct()
+            .Order()
+            .ToList();
 
-    protected sealed override IEnumerable<object?> GetEqualityComponents()
+        return Result.SuccessIf(
+            diasForaPeriodo.Count == 0,
+            $"O extrato traz lançamentos fora do período nestes dias: {string.Join(", ", diasForaPeriodo.Select(d => d.ToStringPtBr()))}.");
+    }
+
+    protected override IEnumerable<object?> GetEqualityComponents()
     {
         yield return Banco;
         yield return TipoConta;
@@ -49,8 +77,5 @@ public abstract class Extrato : ValueObject
 
         foreach (LancamentoConta lancamento in Lancamentos)
             yield return lancamento;
-
-        foreach (object? componente in ComponentesIgualdadeFonte())
-            yield return componente;
     }
 }

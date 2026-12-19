@@ -7,7 +7,7 @@ using System.Globalization;
 
 namespace ControleFinanceiro.Domain.Tests.Importacoes;
 
-public sealed class ExtratoOpenFinanceTests
+public sealed class ExtratoTests
 {
     [Theory]
     [InlineDomainAutoData(0, 5)]
@@ -16,20 +16,20 @@ public sealed class ExtratoOpenFinanceTests
     public void Criar_Quando_LancamentoNasPontasPeriodo_Deve_RetornarSucesso(
         int diasInicioAteLancamento,
         int diasLancamentoAteFim,
-        ExtratoOpenFinance extrato,
+        Extrato extrato,
         LancamentoConta lancamento)
     {
         Periodo periodo = Periodo.Criar(lancamento.Data.AddDays(-diasInicioAteLancamento), lancamento.Data.AddDays(diasLancamentoAteFim)).Value;
 
-        Result<ExtratoOpenFinance> result = Criar(extrato, periodo, [lancamento]);
+        Result<Extrato> result = Criar(extrato, periodo, [lancamento]);
 
         result.Should().Succeed();
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_SemLancamentos_Deve_RetornarSucesso(ExtratoOpenFinance extrato)
+    public void Criar_Quando_SemLancamentos_Deve_RetornarSucesso(Extrato extrato)
     {
-        Result<ExtratoOpenFinance> result = Criar(extrato, extrato.Periodo, lancamentos: []);
+        Result<Extrato> result = Criar(extrato, extrato.Periodo, lancamentos: []);
 
         result.Should().Succeed();
     }
@@ -39,26 +39,26 @@ public sealed class ExtratoOpenFinanceTests
     [InlineDomainAutoData(-1)]
     public void Criar_Quando_LancamentoForaPeriodo_Deve_RetornarFalhaComAData(
         int diasLancamentoAtePeriodo,
-        ExtratoOpenFinance extrato,
+        Extrato extrato,
         LancamentoConta lancamento)
     {
         DateOnly diaPeriodo = lancamento.Data.AddDays(diasLancamentoAtePeriodo);
 
-        Result<ExtratoOpenFinance> result = Criar(extrato, Periodo.Criar(diaPeriodo, diaPeriodo).Value, [lancamento]);
+        Result<Extrato> result = Criar(extrato, Periodo.Criar(diaPeriodo, diaPeriodo).Value, [lancamento]);
 
         result.Should().FailWith($"O extrato traz lançamentos fora do período nestes dias: {Formatar(lancamento.Data)}.");
     }
 
     [Theory, DomainAutoData]
     public void Criar_Quando_VariosLancamentosForaPeriodo_Deve_RetornarFalhaComTodasAsDatasSemRepetir(
-        ExtratoOpenFinance extrato,
+        Extrato extrato,
         DateOnly dia,
         LancamentoConta lancamento)
     {
         DateOnly diaAnterior = dia.AddDays(-1);
         DateOnly diaSeguinte = dia.AddDays(1);
 
-        Result<ExtratoOpenFinance> result = Criar(
+        Result<Extrato> result = Criar(
             extrato,
             Periodo.Criar(dia, dia).Value,
             [NaData(lancamento, diaSeguinte), NaData(lancamento, dia), NaData(lancamento, diaAnterior), NaData(lancamento, diaSeguinte)]);
@@ -67,31 +67,16 @@ public sealed class ExtratoOpenFinanceTests
     }
 
     [Theory, DomainAutoData]
-    public void Equals_Quando_MesmosCampos_Deve_SerIgual(ExtratoOpenFinance extrato)
+    public void Equals_Quando_MesmosCampos_Deve_SerIgual(Extrato extrato)
     {
-        ExtratoOpenFinance outro = Criar(extrato, extrato.Periodo, extrato.Lancamentos).Value;
+        Extrato outro = Criar(extrato, extrato.Periodo, extrato.Lancamentos).Value;
 
         outro.Should().Be(extrato);
     }
 
-    [Theory, DomainAutoData]
-    public void Equals_Quando_ExtratoArquivoComMesmosCampos_Deve_SerDiferentePeloTipo(ExtratoOpenFinance extrato)
+    private static Result<Extrato> Criar(Extrato extrato, Periodo periodo, IEnumerable<LancamentoConta> lancamentos)
     {
-        ExtratoOpenFinance semLancamentos = Criar(extrato, extrato.Periodo, lancamentos: []).Value;
-        ExtratoArquivo arquivo = ExtratoArquivo.Criar(
-            extrato.Banco,
-            extrato.TipoConta,
-            extrato.SufixoConta,
-            extrato.Periodo,
-            lancamentosContabilizados: [],
-            saldos: []).Value;
-
-        semLancamentos.Should().NotBe(arquivo);
-    }
-
-    private static Result<ExtratoOpenFinance> Criar(ExtratoOpenFinance extrato, Periodo periodo, IEnumerable<LancamentoConta> lancamentos)
-    {
-        return ExtratoOpenFinance.Criar(extrato.Banco, extrato.TipoConta, extrato.SufixoConta, periodo, lancamentos);
+        return Extrato.Criar(extrato.Banco, extrato.TipoConta, extrato.SufixoConta, periodo, lancamentos);
     }
 
     private static LancamentoConta NaData(LancamentoConta lancamento, DateOnly data)

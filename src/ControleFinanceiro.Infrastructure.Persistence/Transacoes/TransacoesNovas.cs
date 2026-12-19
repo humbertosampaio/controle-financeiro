@@ -10,7 +10,7 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Transacoes;
 internal static class TransacoesNovas
 {
     /// <summary>
-    /// Quantas chaves vão em cada consulta das que já existem, para o <c>IN</c> não crescer com o tamanho do arquivo.
+    /// Quantas chaves vão em cada consulta das que já existem, para o <c>IN</c> não crescer com o tamanho do lote.
     /// </summary>
     private const int TamanhoBloco = 1000;
 

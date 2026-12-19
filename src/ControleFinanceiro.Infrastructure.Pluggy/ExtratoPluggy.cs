@@ -7,13 +7,13 @@ using Pluggy.SDK.Model;
 
 namespace ControleFinanceiro.Infrastructure.Pluggy;
 
-/// <summary>O <see cref="ExtratoOpenFinance"/> de uma conta, a partir das transações que a Pluggy devolveu.</summary>
+/// <summary>O <see cref="Extrato"/> de uma conta, a partir das transações que a Pluggy devolveu.</summary>
 /// <remarks>
 /// O que se viu nas transações reais das contas do MeuPluggy (#29), e de que a leitura depende:
 /// <list type="bullet">
 /// <item>O <c>amount</c> da conta já vem com o sinal do extrato: negativo na saída, positivo na entrada.</item>
 /// <item>O <c>date</c> vem em UTC, com hora, e o dia do lançamento é o de Brasília (<see cref="DatasPluggy"/>). A hora
-/// não é lida: ela fica nula, como nos arquivos.</item>
+/// não é lida: ela fica nula.</item>
 /// <item>A transação <c>PENDING</c> pode sumir ou mudar, e sem webhook a mudança nunca chegaria: só a <c>POSTED</c>
 /// entra.</item>
 /// <item>O <c>descriptionRaw</c> é o texto do banco, e entra inteiro como descrição e como contraparte, sem regra por
@@ -28,7 +28,7 @@ public static class ExtratoPluggy
     /// Os lançamentos efetivados com a data no período, na ordem da Pluggy. Falha quando uma transação não tem
     /// descrição, sem citar a transação.
     /// </summary>
-    public static Result<ExtratoOpenFinance, FalhaOpenFinance> Criar(
+    public static Result<Extrato, FalhaOpenFinance> Criar(
         ContaOpenFinance conta,
         Periodo periodo,
         IEnumerable<Transaction> transacoes)
@@ -45,7 +45,7 @@ public static class ExtratoPluggy
             lancamentos.Add(lancamento.Value);
         }
 
-        return ExtratoOpenFinance
+        return Extrato
             .Criar(conta.Banco, conta.TipoConta, conta.SufixoConta, periodo, lancamentos)
             .MapError(FalhasPluggy.RespostaInvalida);
     }

@@ -10,13 +10,13 @@ namespace ControleFinanceiro.Domain.Services;
 /// <summary>
 /// Transforma os lançamentos lidos da fatura de um cartão nas transações do lote, cada uma com a sua chave de
 /// deduplicação e o mês de vencimento da fatura. O banco da chave sai do cartão, e cada transação fica ligada à
-/// importação do arquivo. O lote só nasce quando toda categoria do banco já é alias de uma categoria do usuário. O texto de
+/// importação da fatura. O lote só nasce quando toda categoria do banco já é alias de uma categoria do usuário. O texto de
 /// beneficiário sem alias não o impede.
 /// </summary>
 public static class LoteTransacoesCartaoFactory
 {
     /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
-    /// <param name="importacao">A importação do arquivo, do mesmo cartão.</param>
+    /// <param name="importacao">A importação da fatura, do mesmo cartão.</param>
     /// <exception cref="ArgumentException">
     /// Quando a importação é de outro cartão, ou a lista traz uma categoria de outro usuário.
     /// </exception>

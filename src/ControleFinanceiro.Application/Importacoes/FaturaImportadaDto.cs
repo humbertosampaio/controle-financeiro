@@ -6,12 +6,12 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
-/// O relato da importação de uma fatura, com uma linha por cartão, na ordem em que os finais aparecem no arquivo, para
+/// O relato da importação de uma fatura, com uma linha por cartão, na ordem em que os finais aparecem na fatura, para
 /// quem a pediu montar a própria resposta. Nada do conteúdo dos lançamentos entra nele.
 /// </summary>
 /// <param name="Vencimento">O vencimento da fatura, o mesmo para todos os cartões.</param>
 /// <param name="BeneficiariosSemAlias">
-/// Quantos textos de beneficiário distintos do arquivo ainda não são alias: as compras deles ficam sem despesa até o alias.
+/// Quantos textos de beneficiário distintos da fatura ainda não são alias: as compras deles ficam sem despesa até o alias.
 /// </param>
 /// <param name="PagamentoFaturaAnterior">Falha, com o aviso em texto, quando a fatura não traz o pagamento da anterior.</param>
 /// <param name="VencimentoCicloCartoes">

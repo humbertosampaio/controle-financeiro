@@ -10,10 +10,10 @@ public sealed class ImportacaoFatura : Importacao
 {
     public IdCartao IdCartao { get; private set; }
 
-    /// <summary>O vencimento da fatura do arquivo.</summary>
+    /// <summary>O vencimento da fatura importada.</summary>
     public VencimentoFatura Vencimento { get; private set; } = null!;
 
-    /// <summary>O mês em que vence a fatura do arquivo, o do <see cref="Vencimento"/>.</summary>
+    /// <summary>O mês em que vence a fatura importada, o do <see cref="Vencimento"/>.</summary>
     public MesReferencia MesVencimento => Vencimento.Mes;
 
     private ImportacaoFatura()
@@ -24,37 +24,31 @@ public sealed class ImportacaoFatura : Importacao
         IdImportacao id,
         IdUsuario idUsuario,
         IdCartao idCartao,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
         DateTimeOffset importadaEm)
-            : base(id, idUsuario, fonte, periodo, lidas, importadaEm)
+            : base(id, idUsuario, periodo, lidas, importadaEm)
     {
         IdCartao = idCartao;
         Vencimento = vencimento;
     }
 
     /// <summary>Registra a importação e o <see cref="FaturaCartaoImportadaEvent"/> dela.</summary>
-    /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
+    /// <param name="lidas">Quantos lançamentos a fatura do cartão trazia.</param>
     /// <remarks>
     /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono do cartão, e só a
     /// <see cref="Services.ImportacaoFactory"/>, que recebe o cartão, garante isso.
     /// </remarks>
-    /// <exception cref="ArgumentException">Quando a <paramref name="fonte"/> não é de cartão.</exception>
     internal static ImportacaoFatura Registrar(
         IdUsuario idUsuario,
         IdCartao idCartao,
-        FonteImportacao fonte,
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
         DateTimeOffset importadaEm)
     {
-        if (!FonteImportacao.Cartoes.Contains(fonte))
-            throw new ArgumentException("A importação da fatura é de uma fonte de cartão.", nameof(fonte));
-
-        ImportacaoFatura importacao = new(IdImportacao.FromNewVersion7Guid(), idUsuario, idCartao, fonte, periodo, vencimento, lidas, importadaEm);
+        ImportacaoFatura importacao = new(IdImportacao.FromNewVersion7Guid(), idUsuario, idCartao, periodo, vencimento, lidas, importadaEm);
         importacao.RegistrarEvento(new FaturaCartaoImportadaEvent(idUsuario, importacao.Id, idCartao));
 
         return importacao;
@@ -69,8 +63,8 @@ public sealed class ImportacaoFatura : Importacao
 
     /// <summary>
     /// O vencimento real da <paramref name="fatura"/>, quando esta importação a trouxe: é de um cartão dela, com vencimento
-    /// no mês dela. É o que o arquivo trouxe ou o usuário informou, e não o projetado pelo dia do cartão. Vazio na
-    /// importação de outra fatura.
+    /// no mês dela. É o que a fatura trouxe, e não o projetado pelo dia do cartão. Vazio na importação de outra
+    /// fatura.
     /// </summary>
     public Maybe<VencimentoFatura> VencimentoImportado(FaturaCartao fatura)
     {

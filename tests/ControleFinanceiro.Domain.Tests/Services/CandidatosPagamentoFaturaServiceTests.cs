@@ -58,6 +58,26 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     }
 
     [Theory, CandidatosAutoData]
+    public void IdCartao_Quando_DoisFinaisDaMesmaFatura_Deve_SerODeMenorId(
+        [Frozen] VencimentoFatura vencimento,
+        Cartao cartao,
+        SufixoCartao outroSufixo,
+        CenarioPagamentoFatura cenario,
+        LancamentoConta compra,
+        LancamentoConta compraOutroFinal,
+        LancamentoConta linhaSaida)
+    {
+        Cartao outroFinal = cartao.OutroFinal(outroSufixo);
+        cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
+        cenario.ImportarFatura(outroFinal, vencimento, compraOutroFinal.NoCartaoComValor(-30m));
+        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)130m);
+
+        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar([outroFinal, cartao], vencimento.Mes);
+
+        result.Should().ContainSingle().Which.IdCartao.Should().Be(new[] { cartao.Id, outroFinal.Id }.Min());
+    }
+
+    [Theory, CandidatosAutoData]
     public void Apontar_Quando_PagamentoFaturaAnteriorNaFatura_Deve_DeixarOPagamentoAnteriorForaDoTotal(
         [Frozen] VencimentoFatura vencimento,
         Cartao cartao,

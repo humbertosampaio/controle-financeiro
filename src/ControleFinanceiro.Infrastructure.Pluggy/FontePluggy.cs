@@ -35,7 +35,7 @@ internal sealed class FontePluggy : IFonteOpenFinance
         return conexoes;
     }
 
-    public async Task<Result<ExtratoOpenFinance, FalhaOpenFinance>> LerExtratoAsync(
+    public async Task<Result<Extrato, FalhaOpenFinance>> LerExtratoAsync(
         ContaOpenFinance conta,
         Periodo periodo,
         CancellationToken cancellationToken)

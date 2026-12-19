@@ -20,7 +20,7 @@ public sealed class DespesaParceladaTests
 
     /// <summary>
     /// O vencimento exato da fatura da primeira parcela, num dia que o cartão não pode ter (a faixa vai até o 24), para o
-    /// teste distinguir a data exata do arquivo do dia de vencimento do cartão.
+    /// teste distinguir a data exata da fatura do dia de vencimento do cartão.
     /// </summary>
     private static readonly DateOnly _vencimentoPrimeiraFatura = new(2026, 02, 25);
 
@@ -266,6 +266,61 @@ public sealed class DespesaParceladaTests
     }
 
     [Theory, PagaPelaFaturaAutoData]
+    public void FoiPagaApenasPelaFatura_Quando_SaidaPagouAParcelaDoMes_Deve_SerVerdadeiro(
+        [Frozen] Cartao cartao,
+        DespesaParcelada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
+
+        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.Parcelas[0].MesReferencia), saidaFatura.Id).Should().BeTrue();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void FoiPagaApenasPelaFatura_Quando_SaidaPagouParcelaDeOutroMes_Deve_SerFalso(
+        [Frozen] Cartao cartao,
+        DespesaParcelada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
+
+        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.Parcelas[1].MesReferencia), saidaFatura.Id).Should().BeFalse();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void FoiPagaApenasPelaFatura_Quando_FaturaDeOutroCartao_Deve_SerFalso(
+        [Frozen] Cartao cartao,
+        DespesaParcelada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+
+        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, [cartaoOutroBanco], sut.Parcelas[0].MesReferencia), saidaFatura.Id)
+            .Should().BeFalse();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void SaidaPagamentoFatura_Quando_FaturaDeOutroCartao_Deve_SerVazia(
+        [Frozen] Cartao cartao,
+        DespesaParcelada sut,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+
+        sut.SaidaPagamentoFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, [cartaoOutroBanco], sut.Parcelas[0].MesReferencia)).Should().HaveNoValue();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
     public void UsaTransacao_Quando_ParcelaCobradaPelaCompra_Deve_SerVerdadeiro(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
@@ -422,7 +477,7 @@ public sealed class DespesaParceladaTests
             contraparte: null,
             (Parcela)(numero, total),
             categoriaBanco: null,
-            IdentidadeLancamento.Unica("1").Value);
+            IdentidadeLancamento.Composta(_dataOcorrencia));
 
         return DespesaParceladaFactory
             .CriarDaFatura(

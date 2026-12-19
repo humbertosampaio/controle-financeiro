@@ -22,7 +22,7 @@ public sealed class DespesaParceladaFactoryTests
 
     /// <summary>
     /// O vencimento exato da fatura que traz a parcela 3 da compra, num dia que o cartão não pode ter (a faixa vai até o
-    /// 24), para o teste distinguir a data exata do arquivo do dia de vencimento do cartão.
+    /// 24), para o teste distinguir a data exata da fatura do dia de vencimento do cartão.
     /// </summary>
     private static readonly VencimentoFatura _vencimento = (VencimentoFatura)new DateOnly(2026, 05, 25);
 

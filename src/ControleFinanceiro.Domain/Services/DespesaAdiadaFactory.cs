@@ -21,9 +21,9 @@ public static class DespesaAdiadaFactory
     /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário, entre eles o de cada compra.</param>
     /// <param name="adiadasDoUsuario">Todas as despesas adiadas do usuário, e só as dele.</param>
-    /// <param name="vencimento">O vencimento da fatura do arquivo: a adiada criada vence nele.</param>
+    /// <param name="vencimento">O vencimento da fatura importada: a adiada criada vence nele.</param>
     /// <param name="transacoesNovas">
-    /// As transações que a importação acabou de gravar, de todos os cartões do arquivo, na ordem dele: reimportar não cria
+    /// As transações que a importação acabou de gravar, de todos os cartões da fatura, na ordem dela: reimportar não cria
     /// a despesa de novo.
     /// </param>
     /// <returns>

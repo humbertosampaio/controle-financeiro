@@ -28,7 +28,7 @@ public sealed class FaturaCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Importada_Deve_JuntarOsCartoesDoArquivoEOsDaMesmaFatura(
+    public void Importada_Deve_JuntarOsCartoesImportadosEOsDaMesmaFatura(
         Cartao cartao,
         SufixoCartao outroSufixo,
         VencimentoFatura vencimento)
@@ -43,21 +43,21 @@ public sealed class FaturaCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Importada_Quando_SemCartoesArquivo_Deve_FicarSemCartoes(Cartao cartao, VencimentoFatura vencimento)
+    public void Importada_Quando_SemCartoesFatura_Deve_FicarSemCartoes(Cartao cartao, VencimentoFatura vencimento)
     {
-        FaturaCartao result = FaturaCartao.Importada(cartao.Banco, cartoesArquivo: [], [cartao], vencimento);
+        FaturaCartao result = FaturaCartao.Importada(cartao.Banco, cartoesFatura: [], [cartao], vencimento);
 
         result.Cartoes.Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]
-    public void Importada_Quando_CartaoArquivoDeOutroBanco_Deve_LancarExcecao(Cartao cartao, VencimentoFatura vencimento)
+    public void Importada_Quando_CartaoFaturaDeOutroBanco_Deve_LancarExcecao(Cartao cartao, VencimentoFatura vencimento)
     {
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
         Action act = () => FaturaCartao.Importada(cartao.Banco, [cartao, cartaoOutroBanco], cartoesUsuario: [], vencimento);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesArquivo");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesFatura");
     }
 
     [Theory, DomainAutoData]
@@ -84,9 +84,9 @@ public sealed class FaturaCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Importada_Quando_SemCartoesArquivo_Deve_TerOBancoInformado(Banco banco, Cartao cartao, VencimentoFatura vencimento)
+    public void Importada_Quando_SemCartoesFatura_Deve_TerOBancoInformado(Banco banco, Cartao cartao, VencimentoFatura vencimento)
     {
-        FaturaCartao.Importada(banco, cartoesArquivo: [], [cartao], vencimento).Banco.Should().Be(banco);
+        FaturaCartao.Importada(banco, cartoesFatura: [], [cartao], vencimento).Banco.Should().Be(banco);
     }
 
     [Theory, DomainAutoData]
@@ -94,8 +94,8 @@ public sealed class FaturaCartaoTests
     {
         Banco outroBanco = Banco.List.First(b => b != cartao.Banco);
 
-        FaturaCartao.Importada(cartao.Banco, cartoesArquivo: [], [cartao], vencimento)
-            .Should().NotBe(FaturaCartao.Importada(outroBanco, cartoesArquivo: [], [cartao], vencimento));
+        FaturaCartao.Importada(cartao.Banco, cartoesFatura: [], [cartao], vencimento)
+            .Should().NotBe(FaturaCartao.Importada(outroBanco, cartoesFatura: [], [cartao], vencimento));
     }
 
     [Theory, DomainAutoData]

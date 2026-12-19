@@ -6,14 +6,14 @@ using ControleFinanceiro.Domain.Transacoes;
 namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
-/// A fatura fechada de um cartão: o banco, a data de vencimento e os lançamentos na ordem do arquivo, cada um com o
-/// final do cartão que fez a compra. Um arquivo traz vários finais (o cartão físico e o virtual), e cada final é um
+/// A fatura fechada de um cartão: o banco, a data de vencimento e os lançamentos na ordem da fonte, cada um com o
+/// final do cartão que fez a compra. Uma fatura traz vários finais (o cartão físico e o virtual), e cada final é um
 /// cartão. Do cartão, só o final: o número completo e o titular não entram nela.
 /// </summary>
 /// <remarks>
-/// O vencimento vem do arquivo, quando o layout o traz, ou do usuário, quando não traz. A fatura não declara período
-/// nem saldo. O período de cada cartão, e o da fatura inteira, vai da menor à maior data de compra, e a parcela de uma
-/// compra antiga traz a data da compra original, então ele pode cobrir vários meses.
+/// O vencimento vem da fonte. A fatura não declara período nem saldo. O período de cada cartão, e o da fatura inteira,
+/// vai da menor à maior data de compra, e a parcela de uma compra antiga traz a data da compra original, então ele pode
+/// cobrir vários meses.
 /// </remarks>
 public sealed class Fatura : ValueObject
 {
@@ -33,7 +33,7 @@ public sealed class Fatura : ValueObject
 
     public IReadOnlyList<LancamentoFatura> Lancamentos => _lancamentos;
 
-    /// <summary>Os finais distintos, na ordem em que aparecem pela primeira vez no arquivo.</summary>
+    /// <summary>Os finais distintos, na ordem em que aparecem pela primeira vez na fatura.</summary>
     public IReadOnlyList<SufixoCartao> Sufixos => _sufixos;
 
     private Fatura(Banco banco, VencimentoFatura vencimento, List<LancamentoFatura> lancamentos)
@@ -58,7 +58,7 @@ public sealed class Fatura : ValueObject
             "A fatura não traz lançamentos.");
     }
 
-    /// <summary>Os lançamentos do cartão, na ordem do arquivo, como a <see cref="Services.LoteTransacoesCartaoFactory"/> os recebe.</summary>
+    /// <summary>Os lançamentos do cartão, na ordem da fonte, como a <see cref="Services.LoteTransacoesCartaoFactory"/> os recebe.</summary>
     /// <exception cref="ArgumentException">Quando o final não está na fatura.</exception>
     public IReadOnlyList<LancamentoCartao> LancamentosCartao(SufixoCartao sufixo)
     {
@@ -74,14 +74,14 @@ public sealed class Fatura : ValueObject
     /// <summary>
     /// Toda fatura traz o pagamento da anterior, num dos cartões. Falha quando nenhum lançamento é o pagamento
     /// (<see cref="LancamentoCartao.EhPagamentoFaturaAnterior"/>): na primeira fatura do cartão e na fatura anterior zerada isso é
-    /// esperado, e nas demais costuma ser o layout do banco que mudou. Não impede a importação. A falha é um texto fixo,
-    /// sem dado do arquivo.
+    /// esperado, e nas demais costuma ser a fonte que mudou a forma do lançamento. Não impede a importação. A falha é um
+    /// texto fixo, sem dado da fatura.
     /// </summary>
     public Result ConferirPagamentoAnterior()
     {
         return Result.SuccessIf(
             _lancamentos.Any(l => l.Lancamento.EhPagamentoFaturaAnterior),
-            "A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se o layout do banco mudou.");
+            "A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se a fonte mudou a forma do lançamento.");
     }
 
     /// <summary>

@@ -7,7 +7,7 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.RemoverAlias;
 
 /// <summary>
-/// Desfaz a associação de um texto de beneficiário do arquivo com o beneficiário do usuário. Para corrigir uma
+/// Desfaz a associação de um texto de beneficiário com o beneficiário do usuário. Para corrigir uma
 /// associação, remova o alias e resolva-o de novo. O alias que o beneficiário não tem não muda nada.
 /// </summary>
 public sealed class RemoverAliasBeneficiarioEndpoint : Endpoint<RemoverAliasBeneficiarioRequest>

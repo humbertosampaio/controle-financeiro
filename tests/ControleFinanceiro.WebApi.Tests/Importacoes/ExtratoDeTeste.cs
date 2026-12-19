@@ -79,7 +79,7 @@ public sealed class ExtratoDeTeste
     }
 
     private Extrato Montar(IEnumerable<LancamentoConta> lancamentos, Periodo periodo) =>
-        ExtratoOpenFinance.Criar(Banco, TipoConta, SufixoConta, periodo, lancamentos.ToArray()).Value;
+        Extrato.Criar(Banco, TipoConta, SufixoConta, periodo, lancamentos.ToArray()).Value;
 
     /// <summary>O lançamento <paramref name="dias"/> dias depois, com a identidade dos campos dele, como o gerado.</summary>
     private static LancamentoConta Deslocado(LancamentoConta lancamento, int dias)

@@ -11,7 +11,7 @@ public sealed record class CadastrarLoteCategoriasRequest
 
 /// <summary>
 /// Com <see cref="IdCategoria"/>, o <see cref="Alias"/> passa a apontar para essa categoria do usuário. Com
-/// <see cref="Nome"/>, uma categoria nova é cadastrada, com o <see cref="Alias"/> quando ele vem de um arquivo.
+/// <see cref="Nome"/>, uma categoria nova é cadastrada, com o <see cref="Alias"/> quando vem de uma transação.
 /// </summary>
 public sealed record class ItemCategoriaDto
 {
