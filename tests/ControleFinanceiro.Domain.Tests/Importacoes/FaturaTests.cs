@@ -199,7 +199,7 @@ public sealed class FaturaTests
     {
         Result result = fatura.ConferirPagamentoAnterior();
 
-        result.Should().FailWith("A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se o layout do banco mudou.");
+        result.Should().FailWith("A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se a fonte mudou a forma do lançamento.");
     }
 
     [Theory, DomainAutoData]

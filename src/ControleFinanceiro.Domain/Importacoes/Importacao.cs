@@ -29,7 +29,7 @@ public abstract class Importacao : AggregateRoot<IdImportacao>, IPertenceAoUsuar
     {
     }
 
-    /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
+    /// <param name="lidas">Quantos lançamentos o extrato ou a fatura trazia.</param>
     protected Importacao(
         IdImportacao id,
         IdUsuario idUsuario,

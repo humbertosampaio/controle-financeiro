@@ -6,7 +6,7 @@ namespace ControleFinanceiro.Application.OpenFinance;
 
 /// <summary>
 /// Porta de leitura do Open Finance: as conexões autorizadas pelo usuário, o extrato de uma conta num período e as
-/// faturas fechadas de um cartão. Devolve os mesmos value objects da importação de arquivo, e o provedor fica no
+/// faturas fechadas de um cartão. Devolve os value objects do domínio que a importação recebe, e o provedor fica no
 /// adaptador.
 /// </summary>
 /// <remarks>

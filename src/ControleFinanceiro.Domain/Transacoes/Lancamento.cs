@@ -3,7 +3,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 namespace ControleFinanceiro.Domain.Transacoes;
 
 /// <summary>
-/// Uma linha do arquivo, como o adaptador do layout a leu, antes de virar transação: a do extrato de uma conta é o
+/// Um lançamento, como o adaptador da fonte o leu, antes de virar transação: a do extrato de uma conta é o
 /// <see cref="LancamentoConta"/>, e a da fatura de um cartão, o <see cref="LancamentoCartao"/>.
 /// </summary>
 /// <remarks>
@@ -14,7 +14,7 @@ public abstract class Lancamento : ValueObject
 {
     public DateOnly Data { get; }
 
-    /// <summary>Preenchida quando o layout traz a hora.</summary>
+    /// <summary>Preenchida quando a fonte traz a hora.</summary>
     public TimeOnly? Hora { get; }
 
     /// <summary>Com sinal: negativo é saída. Zero é aceito.</summary>
@@ -31,16 +31,16 @@ public abstract class Lancamento : ValueObject
 
     public TextoObrigatorio Descricao { get; }
 
-    /// <summary>Aparada; nula quando o layout não traz ou traz em branco.</summary>
+    /// <summary>Aparada; nula quando a fonte não traz ou traz em branco.</summary>
     public string? Contraparte { get; }
 
     /// <summary>
-    /// A categoria que o banco deu à compra, aparada; nula quando o layout não traz ou traz em branco. Não entra
+    /// A categoria que o banco deu à compra, aparada; nula quando a fonte não traz ou traz em branco. Não entra
     /// na <see cref="Identidade"/>.
     /// </summary>
     public string? CategoriaBanco { get; }
 
-    /// <summary>Os campos que o layout declara para reconhecer o lançamento numa reimportação.</summary>
+    /// <summary>Os campos que o adaptador declara para reconhecer o lançamento numa reimportação.</summary>
     public IdentidadeLancamento Identidade { get; }
 
     protected Lancamento(
@@ -62,7 +62,7 @@ public abstract class Lancamento : ValueObject
     }
 
     /// <summary>
-    /// O texto do arquivo que diz quem recebeu o dinheiro de uma saída. Nulo na entrada e no valor zero. A saída da conta
+    /// O texto do lançamento que diz quem recebeu o dinheiro de uma saída. Nulo na entrada e no valor zero. A saída da conta
     /// para outra conta do titular, como o pagamento da fatura do lado da conta, tem texto como qualquer saída.
     /// </summary>
     public abstract string? TextoBeneficiario { get; }

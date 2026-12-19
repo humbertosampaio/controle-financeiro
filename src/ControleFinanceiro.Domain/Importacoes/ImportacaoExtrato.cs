@@ -28,7 +28,7 @@ public sealed class ImportacaoExtrato : Importacao
         IdConta = idConta;
     }
 
-    /// <param name="lidas">Quantos lançamentos o arquivo trazia.</param>
+    /// <param name="lidas">Quantos lançamentos o extrato trazia.</param>
     /// <remarks>
     /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono da conta, e só a
     /// <see cref="Services.ImportacaoFactory"/>, que recebe a conta, garante isso.
@@ -44,8 +44,8 @@ public sealed class ImportacaoExtrato : Importacao
     }
 
     /// <summary>
-    /// Os dias entre o fim da <paramref name="ultima"/> importação da conta e o início desta, que nenhum
-    /// arquivo cobriu. Nada quando é a primeira importação ou quando os períodos se tocam ou se sobrepõem.
+    /// Os dias entre o fim da <paramref name="ultima"/> importação da conta e o início desta, que nenhuma
+    /// importação cobriu. Nada quando é a primeira importação ou quando os períodos se tocam ou se sobrepõem.
     /// </summary>
     /// <param name="ultima">A importação mais recente da mesma conta, antes desta.</param>
     /// <exception cref="ArgumentException">Quando a importação anterior é de outra conta.</exception>

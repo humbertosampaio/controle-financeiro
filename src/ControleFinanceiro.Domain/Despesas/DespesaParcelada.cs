@@ -53,9 +53,9 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     /// Interno porque só a <see cref="Services.DespesaParceladaFactory"/>, que recebe as listas do usuário e a importação
     /// da fatura, recusa a compra repetida e confere a posse dos itens.
     /// </remarks>
-    /// <param name="valor">O valor da parcela informada, o único que o arquivo traz.</param>
+    /// <param name="valor">O valor da parcela informada, o único que a fatura traz.</param>
     /// <param name="vencimentoParcelaInformada">O vencimento exato da fatura que trouxe a parcela informada.</param>
-    /// <param name="diaVencimento">O dia de vencimento do cartão, para as parcelas que não estão no arquivo.</param>
+    /// <param name="diaVencimento">O dia de vencimento do cartão, para as parcelas que não estão na fatura.</param>
     /// <param name="parcela">A parcela como o banco a informou.</param>
     internal static DespesaParcelada Criar(
         IdUsuario idUsuario,

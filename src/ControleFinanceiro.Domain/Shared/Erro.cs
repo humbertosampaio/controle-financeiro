@@ -5,7 +5,7 @@ namespace ControleFinanceiro.Domain.Shared;
 /// derivado, na pasta do seu agregado, e quem chama decide o que fazer pelo tipo. O <see cref="Codigo"/> é
 /// o identificador estável da falha, para log, para a resposta da API e para o MCP. A
 /// <see cref="Descricao"/> explica a falha a quem usa a API, não entra na igualdade e pode citar o banco e
-/// o final de uma conta ou de um cartão, mas nunca outro conteúdo do arquivo importado. Ao modelo vão só o
+/// o final de uma conta ou de um cartão, mas nunca outro conteúdo importado. Ao modelo vão só o
 /// <see cref="Codigo"/> e os dados tipados do erro, nunca a <see cref="Descricao"/>.
 /// </summary>
 public abstract class Erro : ComparableValueObject

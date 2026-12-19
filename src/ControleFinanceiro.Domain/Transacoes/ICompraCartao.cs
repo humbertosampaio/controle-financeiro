@@ -3,7 +3,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 namespace ControleFinanceiro.Domain.Transacoes;
 
 /// <summary>
-/// Uma linha da fatura do cartão de onde nasce uma despesa do cartão: o <see cref="LancamentoCartao"/>, lido do arquivo
+/// Uma linha da fatura do cartão de onde nasce uma despesa do cartão: o <see cref="LancamentoCartao"/>, lido da fatura
 /// na importação, ou a <see cref="TransacaoCartao"/>, já gravada, quando o alias do beneficiário chega depois.
 /// </summary>
 public interface ICompraCartao

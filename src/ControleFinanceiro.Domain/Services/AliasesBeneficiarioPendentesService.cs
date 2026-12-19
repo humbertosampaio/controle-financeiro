@@ -6,15 +6,15 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Os textos de beneficiário das saídas de um arquivo que ainda não são alias de nenhum beneficiário do usuário. A prévia
+/// Os textos de beneficiário das saídas de um extrato ou de uma fatura que ainda não são alias de nenhum beneficiário do usuário. A prévia
 /// os lista, e a importação os conta: a transação entra assim mesmo, e a despesa do cartão espera o alias.
 /// </summary>
 public static class AliasesBeneficiarioPendentesService
 {
     /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
-    /// <param name="lancamentos">Os lançamentos do arquivo, na ordem dele.</param>
+    /// <param name="lancamentos">Os lançamentos, na ordem da fonte.</param>
     /// <returns>
-    /// Um alias por forma normalizada, com o texto original da primeira vez que ela aparece, na ordem do arquivo. O
+    /// Um alias por forma normalizada, com o texto original da primeira vez que ela aparece, na ordem dos lançamentos. O
     /// lançamento sem texto (a entrada, o boleto) fica de fora, assim como o texto que fica vazio depois de normalizado.
     /// </returns>
     /// <exception cref="ArgumentException">Quando a lista traz um beneficiário de outro usuário.</exception>

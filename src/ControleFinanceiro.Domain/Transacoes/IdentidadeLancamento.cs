@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 namespace ControleFinanceiro.Domain.Transacoes;
 
 /// <summary>
-/// Os campos que identificam um lançamento entre importações, na ordem em que o layout os declara. O
-/// adaptador de cada layout escolhe quais campos entram; a formatação de cada um é daqui, para que a
+/// Os campos que identificam um lançamento entre importações, na ordem em que o adaptador os declara. O
+/// adaptador escolhe quais campos entram; a formatação de cada um é daqui, para que a
 /// mesma data ou o mesmo texto vire sempre o mesmo campo, qualquer que seja o banco.
 /// </summary>
 /// <remarks>
@@ -38,7 +38,7 @@ public sealed partial class IdentidadeLancamento : ValueObject
     }
 
     /// <summary>
-    /// Identidade montada campo a campo, para layouts sem identificador próprio do lançamento. Começa pela
+    /// Identidade montada campo a campo, para o lançamento sem identificador do banco. Começa pela
     /// data, no formato <c>yyyy-MM-dd</c>: é ela que faz o ordinal da <see cref="ChaveDeduplicacao"/>
     /// contar os lançamentos iguais do mesmo dia, e não do lote inteiro.
     /// </summary>
@@ -48,7 +48,7 @@ public sealed partial class IdentidadeLancamento : ValueObject
     }
 
     /// <summary>
-    /// Identidade montada campo a campo, para layouts em que o identificador do banco não basta sozinho, como o
+    /// Identidade montada campo a campo, para o lançamento em que o identificador do banco não basta sozinho, como o
     /// número que se repete nas parcelas da mesma compra. Começa pelo identificador como o banco o escreveu, só
     /// aparado. Falha quando a linha traz o identificador em branco.
     /// </summary>

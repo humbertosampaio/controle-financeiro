@@ -13,7 +13,7 @@ public sealed class ErroCartoesNaoResolvidos : Erro
     internal ErroCartoesNaoResolvidos()
         : base(
             "Cartoes.NaoResolvidos",
-            "O arquivo tem finais de cartão que o usuário ainda não cadastrou; refaça a prévia e cadastre-os antes de importar.")
+            "A fatura tem finais de cartão que o usuário ainda não cadastrou; refaça a prévia e cadastre-os antes de importar.")
     {
     }
 }

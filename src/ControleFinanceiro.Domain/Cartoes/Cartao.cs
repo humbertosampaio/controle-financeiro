@@ -99,7 +99,7 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     /// A data, no dia informado, da compra que cai na fatura que vence em <paramref name="mesVencimento"/>, pelos dias do
     /// cartão: o dia de fechamento é o último dia de compras da fatura, e o vencimento cai no mês do fechamento só quando o
     /// dia de vencimento é maior que o de fechamento; com os dois dias iguais, vai para o mês seguinte. Pode ficar até dois
-    /// meses antes dele. Serve à previsão do que ainda não veio em arquivo: a compra importada é da fatura que a trouxe.
+    /// meses antes dele. Serve à previsão do que ainda não foi importado: a compra importada é da fatura que a trouxe.
     /// </summary>
     /// <remarks>
     /// O banco empurra o fechamento que cai em fim de semana ou feriado, e o cálculo não sabe disso: a compra prevista

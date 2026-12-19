@@ -91,7 +91,7 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
         FaturaImportadaDto importada = await _api.ImportarFaturaComSucessoAsync(idUsuario, semPagamento);
 
         importada.PagamentoFaturaAnterior.Should().FailWith(
-            "A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se o layout do banco mudou.");
+            "A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se a fonte mudou a forma do lançamento.");
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(semPagamento.Lancamentos);
     }
 

@@ -66,7 +66,7 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     /// <summary>O <see cref="Valor"/> sem o sinal.</summary>
     public ReaisPositivo ValorAbsoluto => (ReaisPositivo)decimal.Abs(Valor);
 
-    /// <summary>O texto do arquivo que diz quem recebeu o dinheiro de uma saída, pela regra do <see cref="Lancamento.TextoBeneficiario"/>.</summary>
+    /// <summary>O texto do lançamento que diz quem recebeu o dinheiro de uma saída, pela regra do <see cref="Lancamento.TextoBeneficiario"/>.</summary>
     public abstract string? TextoBeneficiario { get; }
 
     /// <summary>
@@ -78,7 +78,7 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     /// <summary>Verdadeiro quando o <see cref="TextoBeneficiario"/> serve de alias, pela regra do <see cref="Lancamento.MencionaBeneficiario"/>.</summary>
     public bool MencionaBeneficiario => AliasTextoBeneficiario is not null;
 
-    /// <summary>A categoria que o banco deu à compra, quando o layout traz.</summary>
+    /// <summary>A categoria que o banco deu à compra, quando a fonte traz.</summary>
     public string? CategoriaBanco { get; private set; }
 
     /// <summary>O alias da <see cref="CategoriaBanco"/>, pela regra do <see cref="Lancamento.AliasCategoriaBanco"/>.</summary>

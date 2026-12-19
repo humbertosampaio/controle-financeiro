@@ -8,14 +8,14 @@ namespace ControleFinanceiro.Application.Importacoes;
 /// O que o usuário precisa preencher ou resolver antes de importar a fatura, para quem pediu a prévia montar a própria
 /// resposta.
 /// </summary>
-/// <param name="Finais">Os finais de cartão do arquivo, na ordem em que aparecem pela primeira vez.</param>
+/// <param name="Finais">Os finais de cartão da fatura, na ordem em que aparecem pela primeira vez.</param>
 /// <param name="Beneficiarios">
 /// Os textos de beneficiário das compras que ainda não são alias de nenhum beneficiário do usuário, um por forma
-/// normalizada, na ordem do arquivo.
+/// normalizada, na ordem da fatura.
 /// </param>
 /// <param name="CategoriasBanco">
 /// As categorias que o banco deu aos lançamentos que ainda não são alias de nenhuma categoria do usuário, uma por forma
-/// normalizada, na ordem do arquivo. Vazia no layout que não traz categoria.
+/// normalizada, na ordem da fatura. Vazia quando a fonte não traz categoria.
 /// </param>
 public sealed record PendenciasFaturaDto(
     IReadOnlyList<PendenciasFaturaDto.FinalCartao> Finais,

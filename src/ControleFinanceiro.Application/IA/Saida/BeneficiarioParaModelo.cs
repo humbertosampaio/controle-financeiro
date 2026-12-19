@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace ControleFinanceiro.Application.IA.Saida;
 
-/// <summary>O que o modelo vê de um beneficiário: quem ele é e como aparece nos arquivos.</summary>
+/// <summary>O que o modelo vê de um beneficiário: quem ele é e como aparece nas transações.</summary>
 public sealed record BeneficiarioParaModelo : ISaidaModelo
 {
     /// <summary>Vazio quando não sobrou letra nem dígito nele.</summary>

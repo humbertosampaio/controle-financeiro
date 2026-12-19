@@ -14,16 +14,15 @@ namespace ControleFinanceiro.Domain.Transacoes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Os campos vêm da <see cref="IdentidadeLancamento"/>, que o adaptador de cada layout declara. O banco
-/// e a origem (<c>conta</c> ou <c>cartao</c>) no prefixo identificam o layout, então layouts diferentes nunca produzem o mesmo
-/// texto.
+/// Os campos vêm da <see cref="IdentidadeLancamento"/>, que o adaptador declara. O banco e a origem (<c>conta</c> ou
+/// <c>cartao</c>) no prefixo separam as fontes, então a conta e o cartão nunca produzem o mesmo texto.
 /// </para>
 /// <para>
 /// O ordinal numera de 1 a n os lançamentos de identidade igual no lote, qualquer que seja o primeiro campo
 /// da identidade composta: duas compras iguais no mesmo dia, ou duas linhas com o mesmo identificador do
 /// banco, a mesma parcela e o mesmo valor, continuam sendo duas. Como a identidade composta pela data
 /// começa por ela e o extrato traz sempre o dia inteiro, reimportar um período sobreposto gera as mesmas
-/// chaves; a composta pelo identificador gera as mesmas chaves ao reimportar o mesmo arquivo.
+/// chaves; a composta pelo identificador gera as mesmas chaves ao reimportar a mesma fatura.
 /// </para>
 /// <para>Mudar o texto canônico exige uma versão nova (<c>v2</c>): as chaves gravadas deixariam de bater.</para>
 /// </remarks>

@@ -21,12 +21,12 @@ public static class DespesaParceladaFactory
     /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
     /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="fatura">
-    /// A fatura do arquivo, de onde saem os lançamentos do cartão, na ordem dele, e o vencimento em que a parcela informada
+    /// A fatura importada, de onde saem os lançamentos do cartão, na ordem dela, e o vencimento em que a parcela informada
     /// vence: os dois vêm da mesma fatura.
     /// </param>
     /// <param name="parceladasDoUsuario">Todas as despesas parceladas do usuário, e só as dele.</param>
     /// <returns>
-    /// As despesas que faltam, na ordem em que as compras aparecem no arquivo. A compra cujo texto ainda não é alias de
+    /// As despesas que faltam, na ordem em que as compras aparecem na fatura. A compra cujo texto ainda não é alias de
     /// nenhum beneficiário fica sem despesa até o alias ser cadastrado.
     /// </returns>
     /// <exception cref="ArgumentException">

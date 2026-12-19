@@ -33,21 +33,21 @@ public sealed class FaturaCartao : ValueObject
     }
 
     /// <summary>
-    /// A fatura de um arquivo importado: os <paramref name="cartoesArquivo"/>, os cartões do usuário que saem na mesma
-    /// fatura que algum deles e o vencimento exato do arquivo, e não o projetado pelo ciclo.
+    /// A fatura importada: os <paramref name="cartoesFatura"/>, os cartões do usuário que saem na mesma fatura que algum
+    /// deles e o vencimento exato que a fatura traz, e não o projetado pelo ciclo.
     /// </summary>
-    /// <param name="banco">O banco da fatura, que o layout do arquivo define, mesmo quando nenhum final tem cartão.</param>
-    /// <exception cref="ArgumentException">Quando um cartão do arquivo é de outro banco: é bug de quem chama.</exception>
+    /// <param name="banco">O banco da fatura, mesmo quando nenhum final tem cartão.</param>
+    /// <exception cref="ArgumentException">Quando um cartão da fatura é de outro banco: é bug de quem chama.</exception>
     public static FaturaCartao Importada(
         Banco banco,
-        IReadOnlyCollection<Cartao> cartoesArquivo,
+        IReadOnlyCollection<Cartao> cartoesFatura,
         IReadOnlyCollection<Cartao> cartoesUsuario,
         VencimentoFatura vencimento)
     {
-        if (cartoesArquivo.Any(c => c.Banco != banco))
-            throw new ArgumentException("A lista traz um cartão de outro banco.", nameof(cartoesArquivo));
+        if (cartoesFatura.Any(c => c.Banco != banco))
+            throw new ArgumentException("A lista traz um cartão de outro banco.", nameof(cartoesFatura));
 
-        return Agrupar(banco, cartoesArquivo, cartoesUsuario, vencimento);
+        return Agrupar(banco, cartoesFatura, cartoesUsuario, vencimento);
     }
 
     /// <summary>As faturas do usuário que vencem no mês, uma por grupo de cartões da mesma fatura, com o vencimento projetado.</summary>

@@ -12,7 +12,7 @@ public sealed class ErroContaNaoResolvida : Erro
     internal ErroContaNaoResolvida()
         : base(
             "Contas.NaoResolvida",
-            "A conta do arquivo não está cadastrada; refaça a prévia e cadastre-a antes de importar.")
+            "A conta do extrato não está cadastrada; refaça a prévia e cadastre-a antes de importar.")
     {
     }
 }

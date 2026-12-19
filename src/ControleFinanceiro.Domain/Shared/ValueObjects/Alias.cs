@@ -1,8 +1,8 @@
 namespace ControleFinanceiro.Domain.Shared.ValueObjects;
 
 /// <summary>
-/// Um texto que vem de um arquivo importado, como o nome do beneficiário de um Pix ou o estabelecimento de uma
-/// compra, para ser reconhecido de novo no próximo arquivo. Guarda o <see cref="TextoOriginal"/>, para exibir, e o
+/// Um texto que vem de uma transação importada, como o nome do beneficiário de um Pix ou o estabelecimento de uma
+/// compra, para ser reconhecido de novo na próxima importação. Guarda o <see cref="TextoOriginal"/>, para exibir, e o
 /// <see cref="TextoNormalizado"/>, para comparar: aparado, com os espaços repetidos juntos, sem acentos e em
 /// maiúsculas. Dois aliases são iguais quando o normalizado é o mesmo.
 /// </summary>

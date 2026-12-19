@@ -3,8 +3,8 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 namespace ControleFinanceiro.Domain.Cartoes;
 
 /// <summary>
-/// O vencimento de uma fatura: a data em que ela vence. Quando a fatura veio em arquivo, é a data exata que ele traz ou
-/// que o usuário informou; quando ainda não veio, é o dia de vencimento do cartão no mês. A ordem é a da data.
+/// O vencimento de uma fatura: a data em que ela vence. Quando a fatura foi importada, é a data exata que ela traz;
+/// quando ainda não foi, é o dia de vencimento do cartão no mês. A ordem é a da data.
 /// </summary>
 public sealed class VencimentoFatura : SimpleValueObject<DateOnly>
 {
@@ -75,7 +75,7 @@ public sealed class VencimentoFatura : SimpleValueObject<DateOnly>
     private static Periodo PeriodoPagamentoFaturasVencendoEm(MesReferencia mesVencimento) =>
         mesVencimento.Periodo.Ampliado(DiasAntesVencimento, DiasDepoisVencimento);
 
-    /// <summary>O vencimento exato da fatura que veio em arquivo.</summary>
+    /// <summary>O vencimento exato da fatura importada.</summary>
     public static VencimentoFatura Criar(DateOnly data) => new(data);
 
     /// <summary>O vencimento projetado da fatura que ainda não veio: o dia de vencimento do cartão no mês.</summary>

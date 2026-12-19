@@ -14,7 +14,7 @@ using LoteCartao = (ControleFinanceiro.Domain.Cartoes.Cartao Cartao, ControleFin
 namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
-/// O que a importação de uma fatura faz depois de ler o arquivo, em qualquer rota: confere o vencimento com as compras
+/// O que a importação de uma fatura faz depois de lida da fonte: confere o vencimento com as compras
 /// (<see cref="Fatura.ConferirVencimento"/>), que todo final já tem cartão, que a fatura não foi importada com outro
 /// vencimento no mesmo mês (<see cref="ImportacaoFactory.ConferirVencimentoFatura"/>) e que toda categoria do banco
 /// já é alias, conta os textos de beneficiário sem alias e acrescenta, de cada cartão, a importação, só as transações

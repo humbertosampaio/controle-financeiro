@@ -7,7 +7,7 @@ namespace ControleFinanceiro.Domain.Transacoes;
 /// </summary>
 /// <remarks>
 /// Não é a <see cref="Despesas.ParcelaDespesa"/>, que é a parcela que o usuário espera pagar: esta é o que veio
-/// no arquivo.
+/// na fatura.
 /// </remarks>
 public sealed class Parcela : ValueObject
 {

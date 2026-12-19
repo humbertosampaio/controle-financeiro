@@ -12,7 +12,7 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
-/// O que o usuário precisa resolver antes de importar um arquivo já lido, em qualquer rota: os beneficiários e as
+/// O que o usuário precisa resolver antes de importar um extrato ou uma fatura já lidos da fonte: os beneficiários e as
 /// categorias do banco sem alias, no extrato, a conta sem cadastro e, na fatura, os finais sem cartão. Nada é gravado.
 /// </summary>
 public sealed class PendenciasImportacaoAppService

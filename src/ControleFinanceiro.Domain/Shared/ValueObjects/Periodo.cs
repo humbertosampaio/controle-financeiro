@@ -1,8 +1,8 @@
 namespace ControleFinanceiro.Domain.Shared.ValueObjects;
 
 /// <summary>
-/// Um intervalo de dias, com o início e o fim inclusos, como os dias que um arquivo importado cobre ou os de um mês. No
-/// extrato, é o período que o cabeçalho declara, e o fim pode ser o dia da exportação, ainda incompleto.
+/// Um intervalo de dias, com o início e o fim inclusos, como os dias que uma importação cobre ou os de um mês. No
+/// extrato, é o período pedido à fonte.
 /// </summary>
 public sealed class Periodo : ValueObject
 {

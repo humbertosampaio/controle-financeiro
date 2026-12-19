@@ -12,7 +12,7 @@ public readonly partial struct IdBeneficiario
 }
 
 /// <summary>
-/// Quem recebeu o dinheiro de uma saída. É reconhecido no arquivo só pelos aliases, nunca pelo nome, que o usuário
+/// Quem recebeu o dinheiro de uma saída. É reconhecido na transação só pelos aliases, nunca pelo nome, que o usuário
 /// escolhe livremente.
 /// </summary>
 public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsuario

@@ -5,13 +5,12 @@ namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
 /// Confere, antes de gravar, que a soma das transações da origem com a data no período fica igual à soma
-/// dos lançamentos do extrato. O banco filtra o período pela data do lançamento, então o arquivo traz
+/// dos lançamentos do extrato. A fonte filtra o período pela data do lançamento, então o extrato traz
 /// exatamente as transações do período.
 /// </summary>
 /// <remarks>
 /// A falha é um aviso, e não impede a gravação: ela aparece quando o período cruza algo já gravado que o
-/// arquivo não reconheceu, como uma chave mudada por layout ou um lançamento pendente que trocou de
-/// descrição, ou quando o arquivo traz um lançamento fora do período.
+/// extrato não reconheceu, como um lançamento pendente que trocou de descrição.
 /// </remarks>
 public static class ConferenciaSomaPeriodo
 {
