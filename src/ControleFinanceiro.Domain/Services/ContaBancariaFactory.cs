@@ -6,8 +6,8 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Cria a conta do usuário garantindo uma só conta por banco e final, ou obtém a conta de onde veio um extrato: a
-/// importação nunca cria conta. O índice único da tabela é a rede para duas requisições ao mesmo tempo.
+/// Cria a conta do usuário garantindo uma só conta por banco e final, no cadastro ou na importação do extrato, que obtém
+/// a conta de onde ele veio e a cria quando falta. O índice único da tabela é a rede para duas requisições ao mesmo tempo.
 /// </summary>
 public static class ContaBancariaFactory
 {
@@ -29,12 +29,13 @@ public static class ContaBancariaFactory
     }
 
     /// <summary>
-    /// A conta de onde veio um extrato, o que a importação usa: falha com <see cref="ErroContaNaoResolvida"/> quando o
-    /// usuário não a tem, e com <see cref="ErroContaDeOutroTipo"/> quando a tem com outro tipo.
+    /// A conta de onde veio um extrato, o que a importação usa: a que o usuário já tem no banco com o final, ou uma nova,
+    /// com o banco, o tipo e o final do extrato e o apelido padrão. Falha com <see cref="ErroContaDeOutroTipo"/> quando
+    /// o usuário tem a conta com outro tipo.
     /// </summary>
     /// <param name="contasDoUsuario">Todas as contas do usuário, e só as dele.</param>
     /// <exception cref="ArgumentException">Quando a lista traz uma conta de outro usuário.</exception>
-    public static Result<ContaBancaria, Erro> Obter(
+    public static Result<ContaObtida, Erro> ObterOuCriar(
         IdUsuario idUsuario,
         IReadOnlyCollection<ContaBancaria> contasDoUsuario,
         Banco banco,
@@ -42,7 +43,9 @@ public static class ContaBancariaFactory
         SufixoConta sufixo)
     {
         return ObterDoFinal(idUsuario, contasDoUsuario, banco, tipo, sufixo)
-            .Bind(conta => conta.ToResult<ContaBancaria, Erro>(ErroContaNaoResolvida.Instancia));
+            .Map(conta => conta.TryGetValue(out ContaBancaria? existente)
+                ? new ContaObtida(existente, Criada: false)
+                : new ContaObtida(ContaBancaria.Criar(idUsuario, banco, tipo, sufixo), Criada: true));
     }
 
     /// <summary>

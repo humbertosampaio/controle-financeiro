@@ -8,15 +8,16 @@ using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
-using LoteConta = (ControleFinanceiro.Domain.Contas.ContaBancaria Conta, ControleFinanceiro.Domain.Importacoes.ImportacaoExtrato Importacao, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Transacoes.TransacaoConta> Transacoes);
+using LoteConta = (ControleFinanceiro.Domain.Contas.ContaObtida Conta, ControleFinanceiro.Domain.Importacoes.ImportacaoExtrato Importacao, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Transacoes.TransacaoConta> Transacoes);
 
 namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
-/// O que a importação de um extrato faz depois de lido da fonte: obtém a conta, que precisa estar cadastrada com o tipo
-/// do extrato e é a primeira conferência, porque sem ela não há lote; registra a importação, monta o lote, confere que
+/// O que a importação de um extrato faz depois de lido da fonte: obtém a conta, ou a cria com o banco, o tipo e o final
+/// do extrato quando o usuário não a tem, o que é a primeira conferência, porque a conta de outro tipo é recusada e sem
+/// ela não há lote; registra a importação, monta o lote, confere que
 /// toda categoria do banco do extrato já é alias, conta os textos de beneficiário sem alias e
-/// acrescenta só as transações novas, junto com a importação. O <see cref="AplicarAsync"/> deixa tudo no escopo sem
+/// acrescenta só as transações novas, junto com a importação e a conta criada. O <see cref="AplicarAsync"/> deixa tudo no escopo sem
 /// gravar, para a prévia que descarta o escopo; o <see cref="ImportarAsync"/> grava num commit só. Nada é gravado quando
 /// o resultado é de erro.
 /// </summary>
@@ -60,7 +61,7 @@ public sealed class ImportacaoExtratoAppService
     }
 
     /// <summary>
-    /// Obtém a conta, registra a importação e monta o lote; só acrescenta ao escopo se nenhum deles falhar. Não grava.
+    /// Obtém ou cria a conta, registra a importação e monta o lote; só acrescenta ao escopo se nenhum deles falhar. Não grava.
     /// </summary>
     /// <param name="idUsuario">Um usuário que existe.</param>
     public async Task<Result<ExtratoImportadoDto, Erro>> AplicarAsync(
@@ -74,7 +75,7 @@ public sealed class ImportacaoExtratoAppService
         int beneficiariosSemAlias = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosDoUsuario, extrato.Lancamentos).Count;
 
         return await ContaBancariaFactory
-            .Obter(idUsuario, contasDoUsuario, extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
+            .ObterOuCriar(idUsuario, contasDoUsuario, extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
             .Bind(conta => MontarLote(idUsuario, categoriasDoUsuario, extrato, conta))
             .Map(lote => AcrescentarAsync(extrato, beneficiariosSemAlias, lote, ct));
     }
@@ -84,16 +85,16 @@ public sealed class ImportacaoExtratoAppService
         IdUsuario idUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
         Extrato extrato,
-        ContaBancaria conta)
+        ContaObtida conta)
     {
         ImportacaoExtrato importacao = ImportacaoFactory.Registrar(
-            conta,
+            conta.Conta,
             extrato.Periodo,
             extrato.Lancamentos.Count,
             _timeProvider.GetUtcNow());
 
         return LoteTransacoesContaFactory
-            .Criar(idUsuario, categoriasDoUsuario, conta, importacao, extrato.Lancamentos)
+            .Criar(idUsuario, categoriasDoUsuario, conta.Conta, importacao, extrato.Lancamentos)
             .Map(transacoes => (conta, importacao, transacoes));
     }
 
@@ -103,13 +104,16 @@ public sealed class ImportacaoExtratoAppService
         LoteConta lote,
         CancellationToken ct)
     {
-        (ContaBancaria conta, ImportacaoExtrato importacao, IReadOnlyList<TransacaoConta> transacoes) = lote;
+        ((ContaBancaria conta, bool contaCriada), ImportacaoExtrato importacao, IReadOnlyList<TransacaoConta> transacoes) = lote;
 
         Maybe<ImportacaoExtrato> importacaoAnterior = await _importacaoExtratoRepository.ObterMaisRecenteAsync(importacao.IdConta, ct);
 
         // A consulta vai ao banco: traz só o que já estava gravado, e não as novas que o AdicionarNovasAsync
         // acrescenta ao escopo.
         IReadOnlyList<TransacaoConta> transacoesPeriodo = await _transacaoContaRepository.ListarNoPeriodoAsync(conta.Id, extrato.Periodo, ct);
+
+        if (contaCriada)
+            await _contaRepository.AdicionarAsync(conta, ct);
 
         await _importacaoExtratoRepository.AdicionarAsync(importacao, ct);
         IReadOnlyList<TransacaoConta> novas = await _transacaoContaRepository.AdicionarNovasAsync(transacoes, ct);
@@ -119,6 +123,7 @@ public sealed class ImportacaoExtratoAppService
             conta.Id,
             conta.Banco,
             conta.Sufixo,
+            contaCriada,
             extrato.Periodo,
             importacao.Lidas,
             novas.Count,

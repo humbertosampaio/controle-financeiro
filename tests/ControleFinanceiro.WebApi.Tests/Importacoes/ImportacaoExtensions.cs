@@ -9,7 +9,6 @@ using ControleFinanceiro.WebApi.Autenticacao;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
@@ -23,9 +22,9 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 /// <see cref="ImportacaoExtratoAppService"/>, o <see cref="ImportacaoFaturaAppService"/> e o
 /// <see cref="PendenciasImportacaoAppService"/> num escopo da API, com o usuário na rota de uma requisição montada
 /// à mão. Não passa pelo <see cref="UsuarioRotaPreProcessor"/>: o usuário precisa existir. As pendências se resolvem
-/// pelas rotas de cadastro: cada final sem cartão vira um cartão, a conta sem cadastro é cadastrada, e cada texto
-/// pendente vira um beneficiário ou uma categoria nova, com o próprio texto como nome e alias. Sem pendentes, o lote não
-/// é enviado, porque o validator recusa a lista vazia.
+/// pelas rotas de cadastro: cada final sem cartão vira um cartão e cada texto pendente vira um beneficiário ou uma
+/// categoria nova, com o próprio texto como nome e alias. Sem pendentes, o lote não é enviado, porque o validator recusa
+/// a lista vazia. A conta do extrato não é pendência: a importação a cria.
 /// </summary>
 internal static class ImportacaoExtensions
 {
@@ -65,11 +64,10 @@ internal static class ImportacaoExtensions
             return importacao.Value;
         }
 
-        /// <summary>O extrato completo importado depois de cadastrados a conta e os beneficiários dele.</summary>
+        /// <summary>O extrato completo importado depois de cadastrados os beneficiários dele; a importação cria a conta.</summary>
         public async Task<ExtratoImportadoDto> ResolverEImportarExtratoAsync(Guid idUsuario, ExtratoDeTeste cenario)
         {
             Extrato extrato = cenario.Completo();
-            await api.ResolverContaExtratoAsync(idUsuario, extrato);
             await api.ResolverBeneficiariosExtratoAsync(idUsuario, extrato);
 
             return await api.ImportarExtratoComSucessoAsync(idUsuario, extrato);
@@ -125,20 +123,6 @@ internal static class ImportacaoExtensions
             await api.ResolverCartoesFaturaAsync(idUsuario, fatura);
             await api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura);
             await api.ResolverCategoriasFaturaAsync(idUsuario, fatura);
-        }
-
-        public async Task ResolverContaExtratoAsync(Guid idUsuario, Extrato extrato)
-        {
-            PendenciasExtratoDto pendencias = await api.ListarPendenciasExtratoAsync(idUsuario, extrato);
-            if (pendencias.Conta.HasValue)
-                return;
-
-            await api.AdicionarContaAsync(idUsuario, new AdicionarContaRequest
-            {
-                Banco = extrato.Banco,
-                Tipo = extrato.TipoConta,
-                Sufixo = extrato.SufixoConta.ToString(),
-            });
         }
 
         public async Task ResolverBeneficiariosExtratoAsync(Guid idUsuario, Extrato extrato)

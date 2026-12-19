@@ -13,7 +13,8 @@ namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
 /// O que o usuário precisa resolver antes de importar um extrato ou uma fatura já lidos da fonte: os beneficiários e as
-/// categorias do banco sem alias, no extrato, a conta sem cadastro e, na fatura, os finais sem cartão. Nada é gravado.
+/// categorias do banco sem alias e, na fatura, os finais sem cartão. No extrato, diz também se a conta existe ou será
+/// criada pela importação. Nada é gravado.
 /// </summary>
 public sealed class PendenciasImportacaoAppService
 {
