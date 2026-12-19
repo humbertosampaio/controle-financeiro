@@ -20,7 +20,7 @@ public sealed class DespesaParceladaTests
 
     /// <summary>
     /// O vencimento exato da fatura da primeira parcela, num dia que o cartão não pode ter (a faixa vai até o 24), para o
-    /// teste distinguir a data exata do arquivo do dia de vencimento do cartão.
+    /// teste distinguir a data exata da fatura do dia de vencimento do cartão.
     /// </summary>
     private static readonly DateOnly _vencimentoPrimeiraFatura = new(2026, 02, 25);
 

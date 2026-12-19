@@ -9,8 +9,8 @@ public sealed record class RemoverAliasBeneficiarioRequest
     public Guid IdBeneficiario { get; init; }
 
     /// <summary>
-    /// O texto de beneficiário do arquivo, comparado sem caixa e acentos. Vai no corpo, e não na rota, para o texto do
-    /// arquivo não aparecer nos logs e nos traces da requisição.
+    /// O texto de beneficiário, comparado sem caixa e acentos. Vai no corpo, e não na rota, para o texto da
+    /// transação não aparecer nos logs e nos traces da requisição.
     /// </summary>
     public string? Alias { get; init; }
 }

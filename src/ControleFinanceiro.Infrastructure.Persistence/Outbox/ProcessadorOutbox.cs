@@ -76,7 +76,7 @@ public sealed class ProcessadorOutbox
     }
 
     /// <summary>
-    /// Grava na mensagem só o tipo da exceção, e não a mensagem dela, que pode trazer texto do arquivo importado, e o
+    /// Grava na mensagem só o tipo da exceção, e não a mensagem dela, que pode trazer texto importado, e o
     /// devolve. Se a gravação também falhar, a mensagem fica pendente sem somar a falha.
     /// </summary>
     private async Task<string> RegistrarFalhaAsync(Guid idMensagem, Exception excecao, CancellationToken ct)

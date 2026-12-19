@@ -10,7 +10,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 public sealed class CadastrarLoteCategoriasValidator : Validator<CadastrarLoteCategoriasRequest>
 {
     /// <summary>
-    /// O maior lote aceito: o lote resolve as categorias do banco pendentes de um arquivo, e um arquivo real tem uma
+    /// O maior lote aceito: o lote resolve as categorias do banco pendentes, e uma importação real tem uma
     /// fração disso de categorias distintas.
     /// </summary>
     public const int TamanhoMaximoLote = 500;

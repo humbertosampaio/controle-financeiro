@@ -15,7 +15,7 @@ namespace ControleFinanceiro.Domain.Tests.Services;
 public sealed class AliasesBeneficiarioPendentesServiceTests
 {
     [Theory, DomainAutoData]
-    public void Listar_Quando_SaidasNaConta_Deve_TrazerAsContrapartesNaOrdemDoArquivo(
+    public void Listar_Quando_SaidasNaConta_Deve_TrazerAsContrapartesNaOrdemDosLancamentos(
         IdUsuario idUsuario,
         DateOnly data,
         ReaisPositivo valor,

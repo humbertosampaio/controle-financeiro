@@ -13,7 +13,7 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <list type="bullet">
 /// <item>O <c>amount</c> da conta já vem com o sinal do extrato: negativo na saída, positivo na entrada.</item>
 /// <item>O <c>date</c> vem em UTC, com hora, e o dia do lançamento é o de Brasília (<see cref="DatasPluggy"/>). A hora
-/// não é lida: ela fica nula, como nos arquivos.</item>
+/// não é lida: ela fica nula.</item>
 /// <item>A transação <c>PENDING</c> pode sumir ou mudar, e sem webhook a mudança nunca chegaria: só a <c>POSTED</c>
 /// entra.</item>
 /// <item>O <c>descriptionRaw</c> é o texto do banco, e entra inteiro como descrição e como contraparte, sem regra por

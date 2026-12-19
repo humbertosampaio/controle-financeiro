@@ -20,7 +20,7 @@ public sealed class FaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Deve_GuardarOBancoOVencimentoEOsLancamentosNaOrdemDoArquivo(
+    public void Criar_Deve_GuardarOBancoOVencimentoEOsLancamentosNaOrdemDaFatura(
         Banco banco,
         VencimentoFatura vencimento,
         LancamentoFatura primeiro,
@@ -54,7 +54,7 @@ public sealed class FaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void LancamentosCartao_Deve_TrazerSoOsDoFinalNaOrdemDoArquivo(
+    public void LancamentosCartao_Deve_TrazerSoOsDoFinalNaOrdemDaFatura(
         Fatura modelo,
         LancamentoCartao primeiro,
         LancamentoCartao doOutroCartao,

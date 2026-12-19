@@ -28,7 +28,7 @@ public sealed class FaturaCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Importada_Deve_JuntarOsCartoesDoArquivoEOsDaMesmaFatura(
+    public void Importada_Deve_JuntarOsCartoesImportadosEOsDaMesmaFatura(
         Cartao cartao,
         SufixoCartao outroSufixo,
         VencimentoFatura vencimento)
@@ -43,7 +43,7 @@ public sealed class FaturaCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Importada_Quando_SemCartoesArquivo_Deve_FicarSemCartoes(Cartao cartao, VencimentoFatura vencimento)
+    public void Importada_Quando_SemCartoesFatura_Deve_FicarSemCartoes(Cartao cartao, VencimentoFatura vencimento)
     {
         FaturaCartao result = FaturaCartao.Importada(cartao.Banco, cartoesFatura: [], [cartao], vencimento);
 
@@ -51,7 +51,7 @@ public sealed class FaturaCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Importada_Quando_CartaoArquivoDeOutroBanco_Deve_LancarExcecao(Cartao cartao, VencimentoFatura vencimento)
+    public void Importada_Quando_CartaoFaturaDeOutroBanco_Deve_LancarExcecao(Cartao cartao, VencimentoFatura vencimento)
     {
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
@@ -84,7 +84,7 @@ public sealed class FaturaCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Importada_Quando_SemCartoesArquivo_Deve_TerOBancoInformado(Banco banco, Cartao cartao, VencimentoFatura vencimento)
+    public void Importada_Quando_SemCartoesFatura_Deve_TerOBancoInformado(Banco banco, Cartao cartao, VencimentoFatura vencimento)
     {
         FaturaCartao.Importada(banco, cartoesFatura: [], [cartao], vencimento).Banco.Should().Be(banco);
     }

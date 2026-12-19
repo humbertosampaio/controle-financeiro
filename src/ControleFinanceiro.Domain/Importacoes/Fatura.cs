@@ -11,8 +11,9 @@ namespace ControleFinanceiro.Domain.Importacoes;
 /// cartão. Do cartão, só o final: o número completo e o titular não entram nela.
 /// </summary>
 /// <remarks>
-/// O vencimento vem da fonte. A fatura não declara período nem saldo. O período de cada cartão, e o da fatura inteira, vai da menor à maior data de compra, e a parcela de uma
-/// compra antiga traz a data da compra original, então ele pode cobrir vários meses.
+/// O vencimento vem da fonte. A fatura não declara período nem saldo. O período de cada cartão, e o da fatura inteira,
+/// vai da menor à maior data de compra, e a parcela de uma compra antiga traz a data da compra original, então ele pode
+/// cobrir vários meses.
 /// </remarks>
 public sealed class Fatura : ValueObject
 {

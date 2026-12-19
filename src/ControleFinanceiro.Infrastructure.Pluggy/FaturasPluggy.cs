@@ -15,14 +15,14 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <item>Toda transação efetivada de fatura fechada traz o <c>billId</c>. A pendente e a da fatura aberta não o trazem, e
 /// ficam de fora; no Mercado Pago, as parcelas futuras vêm de uma vez assim.</item>
 /// <item>O valor do cartão vem com o sinal invertido em relação ao extrato, e a data do lançamento é a da compra
-/// original, como no arquivo do C6 (<see cref="TransactionExtensions"/>).</item>
+/// original (<see cref="TransactionExtensions"/>).</item>
 /// <item>A parcela vem no <c>installmentNumber</c> e no <c>totalInstallments</c>, e não na descrição, que no Mercado
 /// Pago muda entre as parcelas da mesma compra.</item>
 /// <item>No Mercado Pago, o pagamento da fatura anterior vem no final <c>0000</c>, que não é um cartão: a leitura o
 /// repassa como veio, e o cartão principal de cada banco (#288) vai recebê-lo.</item>
 /// <item>O final de cada lançamento é o do <c>cardNumber</c>: o cartão da Pluggy reúne os cartões físico, virtual e
 /// adicionais.</item>
-/// <item>A identidade é composta, pela data, o valor, o <c>descriptionRaw</c> e a parcela, como no arquivo do C6.</item>
+/// <item>A identidade é composta, pela data, o valor, o <c>descriptionRaw</c> e a parcela.</item>
 /// </list>
 /// </remarks>
 public static class FaturasPluggy

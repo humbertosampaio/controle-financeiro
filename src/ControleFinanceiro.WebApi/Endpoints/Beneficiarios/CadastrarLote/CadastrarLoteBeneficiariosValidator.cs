@@ -10,7 +10,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 public sealed class CadastrarLoteBeneficiariosValidator : Validator<CadastrarLoteBeneficiariosRequest>
 {
     /// <summary>
-    /// O maior lote aceito: o lote resolve os beneficiários pendentes de um arquivo, e um extrato de um ano inteiro tem
+    /// O maior lote aceito: o lote resolve os beneficiários pendentes, e um extrato de um ano inteiro tem
     /// uma fração disso de contrapartes distintas.
     /// </summary>
     public const int TamanhoMaximoLote = 500;

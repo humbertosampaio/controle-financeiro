@@ -11,7 +11,7 @@ using Resolvido = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.D
 namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 
 /// <summary>
-/// Cadastra beneficiários e dá a eles os textos de beneficiário do arquivo como aliases, num lote aplicado inteiro ou
+/// Cadastra beneficiários e dá a eles os textos de beneficiário como aliases, num lote aplicado inteiro ou
 /// não aplicado. Serve à resolução da prévia da importação, em que o texto vira alias de um beneficiário existente ou
 /// de um novo, e ao cadastro manual, em que o beneficiário novo vem sem alias.
 /// </summary>

@@ -11,7 +11,7 @@ namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>
 /// As importações e as transações de um usuário, montadas pelas factories, e o <see cref="CandidatosPagamentoFaturaService"/>
-/// sobre elas. Cada fatura importada é um arquivo próprio. Com <c>[Frozen] IdUsuario</c> no teste, tudo sai desse usuário.
+/// sobre elas. Com <c>[Frozen] IdUsuario</c> no teste, tudo sai desse usuário.
 /// </summary>
 public sealed class CenarioPagamentoFatura
 {

@@ -11,12 +11,12 @@ public sealed record class CadastrarLoteBeneficiariosRequest
 
 /// <summary>
 /// Com <see cref="IdBeneficiario"/>, o <see cref="Alias"/> passa a apontar para esse beneficiário do usuário. Com
-/// <see cref="Nome"/>, um beneficiário novo é cadastrado, com o <see cref="Alias"/> quando ele vem de um arquivo.
+/// <see cref="Nome"/>, um beneficiário novo é cadastrado, com o <see cref="Alias"/> quando vem de uma transação.
 /// </summary>
 public sealed record class ItemBeneficiarioDto
 {
     /// <summary>
-    /// O texto de beneficiário do arquivo. Obrigatório com <see cref="IdBeneficiario"/>; sem ele, o cadastro é manual.
+    /// O texto de beneficiário importado. Obrigatório com <see cref="IdBeneficiario"/>; sem ele, o cadastro é manual.
     /// </summary>
     public string? Alias { get; init; }
 

@@ -107,7 +107,8 @@ public sealed class ImportacaoExtratoAppService
 
         Maybe<ImportacaoExtrato> importacaoAnterior = await _importacaoExtratoRepository.ObterMaisRecenteAsync(importacao.IdConta, ct);
 
-        // A consulta vai ao banco: traz só o que já estava gravado, e não as novas que o AdicionarNovasAsync acrescenta ao escopo.
+        // A consulta vai ao banco: traz só o que já estava gravado, e não as novas que o AdicionarNovasAsync
+        // acrescenta ao escopo.
         IReadOnlyList<TransacaoConta> transacoesPeriodo = await _transacaoContaRepository.ListarNoPeriodoAsync(conta.Id, extrato.Periodo, ct);
 
         await _importacaoExtratoRepository.AdicionarAsync(importacao, ct);
