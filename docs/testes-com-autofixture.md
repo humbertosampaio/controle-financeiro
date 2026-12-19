@@ -2,7 +2,7 @@
 
 O AutoFixture existe aqui para uma coisa: **dar ao teste um objeto válido sem que ele precise saber os valores de dentro.** Um teste do cadastro de cartão precisa de um `Usuario` cadastrado, mas não liga para o nome nem para a renda. Se o teste montasse o usuário à mão, um `"Maria"` e um `5000m` apareceriam no código como se importassem para o resultado.
 
-Por isso, a regra é: **o que o teste não verifica, o AutoFixture gera; o que ele verifica, o teste declara.**
+Por isso, a regra é: **o que o teste não verifica, o AutoFixture gera; o que ele verifica, o teste declara.** Declarar não é fixar: o valor gerado que o teste lê no assert, como o parâmetro ou a propriedade do cenário, já está declarado. O literal fica para o valor que é a própria regra, como um limite ou o texto de uma mensagem.
 
 ## Como um objeto válido nasce
 
@@ -144,7 +144,7 @@ Valor fixo direto no teste (`(TextoObrigatorio)"INSS"`) só quando o próprio va
 
 ## O que cobrir
 
-Regra nova tem teste no mesmo commit (ou no seguinte, quando o plano separa): o caminho válido, cada invariante rejeitando a entrada inválida e as bordas (zero, negativo, vazio, limite de dia ou mês, virada de ano). Regra sem esses testes não está pronta. O que vai para a integração está [mais abaixo](#o-que-vai-para-a-integração); os leitores de extrato têm a lista própria no `tests/ControleFinanceiro.Infrastructure.Importacao.Tests/CLAUDE.md`.
+Regra nova tem teste no mesmo commit (ou no seguinte, quando o plano separa): o caminho válido, cada invariante rejeitando a entrada inválida e as bordas (zero, negativo, vazio, limite de dia ou mês, virada de ano). Regra sem esses testes não está pronta. O que vai para a integração está [mais abaixo](#o-que-vai-para-a-integração).
 
 Registro no container (DI, fonte do OpenTelemetry) não ganha teste próprio: é meio para outra coisa funcionar. O teste fica nessa outra coisa e falha sem o registro. O registro da fonte do outbox no `AddWorker` é coberto pelo span do Worker chegando ao Seq falso, e não por um teste que confere se a fonte tem ouvinte.
 
@@ -169,6 +169,10 @@ Registro no container (DI, fonte do OpenTelemetry) não ganha teste próprio: é
 ## Exceção esperada
 
 Use `ThrowExactly<T>()`, e não `Throw<T>()`, que também passa com uma exceção derivada de `T`: `registrar.Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lidas")`.
+
+## Contagem
+
+Contagem que acompanha uma coleção do cenário se confere com `HaveSameCount(colecao)`, e não com `HaveCount(colecao.Count)`: `transacoes.Should().HaveSameCount(fatura.Completa().Lancamentos)`. Vale também para a parte filtrada (`HaveSameCount(completo.Lancamentos.Where(l => l == extrato.TarifaRepetida))`). O `HaveCount` fica para o número que a estrutura do cenário fixa (`FaturaDeTeste.QuantidadeCartoes`) e para a conta sobre a coleção (`Lancamentos.Count + 1`).
 
 ## Nome do teste
 
@@ -196,10 +200,7 @@ Use `ThrowExactly<T>()`, e não `Throw<T>()`, que também passa com uma exceçã
 - **Leitura de volta pelo banco**, com `ObterTodosAsync(db => db.Contas)` ou `ConsultarAsync`, num escopo novo e com `AsNoTracking`. O teste confere o que foi gravado, não o que a requisição tinha em memória.
 - **O que se repete entre os testes fica num lugar só**, em `Infraestrutura/`:
   - `ApiComPostgresFixture` cadastra o usuário (`CadastrarUsuarioAsync`) e lê as tabelas de volta;
-  - `CamposComErroAsync` lê os campos com erro do `ProblemDetails` da resposta;
-  - `ArquivoFormulario.ComTamanho` monta o campo `arquivo` para os testes do validator.
-
-  Nos testes dos leitores, o `ArquivoFixture` faz o mesmo papel: lê o arquivo fictício de `Fixtures/` e monta as variações dele no layout de bytes do banco.
+  - `CamposComErroAsync` lê os campos com erro do `ProblemDetails` da resposta.
 
 ### O que vai para a integração
 
@@ -211,6 +212,8 @@ Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada
 - o que é risco do mapeamento do EF, visto pela API: entidade nova num agregado carregado, conversão de tipo.
 
 Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio.
+
+**Exceção temporária: a importação pelo app service.** Enquanto a sincronização com a Pluggy não tiver endpoint, a importação de extrato e fatura fica sem rota, e o teste que parte de transações importa pela ponte `ImportacaoExtensions`. Ela chama o `ImportacaoExtratoAppService` e o `ImportacaoFaturaAppService` num escopo da API, como o usuário da rota e sem o `UsuarioRotaPreProcessor`, a partir do `ExtratoDeTeste` ou da `FaturaDeTeste` que o AutoFixture monta; a conta, os cartões, os beneficiários e as categorias entram pela API. Quando a sincronização ganhar endpoint, a ponte sai e o teste volta a importar pela API.
 
 **Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca fica sem teste, a não ser que a parte que decide seja pura e possa ir para um tipo testado na unidade. Antes de concluir que só um dublê provoca uma falha, procure a entrada real que a provoca: na #290, um argumento que não converte, mandado pelo modelo, faz a ferramenta local do agente lançar. O `src` não ganha interface, opção nem parâmetro que só o teste usa: o teste troca o que a aplicação leria pela configuração dele, como um `appsettings` próprio, valores acrescentados ao `IConfiguration` ou variáveis de ambiente que um processo filho herda.
 

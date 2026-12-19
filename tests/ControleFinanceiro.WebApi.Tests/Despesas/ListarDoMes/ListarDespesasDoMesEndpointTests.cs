@@ -11,8 +11,7 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarExtrato;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
+using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
@@ -86,42 +85,44 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
             opcoes => opcoes.Excluding(d => d.Id).WithStrictOrdering());
     }
 
-    // O cartão da fatura vence no dia 10 e fecha no dia 3: a 9/10 de 15/07/2025 tem a primeira parcela em 08/2025.
-    [Theory]
-    [InlineApiAutoData(08, 2025, 1, 1)]
-    [InlineApiAutoData(05, 2026, 10, 0)]
-    public async Task Get_Quando_MesDeUmaParcela_Deve_TrazerOsDadosDaParcelaDoMes(
-        int mes,
-        int ano,
-        int numeroEsperado,
-        int statusEsperado,
-        CadastrarUsuarioRequest cadastro)
+    // A primeira parcela é anterior à da fatura, e a importação a dá por paga.
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_MesPrimeiraParcela_Deve_TrazerAParcelaPaga(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaComParceladaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
-        ParcelaDespesa parcelaDoMes = parcelada.Parcelas.Single(p => p.NumeroParcela == numeroEsperado);
+        ParcelaDespesa primeira = parcelada.Parcelas.Single(p => p.NumeroParcela == 1);
 
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mes, ano);
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, primeira.MesReferencia.Mes, primeira.MesReferencia.Ano);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
-        ListarDespesasDoMesResponse.Despesa despesa = corpo!.Despesas.Should().ContainSingle().Subject;
-        despesa.Id.Should().Be(parcelada.Id.Value);
-        despesa.Parcela.Should().Be(new ListarDespesasDoMesResponse.ParcelaDoMes(parcelaDoMes.Id.Value, numeroEsperado, Total: 10));
-        despesa.IdCartao.Should().Be(parcelada.IdCartao.Value);
-        despesa.FormaPagamento.Should().Be(FormaPagamento.Credito);
-        despesa.ValorProjetado.Should().Be(99.90m);
-        despesa.StatusPagamento.Should().Be(statusEsperado);
-        despesa.DataPagamentoProjetada.Should().Be(new DateOnly(ano, mes, 10));
-        despesa.DataPagamentoEfetiva.Should().Be(parcelaDoMes.Pagamento.DataEfetiva);
+        ListarDespesasDoMesResponse.Despesa despesa = await LerParcelaDoMesAsync(resposta, parcelada, primeira, fatura);
+        despesa.StatusPagamento.Should().Be(StatusPagamento.Pago);
+        despesa.DataPagamentoEfetiva.Should().Be(primeira.Pagamento.DataEfetiva);
     }
 
     [Theory, ApiAutoData]
-    public async Task Get_Quando_MesForaDasParcelas_Deve_NaoTrazerADespesa(CadastrarUsuarioRequest cadastro)
+    public async Task Get_Quando_MesUltimaParcela_Deve_TrazerAParcelaPendente(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaComParceladaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
+        ParcelaDespesa ultima = parcelada.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Total);
 
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mes: 6, ano: 2026);
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, ultima.MesReferencia.Mes, ultima.MesReferencia.Ano);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        ListarDespesasDoMesResponse.Despesa despesa = await LerParcelaDoMesAsync(resposta, parcelada, ultima, fatura);
+        despesa.StatusPagamento.Should().Be(StatusPagamento.Pendente);
+        despesa.DataPagamentoEfetiva.Should().BeNull();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_MesForaDasParcelas_Deve_NaoTrazerADespesa(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        MesReferencia depoisUltima = (await _api.ObterParceladasAsync()).Single().Parcelas.Max(p => p.MesReferencia)!.Posterior();
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, depoisUltima.Mes, depoisUltima.Ano);
 
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         corpo!.Despesas.Should().BeEmpty();
@@ -131,42 +132,43 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
     public async Task Get_Quando_SimplesVinculada_Deve_TrazerOValorEfetivoEATransacao(
         [Frozen] MesReferencia mesReferencia,
         CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarExtratoC6Async(idUsuario);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.PixEnviado);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
         using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
 
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle().Subject;
-        lida.ValorEfetivo.Should().Be(89.90m);
+        lida.ValorEfetivo.Should().Be(transacao.ValorAbsoluto);
         lida.IdTransacao.Should().Be(transacao.Id.Value);
     }
 
     [Theory, ApiAutoData]
-    public async Task Get_Quando_ParcelaCobrada_Deve_TrazerACobrancaDaParcelaDoMesComoPendente(CadastrarUsuarioRequest cadastro)
+    public async Task Get_Quando_ParcelaCobrada_Deve_TrazerACobrancaDaParcelaDoMesComoPendente(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaComParceladaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
-        MesReferencia mesDaNona = parcelada.Parcelas.Single(p => p.NumeroParcela == 9).MesReferencia;
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraParcelada);
+        MesReferencia mesParcelaFatura = parcelada.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).MesReferencia;
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, parcelada.Id.Value, transacao.Id.Value);
 
-        using HttpResponseMessage noMes = await ListarAsync(idUsuario, mesDaNona.Mes, mesDaNona.Ano);
-        using HttpResponseMessage noMesSeguinte = await ListarAsync(idUsuario, mesDaNona.Posterior().Mes, mesDaNona.Posterior().Ano);
+        using HttpResponseMessage noMes = await ListarAsync(idUsuario, mesParcelaFatura.Mes, mesParcelaFatura.Ano);
+        using HttpResponseMessage noMesSeguinte = await ListarAsync(idUsuario, mesParcelaFatura.Posterior().Mes, mesParcelaFatura.Posterior().Ano);
 
         ListarDespesasDoMesResponse? corpo = await noMes.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
-        // A nona parcela vence com as compras à vista da fatura, que também viram despesas do mês.
+        // A parcela da fatura vence com as compras à vista dela, que também viram despesas do mês.
         ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle(d => d.Id == parcelada.Id.Value).Subject;
         lida.StatusPagamento.Should().Be(StatusPagamento.Pendente);
         lida.IdTransacaoCobranca.Should().Be(transacao.Id.Value);
-        lida.ValorCobrado.Should().Be(99.90m);
+        lida.ValorCobrado.Should().Be(transacao.ValorAbsoluto);
         lida.IdTransacao.Should().BeNull();
         ListarDespesasDoMesResponse? corpoSeguinte = await noMesSeguinte.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         ListarDespesasDoMesResponse.Despesa seguinte = corpoSeguinte!.Despesas.Should().ContainSingle().Subject;
@@ -175,12 +177,12 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Get_Quando_AdiadaCobrada_Deve_TrazerACobrancaComoPendente(CadastrarUsuarioRequest cadastro)
+    public async Task Get_Quando_AdiadaCobrada_Deve_TrazerACobrancaComoPendente(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarFaturaC6Async(idUsuario);
-        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, VinculoExtensions.CompraAVista);
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, VinculoExtensions.CompraAVista);
+        await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
+        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
 
         using HttpResponseMessage resposta = await ListarAsync(idUsuario, despesa.MesReferencia.Mes, despesa.MesReferencia.Ano);
 
@@ -188,7 +190,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle(d => d.Id == despesa.Id.Value).Subject;
         lida.StatusPagamento.Should().Be(StatusPagamento.Pendente);
         lida.IdTransacaoCobranca.Should().Be(transacao.Id.Value);
-        lida.ValorCobrado.Should().Be(123.45m);
+        lida.ValorCobrado.Should().Be(transacao.ValorAbsoluto);
         lida.IdTransacao.Should().BeNull();
     }
 
@@ -201,12 +203,23 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "ano", "mes");
     }
 
-    private async Task<Guid> ImportarFaturaComParceladaAsync(CadastrarUsuarioRequest cadastro)
+    /// <summary>A única despesa da resposta, conferida com a parcela do mês, no cartão e no dia de vencimento da fatura.</summary>
+    private static async Task<ListarDespesasDoMesResponse.Despesa> LerParcelaDoMesAsync(
+        HttpResponseMessage resposta,
+        DespesaParcelada parcelada,
+        ParcelaDespesa parcelaMes,
+        FaturaDeTeste fatura)
     {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarFaturaC6Async(idUsuario);
+        ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        ListarDespesasDoMesResponse.Despesa despesa = corpo!.Despesas.Should().ContainSingle().Subject;
+        despesa.Id.Should().Be(parcelada.Id.Value);
+        despesa.Parcela.Should().Be(new ListarDespesasDoMesResponse.ParcelaDoMes(parcelaMes.Id.Value, parcelaMes.NumeroParcela, fatura.Parcela.Total));
+        despesa.IdCartao.Should().Be(parcelada.IdCartao.Value);
+        despesa.FormaPagamento.Should().Be(FormaPagamento.Credito);
+        despesa.ValorProjetado.Should().Be(fatura.CompraParcelada.ValorAbsoluto);
+        despesa.DataPagamentoProjetada.Should().Be(parcelaMes.MesReferencia.Inicio.AddDays(fatura.Vencimento.Value.Day - 1));
 
-        return idUsuario;
+        return despesa;
     }
 
     /// <summary>A recorrente com um beneficiário cadastrado e a categoria Outros do usuário.</summary>

@@ -124,7 +124,7 @@ Se houve desvio, publique um comentário na issue implementada (a sub-issue, qua
 gh issue comment <n> --body-file <arquivo-dos-desvios.md>
 ```
 
-Escreva o arquivo no diretório temporário da sessão. Sem desvio, não há comentário. Quando o desvio veio de um layout visto em `dados/`, descreva só a estrutura (colunas, formatos): o comentário não cita valores, descrições nem nomes de arquivos reais.
+Escreva o arquivo no diretório temporário da sessão. Sem desvio, não há comentário. Quando o desvio veio de uma resposta vista em `dados/`, descreva só a estrutura (campos, formatos): o comentário não cita valores, descrições nem nomes de arquivos reais.
 
 ## 8. Abrir o PR
 

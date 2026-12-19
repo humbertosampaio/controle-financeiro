@@ -116,30 +116,6 @@ public sealed class ImportacaoFaturaAppService
                 ct));
     }
 
-    /// <summary>
-    /// Confere, sem aplicar a importação, que a fatura não foi importada com outro vencimento no mesmo mês, para a prévia
-    /// que não registra importação. Os cartões da fatura são os dos finais já cadastrados: final sem cartão não tem
-    /// importação, e a falta dele aparece nas pendências.
-    /// </summary>
-    /// <param name="idUsuario">Um usuário que existe.</param>
-    public async Task<UnitResult<Erro>> ConferirVencimentoImportadoAsync(IdUsuario idUsuario, Fatura fatura, CancellationToken ct)
-    {
-        IReadOnlyList<Cartao> cartoesUsuario = await _cartaoRepository.ListarAsync(ct);
-        IReadOnlyList<ImportacaoFatura> importacoesFaturaMes = await _importacaoFaturaRepository.ListarEmAsync(fatura.Vencimento.Mes, ct);
-        Cartao[] cartoesFatura = fatura.Sufixos
-            .Select(sufixo => CartaoFactory.ObterDoFinal(idUsuario, cartoesUsuario, fatura.Banco, sufixo))
-            .Choose()
-            .ToArray();
-
-        return ImportacaoFactory.ConferirVencimentoFatura(
-            idUsuario,
-            fatura.Banco,
-            fatura.Vencimento,
-            cartoesFatura,
-            cartoesUsuario,
-            importacoesFaturaMes);
-    }
-
     /// <summary>Para no primeiro lote que falhar.</summary>
     private Result<IReadOnlyList<LoteCartao>, Erro> MontarLotes(
         IdUsuario idUsuario,

@@ -31,7 +31,7 @@ Hook `PreToolUse` do Claude Code em `Bash`, `PowerShell`, `Write`, `Edit` e `Not
 
 | deny | ask |
 |---|---|
-| `git add` de `dados/` ou de extrato fora de `tests/**/Fixtures/` | push forçado (inclusive `--force-with-lease`) |
+| `git add` de `dados/`, de extrato ou de dump do banco | push forçado (inclusive `--force-with-lease`) |
 | `git add --force` (contorna o `.gitignore`) | `reset --hard`, `clean -f`, apagar ou renomear branch, `rebase` |
 | `--no-verify` / `git commit -n` | remoção recursiva de arquivos |
 | push na `main`, explícito ou a partir dela | `dotnet add/remove package` |
@@ -79,7 +79,7 @@ git config core.hooksPath .githooks
 
 | Gate | O que confere |
 |---|---|
-| `pre-commit` | `scan-staged.sh`: arquivo de `dados/`, log do servidor (`*.log` ou pasta `logs/`), extrato fora de Fixtures, chave da Anthropic, token do GitHub, chave privada, senha ou API key em appsettings ou `.mcp.json` |
+| `pre-commit` | `scan-staged.sh`: arquivo de `dados/`, log do servidor (`*.log` ou pasta `logs/`), extrato ou dump do banco, chave da Anthropic, token do GitHub, chave privada, senha ou API key em appsettings ou `.mcp.json` |
 | `commit-msg` | Conventional Commits em PT-BR, descrição com maiúscula e sem ponto final |
 | `pre-push` | nada vai para a `main`; branch `<tipo>/<issue>-<slug>` ou `dependabot/...` (para ajustar um PR do Dependabot, como acompanhar no código a versão que ele subiu); testes do guardrail, de `testes-afetados.mjs` e de `claude-md-aplicaveis.mjs`; espelho dos testes de integração dos endpoints (`espelho-endpoints.test.mjs`); tetos e referências das instruções (`instrucoes.test.mjs`); build; testes de unidade; testes de integração dos endpoints afetados e do servidor MCP, se afetado (precisam do Docker) |
 | Teste de arquitetura (`SaidaModeloArquiteturaTests`) | quem fala com o modelo só devolve `ISaidaModelo` (a exceção é a `VerificacaoServidor`, só com o estado do banco), não usa agregados, responses da WebApi, SQL direto, prompts, resources nem os outros canais do SDK, e projeto novo em `src/` precisa ser classificado; roda na suíte de unidade, no `pre-push` e no CI |
@@ -123,7 +123,7 @@ A suíte de integração sobe um Postgres no Docker, então o `pre-push` não a 
 | Arquivo alterado | Testes de integração |
 |---|---|
 | `src/ControleFinanceiro.WebApi/Endpoints/<Area>/<Acao>/` ou `tests/ControleFinanceiro.WebApi.Tests/<Area>/<Acao>/` | só os de `ControleFinanceiro.WebApi.Tests.<Area>.<Acao>` |
-| Domain e Application (regras de value object e validators compartilhados mudam a resposta dos endpoints), Importacao (o leitor de cada layout decide o que a importação grava), Persistence (migrations incluídas), o resto da WebApi, a imagem do Postgres, a infraestrutura dos testes, `Directory.Packages.props` | todos |
+| Domain e Application (regras de value object e validators compartilhados mudam a resposta dos endpoints), Persistence (migrations incluídas), o resto da WebApi, a imagem do Postgres, a infraestrutura dos testes, `Directory.Packages.props` | todos |
 | qualquer outro (testes de unidade, servidor MCP, docs, harness, o `CLAUDE.md` de qualquer pasta) | nenhum |
 
 A suíte do servidor MCP não tem espelho e roda inteira ou não roda. Com `--mcp`, o script imprime `todos` quando o diff toca o próprio servidor ou os testes dele, Domain, Application, Persistence, a imagem do Postgres, `tests/ControleFinanceiro.Tests.Shared`, `tests/Directory.Build.props` ou `Directory.Packages.props`, e nada nos demais casos. O `CLAUDE.md` de uma pasta não aciona nenhuma das duas, mesmo numa pasta que aciona tudo: é instrução, não código.

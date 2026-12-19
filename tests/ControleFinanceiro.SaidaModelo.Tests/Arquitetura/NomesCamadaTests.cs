@@ -2,8 +2,8 @@ using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain;
 using ControleFinanceiro.Domain.Shared;
-using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
+using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Mcp;
 using ControleFinanceiro.Worker;
 using System.Reflection;
@@ -28,7 +28,7 @@ public sealed class NomesCamadaTests
             _domain,
             _application,
             typeof(PersistenceAssemblyMarker).Assembly,
-            typeof(ImportacaoAssemblyMarker).Assembly,
+            typeof(PluggyAssemblyMarker).Assembly,
             typeof(McpAssemblyMarker).Assembly,
             typeof(WorkerAssemblyMarker).Assembly,
         }

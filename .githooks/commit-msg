@@ -1,6 +1,6 @@
 #!/bin/sh
 # Conventional Commits em PT-BR: tipo(escopo opcional): Descrição começando com maiúscula.
-# Ex.: feat(importacao): Lê o extrato OFX da conta do C6
+# Ex.: feat(importacao): Importa o extrato da conta pela Pluggy
 
 primeira=$(head -n 1 "$1")
 
@@ -20,7 +20,7 @@ Mensagem de commit fora do padrão:
   $primeira
 
 Use Conventional Commits em PT-BR, com a descrição começando em maiúscula:
-  feat(importacao): Lê o extrato OFX da conta do C6
+  feat(importacao): Importa o extrato da conta pela Pluggy
   fix(dominio): Corrige o arredondamento de parcelas
 Tipos: feat, fix, chore, docs, refactor, test, perf, build, ci
 EOF

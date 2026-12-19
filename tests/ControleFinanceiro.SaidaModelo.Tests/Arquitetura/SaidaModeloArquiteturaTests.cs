@@ -75,7 +75,6 @@ public sealed class SaidaModeloArquiteturaTests
         "ControleFinanceiro.AppHost",
         "ControleFinanceiro.Application",
         "ControleFinanceiro.Domain",
-        "ControleFinanceiro.Infrastructure.Importacao",
         "ControleFinanceiro.Infrastructure.Persistence",
         "ControleFinanceiro.Infrastructure.Pluggy",
         "ControleFinanceiro.Observabilidade",
@@ -104,7 +103,7 @@ public sealed class SaidaModeloArquiteturaTests
     [Theory]
     [InlineData("ControleFinanceiro.WebApi")]
     [InlineData("Npgsql")]
-    [InlineData("ControleFinanceiro.Infrastructure.Importacao")]
+    [InlineData("ControleFinanceiro.Infrastructure.Pluggy")]
     public void QuemFalaComOModelo_Deve_NaoReferenciarOAssembly(string assembly)
     {
         _falamComOModelo

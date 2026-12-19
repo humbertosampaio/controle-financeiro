@@ -1,6 +1,5 @@
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain.Shared;
-using ControleFinanceiro.Infrastructure.Importacao;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.WebApi;
 using ControleFinanceiro.WebApi.Autenticacao;
@@ -25,7 +24,6 @@ try
     builder.Services
         .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
-        .AddInfrastructureImportacao()
         .AddWebApi();
 
     WebApplication app = builder.Build();

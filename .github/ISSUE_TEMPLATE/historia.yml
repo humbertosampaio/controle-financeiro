@@ -7,7 +7,7 @@ body:
     attributes:
       label: Objetivo
       description: O que deve passar a acontecer, numa frase, e por quê.
-      placeholder: Quero importar o extrato OFX da conta do C6 para não digitar transações à mão.
+      placeholder: Quero importar pelo Open Finance o extrato da conta do C6 para não digitar transações à mão.
     validations:
       required: true
   - type: textarea
@@ -16,7 +16,7 @@ body:
       label: Critério de pronto
       description: Como verificar que está feito. Se não cabe em poucos itens, a história deve ser dividida.
       placeholder: |
-        - [ ] Importar o arquivo cria as transações com data, valor e descrição
+        - [ ] Sincronizar a conta cria as transações com data, valor e descrição
         - [ ] Reimportar o mesmo período não duplica nada
     validations:
       required: true

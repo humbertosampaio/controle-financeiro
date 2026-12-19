@@ -24,7 +24,7 @@ Se a tarefa for trivial (até 2 arquivos, sem classe, endpoint ou migration nova
 
    Leia cada `CLAUDE.md` listado: eles trazem os lembretes de cada camada (conversor do id Vogen, `DbSet` e migration na Persistence; as regras do `SaidaModeloArquiteturaTests` na saída para o modelo e no MCP; o espelho dos testes na WebApi).
    Plano que acrescenta texto a um `CLAUDE.md` confere a folga do arquivo e a de cada cadeia que o carrega (24 KB), e não só a do arquivo.
-5. Se a tarefa envolve um formato de arquivo de banco, leia a fixture fictícia em `tests/**/Fixtures/`. Se precisar olhar `dados/`, descreva só a estrutura, nunca valores.
+5. Se a tarefa envolve uma resposta da Pluggy, leia os testes do adaptador em `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests/`. Se precisar olhar `dados/`, descreva só a estrutura, nunca valores.
 
 ## Formato
 
@@ -39,7 +39,7 @@ Os lembretes de cada camada estão nos `CLAUDE.md` que o passo 4 listou. Dois qu
 - Cada serviço novo, ou que cresce, tem uma responsabilidade só (seção 3 do guia, "Cada serviço tem uma responsabilidade só"): quando o desenho juntar mais de uma, a tabela já o divide, um arquivo por responsabilidade.
 
 ### 3. Decisões
-Onde cada peça mora e por quê, citando a seção do `docs/padroes-de-dominio.md` que cada decisão segue. Quando a tarefa toca o domínio, responda o checklist da seção 9 do guia, que cobre `Result`, value objects e dinheiro; a importação segue o `src/ControleFinanceiro.Infrastructure.Importacao/CLAUDE.md` (um adaptador por layout, idempotência).
+Onde cada peça mora e por quê, citando a seção do `docs/padroes-de-dominio.md` que cada decisão segue. Quando a tarefa toca o domínio, responda o checklist da seção 9 do guia, que cobre `Result`, value objects e dinheiro; a importação segue o `src/ControleFinanceiro.Infrastructure.Pluggy/CLAUDE.md` (porta e adaptador, idempotência).
 
 ### 4. Privacidade
 Que dado sai da máquina, se algum. Se o plano manda transações ao modelo (MCP ou agente), liste os campos exatos e justifique cada um além de descrição, valor e data, conforme o `src/ControleFinanceiro.Application/IA/CLAUDE.md`.
@@ -48,7 +48,7 @@ Que dado sai da máquina, se algum. Se o plano manda transações ao modelo (MCP
 Se houver: o que muda no schema e se algo é destrutivo. Apagar ou renomear coluna ou tabela é ponto de decisão (inviolável 8 do `CLAUDE.md`), porque o banco local tem dados reais.
 
 ### 6. Testes
-O que cobrir e onde, conforme o `tests/CLAUDE.md` e o `docs/testes-com-autofixture.md` ("O que cobrir" e "O que vai para a integração"). Endpoint novo ou alterado: teste de integração na pasta que espelha a do endpoint, com a customização do request e **um** 400 com todos os campos inválidos; a regra que o validator acrescenta vai para o `<Acao>ValidatorTests`. Leitor: a lista do `tests/ControleFinanceiro.Infrastructure.Importacao.Tests/CLAUDE.md`. Diga o que a infraestrutura atual não cobre.
+O que cobrir e onde, conforme o `tests/CLAUDE.md` e o `docs/testes-com-autofixture.md` ("O que cobrir" e "O que vai para a integração"). Endpoint novo ou alterado: teste de integração na pasta que espelha a do endpoint, com a customização do request e **um** 400 com todos os campos inválidos; a regra que o validator acrescenta vai para o `<Acao>ValidatorTests`. Diga o que a infraestrutura atual não cobre.
 
 ### 7. Riscos e decisões pendentes
 O que exige confirmação (pacote novo, migration destrutiva, campo novo indo ao modelo) e o que você não conseguiu determinar lendo o código.

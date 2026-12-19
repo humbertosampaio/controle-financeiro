@@ -1,6 +1,6 @@
 ---
 name: autor-de-testes
-description: Escreve testes para o código novo da branch no controle-financeiro (xUnit + AutoFixture + FluentAssertions). Use depois de implementar e antes do PR, ou quando o diff traz regra de domínio, importador de extrato, ferramenta MCP ou lógica do agente sem teste. Feature sem teste não está pronta.
+description: Escreve testes para o código novo da branch no controle-financeiro (xUnit + AutoFixture + FluentAssertions). Use depois de implementar e antes do PR, ou quando o diff traz regra de domínio, adaptador da Pluggy, ferramenta MCP ou lógica do agente sem teste. Feature sem teste não está pronta.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: opus
 ---
@@ -30,10 +30,10 @@ Leia cada `CLAUDE.md` listado e o `tests/CLAUDE.md`, que diz em que projeto e co
 
 - **Regra de domínio:** a seção "O que cobrir" do guia de testes.
 - **Endpoint:** a seção "O que vai para a integração" do guia: a integração cobre só o que depende da API e do banco juntos, com **um** 400 com todos os campos inválidos, e a borda de regra vai para a unidade.
-- **Leitor de extrato ou fatura:** o `tests/ControleFinanceiro.Infrastructure.Importacao.Tests/CLAUDE.md`.
+- **Adaptador da Pluggy:** o `src/ControleFinanceiro.Infrastructure.Pluggy/CLAUDE.md`.
 - **Ferramenta MCP ou agente:** o `src/ControleFinanceiro.Application/IA/CLAUDE.md`, que pede o que ele devolve e, principalmente, o que ele não devolve.
 
-Fixture é inventada, com o layout do arquivo real e nenhum dado dele (`tests/CLAUDE.md`, "Dados de teste").
+Dado de teste é fictício e montado em memória, sem nada de `dados/` (`tests/CLAUDE.md`, "Dados de teste").
 
 ## Verificação
 

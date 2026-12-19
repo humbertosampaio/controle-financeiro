@@ -1,6 +1,6 @@
 # Controle Financeiro
 
-Organizador financeiro pessoal: importa extratos e faturas de vários bancos, cadastra renda e despesas fixas, liga cada transação à despesa que ela pagou e mostra o balanço do mês num lugar só. Por enquanto é de um usuário só (o dono do repositório).
+Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e as faturas de vários bancos, cadastra renda e despesas fixas, liga cada transação à despesa que ela pagou e mostra o balanço do mês num lugar só. Por enquanto é de um usuário só (o dono do repositório).
 
 **O centro do MVP é o servidor MCP e o agente de conciliação**, não o CRUD. A integração com Open Finance (Pluggy), a B3, metas e o frontend vêm depois. Na dúvida sobre prioridade, a pergunta é: isso aproxima o agente de conciliar transações reais com uma taxa de acerto medida?
 
@@ -12,7 +12,6 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 |---|---|---|
 | `src/ControleFinanceiro.Domain` | Agregados, value objects, serviços de domínio | nada de infraestrutura |
 | `src/ControleFinanceiro.Application` | Portas (`IUnitOfWork`), validação de entrada, tipos de saída para o modelo (`IA/Saida/`, e as leituras que vão ao modelo em `IA/Leituras/`) | Domain |
-| `src/ControleFinanceiro.Infrastructure.Importacao` | Leitores de extrato e fatura, um adaptador por layout | Application |
 | `src/ControleFinanceiro.Infrastructure.Pluggy` | Adaptador do Open Finance pela Pluggy | Application |
 | `src/ControleFinanceiro.Infrastructure.Persistence` | EF Core + Postgres, repositórios, migrations | Domain, Application |
 | `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence |
@@ -25,13 +24,12 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 | `src/ControleFinanceiro.Observabilidade` | Serilog dos hosts e envio do log ao Seq | — |
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Domínio | Domain |
-| `tests/ControleFinanceiro.Infrastructure.Importacao.Tests` | Leitores de extrato com arquivos fictícios em `Fixtures/` | Importacao, Tests.Shared |
 | `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests` | Tradução das respostas da Pluggy; sem Docker | Pluggy, Tests.Shared |
 | `tests/ControleFinanceiro.WebApi.Tests` | Endpoints e outbox: API em memória + Postgres do Testcontainers | WebApi, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Mcp.Tests` | Servidor MCP e o agente contra ele: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Agente.Tests` | Regras puras do agente; sem Docker | Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Worker.Tests` | Validação das opções do worker; sem Docker | Worker, Tests.Shared |
-| `tests/ControleFinanceiro.SaidaModelo.Tests` | Saída para o modelo, fronteira e dependências entre camadas (ArchUnitNET); sem Docker | Mcp, Agente, Agente.Cli, Importacao, Pluggy, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.SaidaModelo.Tests` | Saída para o modelo, fronteira e dependências entre camadas (ArchUnitNET); sem Docker | Mcp, Agente, Agente.Cli, Pluggy, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Observabilidade.Tests` | Envio ao Seq e ao dashboard, contra um Seq falso; sem Docker | Observabilidade, ServiceDefaults, Tests.Shared |
 | `tests/ControleFinanceiro.Analyzers.Tests` | Analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
 | `tests/ControleFinanceiro.Tests.Shared` | Customizações do AutoFixture e o Seq falso | Domain |
@@ -40,21 +38,21 @@ Organizador financeiro pessoal: importa extratos e faturas de vários bancos, ca
 
 Discordar de uma regra é motivo para conversar, não para contorná-la no código.
 
-1. **Dados financeiros reais nunca entram no git.** Extratos e faturas ficam em `dados/` (ignorada), assim como `*.ofx`, `*.csv`, `*.xlsx` e bancos locais. Teste usa arquivo fictício em `tests/**/Fixtures/`, com o mesmo layout e nenhum dado real. Não copie trechos de `dados/` para código, teste, issue, PR ou commit.
+1. **Dados financeiros reais nunca entram no git.** Respostas da Pluggy, dumps e backups do banco e qualquer arquivo de banco ficam em `dados/` (ignorada), assim como `*.ofx`, `*.csv`, `*.xlsx`, `*.dump`, `*.backup`, `*.sql` e bancos locais. Teste usa dado fictício montado em memória, nunca copiado de `dados/` nem de uma resposta real. Não copie trechos de `dados/` para código, teste, issue, PR ou commit.
 2. **Secrets ficam em User Secrets**, nunca em `appsettings*.json`, código ou docs. Isso vale para a senha do Postgres, a chave da Anthropic e as credenciais da Pluggy.
 3. **O modelo recebe o mínimo.** Das transações vão ao Claude só descrição, valor e data (e o indispensável, justificado no PR), sempre por um tipo de `Application/IA/Saida` (`ISaidaModelo`), que mascara os documentos; número de conta e agência nunca saem. O detalhe, a exceção e o risco aceito estão em `src/ControleFinanceiro.Application/IA/CLAUDE.md`.
 4. **O domínio não conhece infraestrutura.** `ControleFinanceiro.Domain` não referencia EF Core, ASP.NET nem Npgsql (o `DependenciasCamadasTests` confere). Mapeamento fica em `IEntityTypeConfiguration` na Persistence.
 5. **Falha prevista do fluxo é `Result` ou `Result<T>`**, em qualquer camada, e não `bool`, `null` ou exceção (CSharpFunctionalExtensions). Exceção fica para erro de sistema ([padrões de domínio, §5](docs/padroes-de-dominio.md#5-falhas)).
 6. **Ids fortemente tipados** com Vogen, gerados no domínio (`FromNewVersion7Guid`), nunca um primitivo na API pública do domínio ([§7](docs/padroes-de-dominio.md#7-value-objects-e-ids)).
-7. **Integração externa entra por porta + adaptador**: a porta mora no Domain ou na Application, o adaptador na infraestrutura. Cada formato de extrato é um adaptador da mesma porta de importação.
+7. **Integração externa entra por porta + adaptador**: a porta mora no Domain ou na Application, o adaptador na infraestrutura: a `IFonteOpenFinance` é a porta e a Pluggy, o adaptador.
 8. **Migration que apaga ou renomeia coluna ou tabela pede confirmação** antes de ser gerada (a `revisar-mudanca` procura no diff).
 
 ## Fluxo de trabalho
 
 1. **Toda mudança de comportamento nasce de uma issue** (`.github/ISSUE_TEMPLATE/`), menos typo, comentário ou doc isolado.
-2. **Branch a partir da `main` atualizada**, `<tipo>/<numero-da-issue>-<slug>`, com tipo `feat`, `fix`, `chore`, `docs`, `refactor` ou `test` (`feat/7-importar-ofx-c6`).
+2. **Branch a partir da `main` atualizada**, `<tipo>/<numero-da-issue>-<slug>`, com tipo `feat`, `fix`, `chore`, `docs`, `refactor` ou `test` (`feat/7-importar-extrato-pluggy`).
 3. **Plano antes do código** em tarefa não trivial (mais de 2 arquivos, classe, endpoint, migration ou integração externa), pela `planejar-issue`, com a aprovação do dono; a implementação roda numa sessão nova, pela `implementar-issue`.
-4. **Commits em Conventional Commits, em PT-BR**, um por assunto, com `Refs #N` no corpo: `feat(importacao): Lê o extrato OFX da conta do C6`.
+4. **Commits em Conventional Commits, em PT-BR**, um por assunto, com `Refs #N` no corpo: `feat(importacao): Importa o extrato da conta pela Pluggy`.
 5. **Antes do PR, a `revisar-mudanca`**: build e testes verdes e nenhum achado de revisor sem resolver. Achado que você não vai atender, de qualquer severidade: explique ao dono e espere a decisão dele.
 6. **PR pela `abrir-pr`**, com `Closes #N`: com o CI verde, a sessão faz o merge sozinha, com merge commit, e a correção do que nasceu na branch é dobrada no commit original (`--fixup`).
 7. **PRs do Dependabot** não nascem de issue nem seguem o nome de branch; o changelog é revisado antes do merge ([docs/harness.md](docs/harness.md#dependabot)).
@@ -75,7 +73,6 @@ Os agentes e a `implementar-issue` leem os que valem pelo `scripts/harness/claud
 | Servidor MCP | `src/ControleFinanceiro.Mcp/CLAUDE.md` e [docs/servidor-mcp.md](docs/servidor-mcp.md) |
 | Agente de conciliação | `src/ControleFinanceiro.Agente/CLAUDE.md` e [docs/agente-conciliacao.md](docs/agente-conciliacao.md) |
 | Endpoints | `src/ControleFinanceiro.WebApi/CLAUDE.md` |
-| Leitores de extrato e fatura | `src/ControleFinanceiro.Infrastructure.Importacao/CLAUDE.md` |
 | Adaptador da Pluggy | `src/ControleFinanceiro.Infrastructure.Pluggy/CLAUDE.md` |
 | EF Core e migrations | `src/ControleFinanceiro.Infrastructure.Persistence/CLAUDE.md` |
 

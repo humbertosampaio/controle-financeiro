@@ -1,6 +1,4 @@
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
@@ -8,8 +6,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarExtrato;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
+using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
@@ -19,14 +16,6 @@ namespace ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 [Collection(ApiCollection.Nome)]
 public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
 {
-    private const string PixEnviado = VinculoExtensions.PixEnviado;
-    private const string PixRecebido = "Pix recebido";
-    private const string BoletoPago = "Pagamento de boleto";
-    private const string CompraAVista = VinculoExtensions.CompraAVista;
-    private const string CompraParcelada = VinculoExtensions.CompraParcelada;
-    private const string CompraInternacional = VinculoExtensions.CompraInternacional;
-    private const string CompraRepetidaDoVirtual = VinculoExtensions.CompraRepetidaDoVirtual;
-
     private readonly ApiComPostgresFixture _api;
 
     public VincularTransacaoEndpointTests(ApiComPostgresFixture api)
@@ -41,14 +30,15 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_SimplesESaidaDoExtrato_Deve_PagarComOValorDaTransacao(
         CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarExtratoC6Async(idUsuario);
-        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente with { Valor = 75.00m }, geracao);
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, PixEnviado);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = transacao.Id.Value });
 
@@ -58,27 +48,28 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
             despesa.Id.Value,
             IdParcela: null,
             NumeroParcela: null,
-            ValorProjetado: 75.00m,
-            ValorEfetivo: 89.90m,
+            despesa.Pagamento.ValorProjetado,
+            transacao.ValorAbsoluto,
             transacao.Data,
             ValorCobrado: null));
         Pagamento gravado = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>())).Single().Pagamento;
         gravado.Status.Should().Be(StatusPagamento.Pago);
         gravado.IdTransacao.Should().Be(transacao.Id);
         gravado.DataEfetiva.Should().Be(transacao.Data);
-        gravado.ValorEfetivo.Should().Be((ReaisPositivo)89.90m);
-        gravado.ValorProjetado.Should().Be((ReaisPositivo)75.00m);
+        gravado.ValorEfetivo.Should().Be(transacao.ValorAbsoluto);
+        gravado.ValorProjetado.Should().Be(despesa.Pagamento.ValorProjetado);
     }
 
     [Theory, ApiAutoData]
     public async Task Post_Quando_AdiadaECompraAVistaNoCartao_Deve_CobrarSemPagar(
         CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        DespesaAdiada despesa = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, CompraAVista, recorrente, geracao);
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, CompraAVista);
+        DespesaAdiada despesa = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, fatura, fatura.CompraAVista, recorrente, geracao);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = transacao.Id.Value });
 
@@ -91,24 +82,25 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
             despesa.Pagamento.ValorProjetado,
             ValorEfetivo: null,
             DataEfetiva: null,
-            ValorCobrado: 123.45m));
+            transacao.ValorAbsoluto));
         DespesaAdiada gravada = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
             .Single(d => d.Id == despesa.Id);
-        gravada.Cobranca.Should().Be(new Cobranca(transacao.Id, (ReaisPositivo)123.45m));
+        gravada.Cobranca.Should().Be(new Cobranca(transacao.Id, transacao.ValorAbsoluto));
         gravada.Pagamento.Should().Be(despesa.Pagamento);
     }
 
     [Theory, ApiAutoData]
     public async Task Post_Quando_AdiadaECompraDeOutroFinalDaMesmaFatura_Deve_Cobrar(
         CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        DespesaAdiada despesa = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, CompraRepetidaDoVirtual, recorrente, geracao);
+        DespesaAdiada despesa = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, fatura, fatura.CompraRepetida, recorrente, geracao);
         IReadOnlyList<DespesaAdiada> adiadas = await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>());
         TransacaoCartao doOutroFinal = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>()))
-            .Single(t => t.Descricao == CompraRepetidaDoVirtual && adiadas.All(d => d.Cobranca?.IdTransacao != t.Id));
+            .Single(t => t.Descricao == fatura.CompraRepetida.Descricao && adiadas.All(d => d.Cobranca?.IdTransacao != t.Id));
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = doOutroFinal.Id.Value });
 
@@ -122,13 +114,14 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_AdiadaJaCobradaPorOutraCompra_Deve_RetornarConflito(
         CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarFaturaComPrevisaoAsync(idUsuario, CompraAVista, recorrente, geracao);
-        DespesaAdiada cobrada = await _api.ObterAdiadaDaCompraAsync(idUsuario, CompraInternacional);
-        Transacao livre = await _api.ObterTransacaoAsync(idUsuario, CompraAVista);
+        await _api.ImportarFaturaComPrevisaoAsync(idUsuario, fatura, fatura.CompraAVista, recorrente, geracao);
+        DespesaAdiada cobrada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.OutraCompraAVista);
+        Transacao livre = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, cobrada.Id.Value, new VincularTransacaoRequest { IdTransacao = livre.Id.Value });
 
@@ -139,28 +132,28 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_ParcelaDaCompra_Deve_CobrarSoAParcelaDoMesmoNumeroSemPagar(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_ParcelaDaCompra_Deve_CobrarSoAParcelaDoMesmoNumeroSemPagar(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, CompraParcelada);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = transacao.Id.Value });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        ParcelaDespesa nona = despesa.Parcelas.Single(p => p.NumeroParcela == 9);
+        ParcelaDespesa daFatura = despesa.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
         VincularTransacaoResponse? corpo = await resposta.Content.ReadFromJsonAsync<VincularTransacaoResponse>();
         corpo.Should().Be(new VincularTransacaoResponse(
             despesa.Id.Value,
-            nona.Id.Value,
-            NumeroParcela: 9,
-            nona.ValorProjetado,
+            daFatura.Id.Value,
+            fatura.Parcela.Numero,
+            daFatura.ValorProjetado,
             ValorEfetivo: null,
             DataEfetiva: null,
-            ValorCobrado: 99.90m));
+            transacao.ValorAbsoluto));
         DespesaParcelada gravada = (await _api.ObterParceladasAsync()).Single();
-        gravada.Parcelas.Should().HaveCount(10);
-        gravada.Parcelas.Single(p => p.TemCobranca).Cobranca.Should().Be(new Cobranca(transacao.Id, (ReaisPositivo)99.90m));
+        gravada.Parcelas.Should().HaveCount(fatura.Parcela.Total);
+        gravada.Parcelas.Single(p => p.TemCobranca).Cobranca.Should().Be(new Cobranca(transacao.Id, transacao.ValorAbsoluto));
         Pagamento[] pendentes = despesa.Parcelas
             .OrderBy(p => p.NumeroParcela)
             .Select(p => p.Pagamento)
@@ -172,41 +165,41 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_ParcelaDaFaturaSeguinte_Deve_CobrarAParcelaSeguinteNaMesmaDespesa(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_ParcelaDaFaturaSeguinte_Deve_CobrarAParcelaSeguinteNaMesmaDespesa(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.ComParcelaSeguinte());
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte());
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
-        TransacaoCartao decima = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Single(t => t.Parcela == (Parcela)(FaturaCartaoC6.NumeroParcelaSeguinte, FaturaCartaoC6.QuantidadeParcelasCompraAntiga));
+        TransacaoCartao seguinte = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Single(t => t.Parcela == fatura.ParcelaSeguinte);
 
-        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = decima.Id.Value });
+        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = seguinte.Id.Value });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         (await _api.ObterParceladasAsync()).Single().Parcelas
             .Single(p => p.TemCobranca)
-            .NumeroParcela.Should().Be(FaturaCartaoC6.NumeroParcelaSeguinte);
+            .NumeroParcela.Should().Be(fatura.ParcelaSeguinte.Numero);
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_FaturaReimportadaDepoisDoVinculo_Deve_ManterOVinculo(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_FaturaReimportadaDepoisDoVinculo_Deve_ManterOVinculo(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, CompraParcelada);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, FonteImportacao.C6CartaoCsv, FaturaCartaoC6.Completo());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.Completa());
 
         (await _api.ObterParceladasAsync()).Single().Parcelas
-            .Single(p => p.NumeroParcela == 9)
+            .Single(p => p.NumeroParcela == fatura.Parcela.Numero)
             .Cobranca!.IdTransacao.Should().Be(transacao.Id);
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_DespesaNaoExiste_Deve_RetornarNaoEncontrado(CadastrarUsuarioRequest cadastro, Guid idInexistente)
+    public async Task Post_Quando_DespesaNaoExiste_Deve_RetornarNaoEncontrado(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura, Guid idInexistente)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, CompraParcelada);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, idInexistente, new VincularTransacaoRequest { IdTransacao = transacao.Id.Value });
 
@@ -214,9 +207,12 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_TransacaoNaoExiste_Deve_RetornarNaoEncontrado(CadastrarUsuarioRequest cadastro, VincularTransacaoRequest requisicao)
+    public async Task Post_Quando_TransacaoNaoExiste_Deve_RetornarNaoEncontrado(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        VincularTransacaoRequest requisicao)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, requisicao);
@@ -227,12 +223,14 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_TransacaoDeOutroUsuario_Deve_RetornarNaoEncontradoSemVincular(
         CadastrarUsuarioRequest cadastro,
-        CadastrarUsuarioRequest outroCadastro)
+        CadastrarUsuarioRequest outroCadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura)
     {
         Guid idOutro = await _api.CadastrarUsuarioAsync(outroCadastro);
-        await _api.ImportarExtratoC6Async(idOutro);
-        Transacao transacaoDoOutro = await _api.ObterTransacaoAsync(idOutro, PixEnviado);
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        await _api.ResolverEImportarExtratoAsync(idOutro, extrato);
+        Transacao transacaoDoOutro = await _api.ObterTransacaoAsync(idOutro, extrato.Saida);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = transacaoDoOutro.Id.Value });
@@ -246,13 +244,15 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_DespesaDeOutroUsuario_Deve_RetornarNaoEncontrado(
         CadastrarUsuarioRequest cadastro,
-        CadastrarUsuarioRequest outroCadastro)
+        CadastrarUsuarioRequest outroCadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura)
     {
-        await ImportarFaturaAsync(outroCadastro);
+        await _api.CadastrarEImportarFaturaAsync(outroCadastro, fatura);
         DespesaParcelada despesaDoOutro = (await _api.ObterParceladasAsync()).Single();
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarExtratoC6Async(idUsuario);
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, PixEnviado);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesaDoOutro.Id.Value, new VincularTransacaoRequest { IdTransacao = transacao.Id.Value });
 
@@ -260,11 +260,11 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_TransacaoJaVinculada_Deve_RetornarConflitoNaTransacao(CadastrarUsuarioRequest cadastro)
+    public async Task Post_Quando_TransacaoJaVinculada_Deve_RetornarConflitoNaTransacao(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, CompraParcelada);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = transacao.Id.Value });
@@ -276,15 +276,17 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_TransacaoJaPagaDespesaInteira_Deve_RetornarConflitoEManterAOutraDespesa(
         CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro);
-        await _api.ImportarExtratoC6Async(idUsuario);
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         DespesaSimples inteira = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
         DespesaParcelada outra = (await _api.ObterParceladasAsync()).Single();
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, PixEnviado);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.VincularComSucessoAsync(idUsuario, inteira.Id.Value, transacao.Id.Value);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, outra.Id.Value, new VincularTransacaoRequest { IdTransacao = transacao.Id.Value });
@@ -299,15 +301,16 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_DespesaJaPaga_Deve_RetornarConflitoNaTransacao(
         CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarExtratoC6Async(idUsuario);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
-        Transacao primeira = await _api.ObterTransacaoAsync(idUsuario, PixEnviado);
-        Transacao segunda = await _api.ObterTransacaoAsync(idUsuario, BoletoPago);
+        Transacao primeira = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        Transacao segunda = await _api.ObterTransacaoAsync(idUsuario, extrato.OutraSaida);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, primeira.Id.Value);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = segunda.Id.Value });
@@ -322,14 +325,15 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_TransacaoEhEntrada_Deve_RetornarErroNaTransacaoSemVincular(
         CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
         GerarDespesasDoMesRequest geracao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarExtratoC6Async(idUsuario);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
-        Transacao entrada = await _api.ObterTransacaoAsync(idUsuario, PixRecebido);
+        Transacao entrada = await _api.ObterTransacaoAsync(idUsuario, extrato.Entrada);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = entrada.Id.Value });
 
@@ -347,13 +351,5 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa", "idTransacao");
-    }
-
-    private async Task<Guid> ImportarFaturaAsync(CadastrarUsuarioRequest cadastro)
-    {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarFaturaC6Async(idUsuario);
-
-        return idUsuario;
     }
 }

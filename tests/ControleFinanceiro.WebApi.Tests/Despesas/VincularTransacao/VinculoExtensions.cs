@@ -10,7 +10,6 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
@@ -20,27 +19,6 @@ namespace ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 /// <summary>Os cenários de vínculo pelas rotas, compartilhados pelos testes de vincular, desvincular e listar.</summary>
 internal static class VinculoExtensions
 {
-    /// <summary>O início da descrição de uma saída do extrato fictício do C6.</summary>
-    public const string PixEnviado = "Pix enviado";
-
-    /// <summary>A descrição de uma compra à vista da fatura fictícia do C6.</summary>
-    public const string CompraAVista = "MERCADO FICTICIO";
-
-    /// <summary>A descrição da compra parcelada da fatura fictícia do C6.</summary>
-    public const string CompraParcelada = "LOJA DE EXEMPLO";
-
-    /// <summary>A descrição de outra compra à vista do final físico da fatura fictícia do C6, no mesmo mês de vencimento.</summary>
-    public const string CompraInternacional = "SERVICO INTERNACIONAL FICTICIO";
-
-    /// <summary>
-    /// A descrição da compra à vista do final virtual de fevereiro, que vem na mesma fatura das compras de março, embora o
-    /// fechamento cadastrado no cartão a pusesse na fatura anterior.
-    /// </summary>
-    public const string CompraFevereiroVirtual = "PADARIA EXEMPLO";
-
-    /// <summary>A descrição da compra à vista do final virtual que aparece duas vezes na fatura fictícia do C6.</summary>
-    public const string CompraRepetidaDoVirtual = "APLICATIVO DE TRANSPORTE FICTICIO";
-
     extension(ApiComPostgresFixture api)
     {
         public Task<HttpResponseMessage> VincularAsync(Guid idUsuario, Guid idDespesa, VincularTransacaoRequest requisicao)
@@ -75,6 +53,7 @@ internal static class VinculoExtensions
         /// </summary>
         public async Task<(DespesaAdiada Fisico, DespesaAdiada Virtual)> GerarAdiadaEmCadaFinalAsync(
             Guid idUsuario,
+            FaturaDeTeste fatura,
             CadastrarLoteBeneficiariosRequest beneficiarios,
             CadastrarDespesaRecorrenteRequest recorrente,
             GerarDespesasDoMesRequest geracao)
@@ -82,8 +61,8 @@ internal static class VinculoExtensions
             IReadOnlyList<Cartao> cartoes = (await api.ObterTodosAsync(db => db.Cartoes))
                 .Where(c => c.IdUsuario == IdUsuario.From(idUsuario))
                 .ToList();
-            Cartao fisico = cartoes.Single(c => c.Sufixo == FaturaCartaoC6.SufixoFisico);
-            Cartao @virtual = cartoes.Single(c => c.Sufixo == FaturaCartaoC6.SufixoVirtual);
+            Cartao fisico = cartoes.Single(c => c.Sufixo == fatura.SufixoFisico);
+            Cartao @virtual = cartoes.Single(c => c.Sufixo == fatura.SufixoVirtual);
             IReadOnlyList<Guid> idsBeneficiarios = await api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
             Guid idCategoria = (await api.ObterTodosAsync(db => db.Categorias))
                 .First(c => c.IdUsuario == IdUsuario.From(idUsuario))
@@ -100,27 +79,24 @@ internal static class VinculoExtensions
         }
 
         /// <summary>
-        /// A fatura fictícia do C6 importada depois de gerada, no final físico, a despesa adiada que prevê a compra: a
-        /// importação não cria despesa para ela, e a compra fica livre para o vínculo. As demais compras à vista ganham
-        /// uma adiada já cobrada.
+        /// A fatura importada depois de gerada, no cartão físico, a despesa adiada que prevê a compra: a importação não cria
+        /// despesa para ela, e a compra fica livre para o vínculo. As demais compras à vista ganham uma adiada já cobrada.
         /// </summary>
         /// <returns>A adiada prevista, pendente e sem cobrança.</returns>
         public async Task<DespesaAdiada> ImportarFaturaComPrevisaoAsync(
             Guid idUsuario,
-            string descricaoCompra,
+            FaturaDeTeste fatura,
+            LancamentoCartao compraPrevista,
             CadastrarDespesaRecorrenteRequest recorrente,
             GerarDespesasDoMesRequest geracao)
         {
-            FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
-            byte[] arquivo = FaturaCartaoC6.Completo();
-            await api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, arquivo);
-            await api.ResolverBeneficiariosDaFaturaAsync(idUsuario, fonte, arquivo);
-            await api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, arquivo);
+            Fatura completa = fatura.Completa();
+            await api.ResolverPendenciasFaturaAsync(idUsuario, completa);
 
             Cartao fisico = (await api.ObterTodosAsync(db => db.Cartoes))
-                .Single(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.Sufixo == FaturaCartaoC6.SufixoFisico);
+                .Single(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.Sufixo == fatura.SufixoFisico);
             Beneficiario beneficiario = (await api.ObterTodosAsync(db => db.Beneficiarios))
-                .Single(b => b.IdUsuario == IdUsuario.From(idUsuario) && b.PossuiAlias((Alias)descricaoCompra));
+                .Single(b => b.IdUsuario == IdUsuario.From(idUsuario) && b.PossuiAlias(compraPrevista.AliasTextoBeneficiario!));
             Guid idCategoria = (await api.ObterTodosAsync(db => db.Categorias))
                 .First(c => c.IdUsuario == IdUsuario.From(idUsuario))
                 .Id.Value;
@@ -131,27 +107,28 @@ internal static class VinculoExtensions
                 IdBeneficiario = beneficiario.Id.Value,
                 IdCategoria = idCategoria,
             });
-            MesReferencia vencimento = FaturaCartaoC6.MesVencimento;
+            MesReferencia vencimento = fatura.MesVencimento;
             await api.GerarDoMesAsync(idUsuario, geracao with { Ano = vencimento.Ano, Mes = vencimento.Mes });
-            await api.ImportarFaturaComSucessoAsync(idUsuario, fonte, arquivo);
+            await api.ImportarFaturaComSucessoAsync(idUsuario, completa);
 
             return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
                 .Single(d => d.IdUsuario == IdUsuario.From(idUsuario) && d.IdDespesaRecorrente is not null);
         }
 
         /// <summary>A despesa adiada que a importação da fatura criou para a compra à vista, já cobrada por ela.</summary>
-        public async Task<DespesaAdiada> ObterAdiadaDaCompraAsync(Guid idUsuario, string descricaoCompra)
+        public async Task<DespesaAdiada> ObterAdiadaDaCompraAsync(Guid idUsuario, Lancamento compra)
         {
-            Transacao compra = await api.ObterTransacaoAsync(idUsuario, descricaoCompra);
+            Transacao transacao = await api.ObterTransacaoAsync(idUsuario, compra);
 
             return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
-                .Single(d => d.Cobranca != null && d.Cobranca.IdTransacao == compra.Id);
+                .Single(d => d.Cobranca != null && d.Cobranca.IdTransacao == transacao.Id);
         }
 
-        public async Task<Transacao> ObterTransacaoAsync(Guid idUsuario, string descricao)
+        /// <summary>A transação do usuário que o lançamento gerou; a primeira, quando o lançamento se repete.</summary>
+        public async Task<Transacao> ObterTransacaoAsync(Guid idUsuario, Lancamento lancamento)
         {
             return (await api.ObterTodosAsync(db => db.Transacoes))
-                .First(t => t.IdUsuario == IdUsuario.From(idUsuario) && t.Descricao.Value.StartsWith(descricao, StringComparison.Ordinal));
+                .First(t => t.IdUsuario == IdUsuario.From(idUsuario) && t.Descricao == lancamento.Descricao);
         }
 
         private async Task CadastrarRecorrenteEGerarAsync(

@@ -21,7 +21,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # O nome vem da referência remota: com "git push origin HEAD" a local chega como "HEAD".
   branch=${remote_ref#refs/heads/}
   if ! echo "$branch" | grep -qE '^((feat|fix|chore|docs|refactor|test|perf|build|ci)/[0-9]+-[a-z0-9-]+|dependabot/.+)$'; then
-    echo "Branch '$branch' fora do padrão <tipo>/<numero-da-issue>-<slug> (ex.: feat/7-importar-ofx-c6)." >&2
+    echo "Branch '$branch' fora do padrão <tipo>/<numero-da-issue>-<slug> (ex.: feat/7-importar-extrato-pluggy)." >&2
     exit 1
   fi
   # Branch nova no remoto: compara com a main; senão, com o que o remoto já tem.

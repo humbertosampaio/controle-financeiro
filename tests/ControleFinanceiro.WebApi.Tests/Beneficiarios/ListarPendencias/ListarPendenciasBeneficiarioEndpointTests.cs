@@ -1,13 +1,10 @@
-using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
-using ControleFinanceiro.WebApi.Endpoints.Importacoes.ImportarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
@@ -29,28 +26,30 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Get_Quando_FaturaImportadaSemAliases_Deve_ListarCadaTextoComAsSaidas(CadastrarUsuarioRequest cadastro)
+    public async Task Get_Quando_FaturaImportadaSemAliases_Deve_ListarCadaTextoComAsSaidas(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        ImportarFaturaResponse importada = await ImportarFaturaSemAliasesAsync(idUsuario);
+        FaturaImportadaDto importada = await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, fatura);
 
         ListarPendenciasBeneficiarioResponse corpo = await ListarComSucessoAsync(idUsuario);
 
-        // As seis saídas do arquivo, em cinco textos; o pagamento da fatura anterior e o estorno são entradas.
-        corpo.Pendencias.Should().Equal(
-            new ListarPendenciasBeneficiarioResponse.Pendencia("SERVICO INTERNACIONAL FICTICIO", QuantidadeTransacoes: 1, new DateOnly(2026, 03, 10)),
-            new ListarPendenciasBeneficiarioResponse.Pendencia("APLICATIVO DE TRANSPORTE FICTICIO", QuantidadeTransacoes: 2, new DateOnly(2026, 03, 06)),
-            new ListarPendenciasBeneficiarioResponse.Pendencia("MERCADO FICTICIO", QuantidadeTransacoes: 1, new DateOnly(2026, 03, 05)),
-            new ListarPendenciasBeneficiarioResponse.Pendencia("PADARIA EXEMPLO", QuantidadeTransacoes: 1, new DateOnly(2026, 02, 28)),
-            new ListarPendenciasBeneficiarioResponse.Pendencia("LOJA DE EXEMPLO", QuantidadeTransacoes: 1, new DateOnly(2025, 07, 15)));
-        importada.BeneficiariosSemAlias.Should().Be(5);
+        // As seis saídas da fatura, em cinco textos; o pagamento da fatura anterior e o estorno são entradas.
+        corpo.Pendencias.Should().BeEquivalentTo([
+            Pendencia(fatura.CompraAVista, quantidadeTransacoes: 1),
+            Pendencia(fatura.OutraCompraAVista, quantidadeTransacoes: 1),
+            Pendencia(fatura.CompraAVistaVirtual, quantidadeTransacoes: 1),
+            Pendencia(fatura.CompraRepetida, quantidadeTransacoes: 2),
+            Pendencia(fatura.CompraParcelada, quantidadeTransacoes: 1),
+        ]);
+        corpo.Pendencias.Should().BeInDescendingOrder(p => p.DataMaisRecente);
+        importada.BeneficiariosSemAlias.Should().Be(corpo.Pendencias.Count);
     }
 
     [Theory, ApiAutoData]
-    public async Task Get_Quando_AliasCadastradoComOTextoDaFila_Deve_TirarOTextoDaFila(CadastrarUsuarioRequest cadastro)
+    public async Task Get_Quando_AliasCadastradoComOTextoDaFila_Deve_TirarOTextoDaFila(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await ImportarFaturaSemAliasesAsync(idUsuario);
+        await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, fatura);
         IReadOnlyList<ListarPendenciasBeneficiarioResponse.Pendencia> antes = (await ListarComSucessoAsync(idUsuario)).Pendencias;
         string texto = antes[0].Texto;
         await _api.CadastrarBeneficiariosAsync(idUsuario, new CadastrarLoteBeneficiariosRequest
@@ -72,15 +71,8 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
         (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
     }
 
-    /// <summary>A fatura do C6 importada com os cartões e as categorias cadastrados, mas sem nenhum beneficiário.</summary>
-    private async Task<ImportarFaturaResponse> ImportarFaturaSemAliasesAsync(Guid idUsuario)
-    {
-        FonteImportacao fonte = FonteImportacao.C6CartaoCsv;
-        await _api.ResolverCartoesDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
-        await _api.ResolverCategoriasDaFaturaAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
-
-        return await _api.ImportarFaturaComSucessoAsync(idUsuario, fonte, FaturaCartaoC6.Completo());
-    }
+    private static ListarPendenciasBeneficiarioResponse.Pendencia Pendencia(LancamentoCartao compra, int quantidadeTransacoes) =>
+        new(compra.AliasTextoBeneficiario!.TextoNormalizado, quantidadeTransacoes, compra.Data);
 
     private async Task<ListarPendenciasBeneficiarioResponse> ListarComSucessoAsync(Guid idUsuario)
     {

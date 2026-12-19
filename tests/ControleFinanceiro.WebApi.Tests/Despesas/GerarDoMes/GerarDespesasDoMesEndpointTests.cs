@@ -9,7 +9,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Importacoes.ImportarFatura;
+using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
@@ -64,15 +64,18 @@ public sealed class GerarDespesasDoMesEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_MesTemParcelaDeDespesaParcelada_Deve_GerarAsRecorrentes(
         CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         AdicionarCartaoRequest cartao,
         CadastrarDespesaRecorrenteRequest recorrente)
     {
         Recorrentes recorrentes = await CadastrarRecorrentesAsync(cadastro, beneficiarios, cartao, recorrente);
-        await _api.ImportarFaturaC6Async(recorrentes.IdUsuario);
+        await _api.ResolverEImportarFaturaAsync(recorrentes.IdUsuario, fatura);
+        MesReferencia primeiraParcela = (await _api.ObterParceladasAsync()).Single().Parcelas.Min(p => p.MesReferencia)!;
 
-        // A compra parcelada da fatura tem a primeira parcela em 08/2025.
-        using HttpResponseMessage resposta = await GerarAsync(recorrentes.IdUsuario, new GerarDespesasDoMesRequest { Ano = 2025, Mes = 8 });
+        using HttpResponseMessage resposta = await GerarAsync(
+            recorrentes.IdUsuario,
+            new GerarDespesasDoMesRequest { Ano = primeiraParcela.Ano, Mes = primeiraParcela.Mes });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         GerarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<GerarDespesasDoMesResponse>();
