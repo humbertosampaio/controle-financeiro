@@ -7,7 +7,7 @@ using Pluggy.SDK.Model;
 
 namespace ControleFinanceiro.Infrastructure.Pluggy;
 
-/// <summary>O <see cref="ExtratoOpenFinance"/> de uma conta, a partir das transações que a Pluggy devolveu.</summary>
+/// <summary>O <see cref="Extrato"/> de uma conta, a partir das transações que a Pluggy devolveu.</summary>
 /// <remarks>
 /// O que se viu nas transações reais das contas do MeuPluggy (#29), e de que a leitura depende:
 /// <list type="bullet">
@@ -28,7 +28,7 @@ public static class ExtratoPluggy
     /// Os lançamentos efetivados com a data no período, na ordem da Pluggy. Falha quando uma transação não tem
     /// descrição, sem citar a transação.
     /// </summary>
-    public static Result<ExtratoOpenFinance, FalhaOpenFinance> Criar(
+    public static Result<Extrato, FalhaOpenFinance> Criar(
         ContaOpenFinance conta,
         Periodo periodo,
         IEnumerable<Transaction> transacoes)
@@ -45,7 +45,7 @@ public static class ExtratoPluggy
             lancamentos.Add(lancamento.Value);
         }
 
-        return ExtratoOpenFinance
+        return Extrato
             .Criar(conta.Banco, conta.TipoConta, conta.SufixoConta, periodo, lancamentos)
             .MapError(FalhasPluggy.RespostaInvalida);
     }

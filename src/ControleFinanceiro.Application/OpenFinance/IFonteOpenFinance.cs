@@ -25,7 +25,7 @@ public interface IFonteOpenFinance
     /// <summary>
     /// O extrato da conta no período: só os lançamentos já efetivados, com a data no período, com as duas pontas.
     /// </summary>
-    Task<Result<ExtratoOpenFinance, FalhaOpenFinance>> LerExtratoAsync(
+    Task<Result<Extrato, FalhaOpenFinance>> LerExtratoAsync(
         ContaOpenFinance conta,
         Periodo periodo,
         CancellationToken cancellationToken);

@@ -13,7 +13,7 @@ public sealed class ExtratoPluggyTests
     [Theory, DomainAutoData]
     public void Criar_Deve_CriarOExtratoDaContaNoPeriodo(ContaOpenFinance conta, Periodo periodo)
     {
-        ExtratoOpenFinance extrato = ExtratoPluggy.Criar(conta, periodo, transacoes: []).Value;
+        Extrato extrato = ExtratoPluggy.Criar(conta, periodo, transacoes: []).Value;
 
         extrato.Banco.Should().Be(conta.Banco);
         extrato.TipoConta.Should().Be(conta.TipoConta);
@@ -56,7 +56,7 @@ public sealed class ExtratoPluggyTests
         Transaction primeiroInstante = CriarEfetivada(InstantesPluggy.ObterEmBrasilia(periodo.Inicio, hora: 0, minuto: 0), descricao);
         Transaction ultimoInstante = CriarEfetivada(InstantesPluggy.ObterEmBrasilia(periodo.Fim, hora: 23, minuto: 59), descricao);
 
-        ExtratoOpenFinance extrato = ExtratoPluggy.Criar(conta, periodo, [primeiroInstante, ultimoInstante]).Value;
+        Extrato extrato = ExtratoPluggy.Criar(conta, periodo, [primeiroInstante, ultimoInstante]).Value;
 
         extrato.Lancamentos.Select(l => l.Data).Should().Equal(periodo.Inicio, periodo.Fim);
     }
@@ -67,7 +67,7 @@ public sealed class ExtratoPluggyTests
         Transaction vespera = CriarEfetivada(InstantesPluggy.ObterEmBrasilia(periodo.Inicio.AddDays(-1), hora: 23, minuto: 59), descricao);
         Transaction diaSeguinte = CriarEfetivada(InstantesPluggy.ObterEmBrasilia(periodo.Fim.AddDays(1), hora: 0, minuto: 0), descricao);
 
-        ExtratoOpenFinance extrato = ExtratoPluggy.Criar(conta, periodo, [vespera, diaSeguinte]).Value;
+        Extrato extrato = ExtratoPluggy.Criar(conta, periodo, [vespera, diaSeguinte]).Value;
 
         extrato.Lancamentos.Should().BeEmpty();
     }
@@ -78,7 +78,7 @@ public sealed class ExtratoPluggyTests
         Transaction pendente = CriarEfetivada(InstantesPluggy.ObterEmBrasilia(periodo.Inicio, hora: 12, minuto: 0), descricao);
         pendente.Status = TransactionStatus.PENDING;
 
-        ExtratoOpenFinance extrato = ExtratoPluggy.Criar(conta, periodo, [pendente]).Value;
+        Extrato extrato = ExtratoPluggy.Criar(conta, periodo, [pendente]).Value;
 
         extrato.Lancamentos.Should().BeEmpty();
     }
@@ -103,7 +103,7 @@ public sealed class ExtratoPluggyTests
     {
         Transaction transacao = CriarEfetivada(InstantesPluggy.ObterEmBrasilia(periodo.Inicio, hora: 12, minuto: 0), descricao);
 
-        Result<ExtratoOpenFinance, FalhaOpenFinance> result = ExtratoPluggy.Criar(conta, periodo, [transacao]);
+        Result<Extrato, FalhaOpenFinance> result = ExtratoPluggy.Criar(conta, periodo, [transacao]);
 
         result.Should().FailWith(new FalhaOpenFinance(TipoFalhaOpenFinance.RespostaInvalida, "Uma transação da Pluggy não tem descrição."));
     }
