@@ -70,7 +70,7 @@ O guardrail (`scripts/harness/guardrail.mjs`) transforma a maior parte dessa tab
 
 ## Privacidade dos dados financeiros
 
-As regras são as invioláveis 1 e 3 do [CLAUDE.md](../CLAUDE.md), com o detalhe da saída para o modelo no `src/ControleFinanceiro.Application/IA/CLAUDE.md`. Na prática: a IA pode ler `dados/` para entender um layout, mas, ao reportar, descreve **estrutura** (colunas, formatos, contagens), nunca valores, nomes ou números de conta; e campo novo na saída para o modelo é decisão de PR, revisada pelo `revisor-privacidade`.
+As regras são as invioláveis 1 e 3 do [CLAUDE.md](../CLAUDE.md), com o detalhe da saída para o modelo no `src/ControleFinanceiro.Application/IA/CLAUDE.md`. Na prática: a IA pode ler `dados/` para entender uma resposta, mas, ao reportar, descreve **estrutura** (campos, formatos, contagens), nunca valores, nomes ou números de conta; e campo novo na saída para o modelo é decisão de PR, revisada pelo `revisor-privacidade`.
 
 ## Checklist depois da IA
 
@@ -99,7 +99,7 @@ Mesmo com tudo verde, ler o diff.
 | Camada | Onde | O que guarda | Quando muda |
 |---|---|---|---|
 | Regras do repositório | `CLAUDE.md` da raiz | Regras invioláveis, fluxo, o mapa de onde estão as outras regras. Curto, porque é carregado sempre (teto de 12 KB) | Quando uma regra muda |
-| Regras de pasta | `src/CLAUDE.md`, `tests/CLAUDE.md` e um por projeto que tenha regra própria | Convenções de C#, testes, domínio, saída para o modelo, MCP, endpoints, leitores, persistência. Carregados quando a sessão lê um arquivo da pasta, e lidos pelos agentes pelo `claude-md-aplicaveis.mjs` | Quando uma regra da pasta muda |
+| Regras de pasta | `src/CLAUDE.md`, `tests/CLAUDE.md` e um por projeto que tenha regra própria | Convenções de C#, testes, domínio, saída para o modelo, MCP, endpoints, Pluggy, persistência. Carregados quando a sessão lê um arquivo da pasta, e lidos pelos agentes pelo `claude-md-aplicaveis.mjs` | Quando uma regra da pasta muda |
 | Guias | `docs/padroes-de-dominio.md`, `docs/testes-com-autofixture.md` | Como modelar e como testar, com os exemplos do repositório | Quando um padrão muda |
 | Manual | `docs/trabalhando-com-ia.md`, `docs/harness.md` | Como conduzir o trabalho e como o harness funciona | Quando uma prática evolui |
 | Decisões | ADRs, numa pasta própria em `docs/` quando surgirem | Por que algo é como é | A cada decisão de arquitetura |

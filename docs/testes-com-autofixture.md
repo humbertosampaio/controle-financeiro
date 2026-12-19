@@ -144,7 +144,7 @@ Valor fixo direto no teste (`(TextoObrigatorio)"INSS"`) só quando o próprio va
 
 ## O que cobrir
 
-Regra nova tem teste no mesmo commit (ou no seguinte, quando o plano separa): o caminho válido, cada invariante rejeitando a entrada inválida e as bordas (zero, negativo, vazio, limite de dia ou mês, virada de ano). Regra sem esses testes não está pronta. O que vai para a integração está [mais abaixo](#o-que-vai-para-a-integração); os leitores de extrato têm a lista própria no `tests/ControleFinanceiro.Infrastructure.Importacao.Tests/CLAUDE.md`.
+Regra nova tem teste no mesmo commit (ou no seguinte, quando o plano separa): o caminho válido, cada invariante rejeitando a entrada inválida e as bordas (zero, negativo, vazio, limite de dia ou mês, virada de ano). Regra sem esses testes não está pronta. O que vai para a integração está [mais abaixo](#o-que-vai-para-a-integração).
 
 Registro no container (DI, fonte do OpenTelemetry) não ganha teste próprio: é meio para outra coisa funcionar. O teste fica nessa outra coisa e falha sem o registro. O registro da fonte do outbox no `AddWorker` é coberto pelo span do Worker chegando ao Seq falso, e não por um teste que confere se a fonte tem ouvinte.
 
@@ -200,10 +200,7 @@ Contagem que acompanha uma coleção do cenário se confere com `HaveSameCount(c
 - **Leitura de volta pelo banco**, com `ObterTodosAsync(db => db.Contas)` ou `ConsultarAsync`, num escopo novo e com `AsNoTracking`. O teste confere o que foi gravado, não o que a requisição tinha em memória.
 - **O que se repete entre os testes fica num lugar só**, em `Infraestrutura/`:
   - `ApiComPostgresFixture` cadastra o usuário (`CadastrarUsuarioAsync`) e lê as tabelas de volta;
-  - `CamposComErroAsync` lê os campos com erro do `ProblemDetails` da resposta;
-  - `ArquivoFormulario.ComTamanho` monta o campo `arquivo` para os testes do validator.
-
-  Nos testes dos leitores, o `ArquivoFixture` faz o mesmo papel: lê o arquivo fictício de `Fixtures/` e monta as variações dele no layout de bytes do banco.
+  - `CamposComErroAsync` lê os campos com erro do `ProblemDetails` da resposta.
 
 ### O que vai para a integração
 

@@ -15,7 +15,7 @@ O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (us
 ## Forma do código
 
 - **Cadeia fluent que deixaria a linha longa quebra uma chamada por linha**, cada uma começando pelo `.` e um nível abaixo da origem (`pendentes` / `.Select(...)` / `.ToArray()`). Cadeia curta fica numa linha.
-- **Número ou texto mágico ganha nome que diga o que representa**: argumento nomeado (`Pagar(pago: true)`), variável ou constante (`FaturaCartaoC6.NumeroParcelaCompraAntiga`). O CF0011 cobra só o argumento literal entre irmãos, e o `AddDays(1)` fica como está.
+- **Número ou texto mágico ganha nome que diga o que representa**: argumento nomeado (`Pagar(pago: true)`), variável ou constante (`FaturaDeTeste.QuantidadeCartoes`). O CF0011 cobra só o argumento literal entre irmãos, e o `AddDays(1)` fica como está.
 - **Parâmetro genérico, retorno específico**, sem abstração vazada. Quem serve às duas origens recebe a `Transacao`; quem só serve à conta, a `TransacaoConta`. Na coleção, o parâmetro público é o mais genérico que o algoritmo aceita (`IEnumerable<T>` só com LINQ, `IReadOnlyCollection<T>` com `Count`, `IReadOnlyList<T>` com índice), e ele devolve `IReadOnlyList<T>` ou `IReadOnlyCollection<T>`. O privado recebe o tipo de quem chama e devolve o mais específico que monta: `T[]` se quem chama não a altera, `List<T>` se um método dela (`Add`, `Find`) lhe serve.
 - **Dentro da própria classe, o campo privado** (`_cartoes.Exists(...)`), e não a propriedade exposta.
 - **Comentário que repete o código, que o diff desatualizou ou que anuncia um uso futuro** sai.
@@ -24,7 +24,7 @@ O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (us
 
 ## Value objects, nulos e conversões
 
-- **Cast ou `Criar`.** O valor sabidamente válido (teste, generator, conversão EF, o que o código calculou) vem pelo `explicit operator` do primitivo ou, no value object de mais de um campo, por `Criar(...).Value` ([padrões de domínio, §7](../docs/padroes-de-dominio.md#7-value-objects-e-ids)); com entrada do usuário ou do arquivo, use o `Criar` e trate o `Result`.
+- **Cast ou `Criar`.** O valor sabidamente válido (teste, generator, conversão EF, o que o código calculou) vem pelo `explicit operator` do primitivo ou, no value object de mais de um campo, por `Criar(...).Value` ([padrões de domínio, §7](../docs/padroes-de-dominio.md#7-value-objects-e-ids)); com entrada do usuário ou de uma fonte externa, use o `Criar` e trate o `Result`.
 - **Value object se compara, ordena e agrupa inteiro** (`OrderBy(p => p.Key)`, `c.Sufixo == sufixo`), sem abrir o `.Value`: quem decide a comparação é o `GetEqualityComponents`. Para comparar com um primitivo, converta o primitivo para o value object (`b.Id == IdBeneficiario.From(guid)`), e não o contrário. A entidade também, pelo `Equals` do `Entity<TId>`; o `.Id` só quando do outro lado há só o id.
 - **O `Maybe<T>` tem conversão implícita de `T?`**: devolva o valor direto, sem `Maybe.From`.
 
@@ -32,7 +32,7 @@ O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (us
 
 - **Texto num lugar só.** Texto que se repete no `src` (mensagem, chave, nome de parâmetro) vira constante usada em todos os pontos, para um rename não deixar um deles para trás. A mensagem fixa do domínio chega às outras camadas pelo `Result` ou pelo `Erro` que a carrega, e nenhuma a redefine: o `Fatura.ConferirPagamentoAnterior` falha com o próprio texto, e a API lê o `.Error`. Nos testes, o assert copia o literal, para não conferir o resultado com o código que o produziu.
 - **Nome de código vem do código**, para o rename levá-lo junto: `nameof` na string interpolada e no assert (`$"O evento {tipo.Name} não declara o {nameof(DomainEventNameAttribute)}."`), e `<see cref>`, e não `<c>`, no comentário XML. Fica o literal quando o `nameof` piora a leitura e o teste já falha no rename (o `"Classe.Propriedade"` do FluentValidation). O nome gravado como dado, como o do `DomainEventName`, é contrato, e não nome de código: o assert o copia literal.
-- **Código e nome de SmartEnum vêm do SmartEnum.** O texto que cita um SmartEnum usa o `.Value` para o código (`$"A fonte {FonteImportacao.C6CartaoCsv.Value} pede..."`) e o próprio SmartEnum, sem `.Value`, para o nome, e nunca o literal. Ficam de fora o atributo, que exige constante, e o assert de teste.
+- **Código e nome de SmartEnum vêm do SmartEnum.** O texto que cita um SmartEnum usa o `.Value` para o código (`$"status_pagamento = {StatusPagamento.Pago.Value}"`) e o próprio SmartEnum, sem `.Value`, para o nome, e nunca o literal. Ficam de fora o atributo, que exige constante, e o assert de teste.
 
 ## Configuração
 
@@ -54,4 +54,4 @@ Prefira uma cadeia plana de métodos ao encadear etapas que devolvem `Result` ou
 - o método que monta a tupla pode aninhar um nível: `LerSufixoConta(c).Bind(sufixo => LerPeriodo(c).Map(periodo => (sufixo, periodo)))`. O `Result.Combine` só serve quando todas as falhas devem aparecer juntas;
 - laço sobre I/O pode ser imperativo, dentro de um método que devolve `Result`.
 
-Exemplo: `LeitorExtratoContaC6.LerAsync`.
+Exemplo: `CadastrarLoteCategoriasEndpoint.HandleAsync`.

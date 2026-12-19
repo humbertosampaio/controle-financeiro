@@ -1,6 +1,6 @@
 ---
 name: revisor-privacidade
-description: Revisão de privacidade e segurança do diff da branch no controle-financeiro. Use SEMPRE antes de abrir PR, e obrigatoriamente quando o diff toca importação de extratos, o servidor MCP, o agente, chamadas à API da Anthropic ou da Pluggy, configuração, secrets, fixtures de teste, .gitignore, hooks ou CI. Procura dado financeiro real ou secret no repositório e dado demais indo para o modelo. Só reporta, não corrige.
+description: Revisão de privacidade e segurança do diff da branch no controle-financeiro. Use SEMPRE antes de abrir PR, e obrigatoriamente quando o diff toca a importação, o servidor MCP, o agente, chamadas à API da Anthropic ou da Pluggy, configuração, secrets, dados de teste, .gitignore, hooks ou CI. Procura dado financeiro real ou secret no repositório e dado demais indo para o modelo. Só reporta, não corrige.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
@@ -17,13 +17,13 @@ git diff origin/main...HEAD --stat
 git diff origin/main...HEAD --name-only
 ```
 
-Até ~800 linhas, leia o diff inteiro. Acima disso, nesta ordem: fixtures e arquivos de dados → `.gitignore` → `appsettings*.json` e `launchSettings.json` → código que chama a Anthropic, a Pluggy ou expõe ferramentas MCP → `scripts/harness/`, `.githooks/`, `.claude/` e `.github/workflows/` → resto. **Diga o que não leu.**
+Até ~800 linhas, leia o diff inteiro. Acima disso, nesta ordem: arquivos de dados e dados de teste → `.gitignore` → `appsettings*.json` e `launchSettings.json` → código que chama a Anthropic, a Pluggy ou expõe ferramentas MCP → `scripts/harness/`, `.githooks/`, `.claude/` e `.github/workflows/` → resto. **Diga o que não leu.**
 
 ## O que procurar
 
 ### 1. Dado financeiro real no repositório (CRÍTICO)
-- Qualquer arquivo de `dados/`, ou `*.ofx`/`*.csv`/`*.xlsx` fora de `tests/**/Fixtures/`.
-- Fixture que parece real: nome completo de pessoa, número de agência ou conta, CPF/CNPJ, `FITID`/`REFNUM` longos com cara de gerados pelo banco, nomes de estabelecimento que batem com `dados/`. Compare só o necessário para confirmar, e no relatório **não reproduza o valor encontrado**: diga arquivo, linha e o tipo de dado.
+- Qualquer arquivo de `dados/`, ou `*.ofx`/`*.csv`/`*.xlsx`/`*.dump`/`*.backup`/`*.sql` em qualquer pasta.
+- Dado de teste que parece real: nome completo de pessoa, número de agência ou conta, CPF/CNPJ, ids longos com cara de gerados pelo banco ou pela Pluggy, nomes de estabelecimento que batem com `dados/`. Compare só o necessário para confirmar, e no relatório **não reproduza o valor encontrado**: diga arquivo, linha e o tipo de dado.
 - Dado real colado em comentário, teste, docs, mensagem de commit (`git log origin/main..HEAD`) ou exemplo `.http`.
 
 ### 2. Secret no repositório (CRÍTICO)
@@ -34,16 +34,15 @@ A régua é o `src/ControleFinanceiro.Application/IA/CLAUDE.md`: o que pode sair
 - Toda chamada à API da Anthropic e toda ferramenta MCP: quais campos de transação saem? Cada campo além de descrição, valor e data precisa de justificativa no PR.
 - Cobre quando uma ferramenta devolve agregado, `Lancamento`, `Alias` ou response da WebApi, ou um campo com documento que não passa pelo `DocumentoMascarado`, e rastreie o campo desde a origem, porque a exposição pode nascer fora do diff. O `SaidaModeloArquiteturaTests` confere a fronteira, mas reflexão, `dynamic`, ferramenta registrada por delegate, handler registrado pelo builder e os campos que cada tipo de saída expõe escapam dele: é aqui que se cobra.
 - O risco aceito na #114 não é achado: documento com verificador errado ou outro separador, conta, telefone e e-mail no texto livre, e os nomes do titular e de terceiros. O assunto dos nomes volta se o produto passar a ter mais de um usuário.
-- Telemetria com texto do arquivo: `EnableSensitiveDataLogging`, `Include Error Detail`, instrumentação de EF ou Npgsql com SQL, captura de corpo de requisição, texto do arquivo em rota ou query, mensagem de erro que o repita.
+- Telemetria com texto da transação: `EnableSensitiveDataLogging`, `Include Error Detail`, instrumentação de EF ou Npgsql com SQL, captura de corpo de requisição ou de resposta da Pluggy, texto da transação em rota ou query, mensagem de erro que o repita.
 - Log que imprime transação inteira, prompt ou resposta do modelo com dados reais.
 
 ### 4. Superfície local (MÉDIO)
 - Endpoint ou servidor MCP escutando além de `localhost` sem decisão registrada.
 - Ferramenta MCP que escreve (vincular, apagar, importar) sem confirmação humana quando a regra do agente pede confirmação.
-- Entrada de arquivo do usuário: caminho montado com dado do arquivo (path traversal), arquivo enorme lido inteiro sem limite.
 
 ### 5. O próprio harness (MÉDIO)
-Mudança em `.gitignore`, `scripts/harness/`, `.githooks/`, `.claude/settings.json` ou CI que afrouxe uma proteção: liberar `*.csv` fora de Fixtures, remover padrão do secret scan, desligar um hook. Se afrouxou, o motivo tem que estar no PR.
+Mudança em `.gitignore`, `scripts/harness/`, `.githooks/`, `.claude/settings.json` ou CI que afrouxe uma proteção: liberar `*.csv` ou dump do banco em alguma pasta, remover padrão do secret scan, desligar um hook. Se afrouxou, o motivo tem que estar no PR.
 
 ## Formato do relatório
 
