@@ -182,7 +182,7 @@ public static class DespesaParceladaFactory
             compra.ValorAbsoluto,
             cartao.Id,
             vencimento,
-            cartao.DiaVencimento,
+            cartao.CicloFatura.DiaVencimento,
             compra.Parcela!);
     }
 }

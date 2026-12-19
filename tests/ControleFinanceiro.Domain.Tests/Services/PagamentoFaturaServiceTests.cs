@@ -127,7 +127,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cartao outroCartao = cartao.OutroFinal(outroSufixo);
         DespesaAdiada doOutroCartao = AdiadaDo(outroCartao, fixture);
-        outroCartao.AlterarCicloFatura(outroVencimento, cartao.DiaFechamento);
+        outroCartao.AlterarCicloFatura(CicloFatura.Criar(outroVencimento, cartao.CicloFatura.DiaFechamento));
         Cobrar(doCartao, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Cobrar(doOutroCartao, outroCartao, transacoes.DoCartao(outroCartao, compra.AVista()));
         Pagamento pendente = doOutroCartao.Pagamento;
@@ -276,7 +276,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cartao outroCartao = cartao.OutroFinal(outroSufixo);
         DespesaAdiada doOutroCartao = AdiadaDo(outroCartao, fixture);
-        outroCartao.AlterarCicloFatura(outroVencimento, cartao.DiaFechamento);
+        outroCartao.AlterarCicloFatura(CicloFatura.Criar(outroVencimento, cartao.CicloFatura.DiaFechamento));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         Cobrar(doOutroCartao, outroCartao, transacoes.DoCartao(outroCartao, compra.AVista()));
         PagamentoFaturaService.Pagar(saida, outroCartao, doOutroCartao.MesReferencia, [cartao, outroCartao], [doOutroCartao], despesasPagasPelaSaida: []).Should().Succeed();

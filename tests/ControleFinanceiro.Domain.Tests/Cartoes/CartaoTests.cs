@@ -10,15 +10,11 @@ namespace ControleFinanceiro.Domain.Tests.Cartoes;
 public sealed class CartaoTests
 {
     [Theory, DomainAutoData]
-    public void AlterarCicloFatura_Deve_TrocarOsDiasDeVencimentoEDeFechamento(
-        Cartao sut,
-        DiaVencimentoCartao outroVencimento,
-        DiaFechamentoCartao outroFechamento)
+    public void AlterarCicloFatura_Deve_TrocarOCicloDaFatura(Cartao sut, CicloFatura outroCiclo)
     {
-        sut.AlterarCicloFatura(outroVencimento, outroFechamento);
+        sut.AlterarCicloFatura(outroCiclo);
 
-        sut.DiaVencimento.Should().Be(outroVencimento);
-        sut.DiaFechamento.Should().Be(outroFechamento);
+        sut.CicloFatura.Should().Be(outroCiclo);
     }
 
     [Theory]
@@ -26,7 +22,7 @@ public sealed class CartaoTests
     [InlineDomainAutoData(Cartao.ToleranciaDiasVencimento)]
     public void ConferirVencimento_Quando_DoDiaCadastradoAteATolerancia_Deve_TerSucesso(int diasDepois, Cartao sut, MesReferencia mes)
     {
-        DateOnly vencimento = mes.NoDia(sut.DiaVencimento).AddDays(diasDepois);
+        DateOnly vencimento = mes.NoDia(sut.CicloFatura.DiaVencimento).AddDays(diasDepois);
 
         Result result = sut.ConferirVencimento((VencimentoFatura)vencimento);
 
@@ -38,7 +34,7 @@ public sealed class CartaoTests
     [InlineDomainAutoData(Cartao.ToleranciaDiasVencimento + 1)]
     public void ConferirVencimento_Quando_AntesDoDiaCadastradoOuDepoisDaTolerancia_Deve_FalharComOAviso(int diasDepois, Cartao sut, MesReferencia mes)
     {
-        DateOnly vencimento = mes.NoDia(sut.DiaVencimento).AddDays(diasDepois);
+        DateOnly vencimento = mes.NoDia(sut.CicloFatura.DiaVencimento).AddDays(diasDepois);
 
         Result result = sut.ConferirVencimento((VencimentoFatura)vencimento);
 
@@ -46,42 +42,19 @@ public sealed class CartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void VencimentoNoMes_Deve_SerODiaDeVencimentoDoCartaoNoMes(Cartao sut, MesReferencia mesVencimento)
+    public void VencimentoNoMes_Deve_SerOVencimentoDoCicloNoMes(Cartao sut, MesReferencia mesVencimento)
     {
         VencimentoFatura result = sut.VencimentoNoMes(mesVencimento);
 
-        result.Should().Be(VencimentoFatura.Projetado(mesVencimento, sut.DiaVencimento));
+        result.Should().Be(sut.CicloFatura.VencimentoNoMes(mesVencimento));
     }
 
-    [Theory]
-    [InlineDomainAutoData(10, 20, 3, 2026, 5, 2026, 3)]
-    [InlineDomainAutoData(10, 20, 3, 2026, 10, 2026, 3)]
-    [InlineDomainAutoData(10, 20, 3, 2026, 11, 2026, 2)]
-    [InlineDomainAutoData(10, 20, 1, 2027, 11, 2026, 12)]
-    [InlineDomainAutoData(25, 5, 4, 2026, 5, 2026, 3)]
-    [InlineDomainAutoData(25, 5, 4, 2026, 25, 2026, 3)]
-    [InlineDomainAutoData(25, 5, 4, 2026, 26, 2026, 2)]
-    [InlineDomainAutoData(25, 5, 1, 2027, 5, 2026, 12)]
-    [InlineDomainAutoData(25, 5, 2, 2027, 26, 2026, 12)]
-    [InlineDomainAutoData(15, 15, 4, 2026, 15, 2026, 3)]
-    [InlineDomainAutoData(15, 15, 4, 2026, 16, 2026, 2)]
-    public void DataOcorrenciaQueVenceEm_Deve_RecuarAteOMesDaCompra(
-        int diaFechamento,
-        int diaVencimento,
-        int mesVencimento,
-        int anoVencimento,
-        int dia,
-        int anoEsperado,
-        int mesEsperado,
-        Fixture fixture)
+    [Theory, DomainAutoData]
+    public void DataOcorrenciaQueVenceEm_Deve_SerADataDoCiclo(Cartao sut, MesReferencia mesVencimento, DiaOcorrenciaRecorrente dia)
     {
-        Cartao cartao = CartaoComDias(fixture, diaFechamento, diaVencimento);
+        DateOnly result = sut.DataOcorrenciaQueVenceEm(mesVencimento, dia);
 
-        DateOnly result = cartao.DataOcorrenciaQueVenceEm(
-            (MesReferencia)(mesVencimento, anoVencimento),
-            (DiaOcorrenciaRecorrente)dia);
-
-        result.Should().Be(new DateOnly(anoEsperado, mesEsperado, dia));
+        result.Should().Be(sut.CicloFatura.DataOcorrenciaQueVenceEm(mesVencimento, dia));
     }
 
     [Theory, DomainAutoData]
@@ -107,7 +80,7 @@ public sealed class CartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void EhDaMesmaFaturaQue_Quando_OutroFinalComOMesmoBancoEOsMesmosDias_Deve_SerVerdadeiro(Cartao sut, SufixoCartao outroSufixo)
+    public void EhDaMesmaFaturaQue_Quando_OutroFinalComOMesmoBancoEOMesmoCiclo_Deve_SerVerdadeiro(Cartao sut, SufixoCartao outroSufixo)
     {
         sut.EhDaMesmaFaturaQue(sut.OutroFinal(outroSufixo)).Should().BeTrue();
     }
@@ -122,7 +95,7 @@ public sealed class CartaoTests
     public void EhDaMesmaFaturaQue_Quando_OutroVencimento_Deve_SerFalso(Cartao sut, SufixoCartao outroSufixo, DiaVencimentoCartao outroVencimento)
     {
         Cartao outro = sut.OutroFinal(outroSufixo);
-        outro.AlterarCicloFatura(outroVencimento, sut.DiaFechamento);
+        outro.AlterarCicloFatura(CicloFatura.Criar(outroVencimento, sut.CicloFatura.DiaFechamento));
 
         sut.EhDaMesmaFaturaQue(outro).Should().BeFalse();
     }
@@ -131,15 +104,8 @@ public sealed class CartaoTests
     public void EhDaMesmaFaturaQue_Quando_OutroFechamento_Deve_SerFalso(Cartao sut, SufixoCartao outroSufixo, DiaFechamentoCartao outroFechamento)
     {
         Cartao outro = sut.OutroFinal(outroSufixo);
-        outro.AlterarCicloFatura(sut.DiaVencimento, outroFechamento);
+        outro.AlterarCicloFatura(CicloFatura.Criar(sut.CicloFatura.DiaVencimento, outroFechamento));
 
         sut.EhDaMesmaFaturaQue(outro).Should().BeFalse();
-    }
-
-    private static Cartao CartaoComDias(Fixture fixture, int diaFechamento, int diaVencimento)
-    {
-        fixture.Inject((DiaFechamentoCartao)diaFechamento);
-        fixture.Inject((DiaVencimentoCartao)diaVencimento);
-        return fixture.Create<Cartao>();
     }
 }

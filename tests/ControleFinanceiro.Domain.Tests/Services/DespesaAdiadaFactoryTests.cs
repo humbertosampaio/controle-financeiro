@@ -59,7 +59,7 @@ public sealed class DespesaAdiadaFactoryTests
         FaturaDeTeste fatura,
         LancamentoCartao compra)
     {
-        cartao.AlterarCicloFatura((DiaVencimentoCartao)10, (DiaFechamentoCartao)3);
+        cartao.AlterarCicloFatura(CicloFatura.Criar((DiaVencimentoCartao)10, (DiaFechamentoCartao)3));
         VencimentoFatura vencimentoEmpurrado = (VencimentoFatura)new DateOnly(2026, 03, 13);
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, vencimentoEmpurrado, Compra(compra.Identidade, data: new DateOnly(2026, 03, 04)));
 

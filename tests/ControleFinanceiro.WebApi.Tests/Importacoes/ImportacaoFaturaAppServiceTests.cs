@@ -115,7 +115,7 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
             "O vencimento da fatura não fecha com o dia de vencimento cadastrado no cartão: confira a data do vencimento e o ciclo do cartão.");
         (await _api.ObterTodosAsync(db => db.Cartoes))
             .Single(c => c.Id == IdCartao.From(idCartao))
-            .DiaVencimento.Should().Be(diaForaCiclo);
+            .CicloFatura.DiaVencimento.Should().Be(diaForaCiclo);
     }
 
     [Theory, ApiAutoData]

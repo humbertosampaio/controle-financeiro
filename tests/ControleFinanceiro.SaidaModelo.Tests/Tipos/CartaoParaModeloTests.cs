@@ -26,8 +26,8 @@ public sealed class CartaoParaModeloTests
         lido.Id.Should().Be(cartao.Id.Value);
         lido.Banco.Should().Be(cartao.Banco.Name);
         lido.Final.Should().Be(cartao.Sufixo);
-        lido.DiaFechamento.Should().Be(cartao.DiaFechamento);
-        lido.DiaVencimento.Should().Be(cartao.DiaVencimento);
+        lido.DiaFechamento.Should().Be(cartao.CicloFatura.DiaFechamento);
+        lido.DiaVencimento.Should().Be(cartao.CicloFatura.DiaVencimento);
     }
 
     [Theory, DomainAutoData]

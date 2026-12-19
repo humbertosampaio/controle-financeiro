@@ -36,7 +36,7 @@ public sealed class AlterarCicloFaturaCartaoEndpoint : Endpoint<AlterarCicloFatu
             return;
         }
 
-        cartao.Value.AlterarCicloFatura((DiaVencimentoCartao)req.DiaVencimento, (DiaFechamentoCartao)req.DiaFechamento);
+        cartao.Value.AlterarCicloFatura(CicloFatura.Criar((DiaVencimentoCartao)req.DiaVencimento, (DiaFechamentoCartao)req.DiaFechamento));
         await _unitOfWork.CommitAsync(ct);
 
         await Send.NoContentAsync(ct);

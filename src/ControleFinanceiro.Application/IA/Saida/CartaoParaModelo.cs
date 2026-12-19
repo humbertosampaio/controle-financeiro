@@ -37,5 +37,5 @@ public sealed record CartaoParaModelo : ISaidaModelo
         DiaVencimento = diaVencimento;
     }
 
-    public static CartaoParaModelo De(Cartao cartao) => new(cartao.Id, cartao.Banco, cartao.Sufixo, cartao.DiaFechamento, cartao.DiaVencimento);
+    public static CartaoParaModelo De(Cartao cartao) => new(cartao.Id, cartao.Banco, cartao.Sufixo, cartao.CicloFatura.DiaFechamento, cartao.CicloFatura.DiaVencimento);
 }

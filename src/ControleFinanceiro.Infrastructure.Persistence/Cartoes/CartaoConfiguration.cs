@@ -30,13 +30,16 @@ internal sealed class CartaoConfiguration : IEntityTypeConfiguration<Cartao>
             .HasConversion(sufixo => sufixo.Value, valor => (SufixoCartao)valor)
             .HasMaxLength(SufixoCartao.QuantidadeDigitos);
 
-        entity.Property(c => c.DiaVencimento)
-            .HasColumnName("dia_vencimento")
-            .HasConversion(dia => dia.Value, valor => (DiaVencimentoCartao)valor);
+        entity.ComplexProperty(c => c.CicloFatura, ciclo =>
+        {
+            ciclo.Property(c => c.DiaVencimento)
+                .HasColumnName("dia_vencimento")
+                .HasConversion(dia => dia.Value, valor => (DiaVencimentoCartao)valor);
 
-        entity.Property(c => c.DiaFechamento)
-            .HasColumnName("dia_fechamento")
-            .HasConversion(dia => dia.Value, valor => (DiaFechamentoCartao)valor);
+            ciclo.Property(c => c.DiaFechamento)
+                .HasColumnName("dia_fechamento")
+                .HasConversion(dia => dia.Value, valor => (DiaFechamentoCartao)valor);
+        });
 
         entity.Property(c => c.IdUsuario)
             .HasColumnName("id_usuario");

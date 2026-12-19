@@ -63,7 +63,7 @@ public sealed class DespesaParceladaTests
         {
             parcela.MesReferencia.Should().Be(mes);
             if (parcela.NumeroParcela != 3)
-                parcela.Pagamento.DataProjetada.Should().Be(mes.NoDia(cartao.DiaVencimento));
+                parcela.Pagamento.DataProjetada.Should().Be(mes.NoDia(cartao.CicloFatura.DiaVencimento));
 
             mes = mes.Posterior();
         }

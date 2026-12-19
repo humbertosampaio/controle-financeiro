@@ -37,12 +37,10 @@ public sealed class AlterarCicloFaturaCartaoEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         Cartao gravado = await LerCartaoAsync(idCartao);
-        gravado.DiaVencimento.Should().Be((DiaVencimentoCartao)requisicao.DiaVencimento);
-        gravado.DiaFechamento.Should().Be((DiaFechamentoCartao)requisicao.DiaFechamento);
+        gravado.CicloFatura.Should().Be(CicloFatura.Criar((DiaVencimentoCartao)requisicao.DiaVencimento, (DiaFechamentoCartao)requisicao.DiaFechamento));
         gravado.Should().BeEquivalentTo(original, options => options
             .ComparingByMembers<Cartao>()
-            .Excluding(c => c.DiaVencimento)
-            .Excluding(c => c.DiaFechamento));
+            .Excluding(c => c.CicloFatura));
     }
 
     [Theory, ApiAutoData]
@@ -59,7 +57,7 @@ public sealed class AlterarCicloFaturaCartaoEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idCartaoDoOutro, requisicao);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await LerCartaoAsync(idCartaoDoOutro)).DiaVencimento.Should().Be((DiaVencimentoCartao)cartaoDoOutro.DiaVencimento);
+        (await LerCartaoAsync(idCartaoDoOutro)).CicloFatura.DiaVencimento.Should().Be((DiaVencimentoCartao)cartaoDoOutro.DiaVencimento);
     }
 
     [Theory, ApiAutoData]

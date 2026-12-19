@@ -14,7 +14,7 @@ public static class CartoesDeTeste
 {
     extension(Cartao cartao)
     {
-        /// <summary>Outro final do mesmo banco, com os mesmos dias de vencimento e de fechamento: sai na mesma fatura.</summary>
+        /// <summary>Outro final do mesmo banco, com o mesmo ciclo da fatura: sai na mesma fatura.</summary>
         public Cartao OutroFinal(SufixoCartao sufixo) => cartao.Copiar(cartao.Banco, sufixo);
 
         /// <summary>A fatura do banco do cartão, com o vencimento e os lançamentos pedidos, todos no final dele.</summary>
@@ -25,12 +25,12 @@ public static class CartoesDeTeste
                 .Value;
         }
 
-        /// <summary>O mesmo final e os mesmos dias, num banco diferente do dele.</summary>
+        /// <summary>O mesmo final e o mesmo ciclo, num banco diferente do dele.</summary>
         public Cartao EmOutroBanco() => cartao.Copiar(Banco.List.First(b => b != cartao.Banco), cartao.Sufixo);
 
         private Cartao Copiar(Banco banco, SufixoCartao sufixo)
         {
-            return CartaoFactory.Criar(cartao.IdUsuario, cartoesDoUsuario: [], banco, sufixo, cartao.DiaVencimento, cartao.DiaFechamento).Value;
+            return CartaoFactory.Criar(cartao.IdUsuario, cartoesDoUsuario: [], banco, sufixo, cartao.CicloFatura).Value;
         }
     }
 }

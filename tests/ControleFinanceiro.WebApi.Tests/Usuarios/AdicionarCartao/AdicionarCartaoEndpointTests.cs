@@ -40,7 +40,7 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
         corpo!.Id.Should().Be(gravado.Id);
         gravado.IdUsuario.Should().Be(IdUsuario.From(idUsuario));
         gravado.Banco.Should().BeSameAs(esperado.Banco);
-        gravado.DiaFechamento.Should().Be(esperado.DiaFechamento);
+        gravado.CicloFatura.Should().Be(esperado.CicloFatura);
         gravado.Should().BeEquivalentTo(esperado, options => options
             .ComparingByMembers<Cartao>()
             .Excluding(cartao => cartao.Id)

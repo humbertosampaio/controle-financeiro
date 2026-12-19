@@ -18,15 +18,14 @@ public static class CartaoFactory
         IReadOnlyCollection<Cartao> cartoesDoUsuario,
         Banco banco,
         SufixoCartao sufixo,
-        DiaVencimentoCartao diaVencimento,
-        DiaFechamentoCartao diaFechamento)
+        CicloFatura cicloFatura)
     {
         cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
 
         if (DoFinal(cartoesDoUsuario, banco, sufixo).HasValue)
             return new ErroCartaoJaCadastrado(banco, sufixo);
 
-        return Cartao.Criar(idUsuario, banco, sufixo, diaVencimento, diaFechamento);
+        return Cartao.Criar(idUsuario, banco, sufixo, cicloFatura);
     }
 
     /// <summary>
