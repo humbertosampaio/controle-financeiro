@@ -50,8 +50,8 @@ Prefira uma cadeia plana de métodos ao encadear etapas que devolvem `Result` ou
 
 - as etapas se encadeiam com `Bind`, `Map`, `Ensure`, `MapError` e `Match` no mesmo nível, sem `Bind` dentro do lambda de outro e sem query syntax;
 - cada etapa é um método privado que recebe só o que a anterior produziu, como method group quando a assinatura bate (`.Bind(Resolver)`);
-- quando a etapa seguinte precisa de mais de um valor, a anterior devolve uma tupla nomeada com alias no topo do arquivo, com namespace completo (`using Resolvido = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> Novas, ...);`), em vez de record auxiliar ou closure;
-- o método que monta a tupla pode aninhar um nível: `ObterTipoConta(conta.Subtype).Bind(tipo => ObterSufixo(conta).Map(sufixo => (tipo, sufixo)))`, do `ConexaoPluggy.CriarConta`;
+- quando a etapa seguinte precisa de mais de um valor, a anterior devolve uma tupla nomeada com alias no topo do arquivo, com namespace completo (`using Resolvido = (System.Collections.Generic.IReadOnlyList<...> Novas, ...);`), em vez de closure. Campos que formam um conceito com nome (o que a etapa cria, grava ou resume), ou sobre os quais decide uma regra do domínio, viram tipo na camada da regra (`LoteImportacaoCartao`);
+- o método que monta a tupla pode aninhar um nível, um `Bind` com o `Map` que junta os dois valores (`ConexaoPluggy.CriarConta`);
 - resultados já calculados e independentes entre si se juntam com `Result.Combine`, e não com um `if` por resultado; o tipo de erro próprio implementa `ICombine` para entrar nele;
 - laço sobre I/O pode ser imperativo, dentro de um método que devolve `Result`.
 
