@@ -1,21 +1,21 @@
 ---
 name: planejar-issue
-description: Transforma uma issue existente do controle-financeiro num plano publicado no GitHub, antes de qualquer código. O plano vai num único comentário da issue, cada etapa grande vira uma sub-issue e, no fim, propõe uma sessão nova para implementar. Use quando o pedido for "planejar a issue N" ou antes de implementar algo não trivial. Não implementa nada.
+description: Transforma uma issue existente do controle-financeiro num plano publicado no GitHub, antes de qualquer código. O plano vai num único comentário da issue, com a seção Execução; cada PR vira uma sub-issue, dividida em etapas dimensionadas para uma sessão cada; no fim, propõe a orquestradora. Use quando o pedido for "planejar a issue N" ou antes de implementar algo não trivial. Não implementa nada.
 ---
 
 # planejar-issue
 
-Leva uma issue de "problema descrito" a "plano aprovado e publicado". **Não escreve código**: termina com a issue atualizada e a implementação proposta para uma sessão nova.
+Leva uma issue de "problema descrito" a "plano aprovado e publicado". **Não escreve código**: termina com a issue atualizada e a orquestradora proposta numa sessão nova.
 
-A implementação nunca acontece na sessão que planejou. Ela começa com o contexto limpo e lê só o que foi publicado, sem as versões descartadas do plano nem as voltas da conversa. Por isso o que vai para o GitHub precisa se bastar sozinho.
+A implementação nunca acontece na sessão que planejou. Cada etapa roda numa sessão com o contexto limpo, que lê só o que foi publicado, sem as versões descartadas do plano nem as voltas da conversa. Por isso o que vai para o GitHub precisa se bastar sozinho.
 
 | Ferramenta | Quando | Entrega |
 |---|---|---|
 | agente `planejador` | tarefa não trivial | plano no chat |
-| **`planejar-issue`** (esta) | a issue existe e precisa virar execução | plano na issue + sub-issues + sessão de implementação proposta |
-| `implementar-issue` | numa sessão nova, com o plano publicado | branch com os commits do plano |
-| `revisar-mudanca` | implementação pronta | gates + revisores |
-| `abrir-pr` | revisão limpa | push + PR com `Closes #n` |
+| **`planejar-issue`** (esta) | a issue existe e precisa virar execução | plano na issue + sub-issues com etapas + orquestradora proposta |
+| `orquestrar-issue` | numa sessão nova, com o plano publicado | uma sessão por etapa e uma de fechamento por PR; Execução do plano em dia |
+| `implementar-issue` | iniciada pela orquestradora, uma por etapa | commits da etapa + relatório |
+| `revisar-mudanca` → `abrir-pr` | iniciada pela orquestradora, uma por PR | gates, revisores, PR com `Closes #n` |
 
 ## 1. Ler a issue inteira
 
@@ -31,6 +31,7 @@ Use o agente `planejador` com o número e o resumo da issue. Revise o que ele de
 - cita arquivos reais do repositório?
 - a seção de privacidade diz o que sai da máquina? O agente não escreve em `dados/` (o guardrail bloqueia): script que lê dados reais é escrito no diretório temporário da sessão, e o plano diz que o dono o copia para `dados/`.
 - cada passo da ordem de execução é verificável e vira um commit semântico?
+- cada etapa cabe numa sessão, pelo critério de tamanho da seção 4? A que passar vira duas antes de mostrar o plano.
 - com serviço de domínio novo, a tabela de arquivos (e a seção "Arquivos" da sub-issue) lista os membros novos nas entidades e nos value objects, por nome, e não só o arquivo do serviço? O item 9 do checklist do `docs/padroes-de-dominio.md` está respondido?
 - cada tipo novo do Domain está na tabela do item 7 do checklist, com a forma decidida pelas perguntas da seção 7 do guia? Um tipo com nome de conceito do produto que ficou `record` "de retorno", primitivo ou tupla pede revisão antes de mostrar o plano.
 
@@ -57,9 +58,42 @@ else
 fi
 ```
 
-Revisão do plano depois de publicado edita esse comentário, nunca cria um segundo. Depois que a implementação começa, ele não muda mais: o que ficar diferente vai para o comentário "Desvios do plano", que a `implementar-issue` publica no fim.
+Revisão do plano antes da aprovação edita esse comentário, nunca cria um segundo. **Depois de aprovado, o desenho não se edita mais**: ele registra o que foi combinado antes do código. O andamento e o que ficar diferente vão para a seção Execução, no fim do mesmo comentário, que só a orquestradora escreve. O plano nasce com ela assim, cada etapa e cada fechamento `pendente`:
 
-Para cada etapa grande o bastante para ter PR próprio, crie uma sub-issue com as mesmas labels de `fase:*` e `area:*` da pai e o tipo adequado:
+```markdown
+## Execução
+
+Situação: nenhuma etapa iniciada.
+
+| Etapa | Sub-issue | Situação | Commits | Sessão |
+|---|---|---|---|---|
+| A1 | #<m> | pendente | — | — |
+| fechamento A | #<m> | pendente | — | — |
+
+### Respostas por etapa
+
+nenhuma
+
+### Desvios
+
+| O plano previa | O que ficou | Por quê | Decidido por |
+|---|---|---|---|
+```
+
+### Etapas
+
+Uma **etapa** é o que uma sessão de implementação faz do início ao relatório, e precisa caber no contexto dela com folga. Dimensione cada uma por este critério:
+
+- até 5 passos (commits);
+- até ~10 arquivos;
+- até ~600 linhas de diff esperadas;
+- numa área principal (domínio, persistência, API, MCP, agente, importação, harness).
+
+O que passar de um deles vira duas etapas. Base: cada commit custou ~35K de contexto nas sessões medidas, sobre ~90K de partida, e a compactação automática dispara perto de ~367K. Os números se recalibram com medições novas.
+
+Cada PR é uma sub-issue, identificada por uma letra na ordem de execução (A, B, …), e as etapas dela levam a letra e um número (A1, A2). Um plano de um PR só, sem sub-issues, numera as etapas 1, 2, …. Depois das etapas de cada PR vem o fechamento dele (revisão e PR), numa sessão própria.
+
+Para cada PR, crie uma sub-issue com as mesmas labels de `fase:*` e `area:*` da pai e o tipo adequado:
 
 ```bash
 url=$(gh issue create --title "<etapa>" --label "tipo:us,fase:0,area:importacao" --body-file <arquivo-da-etapa.md>)
@@ -76,17 +110,23 @@ Plano: #<n> (comentário `<!-- plano -->`)
 ### Objetivo
 <uma frase>
 
-### Arquivos
+### Etapas
+
+Cada etapa roda numa sessão de implementação própria. Uma sessão faz só a sua etapa.
+
+#### <k>. <título da etapa>
+
+**Arquivos**
 <caminho | novo ou alterado | o que muda, citando o análogo a seguir>
 
-### Decisões fechadas
-<as do plano que valem para esta etapa; não se reabrem sem o dono>
-
-### Passos
+**Passos**
 1. <passo verificável, que vira um commit>
 
-### Pronto quando
+**Pronto quando**
 - [ ] <critério verificável>
+
+### Decisões fechadas
+<as do plano que valem para estas etapas; não se reabrem sem o dono>
 
 ### Pergunte em vez de improvisar
 <o que o plano não resolveu ou que pode não fechar com o código>
@@ -94,6 +134,8 @@ Plano: #<n> (comentário `<!-- plano -->`)
 ### Depende de
 <sub-issues que precisam estar na `main` antes, ou "nada">
 ```
+
+A `implementar-issue` acha a etapa pelo título `#### <k>. <título>`: mantenha esse formato.
 
 Sem sub-issues (o plano cabe num PR só), o próprio comentário do plano é o briefing e precisa ter as mesmas seções.
 
@@ -106,19 +148,18 @@ gh project item-add <numero-do-project> --owner humbertosampaio --url "$url"
 
 ## 5. Encerrar
 
-Diga o link do comentário do plano e a lista de sub-issues criadas, na ordem de execução, e qual começa primeiro.
+Diga o link do comentário do plano e a lista de sub-issues criadas, na ordem de execução, com as etapas de cada uma.
 
-## 6. Propor a sessão de implementação
+## 6. Propor a orquestradora
 
-Proponha uma **sessão nova** para a primeira issue a implementar (a primeira sub-issue, ou a própria issue quando não houver sub-issues), como um cartão que o dono do repositório confirma. Não a inicie sem esse ok.
+Proponha uma **sessão nova** com a orquestradora da issue, como um cartão que o dono do repositório confirma. Não a inicie sem esse ok. É ela quem inicia uma sessão por etapa e uma de fechamento por PR, uma de cada vez.
 
 - **Contexto limpo**: a sessão não herda esta conversa (no app desktop, `start_session` com `context: "fresh"`).
-- **Prompt mínimo**: `/implementar-issue <m>`. Sem resumo da conversa nem do plano: tudo o que a sessão precisa está publicado, e repetir aqui é justamente o ruído que se quer evitar.
-- **Checkout original por padrão** (`use_worktree: false`): o dono acompanha as alterações no Visual Studio, na branch da issue. Worktree só quando ele pedir. Como as duas sessões dividem o checkout, esta não edita arquivos nem troca de branch depois de propor a outra.
-- **Uma de cada vez**: a próxima sub-issue é proposta pela própria sessão de implementação, quando ela abrir o PR. Duas em paralelo só quando o plano diz que não dependem uma da outra nem tocam os mesmos arquivos, e então cada uma no seu worktree.
+- **Prompt mínimo**: `/orquestrar-issue <n>`, com o número da issue-pai. Sem resumo da conversa nem do plano: tudo o que a sessão precisa está publicado, e repetir aqui é justamente o ruído que se quer evitar.
+- **Checkout original por padrão** (`use_worktree: false`): o dono acompanha as alterações no Visual Studio, na branch da issue, e as sessões que a orquestradora inicia herdam a pasta dela. Worktree só quando ele pedir. Como as sessões dividem o checkout, esta não edita arquivos nem troca de branch depois de propor a outra.
 
 Fora do app desktop, mostre o comando para abrir a sessão:
 
 ```bash
-claude "/implementar-issue <m>"
+claude "/orquestrar-issue <n>"
 ```

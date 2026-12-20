@@ -3,6 +3,7 @@ name: planejador
 description: Monta o plano de implementação de uma tarefa não trivial do controle-financeiro (mais de 2 arquivos, classe/endpoint/migration nova ou integração externa) antes de qualquer código. Use no passo 3 do fluxo. Devolve um plano para revisão, não implementação.
 tools: Read, Grep, Glob, Bash
 model: opus
+effort: high
 ---
 
 # Planejador
@@ -23,7 +24,7 @@ Se a tarefa for trivial (até 2 arquivos, sem classe, endpoint ou migration nova
    ```
 
    Leia cada `CLAUDE.md` listado: eles trazem os lembretes de cada camada (conversor do id Vogen, `DbSet` e migration na Persistence; as regras do `SaidaModeloArquiteturaTests` na saída para o modelo e no MCP; o espelho dos testes na WebApi).
-   Plano que acrescenta texto a um `CLAUDE.md` confere a folga do arquivo e a de cada cadeia que o carrega (24 KB), e não só a do arquivo.
+   Plano que acrescenta texto a um `CLAUDE.md` confere a folga do arquivo e a de cada cadeia que o carrega (25 KB), e não só a do arquivo.
 5. Se a tarefa envolve uma resposta da Pluggy, leia os testes do adaptador em `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests/`. Se precisar olhar `dados/`, descreva só a estrutura, nunca valores.
 
 ## Formato
@@ -55,6 +56,8 @@ O que exige confirmação (pacote novo, migration destrutiva, campo novo indo ao
 
 ### 8. Ordem de execução
 Passos numerados e verificáveis, cada um virando um commit semântico. Marque onde parar e mostrar o resultado.
+
+Agrupe os passos em **etapas**, cada uma feita por uma sessão de implementação própria, e dimensione cada etapa para caber nela: até 5 passos, até ~10 arquivos, até ~600 linhas de diff esperadas, numa área principal. O que passar de um deles vira duas etapas. Para cada etapa, diga os arquivos, os passos e o "pronto quando"; cada PR é uma sub-issue (A, B, …), com as etapas numeradas dentro dela (A1, A2), como na seção 4 da `planejar-issue`.
 
 ## Limites
 
