@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -45,8 +46,50 @@ public sealed class OrigemOpenFinanceTests
     {
         ContaOpenFinance conta = ContaOpenFinance.Criar(banco, referencia, tipoConta, sufixoConta);
 
-        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(banco, referencia);
+        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal: null, sufixosAdicionais: []);
 
         cartao.Should().NotBe(conta);
+    }
+
+    [Theory, DomainAutoData]
+    public void Equals_Quando_CartaoComMesmosFinais_Deve_SerIgual(
+        Banco banco,
+        ReferenciaOpenFinance referencia,
+        SufixoCartao sufixoPrincipal,
+        SufixoCartao[] sufixosAdicionais)
+    {
+        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal, sufixosAdicionais);
+
+        CartaoOpenFinance outro = CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal, sufixosAdicionais);
+
+        outro.Should().Be(cartao);
+    }
+
+    [Theory, DomainAutoData]
+    public void Equals_Quando_CartaoComOutroPrincipal_Deve_SerDiferente(
+        Banco banco,
+        ReferenciaOpenFinance referencia,
+        SufixoCartao sufixoPrincipal,
+        SufixoCartao outroSufixoPrincipal,
+        SufixoCartao[] sufixosAdicionais)
+    {
+        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal, sufixosAdicionais);
+
+        CartaoOpenFinance outro = CartaoOpenFinance.Criar(banco, referencia, outroSufixoPrincipal, sufixosAdicionais);
+
+        outro.Should().NotBe(cartao);
+    }
+
+    [Theory, DomainAutoData]
+    public void Equals_Quando_PrincipalPassaAAdicional_Deve_SerDiferente(
+        Banco banco,
+        ReferenciaOpenFinance referencia,
+        SufixoCartao sufixo)
+    {
+        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(banco, referencia, sufixo, sufixosAdicionais: []);
+
+        CartaoOpenFinance outro = CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal: null, [sufixo]);
+
+        outro.Should().NotBe(cartao);
     }
 }

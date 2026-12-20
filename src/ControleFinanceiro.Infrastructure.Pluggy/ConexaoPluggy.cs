@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.OpenFinance;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -18,6 +19,12 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <item>O <c>number</c> da conta tem o dígito verificador no fim, com ou sem separador, e tamanhos diferentes por banco.
 /// Só os 4 últimos caracteres são lidos, numa variável local.</item>
 /// <item>O vencimento do consentimento vem em UTC, com hora.</item>
+/// <item>No cartão, o <c>number</c> termina no final do principal vigente, que pode não ter lançamentos, e o
+/// <c>creditData.additionalCards</c> traz os finais dos adicionais, entre eles o virtual. O <c>holderType</c> vem vazio,
+/// e nada separa o virtual do físico. O principal substituído só aparece nos lançamentos da fatura.</item>
+/// <item>O <c>number</c> do principal e o de cada adicional vieram sempre, mascarados e com os 4 últimos dígitos. O
+/// cartão ou o adicional que vier sem ele fica sem final, e o final aparece nos lançamentos; o que vier com outro
+/// formato falha a leitura, porque a fonte mudou.</item>
 /// </list>
 /// </remarks>
 public static class ConexaoPluggy
@@ -73,7 +80,7 @@ public static class ConexaoPluggy
         ReferenciaOpenFinance referencia = (ReferenciaOpenFinance)conta.Id.ToString();
 
         if (conta.EhCartao)
-            return CartaoOpenFinance.Criar(banco, referencia);
+            return CriarCartao(banco, referencia, conta);
 
         if (conta.EhContaBanco)
             return CriarConta(banco, referencia, conta);
@@ -86,6 +93,45 @@ public static class ConexaoPluggy
         return ObterTipoConta(conta.Subtype)
             .Bind(tipo => ObterSufixo(conta).Map(sufixo => (tipo, sufixo)))
             .Map(OrigemOpenFinance (lida) => ContaOpenFinance.Criar(banco, referencia, lida.tipo, lida.sufixo));
+    }
+
+    private static Result<OrigemOpenFinance, FalhaOpenFinance> CriarCartao(Banco banco, ReferenciaOpenFinance referencia, Account conta)
+    {
+        return ObterSufixoPrincipal(conta)
+            .Bind(principal => ObterSufixosAdicionais(conta).Map(adicionais => (principal, adicionais)))
+            .Map(OrigemOpenFinance (lido) => CartaoOpenFinance.Criar(banco, referencia, lido.principal, lido.adicionais));
+    }
+
+    /// <summary>O final do <c>number</c> do cartão, que é o do principal vigente; vazio quando a Pluggy não traz o número.</summary>
+    private static Result<SufixoCartao?, FalhaOpenFinance> ObterSufixoPrincipal(Account conta)
+    {
+        if (string.IsNullOrWhiteSpace(conta.Number))
+            return (SufixoCartao?)null;
+
+        return SufixoCartao.Criar(conta.FinalNumero)
+            .Map(SufixoCartao? (sufixo) => sufixo)
+            .MapError(_ => FalhasPluggy.RespostaInvalida("O número de um cartão da Pluggy não tem o formato esperado."));
+    }
+
+    /// <summary>Os finais dos adicionais, na ordem da Pluggy; o adicional sem <c>number</c> fica de fora.</summary>
+    private static Result<SufixoCartao[], FalhaOpenFinance> ObterSufixosAdicionais(Account conta)
+    {
+        List<SufixoCartao> sufixos = [];
+
+        foreach (AdditionalCard adicional in conta.CreditData?.AdditionalCards ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(adicional.Number))
+                continue;
+
+            Result<SufixoCartao> sufixo = SufixoCartao.Criar(adicional.FinalNumero);
+
+            if (sufixo.IsFailure)
+                return FalhasPluggy.RespostaInvalida("O número de um cartão adicional da Pluggy não tem o formato esperado.");
+
+            sufixos.Add(sufixo.Value);
+        }
+
+        return sufixos.ToArray();
     }
 
     private static Result<TipoConta, FalhaOpenFinance> ObterTipoConta(AccountSubtype subtipo)
