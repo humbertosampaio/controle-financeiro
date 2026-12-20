@@ -7,7 +7,6 @@ using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Usuarios.AlterarPapelCartao;
 

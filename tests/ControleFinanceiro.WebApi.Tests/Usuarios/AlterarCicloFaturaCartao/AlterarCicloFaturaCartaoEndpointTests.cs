@@ -5,7 +5,6 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
 

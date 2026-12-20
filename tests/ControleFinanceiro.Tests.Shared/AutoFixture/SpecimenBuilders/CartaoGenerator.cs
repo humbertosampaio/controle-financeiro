@@ -1,6 +1,5 @@
 using AutoFixture.Kernel;
 using ControleFinanceiro.Domain.Cartoes;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 
