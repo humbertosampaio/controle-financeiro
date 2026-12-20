@@ -40,7 +40,7 @@ Antes da primeira sessão filha, nenhum dos dois existe: passe no prompt a palav
 
 ## 3. Descobrir a próxima etapa
 
-A tabela da Execução diz a situação de cada etapa. A próxima é a primeira `pendente` cuja sub-issue não depende de outra fora da `main` (seção "Depende de"). Uma etapa `em andamento` sem relatório é de uma sessão que ainda trabalha, ou que parou: confira em `list_sessions` (`linked: true`) antes de iniciar outra para ela.
+A tabela da Execução diz a situação de cada etapa. A próxima é a primeira `pendente` cuja sub-issue não depende de outra fora da `main` (seção "Depende de"). Uma etapa `em andamento` sem relatório é de uma sessão que ainda trabalha, ou que parou: confira em `list_sessions` (`linked: true`) antes de iniciar outra para ela. Uma etapa relatada como `parada no passo <X>` (pelo aviso de contexto, por exemplo) volta a `pendente`, com os commits que já tem, e a sessão nova retoma do primeiro passo sem commit.
 
 Quando todas as etapas de uma sub-issue estão `concluída`, a próxima é o **fechamento** dela.
 

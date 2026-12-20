@@ -132,6 +132,8 @@ Este passo entra na lista de tarefas desde o primeiro `update_plan`, para não d
 
 ## 7. Relatar
 
+Ao receber o [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness, termine o passo em andamento com o commit dele e relate a etapa como `parada no passo <X>`, com o motivo "contexto": a orquestradora inicia outra sessão para o resto.
+
 Grave o relatório em `.claude/relatorios/<n>-etapa-<k>.md` (a pasta está no `.gitignore`; sem etapa, `.claude/relatorios/<n>.md`):
 
 ```markdown
