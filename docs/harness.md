@@ -57,6 +57,14 @@ Nenhum `allow` do projeto pode cobrir essas ferramentas, nem pelo servidor intei
 node scripts/harness/guardrail.test.mjs
 ```
 
+### Aviso de contexto
+
+Hook `PostToolUse` e `UserPromptSubmit` (`scripts/harness/contexto.mjs`) que avisa o modelo quando a sessão chega perto do teto de contexto, antes de a compactação automática (~367K, com a janela de 400K) apagar o que ela sabia do passo em andamento.
+
+- **O que mede:** o último `usage` do assistente na conversa principal, lido do fim da transcrição (`transcript_path`): `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`, o contexto que o modelo recebeu na última chamada. Mensagem de subagente e uso zerado não contam; num subagente (`agent_id` na entrada) o hook não faz nada.
+- **Limiares:** em **280K**, "conclua o passo atual e passe adiante"; em **330K**, "pare depois deste commit". Cada um avisa uma vez por sessão, por `additionalContext`; o estado fica num arquivo por `session_id` no diretório temporário. Avisada, a sessão de implementação relata em que passo parou, e a orquestradora inicia outra para o resto.
+- **Ressalva:** o formato da transcrição é interno do Claude Code e pode mudar numa versão nova, calando o aviso. Por isso o hook falha aberto (qualquer erro, ou nenhum `usage` achado, sai sem saída), e a garantia de caber no contexto é o tamanho das etapas no plano, não este aviso. Também por isso ele não tem teste nem gate: quebrado, só deixa de avisar.
+
 ## Camada 2: agentes
 
 Todos respondem em PT-BR e citam `arquivo:linha`. Os revisores só leem. O `planejador` roda antes do código, em tarefa não trivial; o `autor-de-testes` escreve os testes que faltam; quando cada revisor roda está na tabela da [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#1-o-que-mudou).
