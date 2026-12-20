@@ -57,7 +57,9 @@ Sinais de que a lógica está no lugar errado, para conferir em cada método do 
 - encadeamento que atravessa o agregado, como `d.Parcelas.First(p => p.Numero == n).Pagamento.Valor`;
 - condição com vários campos de uma só entidade, como `t.EhSaida && t.Parcela != null`;
 - tupla em `GroupBy`, como `GroupBy(t => (t.Descricao, t.Parcela.Total))`;
-- o mesmo cálculo repetido em dois serviços.
+- o mesmo cálculo repetido em dois serviços (veja o parágrafo seguinte).
+
+**Operação repetida pode ser operação de domínio sem nome.** A mesma condição ou o mesmo cálculo feito em mais de um lugar é um indicador de uma operação do domínio que não está expressa: quando é, declarada no tipo dono dos dados, com nome, ela simplifica quem a usa (`Cartao.EhPrincipal`).
 
 Exemplo: a conciliação das parcelas da fatura (#116). O serviço confere o dono das listas, separa as candidatas, agrupa e vincula; se a transação é parcela paga no cartão e se a despesa é daquela compra são perguntas à transação e à despesa parcelada, a chave da compra é um tipo com nome e o emparelhamento é um tipo próprio. Um análogo que ainda concentra essa lógica não é motivo para repeti-la.
 
