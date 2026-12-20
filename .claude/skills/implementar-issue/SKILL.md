@@ -65,7 +65,7 @@ git switch --no-track -c <tipo>/<n>-<slug> origin/main
 
 ## 3. Implementar
 
-Siga os passos da etapa na ordem do plano. Cada passo vira um commit semântico em Conventional Commits PT-BR, com `Refs #<n>` no corpo. Onde o plano marca um ponto de parada, mostre o resultado e espere o ok antes de seguir.
+Siga os passos da etapa na ordem do plano. Cada passo vira um commit semântico em Conventional Commits PT-BR, com `Refs #<n>` no corpo.
 
 Código novo segue o análogo citado no plano. Escolha o análogo de um método pelo que significa "não deu certo" na operação, e não só pela vizinhança do fluxo: antes de copiar a forma do retorno (`bool`, `Maybe`, `Result`), confira com [filtro ou falha](../../../docs/padroes-de-dominio.md#5-falhas) que o "não aplica" tem o mesmo sentido nos dois. Desfazer o pagamento da fatura copiou o `bool` do pagar, quando o análogo certo era o `Result` dos outros desfazeres.
 
