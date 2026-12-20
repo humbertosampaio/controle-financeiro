@@ -1,4 +1,5 @@
-﻿using ControleFinanceiro.Domain.Despesas;
+﻿using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -248,5 +249,41 @@ public sealed class PagamentoTests
         Result<Pagamento, Erro> result = Pagamento.Pago(valor, dataProjetada, dataEfetiva).Reabrir(idTransacao);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoPagouADespesa.Instancia);
+    }
+
+    [Theory, DomainAutoData]
+    public void ReprojetarPara_Quando_Pendente_Deve_TrocarApenasAData(
+        ReaisPositivo valor,
+        MesReferencia mes,
+        DiaVencimentoCartao dia,
+        DiaVencimentoCartao outroDia)
+    {
+        Pagamento pendente = Pagamento.Pendente(valor, VencimentoFatura.Projetado(mes, dia));
+        DateOnly novaData = VencimentoFatura.Projetado(mes, outroDia);
+
+        Pagamento result = pendente.ReprojetarPara(novaData);
+
+        result.Should().Be(Pagamento.Pendente(valor, novaData));
+        result.MesReferencia.Should().Be(mes);
+    }
+
+    [Theory, DomainAutoData]
+    public void ReprojetarPara_Quando_Pago_Deve_LancarExcecao(ReaisPositivo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
+    {
+        Pagamento pago = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
+
+        Action act = () => pago.ReprojetarPara(dataProjetada);
+
+        act.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    [Theory, DomainAutoData]
+    public void ReprojetarPara_Quando_DataDeOutroMes_Deve_LancarExcecao(ReaisPositivo valor, DateOnly dataProjetada)
+    {
+        Pagamento pendente = Pagamento.Pendente(valor, dataProjetada);
+
+        Action act = () => pendente.ReprojetarPara(dataProjetada.AddMonths(1));
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("dataProjetada");
     }
 }

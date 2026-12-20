@@ -85,6 +85,20 @@ public sealed class Pagamento : ValueObject
     /// <summary>O mesmo pagamento de volta a pendente, sem os dados efetivos.</summary>
     public Pagamento Reabrir() => Pendente(ValorProjetado, DataProjetada);
 
+    /// <summary>O mesmo pagamento pendente, com outra data projetada no mesmo mês. O valor e o mês não mudam.</summary>
+    /// <exception cref="InvalidOperationException">Quando o pagamento já está pago: a data dele já aconteceu.</exception>
+    /// <exception cref="ArgumentException">Quando a data é de outro mês.</exception>
+    public Pagamento ReprojetarPara(DateOnly dataProjetada)
+    {
+        if (EstaPago)
+            throw new InvalidOperationException("O pagamento já está pago.");
+
+        if ((MesReferencia)dataProjetada != MesReferencia)
+            throw new ArgumentException("A data é de outro mês.", nameof(dataProjetada));
+
+        return Pendente(ValorProjetado, dataProjetada);
+    }
+
     /// <summary>
     /// O mesmo pagamento de volta a pendente, quando a transação o pagou. Falha com
     /// <see cref="ErroTransacaoNaoPagouADespesa"/> quando ele está pendente, nasceu pago ou foi pago por outra transação.
