@@ -115,7 +115,7 @@ internal sealed class BancoDeTeste
         DespesaParcelada parcelada = DespesaParceladaFactory
             .CriarDaFatura(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, cartao.FaturaCom(importacao.Vencimento, parcela), parceladasDoUsuario: [])
             .Single();
-        VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(cartao.IdUsuario);
         await dbContext.Cartoes.AddAsync(cartao);

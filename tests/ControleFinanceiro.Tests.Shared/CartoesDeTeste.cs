@@ -7,13 +7,16 @@ using ControleFinanceiro.Domain.Transacoes;
 namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>
-/// Outro cartão do mesmo usuário, montado pela <see cref="CartaoFactory"/> a partir de um cartão do fixture, trocando só
+/// Outro cartão do mesmo usuário, montado pela <see cref="CartoesUsuario"/> a partir de um cartão do fixture, trocando só
 /// o que o teste escolhe. Para outros dias, o teste chama o <see cref="Cartao.AlterarCicloFatura"/> no cartão devolvido.
 /// </summary>
 public static class CartoesDeTeste
 {
     extension(Cartao cartao)
     {
+        /// <summary>Os cartões do dono deste: ele e os <paramref name="outros"/>, na ordem.</summary>
+        public CartoesUsuario MontarCartoesUsuario(params IEnumerable<Cartao> outros) => new(cartao.IdUsuario, [cartao, .. outros]);
+
         /// <summary>Outro final do mesmo banco, adicional, com o mesmo ciclo da fatura: sai na mesma fatura.</summary>
         public Cartao OutroFinal(SufixoCartao sufixo) => cartao.Copiar(cartao.Banco, sufixo, PapelCartao.Adicional);
 
@@ -34,7 +37,7 @@ public static class CartoesDeTeste
 
         private Cartao Copiar(Banco banco, SufixoCartao sufixo, PapelCartao papel)
         {
-            return CartaoFactory.Criar(cartao.IdUsuario, cartoesDoUsuario: [], banco, sufixo, cartao.CicloFatura, papel).Value;
+            return new CartoesUsuario(cartao.IdUsuario, cartoes: []).Criar(banco, sufixo, cartao.CicloFatura, papel).Value;
         }
     }
 }

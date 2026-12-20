@@ -23,7 +23,7 @@ public sealed class ImportacaoFaturaGenerator : ISpecimenBuilder
         return ImportacaoFactory
             .Registrar(
                 cartao,
-                cartoesUsuario: [cartao],
+                cartoesUsuario: cartao.MontarCartoesUsuario(),
                 importacoesFaturaMes: [],
                 context.Create<Periodo>(),
                 context.Create<VencimentoFatura>(),

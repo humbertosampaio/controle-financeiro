@@ -84,7 +84,7 @@ public static class DespesaParceladaFactory
         Beneficiario beneficiario,
         Alias alias,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura,
         IEnumerable<TransacaoCartao> saidasAlias)

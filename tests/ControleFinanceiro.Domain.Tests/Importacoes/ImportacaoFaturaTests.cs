@@ -12,7 +12,7 @@ public sealed class ImportacaoFaturaTests
     [Theory, VencimentoCicloCartaoAutoData]
     public void TemOutroVencimentoNoMesmoMes_Quando_MesmoVencimento_Deve_SerFalso([Frozen] Cartao cartao, ImportacaoFatura sut)
     {
-        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: [], sut.Vencimento);
+        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), sut.Vencimento);
 
         sut.TemOutroVencimentoNoMesmoMes(fatura).Should().BeFalse();
     }
@@ -24,7 +24,7 @@ public sealed class ImportacaoFaturaTests
         ImportacaoFatura sut,
         DiaVencimentoCartao outroDia)
     {
-        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: [], VencimentoFatura.Projetado(mes, outroDia));
+        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), VencimentoFatura.Projetado(mes, outroDia));
 
         sut.TemOutroVencimentoNoMesmoMes(fatura).Should().BeTrue();
     }
@@ -36,7 +36,7 @@ public sealed class ImportacaoFaturaTests
         MesReferencia outroMes,
         DiaVencimentoCartao dia)
     {
-        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: [], VencimentoFatura.Projetado(outroMes, dia));
+        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), VencimentoFatura.Projetado(outroMes, dia));
 
         sut.TemOutroVencimentoNoMesmoMes(fatura).Should().BeFalse();
     }
@@ -49,7 +49,7 @@ public sealed class ImportacaoFaturaTests
         DiaVencimentoCartao outroDia)
     {
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
-        FaturaCartao fatura = FaturaCartao.Importada(cartaoOutroBanco.Banco, [cartaoOutroBanco], cartoesUsuario: [], VencimentoFatura.Projetado(mes, outroDia));
+        FaturaCartao fatura = FaturaCartao.Importada(cartaoOutroBanco.Banco, [cartaoOutroBanco], cartoesUsuario: new CartoesUsuario(cartaoOutroBanco.IdUsuario, cartoes: []), VencimentoFatura.Projetado(mes, outroDia));
 
         sut.TemOutroVencimentoNoMesmoMes(fatura).Should().BeFalse();
     }
@@ -62,7 +62,7 @@ public sealed class ImportacaoFaturaTests
         ImportacaoFatura sut,
         DiaVencimentoCartao outroDia)
     {
-        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: [], VencimentoFatura.Projetado(mes, outroDia));
+        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), VencimentoFatura.Projetado(mes, outroDia));
 
         sut.VencimentoImportado(fatura).Should().HaveValue(sut.Vencimento);
     }
@@ -71,7 +71,7 @@ public sealed class ImportacaoFaturaTests
     public void VencimentoImportado_Quando_CartaoForaDaFatura_Deve_SerVazio([Frozen] Cartao cartao, ImportacaoFatura sut)
     {
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
-        FaturaCartao fatura = FaturaCartao.Importada(cartaoOutroBanco.Banco, [cartaoOutroBanco], cartoesUsuario: [], sut.Vencimento);
+        FaturaCartao fatura = FaturaCartao.Importada(cartaoOutroBanco.Banco, [cartaoOutroBanco], cartoesUsuario: new CartoesUsuario(cartaoOutroBanco.IdUsuario, cartoes: []), sut.Vencimento);
 
         sut.VencimentoImportado(fatura).Should().HaveNoValue();
     }
@@ -83,7 +83,7 @@ public sealed class ImportacaoFaturaTests
         MesReferencia outroMes,
         DiaVencimentoCartao dia)
     {
-        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: [], VencimentoFatura.Projetado(outroMes, dia));
+        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), VencimentoFatura.Projetado(outroMes, dia));
 
         sut.VencimentoImportado(fatura).Should().HaveNoValue();
     }

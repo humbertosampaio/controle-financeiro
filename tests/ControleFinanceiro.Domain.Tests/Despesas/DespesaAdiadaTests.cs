@@ -90,7 +90,7 @@ public sealed class DespesaAdiadaTests
     {
         CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
 
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.MesReferencia)).Should().BeTrue();
+        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.MesReferencia)).Should().BeTrue();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -102,7 +102,7 @@ public sealed class DespesaAdiadaTests
     {
         Cobrar(sut, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.MesReferencia)).Should().BeFalse();
+        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.MesReferencia)).Should().BeFalse();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -115,7 +115,7 @@ public sealed class DespesaAdiadaTests
     {
         CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
 
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.MesReferencia.Posterior())).Should().BeFalse();
+        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.MesReferencia.Posterior())).Should().BeFalse();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -129,7 +129,7 @@ public sealed class DespesaAdiadaTests
         CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, [cartaoOutroBanco], sut.MesReferencia)).Should().BeFalse();
+        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, cartaoOutroBanco.MontarCartoesUsuario(), sut.MesReferencia)).Should().BeFalse();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -328,14 +328,14 @@ public sealed class DespesaAdiadaTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         TransacaoConta saidaFatura = transacoes.DaConta(pagamento.AVista());
         PagamentoFaturaService
-            .Pagar(saidaFatura, cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: [])
+            .Pagar(saidaFatura, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [])
             .Should().Succeed();
         return saidaFatura;
     }
 
     private static void Cobrar(DespesaAdiada despesa, Cartao cartao, Transacao compra)
     {
-        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
     }
 
     /// <summary>Tudo sai do mesmo usuário e na mesma data, para a compra cair no mês de vencimento da despesa.</summary>

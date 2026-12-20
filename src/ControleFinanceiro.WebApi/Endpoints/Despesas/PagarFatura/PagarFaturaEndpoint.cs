@@ -52,7 +52,7 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
         }
 
         MesReferencia mesVencimento = (MesReferencia)(req.Mes, req.Ano);
-        IReadOnlyList<Cartao> cartoes = await _cartaoRepository.ListarAsync(ct);
+        CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
         IReadOnlyList<Despesa> despesasDoMes = await _despesaRepository.ListarDoMesAsync(mesVencimento, ct);
         IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesaRepository.ListarPeloPagamentoAsync(idTransacao, ct);
 

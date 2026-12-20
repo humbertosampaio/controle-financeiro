@@ -22,7 +22,7 @@ public sealed class ReaberturaConciliacaoServiceTests
     {
         Pagamento pendente = despesa.Pagamento;
         TransacaoConta saidaConta = transacoes.DaConta(saida.AVista());
-        Vincular(saidaConta, despesa, cartoesDoUsuario: []);
+        Vincular(saidaConta, despesa, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         UnitResult<Erro> result = ReaberturaConciliacaoService.Reabrir(despesa, saidaConta);
 
@@ -41,7 +41,7 @@ public sealed class ReaberturaConciliacaoServiceTests
     {
         DespesaAdiada despesa = modelo.GeradaPor(idDespesaRecorrente);
         TransacaoCartao transacaoCompra = transacoes.DoCartao(cartao, compra.AVista());
-        Vincular(transacaoCompra, despesa, [cartao]);
+        Vincular(transacaoCompra, despesa, cartao.MontarCartoesUsuario());
 
         UnitResult<Erro> result = ReaberturaConciliacaoService.Reabrir(despesa, transacaoCompra);
 
@@ -62,9 +62,9 @@ public sealed class ReaberturaConciliacaoServiceTests
         DespesaAdiada despesa = modelo.GeradaPor(idDespesaRecorrente);
         Pagamento pendente = despesa.Pagamento;
         TransacaoCartao transacaoCompra = transacoes.DoCartao(cartao, compra.AVista());
-        Vincular(transacaoCompra, despesa, [cartao]);
+        Vincular(transacaoCompra, despesa, cartao.MontarCartoesUsuario());
         PagamentoFaturaService
-            .Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: [])
+            .Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [])
             .Should().Succeed();
 
         UnitResult<Erro> result = ReaberturaConciliacaoService.Reabrir(despesa, transacaoCompra);
@@ -81,7 +81,7 @@ public sealed class ReaberturaConciliacaoServiceTests
         SaidaDeTeste saida,
         SaidaDeTeste outraSaida)
     {
-        Vincular(transacoes.DaConta(saida.AVista()), despesa, cartoesDoUsuario: []);
+        Vincular(transacoes.DaConta(saida.AVista()), despesa, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
         TransacaoConta outraSaidaConta = transacoes.DaConta(outraSaida.AVista());
 
         Action act = () => ReaberturaConciliacaoService.Reabrir(despesa, outraSaidaConta);
@@ -105,7 +105,7 @@ public sealed class ReaberturaConciliacaoServiceTests
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacaoConciliada");
     }
 
-    private static void Vincular(Transacao transacao, Despesa despesa, IReadOnlyCollection<Cartao> cartoesDoUsuario)
+    private static void Vincular(Transacao transacao, Despesa despesa, CartoesUsuario cartoesDoUsuario)
     {
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario).Should().Succeed();
     }

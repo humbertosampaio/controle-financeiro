@@ -40,7 +40,7 @@ public static class ImportacaoFactory
     /// </exception>
     public static Result<ImportacaoFatura, Erro> Registrar(
         Cartao cartao,
-        IReadOnlyCollection<Cartao> cartoesUsuario,
+        CartoesUsuario cartoesUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturaMes,
         Periodo periodo,
         VencimentoFatura vencimento,
@@ -48,7 +48,7 @@ public static class ImportacaoFactory
         IReadOnlyCollection<PagamentoFaturaAnterior> pagamentosAnteriores,
         DateTimeOffset importadaEm)
     {
-        if (pagamentosAnteriores.Count > 0 && cartao.Papel != PapelCartao.Principal)
+        if (pagamentosAnteriores.Count > 0 && !cartao.EhPrincipal)
             throw new ArgumentException("O pagamento da fatura anterior é só do cartão principal.", nameof(pagamentosAnteriores));
 
         return ConferirVencimentoFatura(cartao.IdUsuario, cartao.Banco, vencimento, cartoesFatura: [cartao], cartoesUsuario, importacoesFaturaMes)
@@ -82,7 +82,7 @@ public static class ImportacaoFactory
         Banco banco,
         VencimentoFatura vencimento,
         IReadOnlyCollection<Cartao> cartoesFatura,
-        IReadOnlyCollection<Cartao> cartoesUsuario,
+        CartoesUsuario cartoesUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturaMes)
     {
         cartoesFatura.ConferirDono(idUsuario, nameof(cartoesFatura));

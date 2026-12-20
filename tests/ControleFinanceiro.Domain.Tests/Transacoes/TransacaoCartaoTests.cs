@@ -92,7 +92,7 @@ public sealed class TransacaoCartaoTests
     public void CompoeTotalFatura_Quando_FaturaDeOutroMes_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
-        FaturaCartao faturaMesSeguinte = FaturaCartao.DoCartao(cartao.Id, [cartao], transacao.MesVencimentoFatura.Posterior());
+        FaturaCartao faturaMesSeguinte = FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), transacao.MesVencimentoFatura.Posterior());
 
         transacao.CompoeTotalFatura(faturaMesSeguinte).Should().BeFalse();
     }
@@ -147,5 +147,5 @@ public sealed class TransacaoCartaoTests
 
     /// <summary>A fatura do <paramref name="cartao"/> no mês em que vence a fatura que trouxe a transação.</summary>
     private static FaturaCartao FaturaTransacao(Cartao cartao, TransacaoCartao transacao) =>
-        FaturaCartao.DoCartao(cartao.Id, [cartao], transacao.MesVencimentoFatura);
+        FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), transacao.MesVencimentoFatura);
 }

@@ -7,7 +7,7 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 
 /// <summary>
-/// Monta o <see cref="Cartao"/> pela <see cref="CartaoFactory"/>, a única entrada, como o primeiro cartão
+/// Monta o <see cref="Cartao"/> pela <see cref="CartoesUsuario"/>, a única entrada, como o primeiro cartão
 /// do usuário. Com <c>[Frozen] IdUsuario</c> no teste, o cartão sai desse usuário.
 /// </summary>
 public sealed class CartaoGenerator : ISpecimenBuilder
@@ -17,10 +17,8 @@ public sealed class CartaoGenerator : ISpecimenBuilder
         if (request is not Type t || t != typeof(Cartao))
             return new NoSpecimen();
 
-        return CartaoFactory
+        return new CartoesUsuario(context.Create<IdUsuario>(), cartoes: [])
             .Criar(
-                context.Create<IdUsuario>(),
-                cartoesDoUsuario: [],
                 context.Create<Banco>(),
                 context.Create<SufixoCartao>(),
                 context.Create<CicloFatura>(),

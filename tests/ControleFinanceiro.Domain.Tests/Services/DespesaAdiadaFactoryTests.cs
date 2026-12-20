@@ -34,7 +34,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], novas);
 
         DespesaAdiada despesa = result.Should().ContainSingle().Subject;
         despesa.IdUsuario.Should().Be(idUsuario);
@@ -63,7 +63,7 @@ public sealed class DespesaAdiadaFactoryTests
         VencimentoFatura vencimentoEmpurrado = (VencimentoFatura)new DateOnly(2026, 03, 13);
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, vencimentoEmpurrado, Compra(compra.Identidade, data: new DateOnly(2026, 03, 04)));
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], vencimentoEmpurrado, novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], vencimentoEmpurrado, novas);
 
         DespesaAdiada despesa = result.Should().ContainSingle().Subject;
         despesa.MesReferencia.Should().Be((MesReferencia)(03, 2026));
@@ -75,7 +75,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
 
-        Action act = () => fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], (VencimentoFatura)new DateOnly(2026, 05, 25), novas);
+        Action act = () => fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], (VencimentoFatura)new DateOnly(2026, 05, 25), novas);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesNovas");
     }
@@ -85,7 +85,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, Compra(compra.Identidade, parcela: (Parcela)(3, 10)));
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], novas);
 
         result.Should().BeEmpty();
     }
@@ -98,7 +98,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, Compra(compra.Identidade, valor: valor));
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], novas);
 
         result.Should().BeEmpty();
     }
@@ -108,7 +108,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, Compra(compra.Identidade, descricao: "\u0301"));
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], novas);
 
         result.Should().BeEmpty();
     }
@@ -118,7 +118,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, Compra(compra.Identidade, categoria: null));
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], novas);
 
         result.Should().ContainSingle().Which.IdCategoria.Should().BeNull();
     }
@@ -129,7 +129,7 @@ public sealed class DespesaAdiadaFactoryTests
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
         DespesaAdiada previsao = fatura.PrevisaoDe(cartao, compra);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], [previsao], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), [previsao], novas);
 
         result.Should().BeEmpty();
         previsao.Cobranca.Should().BeNull();
@@ -145,7 +145,7 @@ public sealed class DespesaAdiadaFactoryTests
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao, outroFinal], [fatura.PrevisaoDe(outroFinal, compra)], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(outroFinal), [fatura.PrevisaoDe(outroFinal, compra)], novas);
 
         result.Should().BeEmpty();
     }
@@ -156,7 +156,7 @@ public sealed class DespesaAdiadaFactoryTests
         Cartao outroBanco = cartao.EmOutroBanco();
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao, outroBanco], [fatura.PrevisaoDe(outroBanco, compra)], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(outroBanco), [fatura.PrevisaoDe(outroBanco, compra)], novas);
 
         result.Should().ContainSingle();
     }
@@ -166,7 +166,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, Compra(compra.Identidade, descricao: "OUTRA LOJA"));
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], [fatura.PrevisaoDe(cartao, compra)], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), [fatura.PrevisaoDe(cartao, compra)], novas);
 
         result.Should().ContainSingle();
     }
@@ -177,7 +177,7 @@ public sealed class DespesaAdiadaFactoryTests
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
         MesReferencia mesSeguinte = _vencimento.Mes.Posterior();
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], [fatura.PrevisaoDe(cartao, compra, mesSeguinte)], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), [fatura.PrevisaoDe(cartao, compra, mesSeguinte)], novas);
 
         result.Should().ContainSingle();
     }
@@ -185,10 +185,10 @@ public sealed class DespesaAdiadaFactoryTests
     [Theory, CompraAutoData]
     public void CriarDaFatura_Quando_PrevisaoJaCobrada_Deve_Criar(Cartao cartao, FaturaDeTeste fatura, LancamentoCartao compra, LancamentoCartao outraCompra)
     {
-        DespesaAdiada jaCobrada = fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], fatura.Importar(cartao, compra)).Single();
+        DespesaAdiada jaCobrada = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], fatura.Importar(cartao, compra)).Single();
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, outraCompra);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], [jaCobrada], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), [jaCobrada], novas);
 
         result.Should().ContainSingle();
     }
@@ -202,7 +202,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra, outraCompra);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao], [fatura.PrevisaoDe(cartao, compra)], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), [fatura.PrevisaoDe(cartao, compra)], novas);
 
         result.Should().ContainSingle().Which.Cobranca!.IdTransacao.Should().Be(novas[1].Id);
     }
@@ -220,7 +220,7 @@ public sealed class DespesaAdiadaFactoryTests
             .Concat(fatura.Importar(outroFinal, outraCompra))
             .ToArray();
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas([cartao, outroFinal], [fatura.PrevisaoDe(cartao, compra)], novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(outroFinal), [fatura.PrevisaoDe(cartao, compra)], novas);
 
         result.Should().ContainSingle().Which.IdCartao.Should().Be(outroFinal.Id);
     }
@@ -235,7 +235,7 @@ public sealed class DespesaAdiadaFactoryTests
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra, outraCompra);
 
         IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             [fatura.PrevisaoDe(cartao, compra), fatura.PrevisaoDe(cartao, outraCompra)],
             novas);
 
@@ -247,7 +247,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
 
-        Action act = () => fatura.CriarAdiadas(cartoesDoUsuario: [], adiadasDoUsuario: [], novas);
+        Action act = () => fatura.CriarAdiadas(new CartoesUsuario(cartao.IdUsuario, cartoes: []), adiadasDoUsuario: [], novas);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
     }
@@ -261,7 +261,7 @@ public sealed class DespesaAdiadaFactoryTests
             idUsuario,
             beneficiariosDoUsuario: [],
             fatura.Categorias,
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             _vencimento,
             novas);
@@ -278,7 +278,7 @@ public sealed class DespesaAdiadaFactoryTests
             idUsuario,
             fatura.Beneficiarios,
             categoriasDoUsuario: [],
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             _vencimento,
             novas);
@@ -295,7 +295,7 @@ public sealed class DespesaAdiadaFactoryTests
             cartao.IdUsuario,
             BeneficiariosResolvidos.Dos(IdUsuario.FromNewVersion7Guid(), [compra]),
             fatura.Categorias,
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             _vencimento,
             novas);
@@ -312,7 +312,7 @@ public sealed class DespesaAdiadaFactoryTests
             cartao.IdUsuario,
             fatura.Beneficiarios,
             CategoriasResolvidas.Dos(IdUsuario.FromNewVersion7Guid(), [compra]),
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             _vencimento,
             novas);
@@ -329,7 +329,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         deOutroUsuario.IdUsuario.Should().NotBe(idUsuario);
 
-        Action act = () => fatura.CriarAdiadas([deOutroUsuario], adiadasDoUsuario: [], transacoesNovas: []);
+        Action act = () => fatura.CriarAdiadas(deOutroUsuario.MontarCartoesUsuario(), adiadasDoUsuario: [], transacoesNovas: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesDoUsuario");
     }
@@ -342,7 +342,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         deOutroUsuario.IdUsuario.Should().NotBe(idUsuario);
 
-        Action act = () => fatura.CriarAdiadas(cartoesDoUsuario: [], [deOutroUsuario], transacoesNovas: []);
+        Action act = () => fatura.CriarAdiadas(new CartoesUsuario(idUsuario, cartoes: []), [deOutroUsuario], transacoesNovas: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("adiadasDoUsuario");
     }
@@ -352,11 +352,14 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, compra);
 
+        IdUsuario idUsuario = IdUsuario.FromNewVersion7Guid();
+
+
         Action act = () => DespesaAdiadaFactory.CriarDaFatura(
-            IdUsuario.FromNewVersion7Guid(),
+            idUsuario,
             beneficiariosDoUsuario: [],
             categoriasDoUsuario: [],
-            cartoesDoUsuario: [],
+            cartoesDoUsuario: new CartoesUsuario(idUsuario, cartoes: []),
             adiadasDoUsuario: [],
             _vencimento,
             novas);
@@ -373,7 +376,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, compra);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, [cartao], adiadasDoUsuario: [], saidas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], saidas);
 
         DespesaAdiada despesa = result.Should().ContainSingle().Subject;
         despesa.IdUsuario.Should().Be(idUsuario);
@@ -397,7 +400,7 @@ public sealed class DespesaAdiadaFactoryTests
             .Concat(fatura.Importar(cartao, vencimentoSeguinte, outraCompra))
             .ToArray();
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, [cartao], adiadasDoUsuario: [], saidas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], saidas);
 
         result.Select(d => d.Pagamento.DataProjetada).Should().Equal(_vencimento, vencimentoSeguinte);
     }
@@ -412,7 +415,7 @@ public sealed class DespesaAdiadaFactoryTests
         LancamentoCartao compraOutroAlias = Compra(outraCompra.Identidade, descricao: "OUTRA LOJA");
         IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, compra, compraOutroAlias);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, [cartao], adiadasDoUsuario: [], saidas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], saidas);
 
         result.Should().ContainSingle().Which.Cobranca!.IdTransacao.Should().Be(saidas[0].Id);
     }
@@ -421,9 +424,9 @@ public sealed class DespesaAdiadaFactoryTests
     public void CriarDoAlias_Quando_CompraJaCobrada_Deve_NaoCriar(Cartao cartao, FaturaDeTeste fatura, LancamentoCartao compra)
     {
         IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, compra);
-        DespesaAdiada jaCobrada = fatura.CriarAdiadas([cartao], adiadasDoUsuario: [], saidas).Single();
+        DespesaAdiada jaCobrada = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], saidas).Single();
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, [cartao], [jaCobrada], saidas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, cartao.MontarCartoesUsuario(), [jaCobrada], saidas);
 
         result.Should().BeEmpty();
     }
@@ -434,7 +437,7 @@ public sealed class DespesaAdiadaFactoryTests
         IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, compra);
         DespesaAdiada previsao = fatura.PrevisaoDe(cartao, compra);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, [cartao], [previsao], saidas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(compra, cartao.MontarCartoesUsuario(), [previsao], saidas);
 
         result.Should().BeEmpty();
         previsao.Cobranca.Should().BeNull();
@@ -446,7 +449,7 @@ public sealed class DespesaAdiadaFactoryTests
         LancamentoCartao parcelada = Compra(compra.Identidade, parcela: (Parcela)(3, 10));
         IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, parcelada);
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(parcelada, [cartao], adiadasDoUsuario: [], saidas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadasDoAlias(parcelada, cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], saidas);
 
         result.Should().BeEmpty();
     }
@@ -462,7 +465,7 @@ public sealed class DespesaAdiadaFactoryTests
             beneficiario,
             compra.AliasTextoBeneficiario!,
             categoriasDoUsuario: [],
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             fatura.Importacoes,
             saidas);
@@ -475,7 +478,7 @@ public sealed class DespesaAdiadaFactoryTests
     {
         IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, compra);
 
-        Action act = () => fatura.CriarAdiadasDoAlias(compra, (Alias)"OUTRA LOJA", [cartao], adiadasDoUsuario: [], saidas);
+        Action act = () => fatura.CriarAdiadasDoAlias(compra, (Alias)"OUTRA LOJA", cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], saidas);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("alias");
     }
@@ -490,7 +493,7 @@ public sealed class DespesaAdiadaFactoryTests
             fatura.BeneficiarioDe(compra),
             compra.AliasTextoBeneficiario!,
             fatura.Categorias,
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             importacoesFatura: [],
             saidas);
@@ -509,7 +512,7 @@ public sealed class DespesaAdiadaFactoryTests
             beneficiarioOutroUsuario,
             compra.AliasTextoBeneficiario!,
             fatura.Categorias,
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             fatura.Importacoes,
             saidas);
@@ -553,7 +556,7 @@ public sealed class DespesaAdiadaFactoryTests
 
         /// <summary>As adiadas da fatura que vence em <see cref="_vencimento"/>.</summary>
         public IReadOnlyList<DespesaAdiada> CriarAdiadas(
-            IReadOnlyCollection<Cartao> cartoesDoUsuario,
+            CartoesUsuario cartoesDoUsuario,
             IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
             IReadOnlyList<TransacaoCartao> transacoesNovas)
         {
@@ -561,7 +564,7 @@ public sealed class DespesaAdiadaFactoryTests
         }
 
         public IReadOnlyList<DespesaAdiada> CriarAdiadas(
-            IReadOnlyCollection<Cartao> cartoesDoUsuario,
+            CartoesUsuario cartoesDoUsuario,
             IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
             VencimentoFatura vencimento,
             IReadOnlyList<TransacaoCartao> transacoesNovas)
@@ -579,7 +582,7 @@ public sealed class DespesaAdiadaFactoryTests
         /// <summary>As adiadas do alias da <paramref name="compra"/>, com o beneficiário que o tem.</summary>
         public IReadOnlyList<DespesaAdiada> CriarAdiadasDoAlias(
             LancamentoCartao compra,
-            IReadOnlyCollection<Cartao> cartoesDoUsuario,
+            CartoesUsuario cartoesDoUsuario,
             IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
             IEnumerable<TransacaoCartao> saidasAlias)
         {
@@ -590,7 +593,7 @@ public sealed class DespesaAdiadaFactoryTests
         public IReadOnlyList<DespesaAdiada> CriarAdiadasDoAlias(
             LancamentoCartao compra,
             Alias alias,
-            IReadOnlyCollection<Cartao> cartoesDoUsuario,
+            CartoesUsuario cartoesDoUsuario,
             IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
             IEnumerable<TransacaoCartao> saidasAlias)
         {

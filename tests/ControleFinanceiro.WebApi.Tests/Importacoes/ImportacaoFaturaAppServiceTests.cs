@@ -58,7 +58,7 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
         TransacaoCartao parcelada = transacoes.Should().ContainSingle(t => t.EhParcelada).Subject;
         parcelada.Parcela.Should().Be(fatura.Parcela);
         parcelada.CategoriaBanco.Should().Be(fatura.CompraParcelada.CategoriaBanco);
-        Cartao principal = cartoes.Single(c => c.Papel == PapelCartao.Principal);
+        Cartao principal = cartoes.Single(c => c.EhPrincipal);
         importacoes.Single(i => i.IdCartao == principal.Id).PagamentosAnteriores.Should().Equal(fatura.PagamentoFaturaAnterior);
         importacoes.Where(i => i.IdCartao != principal.Id).Should().OnlyContain(i => i.PagamentosAnteriores.Count == 0);
     }
@@ -74,7 +74,7 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
 
         await _api.ImportarFaturaComSucessoAsync(idUsuario, soVirtual);
 
-        Cartao principal = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Papel == PapelCartao.Principal);
+        Cartao principal = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.EhPrincipal);
         principal.Sufixo.Should().Be(fatura.SufixoFisico);
         ImportacaoFatura importacaoPrincipal = (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>()))
             .Should().ContainSingle(i => i.IdCartao == principal.Id).Subject;

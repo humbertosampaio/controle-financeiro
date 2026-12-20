@@ -79,7 +79,7 @@ public sealed class ImportacaoFaturaAppService
         Fatura fatura,
         CancellationToken ct)
     {
-        IReadOnlyList<Cartao> cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
+        CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario = await _categoriaDespesaRepository.ListarAsync(ct);
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario = await _despesaRepository.ListarParceladasAsync(ct);
@@ -91,8 +91,8 @@ public sealed class ImportacaoFaturaAppService
 
         return await fatura
             .ConferirVencimento()
-            .Bind(() => CartaoFactory.ObterDosFinais(idUsuario, cartoesDoUsuario, fatura.Banco, fatura.Sufixos))
-            .Bind(cartoes => IncluirPrincipal(idUsuario, cartoesDoUsuario, fatura, cartoes))
+            .Bind(() => cartoesDoUsuario.ObterDosFinais(fatura.Banco, fatura.Sufixos))
+            .Bind(cartoes => IncluirPrincipal(cartoesDoUsuario, fatura, cartoes))
             .Bind(cartoes => MontarLotes(
                 idUsuario,
                 cartoesDoUsuario,
@@ -122,15 +122,14 @@ public sealed class ImportacaoFaturaAppService
     /// não tem compra nela. Falha com <see cref="ErroCartaoPrincipalNaoDefinido"/> quando o banco não tem principal.
     /// </summary>
     private static Result<CartoesFatura, Erro> IncluirPrincipal(
-        IdUsuario idUsuario,
-        IReadOnlyList<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         Fatura fatura,
         IReadOnlyList<Cartao> cartoesFinais)
     {
         if (fatura.PagamentosAnteriores.Count == 0)
             return (cartoesFinais, Maybe<Cartao>.None);
 
-        Maybe<Cartao> principal = CartaoFactory.ObterPrincipal(idUsuario, cartoesDoUsuario, fatura.Banco);
+        Maybe<Cartao> principal = cartoesDoUsuario.ObterPrincipal(fatura.Banco);
 
         if (principal.HasNoValue)
             return ErroCartaoPrincipalNaoDefinido.Instancia;
@@ -143,7 +142,7 @@ public sealed class ImportacaoFaturaAppService
     /// <summary>Para no primeiro lote que falhar.</summary>
     private Result<IReadOnlyList<LoteCartao>, Erro> MontarLotes(
         IdUsuario idUsuario,
-        IReadOnlyList<Cartao> cartoesUsuario,
+        CartoesUsuario cartoesUsuario,
         IReadOnlyList<ImportacaoFatura> importacoesFaturaMes,
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
@@ -197,7 +196,7 @@ public sealed class ImportacaoFaturaAppService
     /// </param>
     private static Result<LoteCartao, Erro> MontarLote(
         IdUsuario idUsuario,
-        IReadOnlyList<Cartao> cartoesUsuario,
+        CartoesUsuario cartoesUsuario,
         IReadOnlyList<ImportacaoFatura> importacoesFaturaMes,
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,

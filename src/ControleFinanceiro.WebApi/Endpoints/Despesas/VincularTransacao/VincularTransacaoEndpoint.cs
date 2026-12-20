@@ -50,7 +50,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
         }
 
         Maybe<Despesa> despesaQueUsaATransacao = await _despesaRepository.ObterQueUsaAsync(transacao.Value, ct);
-        IReadOnlyList<Cartao> cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
+        CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
 
         UnitResult<Erro> vinculo = VinculoTransacaoService.Vincular(transacao.Value, despesa.Value, despesaQueUsaATransacao, cartoesDoUsuario);
         if (vinculo.IsFailure)

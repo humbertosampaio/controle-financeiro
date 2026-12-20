@@ -26,6 +26,9 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     public PapelCartao Papel { get; private set; } = null!;
     public OrigemPapelCartao OrigemPapel { get; private set; } = null!;
 
+    /// <summary>O cartão é o principal vigente do banco, o dono do pagamento da fatura.</summary>
+    public bool EhPrincipal => Papel == PapelCartao.Principal;
+
     private Cartao()
     {
     }
@@ -52,7 +55,7 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
 
     /// <remarks>
     /// Interno pois o usuário não pode ter dois cartões do mesmo banco com o mesmo final, nem dois principais no mesmo
-    /// banco, e só a <see cref="Services.CartaoFactory"/>, que recebe os cartões do usuário, confere isso.
+    /// banco, e só a <see cref="CartoesUsuario"/>, que reúne os cartões do usuário, confere isso.
     /// </remarks>
     internal static Cartao Criar(
         IdUsuario idUsuario,
@@ -86,7 +89,7 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     }
 
     /// <remarks>
-    /// Interno pois o banco tem um só principal vigente, e só a <see cref="Services.CartaoFactory"/>, que recebe os
+    /// Interno pois o banco tem um só principal vigente, e só a <see cref="CartoesUsuario"/>, que reúne os
     /// cartões do usuário, confere isso.
     /// </remarks>
     internal void AlterarPapel(PapelCartao papel, OrigemPapelCartao origemPapel)

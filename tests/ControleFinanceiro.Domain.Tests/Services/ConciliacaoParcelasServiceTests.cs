@@ -163,7 +163,7 @@ public sealed class ConciliacaoParcelasServiceTests
         IReadOnlyList<DespesaParcelada> gemeas = compra.Despesas(compra.Parcela(), compra.Parcela());
         TransacaoCartao vinculada = compra.Transacao(compra.Parcela());
         TransacaoCartao livre = compra.Transacao(compra.Parcela());
-        VinculoTransacaoService.Vincular(vinculada, gemeas[1], despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(vinculada, gemeas[1], despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(gemeas[1].IdUsuario, cartoes: [])).Should().Succeed();
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, [vinculada, livre]);
 

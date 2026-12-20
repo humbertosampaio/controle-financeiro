@@ -52,7 +52,7 @@ public sealed class TransacoesDeTeste
     {
         LancamentoCartao lancamento = linha.NoCartao();
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _periodo, _vencimentoFatura, lidas: 1, pagamentosAnteriores: [], _importadaEm)
+            .Registrar(cartao, cartoesUsuario: cartao.MontarCartoesUsuario(), importacoesFaturaMes: [], _periodo, _vencimentoFatura, lidas: 1, pagamentosAnteriores: [], _importadaEm)
             .Value;
         return LoteTransacoesCartaoFactory.Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, [lancamento]).Value.Single();
     }

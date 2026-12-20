@@ -1,6 +1,5 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Cartoes;
-using ControleFinanceiro.Domain.Services;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
@@ -29,7 +28,7 @@ public sealed class AlterarPapelCartaoEndpoint : Endpoint<AlterarPapelCartaoRequ
 
     public override async Task HandleAsync(AlterarPapelCartaoRequest req, CancellationToken ct)
     {
-        IReadOnlyList<Cartao> cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
+        CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
         IdCartao idCartao = IdCartao.From(req.IdCartao);
         Maybe<Cartao> cartao = cartoesDoUsuario.TryFirst(c => c.Id == idCartao);
 
@@ -39,7 +38,7 @@ public sealed class AlterarPapelCartaoEndpoint : Endpoint<AlterarPapelCartaoRequ
             return;
         }
 
-        CartaoFactory.AlterarPapel(cartoesDoUsuario, cartao.Value, PapelCartao.FromValue(req.Papel));
+        cartoesDoUsuario.AlterarPapel(cartao.Value, PapelCartao.FromValue(req.Papel));
         await _unitOfWork.CommitAsync(ct);
 
         await Send.NoContentAsync(ct);

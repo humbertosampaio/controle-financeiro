@@ -23,7 +23,7 @@ public static class GeracaoDespesasDoMesService
     public static Result<IReadOnlyList<Despesa>> GerarParaMes(
         IdUsuario idUsuario,
         IReadOnlyCollection<DespesaRecorrente> recorrentes,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
         MesReferencia mesReferencia)
     {
@@ -51,7 +51,7 @@ public static class GeracaoDespesasDoMesService
 
     private static Result<Despesa> Gerar(
         DespesaRecorrente recorrente,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         MesReferencia mesReferencia)
     {
         if (recorrente.IdCartao is not IdCartao idCartao)

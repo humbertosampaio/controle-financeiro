@@ -22,10 +22,9 @@ public sealed class FaturaCartaoAbertaGenerator : ISpecimenBuilder
             return new NoSpecimen();
 
         IdUsuario idUsuario = context.Create<IdUsuario>();
-        Cartao cartao = CartaoFactory
+        CartoesUsuario cartoes = new(idUsuario, cartoes: []);
+        Cartao cartao = cartoes
             .Criar(
-                idUsuario,
-                cartoesDoUsuario: [],
                 context.Create<Banco>(),
                 context.Create<SufixoCartao>(),
                 context.Create<CicloFatura>(),
@@ -43,6 +42,6 @@ public sealed class FaturaCartaoAbertaGenerator : ISpecimenBuilder
 
         cenario.ImportarFatura(cartao, vencimento, context.Create<Lancamento>().NoCartaoComValor(-100m));
         cenario.Saida(context.Create<Lancamento>(), vencimento, (ReaisPositivo)100m);
-        return cenario.Apontar([cartao], vencimento.Mes).Single().FaturaCartaoAberta;
+        return cenario.Apontar(cartoes, vencimento.Mes).Single().FaturaCartaoAberta;
     }
 }

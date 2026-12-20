@@ -80,7 +80,7 @@ public sealed class VinculoParaModeloService
             despesa.Value,
             despesaQueUsaGravada,
             cancellationToken);
-        IReadOnlyList<Cartao> cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
+        CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
 
         return VinculoTransacaoService
             .Vincular(transacao.Value, despesa.Value, despesaQueUsaATransacao, cartoesDoUsuario)

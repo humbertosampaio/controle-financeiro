@@ -32,7 +32,7 @@ public sealed class RepeticaoPagamentoFaturaAppService
     /// Quando o pagamento repetido falha por outro motivo que não a falta de cobrança pendente: é bug.
     /// </exception>
     public async Task<RepeticaoPagamentoFaturaDto> RepetirAsync(
-        IReadOnlyCollection<Cartao> cartoes,
+        CartoesUsuario cartoes,
         IEnumerable<TransacaoCartao> compras,
         IReadOnlyCollection<Despesa> despesasNovas,
         CancellationToken ct)
@@ -59,7 +59,7 @@ public sealed class RepeticaoPagamentoFaturaAppService
     }
 
     /// <summary>Uma por fatura, com um dos cartões dela, que o pagamento recebe.</summary>
-    private static (Cartao Cartao, FaturaCartao Fatura)[] FaturasCompras(IReadOnlyCollection<Cartao> cartoes, IEnumerable<TransacaoCartao> compras)
+    private static (Cartao Cartao, FaturaCartao Fatura)[] FaturasCompras(CartoesUsuario cartoes, IEnumerable<TransacaoCartao> compras)
     {
         return compras
             .Select(compra => FaturaCompra(cartoes, compra))
@@ -68,7 +68,7 @@ public sealed class RepeticaoPagamentoFaturaAppService
     }
 
     /// <summary>A fatura que trouxe a compra, com o cartão dela.</summary>
-    private static (Cartao Cartao, FaturaCartao Fatura) FaturaCompra(IReadOnlyCollection<Cartao> cartoes, TransacaoCartao compra)
+    private static (Cartao Cartao, FaturaCartao Fatura) FaturaCompra(CartoesUsuario cartoes, TransacaoCartao compra)
     {
         Cartao cartao = cartoes.First(c => c.Id == compra.IdCartao);
 
@@ -80,7 +80,7 @@ public sealed class RepeticaoPagamentoFaturaAppService
         IdTransacao idSaida,
         Cartao cartao,
         MesReferencia mesVencimento,
-        IReadOnlyCollection<Cartao> cartoes,
+        CartoesUsuario cartoes,
         IReadOnlyCollection<Despesa> despesasMes,
         CancellationToken ct)
     {

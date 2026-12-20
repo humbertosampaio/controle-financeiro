@@ -89,7 +89,7 @@ public sealed class PagamentoFaturaParaModeloService
             return ErrosParaModelo.Consulta.CartaoNaoEncontrado;
 
         MesReferencia mesVencimento = mesValido.Value;
-        IReadOnlyList<Cartao> cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
+        CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
         IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarDoMesAsync(mesVencimento, cancellationToken);
         IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesas.ListarPeloPagamentoAsync(saida.Value.Id, cancellationToken);
 

@@ -27,7 +27,7 @@ public partial class _20261220023644_PapelCartao : Migration
             defaultValue: PapelCartao.AClassificar.Value);
 
         // Por SQL porque o EF não cria exclusion constraint (CartaoConfiguration). O banco do usuário tem no máximo um
-        // principal: a mesma regra do CartaoFactory. É verificada no fim da transação, porque a troca do principal grava o
+        // principal: a mesma regra da CartoesUsuario. É verificada no fim da transação, porque a troca do principal grava o
         // novo e o antigo juntos, numa ordem que o EF escolhe.
         migrationBuilder.Sql($$"""
             ALTER TABLE cartoes ADD CONSTRAINT "EX_cartoes_principal_banco"

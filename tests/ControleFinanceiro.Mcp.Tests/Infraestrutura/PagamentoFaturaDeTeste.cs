@@ -66,7 +66,7 @@ internal sealed class PagamentoFaturaDeTeste
             cartao.Id,
             cartao.VencimentoNoMes(transacao.Data),
             idDespesaRecorrente: null);
-        VinculoTransacaoService.Vincular(transacao, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
         await _banco.GravarDespesaAsync(adiada, beneficiario);
         return adiada;
@@ -103,7 +103,7 @@ internal sealed class PagamentoFaturaDeTeste
         ImportacaoFatura importacao = ImportacaoFactory
             .Registrar(
                 cartao,
-                cartoesUsuario: [cartao],
+                cartoesUsuario: cartao.MontarCartoesUsuario(),
                 importacoesFaturaMes: [],
                 fixture.Create<Periodo>(),
                 cartao.VencimentoNoMes(primeiraParcela.PrimeiroMesVencimentoPossivel),
@@ -139,7 +139,7 @@ internal sealed class PagamentoFaturaDeTeste
         ImportacaoFatura importacao = ImportacaoFactory
             .Registrar(
                 cartao,
-                cartoesUsuario: [cartao],
+                cartoesUsuario: cartao.MontarCartoesUsuario(),
                 importacoesFaturaMes: [],
                 fixture.Create<Periodo>(),
                 vencimento,
@@ -181,7 +181,7 @@ internal sealed class PagamentoFaturaDeTeste
         ImportacaoFatura importacao = ImportacaoFactory
             .Registrar(
                 cartao,
-                cartoesUsuario: [cartao],
+                cartoesUsuario: cartao.MontarCartoesUsuario(),
                 importacoesFaturaMes: [],
                 fixture.Create<Periodo>(),
                 cartao.VencimentoNoMes(compra.Data),

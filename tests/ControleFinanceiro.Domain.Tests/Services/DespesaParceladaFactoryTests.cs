@@ -529,7 +529,7 @@ public sealed class DespesaParceladaFactoryTests
             faturas.BeneficiarioDe(compra),
             (Alias)"OUTRA LOJA",
             faturas.Categorias,
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             parceladasDoUsuario: [],
             faturas.Importacoes,
             saidas);
@@ -551,7 +551,7 @@ public sealed class DespesaParceladaFactoryTests
             faturas.BeneficiarioDe(compra),
             compra.AliasTextoBeneficiario!,
             faturas.Categorias,
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             parceladasDoUsuario: [],
             importacoesFatura: [],
             saidas);
@@ -573,7 +573,7 @@ public sealed class DespesaParceladaFactoryTests
             faturas.BeneficiarioDe(compra),
             compra.AliasTextoBeneficiario!,
             faturas.Categorias,
-            cartoesDoUsuario: [],
+            cartoesDoUsuario: new CartoesUsuario(idUsuario, cartoes: []),
             parceladasDoUsuario: [],
             faturas.Importacoes,
             saidas);
@@ -596,7 +596,7 @@ public sealed class DespesaParceladaFactoryTests
             beneficiarioOutroUsuario,
             compra.AliasTextoBeneficiario!,
             faturas.Categorias,
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             parceladasDoUsuario: [],
             faturas.Importacoes,
             saidas);
@@ -616,7 +616,7 @@ public sealed class DespesaParceladaFactoryTests
             faturas.BeneficiarioDe(compra),
             compra.AliasTextoBeneficiario!,
             faturas.Categorias,
-            [cartao],
+            cartao.MontarCartoesUsuario(),
             parceladas,
             faturas.Importacoes,
             saidasAlias);

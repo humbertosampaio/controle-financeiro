@@ -31,7 +31,7 @@ public static class VinculoTransacaoService
         Transacao transacao,
         Despesa despesa,
         Maybe<Despesa> despesaQueUsaATransacao,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario)
+        CartoesUsuario cartoesDoUsuario)
     {
         transacao.ConferirDono(despesa.IdUsuario, nameof(transacao));
 
@@ -67,7 +67,7 @@ public static class VinculoTransacaoService
         };
     }
 
-    private static UnitResult<Erro> VincularAdiada(Transacao transacao, DespesaAdiada adiada, IReadOnlyCollection<Cartao> cartoesDoUsuario)
+    private static UnitResult<Erro> VincularAdiada(Transacao transacao, DespesaAdiada adiada, CartoesUsuario cartoesDoUsuario)
     {
         return transacao switch
         {
@@ -78,7 +78,7 @@ public static class VinculoTransacaoService
     }
 
     /// <remarks>A compra de qualquer cartão da fatura em que a despesa vence a cobra, como os finais do C6.</remarks>
-    private static UnitResult<Erro> VincularAdiada(TransacaoCartao compra, DespesaAdiada adiada, IReadOnlyCollection<Cartao> cartoesDoUsuario)
+    private static UnitResult<Erro> VincularAdiada(TransacaoCartao compra, DespesaAdiada adiada, CartoesUsuario cartoesDoUsuario)
     {
         if (compra.EhParcelada)
             return ErroParcelaIncompativelComDespesa.Instancia;

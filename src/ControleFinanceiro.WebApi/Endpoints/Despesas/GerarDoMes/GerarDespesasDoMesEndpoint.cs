@@ -43,7 +43,7 @@ public sealed class GerarDespesasDoMesEndpoint : Endpoint<GerarDespesasDoMesRequ
     {
         MesReferencia mesReferencia = (MesReferencia)(req.Mes, req.Ano);
         IReadOnlyList<DespesaRecorrente> recorrentes = await _despesaRecorrenteRepository.ListarAsync(ct);
-        IReadOnlyList<Cartao> cartoes = await _cartaoRepository.ListarAsync(ct);
+        CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
         IReadOnlyList<Despesa> despesasDoMes = await _despesaRepository.ListarDoMesAsync(mesReferencia, ct);
 
         // A geração só falharia com uma recorrente no crédito sem cartão, que a factory da recorrente não deixa nascer.
