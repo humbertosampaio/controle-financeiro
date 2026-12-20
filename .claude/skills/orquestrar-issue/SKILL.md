@@ -1,0 +1,116 @@
+---
+name: orquestrar-issue
+description: Conduz a execução de uma issue planejada do controle-financeiro, sem escrever código. Lê o plano publicado e as sub-issues, inicia uma sessão de implementação por etapa e uma de fechamento por PR, confere cada relatório por saída curta e registra o andamento na seção Execução do plano. Use quando o pedido for "/orquestrar-issue N" ou "orquestrar a issue N", depois da planejar-issue.
+---
+
+# orquestrar-issue
+
+Leva uma issue de "plano aprovado" a "PRs das sub-issues mesclados", uma etapa por vez. **Não escreve código, não lê diff nem saída longa**: quem implementa são as sessões que ela inicia, e o que volta delas é um relatório curto. Assim a conversa da orquestradora fica pequena o bastante para acompanhar a issue inteira.
+
+| Sessão | Skill | Entrega |
+|---|---|---|
+| planejamento | `planejar-issue` | plano com etapas e seção Execução |
+| **orquestradora** (esta) | `orquestrar-issue` | uma sessão por etapa e uma de fechamento por PR, conferidas; Execução atualizada |
+| implementação | `implementar-issue` | commits de uma etapa, gates, relatório |
+| fechamento | `revisar-mudanca` → `abrir-pr` | revisão, ok do dono, PR, CI e merge |
+
+Uma orquestradora por issue-pai, cobrindo todas as sub-issues. Valide que `<n>` é numérico antes de usá-lo em comando.
+
+## 1. Ler o plano e as sub-issues, e só eles
+
+```bash
+gh api repos/{owner}/{repo}/issues/<n>/comments --paginate --jq '.[] | select(.body | startswith("<!-- plano -->")) | {id, body}'
+gh api repos/{owner}/{repo}/issues/<n>/sub_issues --jq '.[] | {number, title, state}'
+```
+
+Leia o corpo de cada sub-issue aberta (`gh issue view <m> --json number,title,body`): cada etapa é uma seção `#### <k>. <título>` dela. Não leia os demais comentários da issue, o código nem o histórico: a orquestradora sabe o que o plano e as sub-issues dizem e o que os relatórios contam.
+
+Sem comentário de plano, ou sem a seção **Execução** nele, pare e sugira a `planejar-issue`.
+
+## 2. O id desta sessão
+
+As sessões filhas mandam o relatório para o id `local_…` desta sessão. Ele aparece:
+
+- no campo `startedBy` de qualquer sessão que esta iniciou, em `mcp__ccd_session_mgmt__list_sessions` com `linked: true`;
+- na nota "Linked sessions now" que o app mantém na conversa, quando houver.
+
+Antes da primeira sessão filha, nenhum dos dois existe: passe no prompt a palavra `startedBy` no lugar do id, e a `implementar-issue` procura a sessão que a iniciou. Depois do primeiro `start_session`, leia o id no `startedBy` da sessão nova e use-o daí em diante. Se não achar de nenhum jeito, pergunte ao dono.
+
+## 3. Descobrir a próxima etapa
+
+A tabela da Execução diz a situação de cada etapa. A próxima é a primeira `pendente` cuja sub-issue não depende de outra fora da `main` (seção "Depende de"). Uma etapa `em andamento` sem relatório é de uma sessão que ainda trabalha, ou que parou: confira em `list_sessions` (`linked: true`) antes de iniciar outra para ela.
+
+Quando todas as etapas de uma sub-issue estão `concluída`, a próxima é o **fechamento** dela.
+
+## 4. Antes de cada etapa, a pergunta ao dono
+
+Leve ao dono, numa pergunta curta, o que o plano deixa em aberto para a etapa: a seção "Pergunte em vez de improvisar" que já dá para responder, uma escolha que o plano adiou para ela. Sem nada em aberto, pergunte só se pode iniciar.
+
+Grave a resposta em **Respostas por etapa** (seção 7) antes de iniciar a sessão: a sessão filha lê o plano, não esta conversa.
+
+## 5. Iniciar a sessão
+
+Uma de cada vez, todas na mesma branch e na mesma pasta. As filhas herdam a pasta desta sessão, por isso a orquestradora precisa rodar na pasta da issue: o worktree dela, quando houver, ou o checkout original. Inicie-a no turno da resposta do dono, por `mcp__ccd_session__start_session`:
+
+- `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: false` (numa sessão em worktree, a filha nasce nesse mesmo worktree);
+- `title`: `#<m> etapa <k>` ou `#<m> fechamento`;
+- `prompt`, e nada além dele:
+  - etapa: `/implementar-issue <m> etapa <k> orquestradora <id>`;
+  - fechamento: `/revisar-mudanca <m> orquestradora <id>`;
+- `background`: uma frase fixa, sem resumo do plano: "Etapa <k> da issue #<m>, conduzida pela orquestradora da issue #<n>; o briefing está publicado no GitHub, no plano e na sub-issue."
+
+Se faltar à sessão algo para trabalhar, a falta é do plano: corrija a Execução ou peça ao dono a resposta, nunca complete pelo prompt.
+
+O app recusa iniciar sessão num turno aberto pela mensagem de outra sessão. Se recusar, proponha-a como cartão (`initiation: "own_initiative"`, mesmo prompt) e diga ao dono que ela espera o clique dele.
+
+Fora do app desktop, mostre o comando para o dono abrir num terminal novo:
+
+```bash
+claude "/implementar-issue <m> etapa <k> orquestradora <id>"
+```
+
+Registre a etapa como `em andamento`, com o nome da sessão, na Execução.
+
+## 6. Conferir o relatório
+
+A sessão filha grava o relatório em `.claude/relatorios/<m>-etapa-<k>.md` e manda uma mensagem curta cuja primeira linha é a conclusão. **Não aceite sem conferir**, e só por saída curta:
+
+```bash
+git log --oneline origin/main..HEAD
+git status --short
+dotnet build ControleFinanceiro.slnx -v q 2>&1 | tail -n 3
+dotnet test ControleFinanceiro.slnx --no-build --filter "FullyQualifiedName!~ControleFinanceiro.WebApi.Tests&FullyQualifiedName!~ControleFinanceiro.Mcp.Tests" 2>&1 | grep -iE "passed!|failed!|aprovado!|com falha!"
+```
+
+- os commits batem com os passos da etapa, um por passo;
+- `git status --short` vazio;
+- build sem erro e testes passando (só a contagem).
+
+Do relatório, leia a conclusão, os gates, os desvios, as perguntas ao dono e o que ficou em aberto. Não abra o diff nem peça a saída inteira de um comando: o que a conferência não explica volta para a sessão.
+
+Algo errado volta **para a mesma sessão**, por `SendMessage` com o id `local_…` dela, dizendo o que não bateu. A orquestradora não corrige: a sessão corrige, atualiza o relatório e manda outra mensagem curta.
+
+## 7. Registrar na Execução
+
+Na Execução do comentário do plano só a orquestradora escreve, e o desenho acima dela nunca muda. Edite só o que vem depois de `## Execução`, num arquivo do diretório temporário da sessão:
+
+```bash
+gh api repos/{owner}/{repo}/issues/comments/<id-do-comentario> --jq .body > <arquivo-do-plano.md>
+# edite só a seção Execução do arquivo
+gh api repos/{owner}/{repo}/issues/comments/<id-do-comentario> -X PATCH -F body=@<arquivo-do-plano.md>
+```
+
+- **Situação**: a etapa em andamento, ou o que se espera (o dono, o CI).
+- **Tabela de etapas**: situação (`pendente`, `em andamento`, `concluída`), commits (os hashes curtos) e a sessão.
+- **Respostas por etapa**: a pergunta da seção 4 e a resposta do dono.
+- **Desvios**: as linhas do relatório, na forma `O plano previa | O que ficou | Por quê | Decidido por`. O PR aponta para esta tabela.
+
+A Execução (respostas e desvios) descreve só estrutura e regra: nunca valores, descrições nem nomes vindos de `dados/` ou colados no chat.
+
+## 8. Fechamento e PR
+
+Com o fechamento concluído (PR mesclado, que a sessão de fechamento relata), marque-o na Execução e siga para a próxima sub-issue.
+
+## 9. Passar a vez
+
+Ao fim de cada PR, ou antes, perto de ~250K de contexto (o aviso de contexto do harness, onde existir, chega antes de 280K), inicie uma `/orquestrar-issue <n>` nova, como na seção 5, e pare: o estado está todo no plano. Antes, confira que a Execução está em dia.
