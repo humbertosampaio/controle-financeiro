@@ -53,7 +53,7 @@ public sealed class CicloFatura : ValueObject
     }
 
     /// <summary>O vencimento da fatura no mês, no dia de vencimento do ciclo.</summary>
-    public VencimentoFatura VencimentoNoMes(MesReferencia mesVencimento) => VencimentoFatura.Projetado(mesVencimento, DiaVencimento);
+    public VencimentoFatura ObterVencimentoNoMes(MesReferencia mesVencimento) => VencimentoFatura.Projetado(mesVencimento, DiaVencimento);
 
     /// <summary>
     /// A data, no dia informado, da compra que cai na fatura que vence em <paramref name="mesVencimento"/>: o dia de

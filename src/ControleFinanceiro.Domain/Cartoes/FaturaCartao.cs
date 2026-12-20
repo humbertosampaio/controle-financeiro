@@ -29,7 +29,7 @@ public sealed class FaturaCartao : ValueObject
     public static FaturaCartao DoCartao(IdCartao idCartao, CartoesUsuario cartoesUsuario, MesReferencia mesVencimento)
     {
         Cartao cartao = CartaoComId(idCartao, cartoesUsuario);
-        return Agrupar(cartao.Banco, [cartao], cartoesUsuario, cartao.VencimentoNoMes(mesVencimento));
+        return Agrupar(cartao.Banco, [cartao], cartoesUsuario, cartao.ObterVencimentoNoMes(mesVencimento));
     }
 
     /// <summary>

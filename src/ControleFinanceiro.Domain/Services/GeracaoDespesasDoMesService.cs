@@ -124,7 +124,7 @@ public static class GeracaoDespesasDoMesService
                 dataOcorrencia,
                 despesaRecorrente.Valor,
                 cartao.Id,
-                cartao.VencimentoNoMes(mesReferencia),
+                cartao.ObterVencimentoNoMes(mesReferencia),
                 despesaRecorrente.Id);
     }
 }

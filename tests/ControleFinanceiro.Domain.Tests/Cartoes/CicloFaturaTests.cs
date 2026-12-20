@@ -9,9 +9,9 @@ namespace ControleFinanceiro.Domain.Tests.Cartoes;
 public sealed class CicloFaturaTests
 {
     [Theory, DomainAutoData]
-    public void VencimentoNoMes_Deve_SerODiaDeVencimentoDoCicloNoMes(CicloFatura sut, MesReferencia mesVencimento)
+    public void ObterVencimentoNoMes_Deve_SerODiaDeVencimentoDoCicloNoMes(CicloFatura sut, MesReferencia mesVencimento)
     {
-        VencimentoFatura result = sut.VencimentoNoMes(mesVencimento);
+        VencimentoFatura result = sut.ObterVencimentoNoMes(mesVencimento);
 
         result.Should().Be(VencimentoFatura.Projetado(mesVencimento, sut.DiaVencimento));
     }
@@ -119,11 +119,11 @@ public sealed class CicloFaturaTests
     }
 
     [Fact]
-    public void VencimentoNoMes_Quando_MesSemODia_Deve_SerOUltimoDiaDoMes()
+    public void ObterVencimentoNoMes_Quando_MesSemODia_Deve_SerOUltimoDiaDoMes()
     {
         CicloFatura sut = CicloFatura.Criar((DiaVencimentoCartao)31, (DiaFechamentoCartao)20);
 
-        VencimentoFatura result = sut.VencimentoNoMes((MesReferencia)(02, 2026));
+        VencimentoFatura result = sut.ObterVencimentoNoMes((MesReferencia)(02, 2026));
 
         result.Value.Should().Be(new DateOnly(2026, 02, 28));
     }

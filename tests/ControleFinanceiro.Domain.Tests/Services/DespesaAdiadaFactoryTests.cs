@@ -622,7 +622,7 @@ public sealed class DespesaAdiadaFactoryTests
                 compra.Data,
                 compra.ValorAbsoluto,
                 cartao.Id,
-                cartao.VencimentoNoMes(mesVencimento),
+                cartao.ObterVencimentoNoMes(mesVencimento),
                 idDespesaRecorrente: null);
         }
     }

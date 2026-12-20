@@ -16,7 +16,7 @@ public sealed class FaturaCartaoTests
         FaturaCartao result = FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(outroFinal, deOutroBanco), mesVencimento);
 
         result.Cartoes.Should().BeEquivalentTo([cartao.Id, outroFinal.Id]);
-        result.Vencimento.Should().Be(cartao.VencimentoNoMes(mesVencimento));
+        result.Vencimento.Should().Be(cartao.ObterVencimentoNoMes(mesVencimento));
     }
 
     [Theory, DomainAutoData]

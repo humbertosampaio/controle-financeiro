@@ -59,11 +59,11 @@ public sealed class CartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void VencimentoNoMes_Deve_SerOVencimentoDoCicloNoMes(Cartao sut, MesReferencia mesVencimento)
+    public void ObterVencimentoNoMes_Deve_SerOVencimentoDoCicloNoMes(Cartao sut, MesReferencia mesVencimento)
     {
-        VencimentoFatura result = sut.VencimentoNoMes(mesVencimento);
+        VencimentoFatura result = sut.ObterVencimentoNoMes(mesVencimento);
 
-        result.Should().Be(sut.CicloFatura.VencimentoNoMes(mesVencimento));
+        result.Should().Be(sut.CicloFatura.ObterVencimentoNoMes(mesVencimento));
     }
 
     [Theory, DomainAutoData]

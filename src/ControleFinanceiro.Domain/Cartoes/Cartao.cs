@@ -114,7 +114,7 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     /// </summary>
     public Result ConferirVencimento(VencimentoFatura vencimento)
     {
-        DateOnly cadastrado = VencimentoNoMes(vencimento.Mes);
+        DateOnly cadastrado = ObterVencimentoNoMes(vencimento.Mes);
 
         return Result.SuccessIf(
             vencimento >= cadastrado && vencimento <= cadastrado.AddDays(ToleranciaDiasVencimento),
@@ -122,7 +122,7 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     }
 
     /// <summary>O vencimento da fatura do cartão no mês, no dia de vencimento dele.</summary>
-    public VencimentoFatura VencimentoNoMes(MesReferencia mesVencimento) => CicloFatura.VencimentoNoMes(mesVencimento);
+    public VencimentoFatura ObterVencimentoNoMes(MesReferencia mesVencimento) => CicloFatura.ObterVencimentoNoMes(mesVencimento);
 
     /// <inheritdoc cref="Cartoes.CicloFatura.DataOcorrenciaQueVenceEm"/>
     public DateOnly DataOcorrenciaQueVenceEm(MesReferencia mesVencimento, DiaValidoEmTodoMes dia) =>

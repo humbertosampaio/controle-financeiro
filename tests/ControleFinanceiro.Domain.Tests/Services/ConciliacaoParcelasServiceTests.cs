@@ -373,7 +373,7 @@ public sealed class ConciliacaoParcelasServiceTests
         public IReadOnlyList<DespesaParcelada> Despesas(params LancamentoCartao[] lancamentos)
         {
             _beneficiarios.AddRange(BeneficiariosResolvidos.Novos(_cartao.IdUsuario, _beneficiarios, lancamentos));
-            VencimentoFatura vencimento = _cartao.VencimentoNoMes(lancamentos[0].PrimeiroMesVencimentoPossivel.Posterior());
+            VencimentoFatura vencimento = _cartao.ObterVencimentoNoMes(lancamentos[0].PrimeiroMesVencimentoPossivel.Posterior());
 
             return DespesaParceladaFactory.CriarDaFatura(
                 _cartao.IdUsuario,

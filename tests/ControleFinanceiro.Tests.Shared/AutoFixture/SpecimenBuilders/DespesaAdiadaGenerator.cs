@@ -29,7 +29,7 @@ public sealed class DespesaAdiadaGenerator : ISpecimenBuilder
             data,
             context.Create<ReaisPositivo>(),
             cartao.Id,
-            cartao.VencimentoNoMes(data),
+            cartao.ObterVencimentoNoMes(data),
             idDespesaRecorrente: null);
     }
 }
