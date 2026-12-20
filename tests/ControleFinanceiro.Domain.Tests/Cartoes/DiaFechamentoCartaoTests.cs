@@ -7,12 +7,12 @@ namespace ControleFinanceiro.Domain.Tests.Cartoes;
 
 public sealed class DiaFechamentoCartaoTests
 {
-    public static readonly TheoryData<int> DiasValidos = new(1, 14, 28);
-    public static readonly TheoryData<int> DiasInvalidos = new(0, -1, 29, 31);
+    public static readonly TheoryData<int> DiasValidos = new(1, 14, 31);
+    public static readonly TheoryData<int> DiasInvalidos = new(0, -1, 32);
 
     [Theory]
     [MemberData(nameof(DiasValidos))]
-    public void Criar_Quando_DiaEntre1e28_Deve_RetornarSucesso(int dia)
+    public void Criar_Quando_DiaEntre1e31_Deve_RetornarSucesso(int dia)
     {
         Result<DiaFechamentoCartao> result = DiaFechamentoCartao.Criar(dia);
 
@@ -22,11 +22,11 @@ public sealed class DiaFechamentoCartaoTests
 
     [Theory]
     [MemberData(nameof(DiasInvalidos))]
-    public void Criar_Quando_DiaMenorQue1OuMaiorQue28_Deve_RetornarFalha(int dia)
+    public void Criar_Quando_DiaMenorQue1OuMaiorQue31_Deve_RetornarFalha(int dia)
     {
         Result<DiaFechamentoCartao> result = DiaFechamentoCartao.Criar(dia);
 
-        result.Should().FailWith($"O dia de fechamento do cartão deve estar entre 1 e 28. Valor fornecido: {dia}");
+        result.Should().FailWith($"O dia de fechamento do cartão deve estar entre 1 e 31. Valor fornecido: {dia}");
     }
 
     [Theory]
@@ -59,7 +59,7 @@ public sealed class DiaFechamentoCartaoTests
     public void Equals_Quando_DiasDiferentes_Deve_RetornarFalse()
     {
         DiaFechamentoCartao diaFechamento1 = (DiaFechamentoCartao)1;
-        DiaFechamentoCartao diaFechamento2 = (DiaFechamentoCartao)28;
+        DiaFechamentoCartao diaFechamento2 = (DiaFechamentoCartao)31;
 
         diaFechamento1.Should().NotBe(diaFechamento2);
         (diaFechamento1 == diaFechamento2).Should().BeFalse();

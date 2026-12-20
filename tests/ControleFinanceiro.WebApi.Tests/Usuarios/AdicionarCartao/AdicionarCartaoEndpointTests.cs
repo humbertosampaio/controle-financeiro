@@ -41,6 +41,7 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
         gravado.IdUsuario.Should().Be(IdUsuario.From(idUsuario));
         gravado.Banco.Should().BeSameAs(esperado.Banco);
         gravado.CicloFatura.Should().Be(esperado.CicloFatura);
+        gravado.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
         gravado.Should().BeEquivalentTo(esperado, options => options
             .ComparingByMembers<Cartao>()
             .Excluding(cartao => cartao.Id)
@@ -108,7 +109,7 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AdicionarCartaoRequest requisicao)
     {
-        AdicionarCartaoRequest invalida = requisicao with { Banco = "999", Sufixo = "12a4", DiaVencimento = 0, DiaFechamento = 29 };
+        AdicionarCartaoRequest invalida = requisicao with { Banco = "999", Sufixo = "12a4", DiaVencimento = 0, DiaFechamento = 32 };
 
         using HttpResponseMessage resposta = await AdicionarAsync(Guid.Empty, invalida);
 

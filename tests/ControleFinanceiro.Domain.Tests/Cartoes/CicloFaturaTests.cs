@@ -27,6 +27,7 @@ public sealed class CicloFaturaTests
     [InlineData(25, 5, 2, 2027, 26, 2026, 12)]
     [InlineData(15, 15, 4, 2026, 15, 2026, 3)]
     [InlineData(15, 15, 4, 2026, 16, 2026, 2)]
+    [InlineData(31, 7, 4, 2026, 28, 2026, 3)]
     public void DataOcorrenciaQueVenceEm_Deve_RecuarAteOMesDaCompra(
         int diaFechamento,
         int diaVencimento,

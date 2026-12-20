@@ -76,7 +76,7 @@ public sealed class AlterarCicloFaturaCartaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AlterarCicloFaturaCartaoRequest requisicao)
     {
-        AlterarCicloFaturaCartaoRequest invalida = requisicao with { DiaVencimento = 0, DiaFechamento = 29 };
+        AlterarCicloFaturaCartaoRequest invalida = requisicao with { DiaVencimento = 0, DiaFechamento = 32 };
 
         using HttpResponseMessage resposta = await AlterarAsync(Guid.Empty, Guid.Empty, invalida);
 

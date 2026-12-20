@@ -25,6 +25,7 @@ public sealed class CartaoFactoryTests
         cartao.Banco.Should().Be(banco);
         cartao.Sufixo.Should().Be(sufixo);
         cartao.CicloFatura.Should().Be(cicloFatura);
+        cartao.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
     }
 
     [Theory, DomainAutoData]

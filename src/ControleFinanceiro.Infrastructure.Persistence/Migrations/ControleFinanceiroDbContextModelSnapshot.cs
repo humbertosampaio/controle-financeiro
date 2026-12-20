@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219164257_RemoveFonteImportacao";
+    public override string LastMigrationId => "20261220001440_CicloFaturaCartaoOrigem";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -65,23 +65,32 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(3)")
                     .HasColumnName("banco");
 
-                b.Property<int>("DiaFechamento")
-                    .HasColumnType("integer")
-                    .HasColumnName("dia_fechamento");
-
-                b.Property<int>("DiaVencimento")
-                    .HasColumnType("integer")
-                    .HasColumnName("dia_vencimento");
-
                 b.Property<Guid>("IdUsuario")
                     .HasColumnType("uuid")
                     .HasColumnName("id_usuario");
+
+                b.Property<int>("OrigemCicloFatura")
+                    .HasColumnType("integer")
+                    .HasColumnName("origem_ciclo_fatura");
 
                 b.Property<string>("Sufixo")
                     .IsRequired()
                     .HasMaxLength(4)
                     .HasColumnType("character varying(4)")
                     .HasColumnName("sufixo");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "CicloFatura", "ControleFinanceiro.Domain.Cartoes.Cartao.CicloFatura#CicloFatura", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<int>("DiaFechamento")
+                            .HasColumnType("integer")
+                            .HasColumnName("dia_fechamento");
+
+                        b1.Property<int>("DiaVencimento")
+                            .HasColumnType("integer")
+                            .HasColumnName("dia_vencimento");
+                    });
 
                 b.HasKey("Id");
 
@@ -92,7 +101,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_cartoes_banco", "banco ~ '^[0-9]{3}$'");
 
-                        t.HasCheckConstraint("CK_cartoes_dia_fechamento", "dia_fechamento BETWEEN 1 AND 28");
+                        t.HasCheckConstraint("CK_cartoes_dia_fechamento", "dia_fechamento BETWEEN 1 AND 31");
 
                         t.HasCheckConstraint("CK_cartoes_dia_vencimento", "dia_vencimento BETWEEN 1 AND 24");
 

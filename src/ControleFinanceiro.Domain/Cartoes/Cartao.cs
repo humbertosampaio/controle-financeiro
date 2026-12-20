@@ -22,6 +22,7 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     public Banco Banco { get; private set; } = null!;
     public SufixoCartao Sufixo { get; private set; } = null!;
     public CicloFatura CicloFatura { get; private set; } = null!;
+    public OrigemCicloFatura OrigemCicloFatura { get; private set; } = null!;
 
     private Cartao()
     {
@@ -32,24 +33,32 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
         IdUsuario idUsuario,
         Banco banco,
         SufixoCartao sufixo,
-        CicloFatura cicloFatura)
+        CicloFatura cicloFatura,
+        OrigemCicloFatura origemCicloFatura)
         : base(id)
     {
         IdUsuario = idUsuario;
         Banco = banco;
         Sufixo = sufixo;
         CicloFatura = cicloFatura;
+        OrigemCicloFatura = origemCicloFatura;
     }
 
     /// <remarks>
     /// Interno pois o usuário não pode ter dois cartões do mesmo banco com o mesmo final, e só a
     /// <see cref="Services.CartaoFactory"/>, que recebe os cartões do usuário, confere isso.
     /// </remarks>
-    internal static Cartao Criar(IdUsuario idUsuario, Banco banco, SufixoCartao sufixo, CicloFatura cicloFatura)
+    internal static Cartao Criar(
+        IdUsuario idUsuario,
+        Banco banco,
+        SufixoCartao sufixo,
+        CicloFatura cicloFatura,
+        OrigemCicloFatura origemCicloFatura)
     {
-        return new Cartao(IdCartao.FromNewVersion7Guid(), idUsuario, banco, sufixo, cicloFatura);
+        return new Cartao(IdCartao.FromNewVersion7Guid(), idUsuario, banco, sufixo, cicloFatura, origemCicloFatura);
     }
 
+    /// <summary>A correção do ciclo pelo usuário, que passa a ser a origem dele.</summary>
     /// <remarks>
     /// As despesas já geradas não mudam, porque guardam a data projetada do pagamento: os dias novos valem para as
     /// geradas depois.
@@ -57,6 +66,7 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     public void AlterarCicloFatura(CicloFatura cicloFatura)
     {
         CicloFatura = cicloFatura;
+        OrigemCicloFatura = OrigemCicloFatura.Usuario;
     }
 
     public bool PossuiBancoESufixo(Banco banco, SufixoCartao sufixo) => Banco == banco && Sufixo == sufixo;

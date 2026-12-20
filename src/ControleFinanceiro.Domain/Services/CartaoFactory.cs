@@ -25,7 +25,7 @@ public static class CartaoFactory
         if (DoFinal(cartoesDoUsuario, banco, sufixo).HasValue)
             return new ErroCartaoJaCadastrado(banco, sufixo);
 
-        return Cartao.Criar(idUsuario, banco, sufixo, cicloFatura);
+        return Cartao.Criar(idUsuario, banco, sufixo, cicloFatura, OrigemCicloFatura.Usuario);
     }
 
     /// <summary>
