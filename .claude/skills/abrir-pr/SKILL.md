@@ -1,6 +1,6 @@
 ---
 name: abrir-pr
-description: Publica a branch do controle-financeiro e abre o PR vinculado à issue (Closes #n) no GitHub. Use só depois que revisar-mudanca passou e todo achado foi corrigido ou dispensado pelo dono.
+description: Publica a branch do controle-financeiro e abre o PR vinculado à issue (Closes #n) no GitHub. Use só depois que revisar-mudanca passou, todo achado foi corrigido ou dispensado pelo dono e ele deu o ok para abrir o PR.
 ---
 
 # abrir-pr
@@ -11,6 +11,7 @@ Leva a branch revisada até o PR aberto e vinculado.
 
 - Está numa branch `<tipo>/<n>-<slug>`, não na `main`.
 - `revisar-mudanca` rodou depois do último commit, e todo achado, de qualquer severidade, foi corrigido ou o dono decidiu ignorá-lo depois de ouvir o achado e o motivo.
+- O dono viu o resultado da revisão e deu o ok explícito para abrir o PR. Sem esse ok, pare e peça: o merge depois do CI é automático, e este é o último ponto em que ele decide.
 - Working tree limpo (`git status --short` vazio). Se houver mudança solta, pergunte se ela entra (num commit semântico próprio) ou fica de fora.
 
 Extraia o número da issue do nome da branch. Se a branch não tiver número, **pergunte** qual issue o PR fecha.
@@ -50,10 +51,11 @@ Escreva o corpo no diretório temporário da sessão. Ele leva:
 - **O que muda e por quê**, em 1 a 3 frases, sem listar arquivos.
 - **Como verificar**, com comandos.
 - **Privacidade**: o que passou a sair da máquina, ou "nada".
-- **Desvios do plano**: o link do comentário `<!-- desvios -->` da issue, quando a `implementar-issue` tiver publicado um, para quem revisa saber onde o código diverge do plano de propósito:
+- **Desvios do plano**: o link do comentário `<!-- plano -->`, apontando para a tabela Desvios da seção Execução, para quem revisa saber onde o código diverge do plano de propósito. O plano fica na issue indicada na linha `Plano: #<pai>` da sub-issue, ou na própria issue quando ela não for sub-issue:
   ```bash
-  gh api repos/{owner}/{repo}/issues/<n>/comments --paginate --jq '.[] | select(.body | startswith("<!-- desvios -->")) | .html_url'
+  gh api repos/{owner}/{repo}/issues/<pai-ou-n>/comments --paginate --jq '.[] | select(.body | startswith("<!-- plano -->")) | .html_url'
   ```
+  Tabela vazia: escreva "nenhum".
 - `Closes #<n>` numa linha própria.
 - Os itens do checklist do template ficam **desmarcados**: quem marca é o dono do repositório, depois de ler o diff.
 
