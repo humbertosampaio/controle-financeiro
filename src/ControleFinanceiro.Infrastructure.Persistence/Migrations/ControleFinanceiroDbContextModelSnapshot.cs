@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220023644_PapelCartao";
+    public override string LastMigrationId => "20261220031950_PagamentoFaturaAnteriorNaImportacao";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -833,10 +833,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasBaseType("ControleFinanceiro.Domain.Transacoes.Transacao");
 
-                b.Property<bool>("EhPagamentoFaturaAnterior")
-                    .HasColumnType("boolean")
-                    .HasColumnName("eh_pagamento_fatura_anterior");
-
                 b.Property<Guid>("IdCartao")
                     .HasColumnType("uuid")
                     .HasColumnName("id_cartao");
@@ -1261,6 +1257,54 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("IdCartao")
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired();
+
+                b.OwnsMany("ControleFinanceiro.Domain.Importacoes.PagamentoFaturaAnterior", "PagamentosAnteriores", b1 =>
+                    {
+                        var id = b1.Property<int>("id")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("integer");
+
+                        NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                        b1.Property<DateOnly>("Data")
+                            .HasColumnType("date")
+                            .HasColumnName("data");
+
+                        b1.Property<string>("Descricao")
+                            .IsRequired()
+                            .HasColumnType("text")
+                            .HasColumnName("descricao");
+
+                        b1.Property<string>("Sufixo")
+                            .IsRequired()
+                            .HasMaxLength(4)
+                            .HasColumnType("character varying(4)")
+                            .HasColumnName("sufixo");
+
+                        b1.Property<decimal>("Valor")
+                            .HasPrecision(14, 2)
+                            .HasColumnType("numeric(14,2)")
+                            .HasColumnName("valor");
+
+                        b1.Property<Guid>("id_importacao")
+                            .HasColumnType("uuid");
+
+                        b1.HasKey("id");
+
+                        b1.HasIndex("id_importacao");
+
+                        b1.ToTable("pagamentos_fatura_anterior", t =>
+                            {
+                                t.HasCheckConstraint("CK_pagamentos_fatura_anterior_sufixo", "sufixo ~ '^[0-9]{4}$'");
+
+                                t.HasCheckConstraint("CK_pagamentos_fatura_anterior_valor", "valor >= 0");
+                            });
+
+                        b1.WithOwner()
+                            .HasForeignKey("id_importacao");
+                    });
+
+                b.Navigation("PagamentosAnteriores");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Transacoes.TransacaoCartao", b =>

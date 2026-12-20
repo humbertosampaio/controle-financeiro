@@ -36,10 +36,6 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
             tabela.HasCheckConstraint(
                 "CK_transacoes_alias_texto_beneficiario_saida",
                 $"(valor < 0 OR alias_texto_beneficiario IS NULL) AND (valor >= 0 OR alias_texto_beneficiario IS NOT NULL OR coalesce(CASE tipo WHEN '{TipoConta}' THEN contraparte ELSE descricao END, '') !~ '[[:alnum:]]')");
-            // A marca é de uma filha só, e o TPH deixa a coluna aceitar nulo: ela vem preenchida em toda linha do cartão.
-            tabela.HasCheckConstraint(
-                "CK_transacoes_pagamento_fatura_anterior",
-                $"(tipo = '{TipoCartao}') = (eh_pagamento_fatura_anterior IS NOT NULL) AND (eh_pagamento_fatura_anterior IS NOT TRUE OR (valor >= 0 AND parcela_numero IS NULL))");
         });
 
         entity.HasDiscriminator<string>("tipo")

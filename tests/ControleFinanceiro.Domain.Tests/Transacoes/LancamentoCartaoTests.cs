@@ -38,14 +38,6 @@ public sealed class LancamentoCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Deve_NaoMarcarComoPagamentoFatura(DateOnly data, Reais valor, TextoObrigatorio descricao, IdentidadeLancamento identidade)
-    {
-        LancamentoCartao result = LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela: null, categoriaBanco: null, identidade);
-
-        result.EhPagamentoFaturaAnterior.Should().BeFalse();
-    }
-
-    [Theory, DomainAutoData]
     public void Equals_Quando_MesmosCampos_Deve_SerIgual(
         DateOnly data,
         TimeOnly hora,
@@ -78,16 +70,6 @@ public sealed class LancamentoCartaoTests
         LancamentoConta daConta = LancamentoConta.Criar(data, hora, valor, descricao, contraparte, categoriaBanco, identidade);
 
         daConta.Should().NotBe(lancamento);
-    }
-
-    [Theory, DomainAutoData]
-    public void Equals_Quando_SoAMarcaDePagamentoFaturaDifere_Deve_SerDiferente(LancamentoCartao lancamento)
-    {
-        LancamentoCartao entrada = ComValor(lancamento, lancamento.ValorAbsoluto);
-
-        LancamentoCartao pagamento = entrada.ComoPagamentoFaturaAnterior();
-
-        pagamento.Should().NotBe(entrada);
     }
 
     [Theory, DomainAutoData]
@@ -220,67 +202,6 @@ public sealed class LancamentoCartaoTests
         LancamentoCartao sut = lancamento.NaFatura(new DateOnly(2025, 7, 15), (Parcela)(9, 10));
 
         sut.PrimeiroMesVencimentoPossivel.Should().Be((MesReferencia)(03, 2026));
-    }
-
-    [Theory, DomainAutoData]
-    public void PagamentoFaturaAnterior_Deve_MarcarComoPagamentoFaturaSemParcela(LancamentoCartao lancamento)
-    {
-        LancamentoCartao result = lancamento.ComoPagamentoFaturaAnterior();
-
-        result.EhPagamentoFaturaAnterior.Should().BeTrue();
-        result.Parcela.Should().BeNull();
-    }
-
-    [Theory, DomainAutoData]
-    public void PagamentoFaturaAnterior_Deve_SerEntrada(
-        DateOnly data,
-        ReaisPositivo valor,
-        TextoObrigatorio descricao,
-        IdentidadeLancamento identidade)
-    {
-        LancamentoCartao result = LancamentoCartao.PagamentoFaturaAnterior(data, hora: null, valor, descricao, contraparte: null, categoriaBanco: null, identidade);
-
-        result.EhEntrada.Should().BeTrue();
-        result.Valor.Should().Be((Reais)valor.Value);
-    }
-
-    [Theory, DomainAutoData]
-    public void PagamentoFaturaAnterior_Quando_ValorZero_Deve_NaoSerEntradaNemSaida(
-        DateOnly data,
-        TextoObrigatorio descricao,
-        IdentidadeLancamento identidade)
-    {
-        LancamentoCartao result = LancamentoCartao.PagamentoFaturaAnterior(data, hora: null, valor: (ReaisPositivo)0m, descricao, contraparte: null, categoriaBanco: null, identidade);
-
-        result.EhEntrada.Should().BeFalse();
-        result.EhSaida.Should().BeFalse();
-    }
-
-    [Theory, DomainAutoData]
-    public void PagamentoFaturaAnterior_Quando_ContraparteECategoriaComEspacosNasPontas_Deve_Aparar(
-        DateOnly data,
-        ReaisPositivo valor,
-        TextoObrigatorio descricao,
-        string contraparte,
-        string categoriaBanco,
-        IdentidadeLancamento identidade)
-    {
-        LancamentoCartao result = LancamentoCartao.PagamentoFaturaAnterior(data, hora: null, valor, descricao, $" {contraparte} ", $" {categoriaBanco} ", identidade);
-
-        result.Contraparte.Should().Be(contraparte);
-        result.CategoriaBanco.Should().Be(categoriaBanco);
-    }
-
-    [Theory, DomainAutoData]
-    public void PagamentoFaturaAnterior_Deve_GuardarAIdentidadeRecebida(
-        DateOnly data,
-        ReaisPositivo valor,
-        TextoObrigatorio descricao,
-        IdentidadeLancamento identidade)
-    {
-        LancamentoCartao result = LancamentoCartao.PagamentoFaturaAnterior(data, hora: null, valor, descricao, contraparte: null, categoriaBanco: null, identidade);
-
-        result.Identidade.Should().Be(identidade);
     }
 
     /// <summary>A linha de fatura com o valor pedido e, além da descrição, só os campos opcionais que o caso informa.</summary>

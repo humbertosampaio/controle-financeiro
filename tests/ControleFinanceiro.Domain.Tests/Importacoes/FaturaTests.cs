@@ -12,34 +12,47 @@ namespace ControleFinanceiro.Domain.Tests.Importacoes;
 public sealed class FaturaTests
 {
     [Theory, DomainAutoData]
-    public void Criar_Quando_SemLancamentos_Deve_RetornarFalha(Fatura modelo)
+    public void Criar_Quando_SemLancamentosNemPagamentoAnterior_Deve_RetornarFalha(Fatura modelo)
     {
-        Result<Fatura> result = Fatura.Criar(modelo.Banco, modelo.Vencimento, lancamentos: []);
+        Result<Fatura> result = Fatura.Criar(modelo.Banco, modelo.Vencimento, lancamentos: [], pagamentosAnteriores: []);
 
-        result.Should().FailWith("A fatura não traz lançamentos.");
+        result.Should().FailWith("A fatura não traz lançamentos nem o pagamento da fatura anterior.");
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Deve_GuardarOBancoOVencimentoEOsLancamentosNaOrdemDaFatura(
+    public void Criar_Quando_SoPagamentoAnterior_Deve_TerSucessoSemFinais(Fatura modelo, PagamentoFaturaAnterior pagamento)
+    {
+        Result<Fatura> result = Fatura.Criar(modelo.Banco, modelo.Vencimento, lancamentos: [], [pagamento]);
+
+        Fatura fatura = result.Should().Succeed().Subject;
+        fatura.PagamentosAnteriores.Should().Equal(pagamento);
+        fatura.Sufixos.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Deve_GuardarOBancoOVencimentoOsLancamentosNaOrdemDaFaturaEOPagamentoAnterior(
         Banco banco,
         VencimentoFatura vencimento,
         LancamentoFatura primeiro,
-        LancamentoFatura segundo)
+        LancamentoFatura segundo,
+        PagamentoFaturaAnterior pagamento)
     {
-        Result<Fatura> result = Fatura.Criar(banco, vencimento, [primeiro, segundo]);
+        Result<Fatura> result = Fatura.Criar(banco, vencimento, [primeiro, segundo], [pagamento]);
 
         Fatura fatura = result.Should().Succeed().Subject;
         fatura.Banco.Should().Be(banco);
         fatura.Vencimento.Should().Be(vencimento);
         fatura.Lancamentos.Should().Equal(primeiro, segundo);
+        fatura.PagamentosAnteriores.Should().Equal(pagamento);
     }
 
     [Theory, DomainAutoData]
-    public void Sufixos_Deve_TrazerOsFinaisDistintosNaOrdemDaPrimeiraAparicao(
+    public void Sufixos_Deve_TrazerOsFinaisDistintosDosLancamentosNaOrdemDaPrimeiraAparicao(
         Fatura modelo,
         LancamentoCartao lancamento,
         SufixoCartao fisico,
-        SufixoCartao virtualCartao)
+        SufixoCartao virtualCartao,
+        PagamentoFaturaAnterior pagamentoOutroFinal)
     {
         Fatura sut = Fatura.Criar(
             modelo.Banco,
@@ -48,7 +61,8 @@ public sealed class FaturaTests
                 LancamentoFatura.Criar(lancamento, virtualCartao),
                 LancamentoFatura.Criar(lancamento, fisico),
                 LancamentoFatura.Criar(lancamento, virtualCartao),
-            ]).Value;
+            ],
+            [pagamentoOutroFinal]).Value;
 
         sut.Sufixos.Should().Equal(virtualCartao, fisico);
     }
@@ -69,7 +83,8 @@ public sealed class FaturaTests
                 LancamentoFatura.Criar(primeiro, sufixo),
                 LancamentoFatura.Criar(doOutroCartao, outroSufixo),
                 LancamentoFatura.Criar(segundo, sufixo),
-            ]).Value;
+            ],
+            pagamentosAnteriores: []).Value;
 
         sut.LancamentosCartao(sufixo).Should().Equal(primeiro, segundo);
     }
@@ -91,9 +106,10 @@ public sealed class FaturaTests
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(-400)), outroSufixo),
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(-10)), sufixo),
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(5)), outroSufixo),
-            ]).Value;
+            ],
+            pagamentosAnteriores: []).Value;
 
-        sut.PeriodoCartao(sufixo).Should().Be(Periodo.Criar(dia.AddDays(-270), dia).Value);
+        sut.PeriodoCartao(sufixo).Should().HaveValue(Periodo.Criar(dia.AddDays(-270), dia).Value);
     }
 
     [Theory, DomainAutoData]
@@ -112,9 +128,48 @@ public sealed class FaturaTests
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(-400)), outroSufixo),
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(-10)), sufixo),
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(5)), outroSufixo),
-            ]).Value;
+            ],
+            pagamentosAnteriores: []).Value;
 
         sut.Periodo.Should().Be(Periodo.Criar(dia.AddDays(-400), dia.AddDays(5)).Value);
+    }
+
+    [Theory, DomainAutoData]
+    public void Periodo_Quando_PagamentoAnteriorForaDasCompras_Deve_IncluirAData(
+        Fatura modelo,
+        LancamentoCartao lancamento,
+        PagamentoFaturaAnterior pagamento,
+        DateOnly dia,
+        SufixoCartao sufixo)
+    {
+        Fatura sut = Fatura.Criar(
+            modelo.Banco,
+            modelo.Vencimento,
+            [LancamentoFatura.Criar(NaData(lancamento, dia), sufixo)],
+            [NaData(pagamento, dia.AddDays(-20))]).Value;
+
+        sut.Periodo.Should().Be(Periodo.Criar(dia.AddDays(-20), dia).Value);
+    }
+
+    [Theory, DomainAutoData]
+    public void PeriodoPagamentosAnteriores_Quando_Pagamentos_Deve_IrDaMenorAMaiorDataDosPagamentos(
+        Fatura modelo,
+        PagamentoFaturaAnterior pagamento,
+        DateOnly dia)
+    {
+        Fatura sut = Fatura.Criar(
+            modelo.Banco,
+            modelo.Vencimento,
+            modelo.Lancamentos,
+            [NaData(pagamento, dia), NaData(pagamento, dia.AddDays(-3))]).Value;
+
+        sut.PeriodoPagamentosAnteriores.Should().HaveValue(Periodo.Criar(dia.AddDays(-3), dia).Value);
+    }
+
+    [Theory, DomainAutoData]
+    public void PeriodoPagamentosAnteriores_Quando_SemPagamento_Deve_SerVazio(Fatura sut)
+    {
+        sut.PeriodoPagamentosAnteriores.Should().HaveNoValue();
     }
 
     [Theory, DomainAutoData]
@@ -126,17 +181,15 @@ public sealed class FaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void PeriodoCartao_Quando_FinalForaDaFatura_Deve_LancarExcecao(Fatura sut, SufixoCartao foraDaFatura)
+    public void PeriodoCartao_Quando_FinalSemCompraNaFatura_Deve_SerVazio(Fatura sut, SufixoCartao foraDaFatura)
     {
-        Func<Periodo> act = () => sut.PeriodoCartao(foraDaFatura);
-
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("sufixo");
+        sut.PeriodoCartao(foraDaFatura).Should().HaveNoValue();
     }
 
     [Theory, DomainAutoData]
     public void Equals_Quando_MesmosCampos_Deve_SerIgual(Fatura fatura)
     {
-        Fatura outra = Fatura.Criar(fatura.Banco, fatura.Vencimento, fatura.Lancamentos).Value;
+        Fatura outra = Fatura.Criar(fatura.Banco, fatura.Vencimento, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
 
         outra.Should().Be(fatura);
     }
@@ -146,7 +199,7 @@ public sealed class FaturaTests
     {
         Banco outroBanco = Banco.List.First(banco => banco != fatura.Banco);
 
-        Fatura outra = Fatura.Criar(outroBanco, fatura.Vencimento, fatura.Lancamentos).Value;
+        Fatura outra = Fatura.Criar(outroBanco, fatura.Vencimento, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -154,7 +207,7 @@ public sealed class FaturaTests
     [Theory, DomainAutoData]
     public void Equals_Quando_OutroVencimento_Deve_SerDiferente(Fatura fatura)
     {
-        Fatura outra = Fatura.Criar(fatura.Banco, (VencimentoFatura)fatura.Vencimento.Value.AddDays(1), fatura.Lancamentos).Value;
+        Fatura outra = Fatura.Criar(fatura.Banco, (VencimentoFatura)fatura.Vencimento.Value.AddDays(1), fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -162,7 +215,15 @@ public sealed class FaturaTests
     [Theory, DomainAutoData]
     public void Equals_Quando_LancamentoAMais_Deve_SerDiferente(Fatura fatura, LancamentoFatura aMais)
     {
-        Fatura outra = Fatura.Criar(fatura.Banco, fatura.Vencimento, fatura.Lancamentos.Append(aMais)).Value;
+        Fatura outra = Fatura.Criar(fatura.Banco, fatura.Vencimento, fatura.Lancamentos.Append(aMais), fatura.PagamentosAnteriores).Value;
+
+        outra.Should().NotBe(fatura);
+    }
+
+    [Theory, DomainAutoData]
+    public void Equals_Quando_PagamentoAnteriorAMais_Deve_SerDiferente(Fatura fatura, PagamentoFaturaAnterior aMais)
+    {
+        Fatura outra = Fatura.Criar(fatura.Banco, fatura.Vencimento, fatura.Lancamentos, fatura.PagamentosAnteriores.Append(aMais)).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -173,21 +234,19 @@ public sealed class FaturaTests
         LancamentoFatura primeiro,
         LancamentoFatura segundo)
     {
-        Fatura fatura = Fatura.Criar(modelo.Banco, modelo.Vencimento, [primeiro, segundo]).Value;
+        Fatura fatura = Fatura.Criar(modelo.Banco, modelo.Vencimento, [primeiro, segundo], pagamentosAnteriores: []).Value;
 
-        Fatura outra = Fatura.Criar(modelo.Banco, modelo.Vencimento, [segundo, primeiro]).Value;
+        Fatura outra = Fatura.Criar(modelo.Banco, modelo.Vencimento, [segundo, primeiro], pagamentosAnteriores: []).Value;
 
         outra.Should().NotBe(fatura);
     }
 
     [Theory, DomainAutoData]
-    public void ConferirPagamentoAnterior_Quando_HaLancamentoDePagamentoFatura_Deve_TerSucesso(
+    public void ConferirPagamentoAnterior_Quando_HaPagamentoAnterior_Deve_TerSucesso(
         Fatura modelo,
-        LancamentoFatura compra,
-        LancamentoCartao lancamento)
+        PagamentoFaturaAnterior pagamento)
     {
-        LancamentoFatura pagamento = LancamentoFatura.Criar(lancamento.ComoPagamentoFaturaAnterior(), compra.SufixoCartao);
-        Fatura fatura = Fatura.Criar(modelo.Banco, modelo.Vencimento, [compra, pagamento]).Value;
+        Fatura fatura = Fatura.Criar(modelo.Banco, modelo.Vencimento, modelo.Lancamentos, [pagamento]).Value;
 
         Result result = fatura.ConferirPagamentoAnterior();
 
@@ -195,7 +254,7 @@ public sealed class FaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void ConferirPagamentoAnterior_Quando_NenhumLancamentoDePagamentoFatura_Deve_Falhar(Fatura fatura)
+    public void ConferirPagamentoAnterior_Quando_NenhumPagamentoAnterior_Deve_Falhar(Fatura fatura)
     {
         Result result = fatura.ConferirPagamentoAnterior();
 
@@ -273,14 +332,11 @@ public sealed class FaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void ConferirVencimento_Quando_PagamentoEEstornoDepoisDoVencimento_Deve_TerSucesso(
+    public void ConferirVencimento_Quando_EstornoDepoisDoVencimento_Deve_TerSucesso(
         Fatura modelo,
         LancamentoCartao lancamento)
     {
-        Fatura fatura = ComLancamentos(
-            modelo,
-            lancamento.NaFatura(modelo.Vencimento.Value.AddMonths(1), parcela: null).ComoPagamentoFaturaAnterior(),
-            lancamento.NaFatura(modelo.Vencimento.Value.AddMonths(4), parcela: null).ComoEntrada());
+        Fatura fatura = ComLancamentos(modelo, lancamento.NaFatura(modelo.Vencimento.Value.AddMonths(4), parcela: null).ComoEntrada());
 
         UnitResult<Erro> result = fatura.ConferirVencimento();
 
@@ -291,9 +347,16 @@ public sealed class FaturaTests
     private static Fatura ComLancamentos(Fatura modelo, params LancamentoCartao[] lancamentos)
     {
         return Fatura
-            .Criar(modelo.Banco, modelo.Vencimento, lancamentos.Select(lancamento => LancamentoFatura.Criar(lancamento, modelo.Sufixos[0])))
+            .Criar(
+                modelo.Banco,
+                modelo.Vencimento,
+                lancamentos.Select(lancamento => LancamentoFatura.Criar(lancamento, modelo.Sufixos[0])),
+                pagamentosAnteriores: [])
             .Value;
     }
+
+    private static PagamentoFaturaAnterior NaData(PagamentoFaturaAnterior pagamento, DateOnly data) =>
+        PagamentoFaturaAnterior.Criar(data, pagamento.Valor, pagamento.Descricao, pagamento.Sufixo);
 
     private static LancamentoCartao NaData(LancamentoCartao lancamento, DateOnly data)
     {

@@ -108,6 +108,7 @@ internal sealed class PagamentoFaturaDeTeste
                 fixture.Create<Periodo>(),
                 cartao.VencimentoNoMes(primeiraParcela.PrimeiroMesVencimentoPossivel),
                 lidas: 1,
+                pagamentosAnteriores: [],
                 fixture.Create<DateTimeOffset>().ToUniversalTime())
             .Value;
 
@@ -143,6 +144,7 @@ internal sealed class PagamentoFaturaDeTeste
                 fixture.Create<Periodo>(),
                 vencimento,
                 lidas: 1,
+                pagamentosAnteriores: [],
                 fixture.Create<DateTimeOffset>().ToUniversalTime())
             .Value;
         await _banco.GravarFaturaAsync(cartao, importacao, [fixture.Create<LancamentoCartao>().NoCartaoComValor(valorCompra)]);
@@ -184,6 +186,7 @@ internal sealed class PagamentoFaturaDeTeste
                 fixture.Create<Periodo>(),
                 cartao.VencimentoNoMes(compra.Data),
                 lidas: 1,
+                pagamentosAnteriores: [],
                 fixture.Create<DateTimeOffset>().ToUniversalTime())
             .Value;
         return (await _banco.GravarFaturaAsync(cartao, importacao, [compra])).Single();

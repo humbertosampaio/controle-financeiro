@@ -5,9 +5,14 @@ using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Importacoes;
 
-/// <summary>A importação da fatura de um cartão, com a data em que ela vence.</summary>
+/// <summary>
+/// A importação da fatura de um cartão, com a data em que ela vence. A do principal vigente guarda também os pagamentos
+/// da fatura anterior que a fatura trouxe, como vieram da fonte.
+/// </summary>
 public sealed class ImportacaoFatura : Importacao
 {
+    private readonly List<PagamentoFaturaAnterior> _pagamentosAnteriores = [];
+
     public IdCartao IdCartao { get; private set; }
 
     /// <summary>O vencimento da fatura importada.</summary>
@@ -15,6 +20,13 @@ public sealed class ImportacaoFatura : Importacao
 
     /// <summary>O mês em que vence a fatura importada, o do <see cref="Vencimento"/>.</summary>
     public MesReferencia MesVencimento => Vencimento.Mes;
+
+    /// <summary>
+    /// Os pagamentos da fatura anterior, na importação do principal; vazio nas dos demais cartões. São o retrato do que a
+    /// fonte trouxe nesta importação: reimportar a mesma fatura os repete na importação nova, e eles não se somam entre
+    /// importações.
+    /// </summary>
+    public IReadOnlyList<PagamentoFaturaAnterior> PagamentosAnteriores => _pagamentosAnteriores.AsReadOnly();
 
     private ImportacaoFatura()
     {
@@ -27,18 +39,20 @@ public sealed class ImportacaoFatura : Importacao
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
+        IEnumerable<PagamentoFaturaAnterior> pagamentosAnteriores,
         DateTimeOffset importadaEm)
             : base(id, idUsuario, periodo, lidas, importadaEm)
     {
         IdCartao = idCartao;
         Vencimento = vencimento;
+        _pagamentosAnteriores.AddRange(pagamentosAnteriores);
     }
 
     /// <summary>Registra a importação e o <see cref="FaturaCartaoImportadaEvent"/> dela.</summary>
     /// <param name="lidas">Quantos lançamentos a fatura do cartão trazia.</param>
     /// <remarks>
-    /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono do cartão, e só a
-    /// <see cref="Services.ImportacaoFactory"/>, que recebe o cartão, garante isso.
+    /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono do cartão, e o cartão com pagamento, o principal, e
+    /// só a <see cref="Services.ImportacaoFactory"/>, que recebe o cartão, garante isso.
     /// </remarks>
     internal static ImportacaoFatura Registrar(
         IdUsuario idUsuario,
@@ -46,9 +60,18 @@ public sealed class ImportacaoFatura : Importacao
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
+        IEnumerable<PagamentoFaturaAnterior> pagamentosAnteriores,
         DateTimeOffset importadaEm)
     {
-        ImportacaoFatura importacao = new(IdImportacao.FromNewVersion7Guid(), idUsuario, idCartao, periodo, vencimento, lidas, importadaEm);
+        ImportacaoFatura importacao = new(
+            IdImportacao.FromNewVersion7Guid(),
+            idUsuario,
+            idCartao,
+            periodo,
+            vencimento,
+            lidas,
+            pagamentosAnteriores,
+            importadaEm);
         importacao.RegistrarEvento(new FaturaCartaoImportadaEvent(idUsuario, importacao.Id, idCartao));
 
         return importacao;

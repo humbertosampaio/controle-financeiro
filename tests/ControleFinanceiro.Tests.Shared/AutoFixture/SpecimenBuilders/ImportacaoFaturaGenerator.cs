@@ -28,6 +28,7 @@ public sealed class ImportacaoFaturaGenerator : ISpecimenBuilder
                 context.Create<Periodo>(),
                 context.Create<VencimentoFatura>(),
                 context.Create<byte>(),
+                pagamentosAnteriores: [],
                 context.Create<DateTimeOffset>())
             .Value;
     }

@@ -1,5 +1,6 @@
 using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -132,7 +133,10 @@ internal static class ImportacaoExtensions
             await api.CadastrarBeneficiariosPendentesAsync(idUsuario, pendencias.Beneficiarios);
         }
 
-        /// <summary>Cada final sem cartão vira um cartão com o dia de vencimento da fatura.</summary>
+        /// <summary>
+        /// Cada final sem cartão vira um cartão com o dia de vencimento da fatura. O primeiro final da fatura é o principal,
+        /// que recebe o pagamento da fatura anterior, e os demais, adicionais.
+        /// </summary>
         public async Task ResolverCartoesFaturaAsync(Guid idUsuario, Fatura fatura)
         {
             PendenciasFaturaDto pendencias = await api.ListarPendenciasFaturaAsync(idUsuario, fatura);
@@ -145,6 +149,7 @@ internal static class ImportacaoExtensions
                     Sufixo = final.Sufixo.ToString(),
                     DiaVencimento = fatura.Vencimento.Value.Day,
                     DiaFechamento = DiaFechamentoCartao,
+                    Papel = final == pendencias.Finais[0] ? PapelCartao.Principal : PapelCartao.Adicional,
                 });
             }
         }

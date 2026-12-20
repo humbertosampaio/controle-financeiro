@@ -35,7 +35,7 @@ public sealed class CenarioPagamentoFatura
     public IReadOnlyList<TransacaoCartao> ImportarFatura(Cartao cartao, VencimentoFatura vencimento, params LancamentoCartao[] linhas)
     {
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _periodo, vencimento, linhas.Length, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _periodo, vencimento, linhas.Length, pagamentosAnteriores: [], _importadaEm)
             .Value;
         IReadOnlyList<TransacaoCartao> transacoes = LoteTransacoesCartaoFactory
             .Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, linhas)

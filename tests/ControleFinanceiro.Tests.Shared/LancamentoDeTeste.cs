@@ -26,8 +26,7 @@ public static class LancamentoDeTeste
         }
 
         /// <summary>
-        /// A mesma linha na fatura de um cartão; a da conta vira uma linha sem parcela. Já do cartão, a própria linha, com a
-        /// marca do <see cref="ComoPagamentoFaturaAnterior"/>.
+        /// A mesma linha na fatura de um cartão; a da conta vira uma linha sem parcela. Já do cartão, a própria linha.
         /// </summary>
         public LancamentoCartao NoCartao()
         {
@@ -71,8 +70,7 @@ public static class LancamentoDeTeste
     }
 
     /// <remarks>
-    /// Remontam a linha pelo tipo dela: a do cartão mantém a parcela e descarta a marca do <see cref="ComoPagamentoFaturaAnterior"/>,
-    /// que é a última a aplicar.
+    /// Remontam a linha pelo tipo dela: a do cartão mantém a parcela.
     /// </remarks>
     extension<T>(T lancamento)
         where T : Lancamento
@@ -138,23 +136,6 @@ public static class LancamentoDeTeste
                 lancamento.Descricao,
                 lancamento.Contraparte,
                 parcela,
-                lancamento.CategoriaBanco,
-                lancamento.Identidade);
-        }
-
-        /// <summary>
-        /// A mesma linha como o pagamento da fatura anterior: com o <see cref="Lancamento.ValorAbsoluto"/> e sem parcela. É o
-        /// último a aplicar: o <c>SemCategoria</c>, o <c>ComTextos</c>, o <c>ComIdentidade</c> e o <c>ComoSaida</c> remontam a
-        /// linha pelo <see cref="LancamentoCartao.Criar"/> e descartam a marca.
-        /// </summary>
-        public LancamentoCartao ComoPagamentoFaturaAnterior()
-        {
-            return LancamentoCartao.PagamentoFaturaAnterior(
-                lancamento.Data,
-                lancamento.Hora,
-                lancamento.ValorAbsoluto,
-                lancamento.Descricao,
-                lancamento.Contraparte,
                 lancamento.CategoriaBanco,
                 lancamento.Identidade);
         }

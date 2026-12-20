@@ -78,23 +78,6 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     }
 
     [Theory, CandidatosAutoData]
-    public void Apontar_Quando_PagamentoFaturaAnteriorNaFatura_Deve_DeixarOPagamentoAnteriorForaDoTotal(
-        [Frozen] VencimentoFatura vencimento,
-        Cartao cartao,
-        CenarioPagamentoFatura cenario,
-        LancamentoConta compra,
-        LancamentoCartao pagamentoAnterior,
-        LancamentoConta linhaSaida)
-    {
-        cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m), pagamentoAnterior.SemCategoria().ComoPagamentoFaturaAnterior());
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
-
-        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar([cartao], vencimento.Mes);
-
-        result.Should().ContainSingle().Which.FaturaCartaoAberta.Total.Should().Be((ReaisPositivo)100m);
-    }
-
-    [Theory, CandidatosAutoData]
     public void Apontar_Quando_ParcelaDeCompraAntigaNaFatura_Deve_EntrarNoTotal(
         [Frozen] VencimentoFatura vencimento,
         Cartao cartao,

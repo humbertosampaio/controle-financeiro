@@ -73,30 +73,6 @@ public sealed class TransacaoCartaoTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void EhPagamentoFaturaAnterior_Quando_LancamentoDePagamentoFatura_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
-    {
-        TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoPagamentoFaturaAnterior());
-
-        transacao.EhPagamentoFaturaAnterior.Should().BeTrue();
-    }
-
-    [Theory, UsuarioUnicoAutoData]
-    public void EhPagamentoFaturaAnterior_Quando_CompraNoCartao_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
-    {
-        TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
-
-        transacao.EhPagamentoFaturaAnterior.Should().BeFalse();
-    }
-
-    [Theory, UsuarioUnicoAutoData]
-    public void GeraDespesaAdiada_Quando_PagamentoFatura_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
-    {
-        TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoPagamentoFaturaAnterior());
-
-        transacao.GeraDespesaAdiada.Should().BeFalse();
-    }
-
-    [Theory, UsuarioUnicoAutoData]
     public void CompoeTotalFatura_Quando_CompraNoCartaoNoMesDaFatura_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, Cartao cartao, LancamentoConta lancamento)
     {
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
@@ -127,14 +103,6 @@ public sealed class TransacaoCartaoTests
         TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoSaida());
 
         transacao.CompoeTotalFatura(FaturaTransacao(cartao.EmOutroBanco(), transacao)).Should().BeFalse();
-    }
-
-    [Theory, UsuarioUnicoAutoData]
-    public void CompoeTotalFatura_Quando_PagamentoFaturaAnterior_Deve_SerFalso(TransacoesDeTeste transacoes, Cartao cartao, LancamentoCartao lancamento)
-    {
-        TransacaoCartao transacao = transacoes.DoCartao(cartao, lancamento.SemCategoria().ComoPagamentoFaturaAnterior());
-
-        transacao.CompoeTotalFatura(FaturaTransacao(cartao, transacao)).Should().BeFalse();
     }
 
     [Theory, UsuarioUnicoAutoData]

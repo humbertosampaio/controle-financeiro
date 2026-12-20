@@ -18,8 +18,9 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// original (<see cref="TransactionExtensions"/>).</item>
 /// <item>A parcela vem no <c>installmentNumber</c> e no <c>totalInstallments</c>, e não na descrição, que no Mercado
 /// Pago muda entre as parcelas da mesma compra.</item>
-/// <item>No Mercado Pago, o pagamento da fatura anterior vem no final <c>0000</c>, que não é um cartão: a leitura o
-/// repassa como veio, e o cartão principal de cada banco (#288) vai recebê-lo.</item>
+/// <item>O pagamento da fatura anterior vem com o <c>operationType</c> <c>PAGAMENTO_FATURA</c> e sai à parte dos
+/// lançamentos, como <see cref="PagamentoFaturaAnterior"/>. No Mercado Pago, ele vem no final <c>0000</c>, que não é um
+/// cartão: a leitura o repassa como veio, e a importação o guarda no cartão principal.</item>
 /// <item>O final de cada lançamento é o do <c>cardNumber</c>: o cartão da Pluggy reúne os cartões físico, virtual e
 /// adicionais.</item>
 /// <item>A identidade é composta, pela data, o valor, o <c>descriptionRaw</c> e a parcela.</item>
@@ -76,9 +77,21 @@ public static class FaturasPluggy
             return FalhasPluggy.RespostaInvalida("Uma fatura fechada da Pluggy não tem vencimento.");
 
         List<LancamentoFatura> lancamentos = [];
+        List<PagamentoFaturaAnterior> pagamentosAnteriores = [];
 
         foreach (Transaction transacao in transacoes)
         {
+            if (transacao.EhPagamentoFaturaAnterior)
+            {
+                Result<PagamentoFaturaAnterior, FalhaOpenFinance> pagamento = CriarPagamentoAnterior(transacao);
+
+                if (pagamento.IsFailure)
+                    return pagamento.Error;
+
+                pagamentosAnteriores.Add(pagamento.Value);
+                continue;
+            }
+
             Result<LancamentoFatura, FalhaOpenFinance> lancamento = CriarLancamento(transacao);
 
             if (lancamento.IsFailure)
@@ -88,34 +101,43 @@ public static class FaturasPluggy
         }
 
         return Fatura
-            .Criar(banco, (VencimentoFatura)vencimento, lancamentos)
+            .Criar(banco, (VencimentoFatura)vencimento, lancamentos, pagamentosAnteriores)
             .MapError(FalhasPluggy.RespostaInvalida);
+    }
+
+    private static Result<PagamentoFaturaAnterior, FalhaOpenFinance> CriarPagamentoAnterior(Transaction transacao)
+    {
+        Result<TextoObrigatorio, FalhaOpenFinance> descricao = transacao.ObterDescricao();
+        Result<SufixoCartao, FalhaOpenFinance> sufixo = ObterSufixo(transacao);
+
+        Result<ReaisPositivo, FalhaOpenFinance> valor = ReaisPositivo
+            .Criar(transacao.ValorCartao)
+            .MapError(_ => FalhasPluggy.RespostaInvalida("Um pagamento da fatura anterior na Pluggy tem o valor de uma compra."));
+
+        return Result
+            .Combine<FalhaOpenFinance>(descricao, sufixo, valor)
+            .Map(() => PagamentoFaturaAnterior.Criar(transacao.DataCompra, valor.Value, descricao.Value, sufixo.Value));
+    }
+
+    private static Result<SufixoCartao, FalhaOpenFinance> ObterSufixo(Transaction transacao)
+    {
+        return SufixoCartao
+            .Criar(transacao.FinalCartao)
+            .MapError(_ => FalhasPluggy.RespostaInvalida("Uma transação do cartão na Pluggy não traz o final do cartão."));
     }
 
     private static Result<LancamentoFatura, FalhaOpenFinance> CriarLancamento(Transaction transacao)
     {
         Result<TextoObrigatorio, FalhaOpenFinance> descricao = transacao.ObterDescricao();
-
-        Result<SufixoCartao, FalhaOpenFinance> sufixo = SufixoCartao
-            .Criar(transacao.FinalCartao)
-            .MapError(_ => FalhasPluggy.RespostaInvalida("Uma transação do cartão na Pluggy não traz o final do cartão."));
-
+        Result<SufixoCartao, FalhaOpenFinance> sufixo = ObterSufixo(transacao);
         Result<Parcela?, FalhaOpenFinance> parcela = ObterParcela(transacao);
 
-        if (descricao.IsFailure)
-            return descricao.Error;
-
-        if (sufixo.IsFailure)
-            return sufixo.Error;
-
-        if (parcela.IsFailure)
-            return parcela.Error;
-
-        return Montar(transacao, descricao.Value, parcela.Value)
-            .Map(lancamento => LancamentoFatura.Criar(lancamento, sufixo.Value));
+        return Result
+            .Combine<FalhaOpenFinance>(descricao, sufixo, parcela)
+            .Map(() => LancamentoFatura.Criar(Montar(transacao, descricao.Value, parcela.Value), sufixo.Value));
     }
 
-    private static Result<LancamentoCartao, FalhaOpenFinance> Montar(Transaction transacao, TextoObrigatorio descricao, Parcela? parcela)
+    private static LancamentoCartao Montar(Transaction transacao, TextoObrigatorio descricao, Parcela? parcela)
     {
         DateOnly data = transacao.DataCompra;
         Reais valor = transacao.ValorCartao;
@@ -125,20 +147,7 @@ public static class FaturasPluggy
             .ComTexto(transacao.DescriptionRaw)
             .ComParcela(parcela);
 
-        if (!transacao.EhPagamentoFaturaAnterior)
-            return LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela, categoriaBanco: null, identidade);
-
-        return ReaisPositivo
-            .Criar(valor)
-            .MapError(_ => FalhasPluggy.RespostaInvalida("Um pagamento da fatura anterior na Pluggy tem o valor de uma compra."))
-            .Map(valorPagamento => LancamentoCartao.PagamentoFaturaAnterior(
-                data,
-                hora: null,
-                valorPagamento,
-                descricao,
-                contraparte: null,
-                categoriaBanco: null,
-                identidade));
+        return LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela, categoriaBanco: null, identidade);
     }
 
     private static Result<Parcela?, FalhaOpenFinance> ObterParcela(Transaction transacao)

@@ -38,6 +38,10 @@ public sealed class Periodo : ValueObject
         return new Periodo(Inicio.AddDays(-diasAntes), Fim.AddDays(diasDepois));
     }
 
+    /// <summary>O menor período que contém os dois, do início mais cedo ao fim mais tarde.</summary>
+    public Periodo Unir(Periodo outro) =>
+        new(Inicio < outro.Inicio ? Inicio : outro.Inicio, Fim > outro.Fim ? Fim : outro.Fim);
+
     protected override IEnumerable<object?> GetEqualityComponents()
     {
         yield return Inicio;

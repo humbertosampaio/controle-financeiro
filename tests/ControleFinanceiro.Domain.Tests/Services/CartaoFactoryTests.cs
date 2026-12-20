@@ -188,6 +188,36 @@ public sealed class CartaoFactoryTests
     }
 
     [Theory, DomainAutoData]
+    public void ObterPrincipal_Quando_BancoComPrincipal_Deve_RetornarOPrincipal(Cartao vigente, SufixoCartao sufixo)
+    {
+        Cartao adicional = vigente.OutroFinal(sufixo);
+        CartaoFactory.AlterarPapel([vigente, adicional], vigente, PapelCartao.Principal);
+
+        Maybe<Cartao> result = CartaoFactory.ObterPrincipal(vigente.IdUsuario, [adicional, vigente], vigente.Banco);
+
+        result.Should().HaveValue(vigente);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterPrincipal_Quando_PrincipalSoEmOutroBanco_Deve_RetornarVazio(Cartao vigente)
+    {
+        CartaoFactory.AlterarPapel([vigente], vigente, PapelCartao.Principal);
+        Banco outroBanco = Banco.List.First(banco => banco != vigente.Banco);
+
+        Maybe<Cartao> result = CartaoFactory.ObterPrincipal(vigente.IdUsuario, [vigente], outroBanco);
+
+        result.Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterPrincipal_Quando_ListaComCartaoDeOutroUsuario_Deve_LancarExcecao(IdUsuario idUsuario, Cartao cartaoDeOutroUsuario)
+    {
+        Action act = () => CartaoFactory.ObterPrincipal(idUsuario, [cartaoDeOutroUsuario], cartaoDeOutroUsuario.Banco);
+
+        act.Should().ThrowExactly<ArgumentException>();
+    }
+
+    [Theory, DomainAutoData]
     public void ObterDosFinais_Quando_FinaisComCartao_Deve_DevolverUmCartaoPorFinalNaOrdemDosFinais(
         [Frozen] IdUsuario idUsuario,
         [Frozen] Banco banco,

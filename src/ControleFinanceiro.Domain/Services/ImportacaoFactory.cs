@@ -31,7 +31,13 @@ public static class ImportacaoFactory
     /// <param name="importacoesFaturaMes">As importações de fatura do usuário com vencimento no mês do <paramref name="vencimento"/>.</param>
     /// <param name="vencimento">O vencimento da fatura importada.</param>
     /// <param name="lidas">Quantos lançamentos a fatura do cartão trazia.</param>
-    /// <exception cref="ArgumentException">Quando um cartão ou uma importação é de outro usuário.</exception>
+    /// <param name="pagamentosAnteriores">
+    /// Os pagamentos da fatura anterior que a fatura traz, só na importação do principal vigente, e vazio nas dos demais
+    /// cartões.
+    /// </param>
+    /// <exception cref="ArgumentException">
+    /// Quando um cartão ou uma importação é de outro usuário, ou quando há pagamento e o cartão não é o principal.
+    /// </exception>
     public static Result<ImportacaoFatura, Erro> Registrar(
         Cartao cartao,
         IReadOnlyCollection<Cartao> cartoesUsuario,
@@ -39,8 +45,12 @@ public static class ImportacaoFactory
         Periodo periodo,
         VencimentoFatura vencimento,
         int lidas,
+        IReadOnlyCollection<PagamentoFaturaAnterior> pagamentosAnteriores,
         DateTimeOffset importadaEm)
     {
+        if (pagamentosAnteriores.Count > 0 && cartao.Papel != PapelCartao.Principal)
+            throw new ArgumentException("O pagamento da fatura anterior é só do cartão principal.", nameof(pagamentosAnteriores));
+
         return ConferirVencimentoFatura(cartao.IdUsuario, cartao.Banco, vencimento, cartoesFatura: [cartao], cartoesUsuario, importacoesFaturaMes)
             .Map(() => ImportacaoFatura.Registrar(
                 cartao.IdUsuario,
@@ -48,6 +58,7 @@ public static class ImportacaoFactory
                 periodo,
                 vencimento,
                 lidas,
+                pagamentosAnteriores,
                 importadaEm));
     }
 

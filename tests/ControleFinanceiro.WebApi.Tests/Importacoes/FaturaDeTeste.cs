@@ -8,8 +8,8 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 
 /// <summary>
 /// Uma fatura de dois cartões, montada pelo AutoFixture a partir de lançamentos gerados, com um papel para cada um. O
-/// cartão físico traz duas compras à vista, uma compra parcelada e o pagamento da fatura anterior; o virtual, uma compra à
-/// vista, uma compra que se repete e um estorno. O construtor só ajusta o que a fatura exige: o sinal de cada papel e as
+/// cartão físico, o principal, traz duas compras à vista e uma compra parcelada; o virtual, uma compra à vista, uma compra
+/// que se repete e um estorno. À parte, o pagamento da fatura anterior, no final do físico. O construtor só ajusta o que a fatura exige: o sinal de cada papel e as
 /// datas, para que o vencimento feche com as compras (<see cref="Fatura.ConferirVencimento"/>).
 /// </summary>
 /// <remarks>
@@ -57,8 +57,8 @@ public sealed class FaturaDeTeste
     /// <summary>Do cartão físico, numa parcela que não é a primeira nem a última.</summary>
     public LancamentoCartao CompraParcelada { get; }
 
-    /// <summary>Do cartão físico, a entrada que paga a fatura anterior.</summary>
-    public LancamentoCartao PagamentoFaturaAnterior { get; }
+    /// <summary>O pagamento da fatura anterior, no final do cartão físico.</summary>
+    public PagamentoFaturaAnterior PagamentoFaturaAnterior { get; }
 
     /// <summary>A entrada do cartão virtual que estorna uma compra.</summary>
     public LancamentoCartao Estorno { get; }
@@ -84,7 +84,7 @@ public sealed class FaturaDeTeste
         LancamentoCartao compraRepetida,
         LancamentoCartao compraParcelada,
         LancamentoCartao estorno,
-        LancamentoCartao pagamentoFaturaAnterior)
+        PagamentoFaturaAnterior pagamentoFaturaAnterior)
     {
         MesReferencia mesCompras = mesVencimento.Anterior();
 
@@ -98,7 +98,11 @@ public sealed class FaturaDeTeste
         CompraRepetida = CompraNoMes(compraRepetida, mesCompras);
         CompraParcelada = Parcelada(compraParcelada, mesCompras);
         Estorno = Remontar(NoMes(estorno, mesCompras, parcela: null).ComoEntrada());
-        PagamentoFaturaAnterior = Remontar(NoMes(pagamentoFaturaAnterior, mesCompras, parcela: null)).ComoPagamentoFaturaAnterior();
+        PagamentoFaturaAnterior = Domain.Importacoes.PagamentoFaturaAnterior.Criar(
+            mesCompras.Inicio,
+            pagamentoFaturaAnterior.Valor,
+            pagamentoFaturaAnterior.Descricao,
+            sufixoFisico);
     }
 
     public Fatura Completa() => Montar(Lancamentos(CompraParcelada));
@@ -122,17 +126,19 @@ public sealed class FaturaDeTeste
     /// parcelada na <see cref="ParcelaSeguinte"/>, como o banco que repete na fatura seguinte o que a anterior já trazia.
     /// </summary>
     public Fatura NaFaturaSeguinte() =>
-        Fatura.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Lancamentos(NaParcelaSeguinte(CompraParcelada))).Value;
+        Fatura.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Lancamentos(NaParcelaSeguinte(CompraParcelada)), [PagamentoFaturaAnterior]).Value;
 
     /// <summary>A fatura completa sem o <see cref="PagamentoFaturaAnterior"/>, como a primeira fatura do cartão.</summary>
-    public Fatura SemPagamentoFaturaAnterior() =>
-        Montar(Lancamentos(CompraParcelada).Where(l => !l.Lancamento.EhPagamentoFaturaAnterior));
+    public Fatura SemPagamentoFaturaAnterior() => Fatura.Criar(Banco, Vencimento, Lancamentos(CompraParcelada), pagamentosAnteriores: []).Value;
+
+    /// <summary>A fatura só com o <see cref="PagamentoFaturaAnterior"/>, sem compras, como a de um mês sem uso do cartão.</summary>
+    public Fatura ApenasPagamentoFaturaAnterior() => Montar([]);
 
     /// <summary>
     /// A fatura completa vencendo no <see cref="VencimentoEmpurrado"/>, como o banco que empurra o vencimento de um fim de
     /// semana ou feriado para o dia útil seguinte.
     /// </summary>
-    public Fatura ComVencimentoEmpurrado() => Fatura.Criar(Banco, VencimentoEmpurrado, Lancamentos(CompraParcelada)).Value;
+    public Fatura ComVencimentoEmpurrado() => Fatura.Criar(Banco, VencimentoEmpurrado, Lancamentos(CompraParcelada), [PagamentoFaturaAnterior]).Value;
 
     /// <summary>A fatura só com os lançamentos de um cartão, como a de um cartão importada à parte.</summary>
     public Fatura ApenasLancamentosFinal(SufixoCartao sufixo) =>
@@ -150,14 +156,13 @@ public sealed class FaturaDeTeste
             LancamentoFatura.Criar(CompraAVistaVirtual, SufixoVirtual),
             LancamentoFatura.Criar(parcelada, SufixoFisico),
             LancamentoFatura.Criar(OutraCompraAVista, SufixoFisico),
-            LancamentoFatura.Criar(PagamentoFaturaAnterior, SufixoFisico),
             LancamentoFatura.Criar(Estorno, SufixoVirtual),
             LancamentoFatura.Criar(CompraRepetida, SufixoVirtual),
             LancamentoFatura.Criar(CompraRepetida, SufixoVirtual),
         ];
     }
 
-    private Fatura Montar(IEnumerable<LancamentoFatura> lancamentos) => Fatura.Criar(Banco, Vencimento, lancamentos).Value;
+    private Fatura Montar(IEnumerable<LancamentoFatura> lancamentos) => Fatura.Criar(Banco, Vencimento, lancamentos, [PagamentoFaturaAnterior]).Value;
 
     private LancamentoCartao NaParcelaSeguinte(LancamentoCartao parcelada) =>
         Remontar(parcelada.NaFatura(parcelada.Data, ParcelaSeguinte));

@@ -6,16 +6,19 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
+using CartoesFatura = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Cartoes.Cartao> Cartoes, CSharpFunctionalExtensions.Maybe<ControleFinanceiro.Domain.Cartoes.Cartao> Principal);
 using LoteCartao = (ControleFinanceiro.Domain.Cartoes.Cartao Cartao, ControleFinanceiro.Domain.Importacoes.ImportacaoFatura Importacao, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Transacoes.TransacaoCartao> Transacoes, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Despesas.DespesaParcelada> DespesasParceladas);
 
 namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
 /// O que a importação de uma fatura faz depois de lida da fonte: confere o vencimento com as compras
-/// (<see cref="Fatura.ConferirVencimento"/>), que todo final já tem cartão, que a fatura não foi importada com outro
+/// (<see cref="Fatura.ConferirVencimento"/>), que todo final já tem cartão, que o banco tem o principal quando a fatura
+/// traz o pagamento da fatura anterior, que vai para a importação dele, que a fatura não foi importada com outro
 /// vencimento no mesmo mês (<see cref="ImportacaoFactory.ConferirVencimentoFatura"/>) e que toda categoria do banco
 /// já é alias, conta os textos de beneficiário sem alias e acrescenta, de cada cartão, a importação, só as transações
 /// novas e as despesas parceladas que faltam, e, das compras à vista novas sem despesa prevista, as despesas adiadas já
@@ -89,6 +92,7 @@ public sealed class ImportacaoFaturaAppService
         return await fatura
             .ConferirVencimento()
             .Bind(() => CartaoFactory.ObterDosFinais(idUsuario, cartoesDoUsuario, fatura.Banco, fatura.Sufixos))
+            .Bind(cartoes => IncluirPrincipal(idUsuario, cartoesDoUsuario, fatura, cartoes))
             .Bind(cartoes => MontarLotes(
                 idUsuario,
                 cartoesDoUsuario,
@@ -113,6 +117,29 @@ public sealed class ImportacaoFaturaAppService
                 ct));
     }
 
+    /// <summary>
+    /// Na fatura que traz o pagamento da fatura anterior, acrescenta o principal vigente aos cartões dos finais, quando ele
+    /// não tem compra nela. Falha com <see cref="ErroCartaoPrincipalNaoDefinido"/> quando o banco não tem principal.
+    /// </summary>
+    private static Result<CartoesFatura, Erro> IncluirPrincipal(
+        IdUsuario idUsuario,
+        IReadOnlyList<Cartao> cartoesDoUsuario,
+        Fatura fatura,
+        IReadOnlyList<Cartao> cartoesFinais)
+    {
+        if (fatura.PagamentosAnteriores.Count == 0)
+            return (cartoesFinais, Maybe<Cartao>.None);
+
+        Maybe<Cartao> principal = CartaoFactory.ObterPrincipal(idUsuario, cartoesDoUsuario, fatura.Banco);
+
+        if (principal.HasNoValue)
+            return ErroCartaoPrincipalNaoDefinido.Instancia;
+
+        IReadOnlyList<Cartao> cartoes = cartoesFinais.Contains(principal.Value) ? cartoesFinais : [.. cartoesFinais, principal.Value];
+
+        return (cartoes, principal);
+    }
+
     /// <summary>Para no primeiro lote que falhar.</summary>
     private Result<IReadOnlyList<LoteCartao>, Erro> MontarLotes(
         IdUsuario idUsuario,
@@ -122,12 +149,12 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
         Fatura fatura,
-        IReadOnlyList<Cartao> cartoes)
+        CartoesFatura cartoes)
     {
         DateTimeOffset importadaEm = _timeProvider.GetUtcNow();
         List<LoteCartao> lotes = [];
 
-        foreach (Cartao cartao in cartoes)
+        foreach (Cartao cartao in cartoes.Cartoes)
         {
             Result<LoteCartao, Erro> lote = MontarLote(
                 idUsuario,
@@ -138,6 +165,7 @@ public sealed class ImportacaoFaturaAppService
                 parceladasDoUsuario,
                 fatura,
                 cartao,
+                ehPrincipal: cartoes.Principal.HasValue && cartoes.Principal.Value == cartao,
                 importadaEm);
             if (lote.IsFailure)
                 return lote.Error;
@@ -148,6 +176,25 @@ public sealed class ImportacaoFaturaAppService
         return lotes;
     }
 
+    /// <summary>
+    /// O período da importação do cartão: o das compras dele e, no principal, também o dos pagamentos da fatura anterior.
+    /// O cartão só chega aqui com compra na fatura ou, o principal, com pagamento, então um dos dois existe.
+    /// </summary>
+    private static Periodo PeriodoImportacao(Fatura fatura, Cartao cartao, bool ehPrincipal)
+    {
+        Maybe<Periodo> compras = fatura.PeriodoCartao(cartao.Sufixo);
+        Maybe<Periodo> pagamentos = ehPrincipal ? fatura.PeriodoPagamentosAnteriores : Maybe<Periodo>.None;
+
+        if (compras.HasValue && pagamentos.HasValue)
+            return compras.Value.Unir(pagamentos.Value);
+
+        return compras.Or(pagamentos).Value;
+    }
+
+    /// <param name="ehPrincipal">
+    /// Se o cartão é o principal de uma fatura com pagamento da fatura anterior: a importação dele guarda o pagamento, e
+    /// ele pode não ter compra na fatura.
+    /// </param>
     private static Result<LoteCartao, Erro> MontarLote(
         IdUsuario idUsuario,
         IReadOnlyList<Cartao> cartoesUsuario,
@@ -157,21 +204,28 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
         Fatura fatura,
         Cartao cartao,
+        bool ehPrincipal,
         DateTimeOffset importadaEm)
     {
-        IReadOnlyList<LancamentoCartao> lancamentos = fatura.LancamentosCartao(cartao.Sufixo);
+        bool temCompras = fatura.Sufixos.Contains(cartao.Sufixo);
+        IReadOnlyList<LancamentoCartao> lancamentos = temCompras ? fatura.LancamentosCartao(cartao.Sufixo) : [];
 
-        return ImportacaoFactory
-            .Registrar(
-                cartao,
-                cartoesUsuario,
-                importacoesFaturaMes,
-                fatura.PeriodoCartao(cartao.Sufixo),
-                fatura.Vencimento,
-                lancamentos.Count,
-                importadaEm)
-            .Bind(importacao => LoteTransacoesCartaoFactory
-                .Criar(idUsuario, categoriasDoUsuario, cartao, importacao, lancamentos)
+        Result<ImportacaoFatura, Erro> importacao = ImportacaoFactory.Registrar(
+            cartao,
+            cartoesUsuario,
+            importacoesFaturaMes,
+            PeriodoImportacao(fatura, cartao, ehPrincipal),
+            fatura.Vencimento,
+            lancamentos.Count,
+            ehPrincipal ? fatura.PagamentosAnteriores : [],
+            importadaEm);
+
+        if (!temCompras)
+            return importacao.Map(registrada => (LoteCartao)(cartao, registrada, [], []));
+
+        return importacao
+            .Bind(registrada => LoteTransacoesCartaoFactory
+                .Criar(idUsuario, categoriasDoUsuario, cartao, registrada, lancamentos)
                 .Map(transacoes =>
                 {
                     IReadOnlyList<DespesaParcelada> despesasParceladas = DespesaParceladaFactory.CriarDaFatura(
@@ -182,7 +236,7 @@ public sealed class ImportacaoFaturaAppService
                         fatura,
                         parceladasDoUsuario);
 
-                    return (cartao, importacao, transacoes, despesasParceladas);
+                    return (cartao, registrada, transacoes, despesasParceladas);
                 }));
     }
 

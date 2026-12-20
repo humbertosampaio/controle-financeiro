@@ -58,34 +58,6 @@ public sealed class LoteTransacoesCartaoFactoryTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_PagamentoFatura_Deve_CopiarAMarcaParaATransacao(
-        [Frozen] IdUsuario idUsuario,
-        [Frozen] Cartao cartao,
-        ImportacaoFatura importacao,
-        LancamentoCartao lancamento)
-    {
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento.ComoPagamentoFaturaAnterior()]);
-
-        result.Should().Succeed()
-            .Which.Should().ContainSingle()
-            .Which.EhPagamentoFaturaAnterior.Should().BeTrue();
-    }
-
-    [Theory, DomainAutoData]
-    public void Criar_Quando_SoAMarcaDePagamentoFaturaDifere_Deve_GerarAMesmaChave(
-        [Frozen] IdUsuario idUsuario,
-        [Frozen] Cartao cartao,
-        ImportacaoFatura importacao,
-        LancamentoCartao lancamento)
-    {
-        TransacaoCartao semMarca = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento]).Value.Single();
-
-        TransacaoCartao comMarca = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento.ComoPagamentoFaturaAnterior()]).Value.Single();
-
-        comMarca.Chave.Should().Be(semMarca.Chave);
-    }
-
-    [Theory, DomainAutoData]
     public void Criar_Quando_IdentidadesCompostasPeloMesmoIdentificador_Deve_GerarUmaTransacaoParaCadaPeloOrdinal(
         [Frozen] IdUsuario idUsuario,
         [Frozen] Cartao cartao,

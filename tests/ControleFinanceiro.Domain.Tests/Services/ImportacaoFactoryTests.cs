@@ -39,13 +39,55 @@ public sealed class ImportacaoFactoryTests
         DateTimeOffset importadaEm)
     {
         ImportacaoFatura result = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], periodo, vencimento, lidas, importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], periodo, vencimento, lidas, pagamentosAnteriores: [], importadaEm)
             .Value;
 
         result.IdUsuario.Should().Be(cartao.IdUsuario);
         result.IdCartao.Should().Be(cartao.Id);
         result.Vencimento.Should().Be(vencimento);
         result.MesVencimento.Should().Be(vencimento.Mes);
+    }
+
+    [Theory, DomainAutoData]
+    public void Registrar_Quando_PagamentoAnteriorNoPrincipal_Deve_GuardarOsPagamentos(
+        Cartao cartao,
+        Periodo periodo,
+        VencimentoFatura vencimento,
+        byte lidas,
+        PagamentoFaturaAnterior pagamento,
+        DateTimeOffset importadaEm)
+    {
+        CartaoFactory.AlterarPapel([cartao], cartao, PapelCartao.Principal);
+
+        ImportacaoFatura result = ImportacaoFactory
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], periodo, vencimento, lidas, [pagamento], importadaEm)
+            .Value;
+
+        result.PagamentosAnteriores.Should().Equal(pagamento);
+    }
+
+    [Theory, DomainAutoData]
+    public void Registrar_Quando_PagamentoAnteriorEmCartaoNaoPrincipal_Deve_LancarExcecao(
+        Cartao cartao,
+        Periodo periodo,
+        VencimentoFatura vencimento,
+        byte lidas,
+        PagamentoFaturaAnterior pagamento,
+        DateTimeOffset importadaEm)
+    {
+        CartaoFactory.AlterarPapel([cartao], cartao, PapelCartao.Adicional);
+
+        Action registrar = () => ImportacaoFactory.Registrar(
+            cartao,
+            cartoesUsuario: [cartao],
+            importacoesFaturaMes: [],
+            periodo,
+            vencimento,
+            lidas,
+            [pagamento],
+            importadaEm);
+
+        registrar.Should().ThrowExactly<ArgumentException>().WithParameterName("pagamentosAnteriores");
     }
 
     [Theory, DomainAutoData]
@@ -57,7 +99,7 @@ public sealed class ImportacaoFactoryTests
         DateTimeOffset importadaEm)
     {
         ImportacaoFatura result = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], periodo, vencimento, lidas, importadaEm)
+            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], periodo, vencimento, lidas, pagamentosAnteriores: [], importadaEm)
             .Value;
 
         result.Eventos.Should().Equal(new FaturaCartaoImportadaEvent(cartao.IdUsuario, result.Id, cartao.Id));
@@ -89,6 +131,7 @@ public sealed class ImportacaoFactoryTests
             periodo,
             vencimento,
             lidas: -1,
+            pagamentosAnteriores: [],
             importadaEm);
 
         registrar.Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lidas");
@@ -119,6 +162,7 @@ public sealed class ImportacaoFactoryTests
             importada.Periodo,
             VencimentoFatura.Projetado(mes, outroDia),
             importada.Lidas,
+            pagamentosAnteriores: [],
             importada.ImportadaEm);
 
         result.Should().Fail().Which.Should().Be(ErroFaturaJaImportadaComOutroVencimento.Instancia);

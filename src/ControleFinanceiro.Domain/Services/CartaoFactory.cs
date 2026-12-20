@@ -93,17 +93,29 @@ public static class CartaoFactory
         return DoFinal(cartoesDoUsuario, banco, sufixo);
     }
 
+    /// <summary>O principal vigente do banco, o dono do pagamento da fatura; vazio quando o banco não tem.</summary>
+    /// <param name="cartoesDoUsuario">Todos os cartões do usuário, e só os dele.</param>
+    /// <exception cref="ArgumentException">Quando a lista traz um cartão de outro usuário.</exception>
+    public static Maybe<Cartao> ObterPrincipal(IdUsuario idUsuario, IReadOnlyCollection<Cartao> cartoesDoUsuario, Banco banco)
+    {
+        cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
+        return Principal(cartoesDoUsuario, banco);
+    }
+
     /// <summary>
-    /// O principal vigente do banco, quando há, vira substituído, com a origem de quem o substituiu. O banco tem no máximo
-    /// um principal, regra que só esta factory mantém.
+    /// O principal vigente do banco, quando há, vira substituído, com a origem de quem o substituiu.
     /// </summary>
     private static void SubstituirPrincipal(IEnumerable<Cartao> cartoes, Banco banco, OrigemPapelCartao origemPapel)
     {
-        Maybe<Cartao> principal = cartoes.TryFirst(c => c.Banco == banco && c.Papel == PapelCartao.Principal);
+        Maybe<Cartao> principal = Principal(cartoes, banco);
 
         if (principal.HasValue)
             principal.Value.AlterarPapel(PapelCartao.Substituido, origemPapel);
     }
+
+    /// <summary>O banco tem no máximo um principal, regra que só esta factory mantém.</summary>
+    private static Maybe<Cartao> Principal(IEnumerable<Cartao> cartoes, Banco banco) =>
+        cartoes.TryFirst(c => c.Banco == banco && c.Papel == PapelCartao.Principal);
 
     private static Maybe<Cartao> DoFinal(IReadOnlyCollection<Cartao> cartoes, Banco banco, SufixoCartao sufixo)
     {

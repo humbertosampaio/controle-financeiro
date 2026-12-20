@@ -21,7 +21,11 @@ public static class CartoesDeTeste
         public Fatura FaturaCom(VencimentoFatura vencimento, params LancamentoCartao[] lancamentos)
         {
             return Fatura
-                .Criar(cartao.Banco, vencimento, lancamentos.Select(lancamento => LancamentoFatura.Criar(lancamento, cartao.Sufixo)))
+                .Criar(
+                    cartao.Banco,
+                    vencimento,
+                    lancamentos.Select(lancamento => LancamentoFatura.Criar(lancamento, cartao.Sufixo)),
+                    pagamentosAnteriores: [])
                 .Value;
         }
 

@@ -58,8 +58,49 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
         TransacaoCartao parcelada = transacoes.Should().ContainSingle(t => t.EhParcelada).Subject;
         parcelada.Parcela.Should().Be(fatura.Parcela);
         parcelada.CategoriaBanco.Should().Be(fatura.CompraParcelada.CategoriaBanco);
-        transacoes.Should().ContainSingle(t => t.EhPagamentoFaturaAnterior)
-            .Which.Descricao.Should().Be(fatura.PagamentoFaturaAnterior.Descricao);
+        Cartao principal = cartoes.Single(c => c.Papel == PapelCartao.Principal);
+        importacoes.Single(i => i.IdCartao == principal.Id).PagamentosAnteriores.Should().Equal(fatura.PagamentoFaturaAnterior);
+        importacoes.Where(i => i.IdCartao != principal.Id).Should().OnlyContain(i => i.PagamentosAnteriores.Count == 0);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Importar_Quando_PrincipalSemComprasNaFatura_Deve_GravarAImportacaoDeleSoComOPagamentoAnterior(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverPendenciasFaturaAsync(idUsuario, fatura.Completa());
+        Fatura soVirtual = fatura.ApenasLancamentosFinal(fatura.SufixoVirtual);
+
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, soVirtual);
+
+        Cartao principal = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Papel == PapelCartao.Principal);
+        principal.Sufixo.Should().Be(fatura.SufixoFisico);
+        ImportacaoFatura importacaoPrincipal = (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>()))
+            .Should().ContainSingle(i => i.IdCartao == principal.Id).Subject;
+        importacaoPrincipal.Lidas.Should().Be(0);
+        importacaoPrincipal.PagamentosAnteriores.Should().Equal(fatura.PagamentoFaturaAnterior);
+        (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Should().NotContain(t => t.IdCartao == principal.Id);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Importar_Quando_PagamentoAnteriorSemPrincipalNoBanco_Deve_FalharSemGravar(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        AdicionarCartaoRequest cartao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Fatura soFisico = fatura.ApenasLancamentosFinal(fatura.SufixoFisico);
+        await _api.AdicionarCartaoAsync(
+            idUsuario,
+            cartao with { Banco = fatura.Banco, Sufixo = fatura.SufixoFisico, Papel = PapelCartao.Adicional });
+        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, soFisico);
+        await _api.ResolverCategoriasFaturaAsync(idUsuario, soFisico);
+
+        Result<FaturaImportadaDto, Erro> importacao = await _api.ImportarFaturaAsync(idUsuario, soFisico);
+
+        importacao.Should().FailWith(ErroCartaoPrincipalNaoDefinido.Instancia);
+        await _api.DeveEstarSemImportacaoAsync();
     }
 
     [Theory, ApiAutoData]
@@ -107,7 +148,7 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
         DiaVencimentoCartao diaForaCiclo = (DiaVencimentoCartao)(fatura.Vencimento.Value.Day % DiaVencimentoCartao.Maximo + 1);
         Guid idCartao = await _api.AdicionarCartaoAsync(
             idUsuario,
-            cartao with { Banco = fatura.Banco, Sufixo = fatura.SufixoFisico, DiaVencimento = diaForaCiclo });
+            cartao with { Banco = fatura.Banco, Sufixo = fatura.SufixoFisico, DiaVencimento = diaForaCiclo, Papel = PapelCartao.Principal });
 
         FaturaImportadaDto importada = await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
 
