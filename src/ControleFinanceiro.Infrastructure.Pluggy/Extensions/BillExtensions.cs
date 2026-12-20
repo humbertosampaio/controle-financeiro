@@ -14,8 +14,10 @@ internal static class BillExtensions
         /// <summary>O dia do vencimento; vazio quando a Pluggy não o informa.</summary>
         public DateOnly? DataVencimento => fatura.DueDate is DateTime vencimento ? DateOnly.FromDateTime(vencimento) : null;
 
+        /// <summary>O dia do fechamento; vazio quando a Pluggy não o informa.</summary>
+        public DateOnly? DataFechamento => fatura.BillClosingDate is DateTime fechamento ? DateOnly.FromDateTime(fechamento) : null;
+
         /// <summary>Verdadeiro quando a fatura fechou antes do início do período.</summary>
-        public bool FechouAntes(Periodo periodo) =>
-            fatura.BillClosingDate is DateTime fechamento && DateOnly.FromDateTime(fechamento) < periodo.Inicio;
+        public bool FechouAntes(Periodo periodo) => fatura.DataFechamento < periodo.Inicio;
     }
 }

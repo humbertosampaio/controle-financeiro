@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220031950_PagamentoFaturaAnteriorNaImportacao";
+    public override string LastMigrationId => "20261220184945_AmpliaDiaVencimentoCartao";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -111,7 +111,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_cartoes_dia_fechamento", "dia_fechamento BETWEEN 1 AND 31");
 
-                        t.HasCheckConstraint("CK_cartoes_dia_vencimento", "dia_vencimento BETWEEN 1 AND 24");
+                        t.HasCheckConstraint("CK_cartoes_dia_vencimento", "dia_vencimento BETWEEN 1 AND 31");
 
                         t.HasCheckConstraint("CK_cartoes_sufixo", "sufixo ~ '^[0-9]{4}$'");
                     });
@@ -552,8 +552,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_transacoes_origem", "(tipo = 'conta' AND id_conta IS NOT NULL AND id_cartao IS NULL) OR (tipo = 'cartao' AND id_cartao IS NOT NULL AND id_conta IS NULL)");
 
-                        t.HasCheckConstraint("CK_transacoes_pagamento_fatura_anterior", "(tipo = 'cartao') = (eh_pagamento_fatura_anterior IS NOT NULL) AND (eh_pagamento_fatura_anterior IS NOT TRUE OR (valor >= 0 AND parcela_numero IS NULL))");
-
                         t.HasCheckConstraint("CK_transacoes_parcela", "num_nulls(parcela_numero, parcela_total) = 2 OR (num_nulls(parcela_numero, parcela_total) = 0 AND parcela_total >= 2 AND parcela_numero BETWEEN 1 AND parcela_total AND tipo = 'cartao')");
                     });
 
@@ -866,8 +864,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_transacoes_origem", "(tipo = 'conta' AND id_conta IS NOT NULL AND id_cartao IS NULL) OR (tipo = 'cartao' AND id_cartao IS NOT NULL AND id_conta IS NULL)");
 
-                        t.HasCheckConstraint("CK_transacoes_pagamento_fatura_anterior", "(tipo = 'cartao') = (eh_pagamento_fatura_anterior IS NOT NULL) AND (eh_pagamento_fatura_anterior IS NOT TRUE OR (valor >= 0 AND parcela_numero IS NULL))");
-
                         t.HasCheckConstraint("CK_transacoes_parcela", "num_nulls(parcela_numero, parcela_total) = 2 OR (num_nulls(parcela_numero, parcela_total) = 0 AND parcela_total >= 2 AND parcela_numero BETWEEN 1 AND parcela_total AND tipo = 'cartao')");
                     });
 
@@ -895,8 +891,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", "(tipo = 'cartao') = (mes_vencimento_fatura IS NOT NULL)");
 
                         t.HasCheckConstraint("CK_transacoes_origem", "(tipo = 'conta' AND id_conta IS NOT NULL AND id_cartao IS NULL) OR (tipo = 'cartao' AND id_cartao IS NOT NULL AND id_conta IS NULL)");
-
-                        t.HasCheckConstraint("CK_transacoes_pagamento_fatura_anterior", "(tipo = 'cartao') = (eh_pagamento_fatura_anterior IS NOT NULL) AND (eh_pagamento_fatura_anterior IS NOT TRUE OR (valor >= 0 AND parcela_numero IS NULL))");
 
                         t.HasCheckConstraint("CK_transacoes_parcela", "num_nulls(parcela_numero, parcela_total) = 2 OR (num_nulls(parcela_numero, parcela_total) = 0 AND parcela_total >= 2 AND parcela_numero BETWEEN 1 AND parcela_total AND tipo = 'cartao')");
                     });

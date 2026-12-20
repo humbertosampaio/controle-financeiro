@@ -36,6 +36,18 @@ public sealed class CartaoOpenFinance : OrigemOpenFinance
         return new CartaoOpenFinance(banco, referencia, sufixoPrincipal, sufixosAdicionais);
     }
 
+    /// <summary>
+    /// O papel que a fonte dá ao final: o principal vigente, um adicional ou, quando ela não diz de quem é, a classificar.
+    /// A fonte não separa o virtual do adicional.
+    /// </summary>
+    public PapelCartao ObterPapel(SufixoCartao sufixo)
+    {
+        if (sufixo == SufixoPrincipal)
+            return PapelCartao.Principal;
+
+        return SufixosAdicionais.Contains(sufixo) ? PapelCartao.Adicional : PapelCartao.AClassificar;
+    }
+
     protected override IEnumerable<object?> ComponentesIgualdadeOrigem()
     {
         yield return SufixoPrincipal;

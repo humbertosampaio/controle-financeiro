@@ -57,7 +57,7 @@ public static class GeracaoDespesasDoMesService
         if (recorrente.IdCartao is not IdCartao idCartao)
             return GerarComPagamentoImediato(recorrente, mesReferencia);
 
-        Cartao cartao = cartoesDoUsuario.FirstOrDefault(c => c.Id == idCartao)
+        Cartao cartao = cartoesDoUsuario.Obter(idCartao).GetValueOrDefault()
             ?? throw new ArgumentException("O cartão de uma despesa recorrente não está na lista.", nameof(cartoesDoUsuario));
 
         return GerarComPagamentoAdiado(recorrente, cartao, mesReferencia);

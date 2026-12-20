@@ -24,6 +24,9 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <item>O final de cada lançamento é o do <c>cardNumber</c>: o cartão da Pluggy reúne os cartões físico, virtual e
 /// adicionais.</item>
 /// <item>A identidade é composta, pela data, o valor, o <c>descriptionRaw</c> e a parcela.</item>
+/// <item>Toda fatura trouxe o <c>billClosingDate</c>, em UTC e com hora, e o dia dele vira o fechamento da
+/// <see cref="Fatura"/>, de onde a importação estima o ciclo dos cartões novos (<see cref="CicloFatura.Estimar"/>). A
+/// fatura sem ele fica sem fechamento, e basta uma assim para o ciclo cair no padrão.</item>
 /// </list>
 /// </remarks>
 public static class FaturasPluggy
@@ -101,7 +104,7 @@ public static class FaturasPluggy
         }
 
         return Fatura
-            .Criar(banco, (VencimentoFatura)vencimento, lancamentos, pagamentosAnteriores)
+            .Criar(banco, (VencimentoFatura)vencimento, fatura.DataFechamento, lancamentos, pagamentosAnteriores)
             .MapError(FalhasPluggy.RespostaInvalida);
     }
 

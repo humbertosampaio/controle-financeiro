@@ -35,6 +35,8 @@ internal static class ImportacaoExtensions
     /// </summary>
     private const int DiaFechamentoCartao = 3;
 
+    private static readonly ReferenciaOpenFinance ReferenciaCartao = (ReferenciaOpenFinance)"cartao-de-teste";
+
     extension(ApiComPostgresFixture api)
     {
         public Task<Result<ExtratoImportadoDto, Erro>> ImportarExtratoAsync(Guid idUsuario, Extrato extrato)
@@ -51,11 +53,27 @@ internal static class ImportacaoExtensions
             return importacao.Value;
         }
 
+        /// <summary>
+        /// A fatura importada como se viesse de uma conta-cartão que não diz o papel de nenhum final: o papel fica o que
+        /// a ponte cadastrou.
+        /// </summary>
         public Task<Result<FaturaImportadaDto, Erro>> ImportarFaturaAsync(Guid idUsuario, Fatura fatura)
+        {
+            CartaoOpenFinance semFinais = CartaoOpenFinance.Criar(fatura.Banco, ReferenciaCartao, sufixoPrincipal: null, sufixosAdicionais: []);
+
+            return api.ImportarFaturaAsync(idUsuario, semFinais, faturasCartao: [], fatura);
+        }
+
+        public Task<Result<FaturaImportadaDto, Erro>> ImportarFaturaAsync(
+            Guid idUsuario,
+            CartaoOpenFinance cartaoOpenFinance,
+            IReadOnlyCollection<Fatura> faturasCartao,
+            Fatura fatura)
         {
             return api.ExecutarComoUsuarioAsync(
                 idUsuario,
-                (ImportacaoFaturaAppService importacao, IdUsuario id) => importacao.ImportarAsync(id, fatura, CancellationToken.None));
+                (ImportacaoFaturaAppService importacao, IdUsuario id) =>
+                    importacao.ImportarAsync(id, cartaoOpenFinance, faturasCartao, fatura, CancellationToken.None));
         }
 
         public async Task<FaturaImportadaDto> ImportarFaturaComSucessoAsync(Guid idUsuario, Fatura fatura)

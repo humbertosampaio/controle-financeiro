@@ -14,6 +14,18 @@ public sealed class VencimentoFaturaTests
         result.Value.Should().Be(new DateOnly(2026, 02, 24));
     }
 
+    [Theory]
+    [InlineData(02, 2026, 31, 28)]
+    [InlineData(02, 2028, 30, 29)]
+    [InlineData(04, 2026, 31, 30)]
+    [InlineData(01, 2026, 31, 31)]
+    public void Projetado_Quando_MesSemODia_Deve_SerOUltimoDiaDoMes(int mes, int ano, int dia, int diaEsperado)
+    {
+        VencimentoFatura result = VencimentoFatura.Projetado((MesReferencia)(mes, ano), (DiaVencimentoCartao)dia);
+
+        result.Value.Should().Be(new DateOnly(ano, mes, diaEsperado));
+    }
+
     [Theory, DomainAutoData]
     public void Criar_Deve_GuardarADataExata(DateOnly data)
     {
@@ -41,7 +53,7 @@ public sealed class VencimentoFaturaTests
     {
         VencimentoFatura projetado = VencimentoFatura.Projetado(mes, dia);
 
-        VencimentoFatura.Criar(mes.NoDia(dia)).Should().Be(projetado);
+        VencimentoFatura.Criar(mes.NoDia(dia).Value).Should().Be(projetado);
     }
 
     [Theory, DomainAutoData]

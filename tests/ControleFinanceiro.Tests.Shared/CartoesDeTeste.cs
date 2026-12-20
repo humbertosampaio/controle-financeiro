@@ -1,6 +1,5 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 
@@ -27,6 +26,7 @@ public static class CartoesDeTeste
                 .Criar(
                     cartao.Banco,
                     vencimento,
+                    fechamento: null,
                     lancamentos.Select(lancamento => LancamentoFatura.Criar(lancamento, cartao.Sufixo)),
                     pagamentosAnteriores: [])
                 .Value;

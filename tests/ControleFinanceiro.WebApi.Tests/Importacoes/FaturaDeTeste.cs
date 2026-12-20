@@ -29,6 +29,7 @@ public sealed class FaturaDeTeste
     /// tolerância do ciclo (<see cref="Cartao.ToleranciaDiasVencimento"/>) e no mesmo mês.
     /// </summary>
     private const int DiasVencimentoEmpurrado = 3;
+    private const int DiasFechamentoAteVencimento = 7;
 
     /// <summary>A primeira parcela que tem outra antes dela.</summary>
     private const int NumeroPrimeiraParcelaComAnterior = 2;
@@ -38,6 +39,9 @@ public sealed class FaturaDeTeste
     public SufixoCartao SufixoVirtual { get; }
     public VencimentoFatura Vencimento { get; }
     public MesReferencia MesVencimento => Vencimento.Mes;
+
+    /// <summary>O último dia de compras da fatura, uma semana antes do <see cref="Vencimento"/>.</summary>
+    public DateOnly Fechamento => Vencimento.Value.AddDays(-DiasFechamentoAteVencimento);
 
     /// <summary>O vencimento da <see cref="ComVencimentoEmpurrado"/>, no mesmo mês, alguns dias depois do <see cref="Vencimento"/>.</summary>
     public VencimentoFatura VencimentoEmpurrado => (VencimentoFatura)Vencimento.Value.AddDays(DiasVencimentoEmpurrado);
@@ -126,10 +130,10 @@ public sealed class FaturaDeTeste
     /// parcelada na <see cref="ParcelaSeguinte"/>, como o banco que repete na fatura seguinte o que a anterior já trazia.
     /// </summary>
     public Fatura NaFaturaSeguinte() =>
-        Fatura.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Lancamentos(NaParcelaSeguinte(CompraParcelada)), [PagamentoFaturaAnterior]).Value;
+        Fatura.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Fechamento.AddMonths(1), Lancamentos(NaParcelaSeguinte(CompraParcelada)), [PagamentoFaturaAnterior]).Value;
 
     /// <summary>A fatura completa sem o <see cref="PagamentoFaturaAnterior"/>, como a primeira fatura do cartão.</summary>
-    public Fatura SemPagamentoFaturaAnterior() => Fatura.Criar(Banco, Vencimento, Lancamentos(CompraParcelada), pagamentosAnteriores: []).Value;
+    public Fatura SemPagamentoFaturaAnterior() => Fatura.Criar(Banco, Vencimento, Fechamento, Lancamentos(CompraParcelada), pagamentosAnteriores: []).Value;
 
     /// <summary>A fatura só com o <see cref="PagamentoFaturaAnterior"/>, sem compras, como a de um mês sem uso do cartão.</summary>
     public Fatura ApenasPagamentoFaturaAnterior() => Montar([]);
@@ -138,7 +142,7 @@ public sealed class FaturaDeTeste
     /// A fatura completa vencendo no <see cref="VencimentoEmpurrado"/>, como o banco que empurra o vencimento de um fim de
     /// semana ou feriado para o dia útil seguinte.
     /// </summary>
-    public Fatura ComVencimentoEmpurrado() => Fatura.Criar(Banco, VencimentoEmpurrado, Lancamentos(CompraParcelada), [PagamentoFaturaAnterior]).Value;
+    public Fatura ComVencimentoEmpurrado() => Fatura.Criar(Banco, VencimentoEmpurrado, Fechamento, Lancamentos(CompraParcelada), [PagamentoFaturaAnterior]).Value;
 
     /// <summary>A fatura só com os lançamentos de um cartão, como a de um cartão importada à parte.</summary>
     public Fatura ApenasLancamentosFinal(SufixoCartao sufixo) =>
@@ -162,7 +166,7 @@ public sealed class FaturaDeTeste
         ];
     }
 
-    private Fatura Montar(IEnumerable<LancamentoFatura> lancamentos) => Fatura.Criar(Banco, Vencimento, lancamentos, [PagamentoFaturaAnterior]).Value;
+    private Fatura Montar(IEnumerable<LancamentoFatura> lancamentos) => Fatura.Criar(Banco, Vencimento, Fechamento, lancamentos, [PagamentoFaturaAnterior]).Value;
 
     private LancamentoCartao NaParcelaSeguinte(LancamentoCartao parcelada) =>
         Remontar(parcelada.NaFatura(parcelada.Data, ParcelaSeguinte));

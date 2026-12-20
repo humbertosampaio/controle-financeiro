@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 
 namespace ControleFinanceiro.Domain.Cartoes;
@@ -17,9 +18,39 @@ public sealed class CicloFatura : ValueObject
         DiaFechamento = diaFechamento;
     }
 
+    /// <summary>O dia de vencimento do ciclo padrão.</summary>
+    public const int DiaVencimentoPadrao = 1;
+
+    /// <summary>O dia de fechamento do ciclo padrão.</summary>
+    public const int DiaFechamentoPadrao = 25;
+
+    /// <summary>
+    /// O ciclo do cartão que a importação cria quando a fonte não traz as datas das faturas: vence no dia
+    /// <see cref="DiaVencimentoPadrao"/> e fecha no dia <see cref="DiaFechamentoPadrao"/>, até o usuário corrigir.
+    /// </summary>
+    public static CicloFatura Padrao { get; } = new((DiaVencimentoCartao)DiaVencimentoPadrao, (DiaFechamentoCartao)DiaFechamentoPadrao);
+
     /// <remarks>Não falha: cada dia já garante o próprio intervalo, e qualquer par deles é um ciclo.</remarks>
     public static CicloFatura Criar(DiaVencimentoCartao diaVencimento, DiaFechamentoCartao diaFechamento) =>
         new(diaVencimento, diaFechamento);
+
+    /// <summary>
+    /// O ciclo que as faturas da fonte mostram: para o vencimento e, à parte, para o fechamento, o dia mais frequente entre
+    /// as datas; no empate, o dia da data mais recente. Não é o menor dia: o banco também antecipa o fechamento. Sem
+    /// faturas, ou com alguma sem o fechamento, é o <see cref="Padrao"/>.
+    /// </summary>
+    /// <param name="faturas">As faturas do cartão, sem repetidas.</param>
+    public static CicloEstimado Estimar(IReadOnlyCollection<Fatura> faturas)
+    {
+        if (faturas.Count == 0 || faturas.Any(fatura => fatura.Fechamento is null))
+            return new CicloEstimado(Padrao, OrigemCicloFatura.Padrao);
+
+        CicloFatura ciclo = new(
+            (DiaVencimentoCartao)ObterDiaMaisFrequente(faturas.Select(fatura => fatura.Vencimento.Value)),
+            (DiaFechamentoCartao)ObterDiaMaisFrequente(faturas.Select(fatura => fatura.Fechamento!.Value)));
+
+        return new CicloEstimado(ciclo, OrigemCicloFatura.OpenFinance);
+    }
 
     /// <summary>O vencimento da fatura no mês, no dia de vencimento do ciclo.</summary>
     public VencimentoFatura VencimentoNoMes(MesReferencia mesVencimento) => VencimentoFatura.Projetado(mesVencimento, DiaVencimento);
@@ -43,6 +74,16 @@ public sealed class CicloFatura : ValueObject
     }
 
     private bool VenceNoMesDoFechamento => DiaVencimento > DiaFechamento;
+
+    private static int ObterDiaMaisFrequente(IEnumerable<DateOnly> datas)
+    {
+        return datas
+            .GroupBy(data => data.Day)
+            .OrderByDescending(dia => dia.Count())
+            .ThenByDescending(dia => dia.Max())
+            .First()
+            .Key;
+    }
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {

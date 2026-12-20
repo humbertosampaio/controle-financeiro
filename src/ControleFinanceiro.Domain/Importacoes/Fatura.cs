@@ -6,7 +6,7 @@ using ControleFinanceiro.Domain.Transacoes;
 namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
-/// A fatura fechada de um cartão: o banco, a data de vencimento, os lançamentos na ordem da fonte, cada um com o
+/// A fatura fechada de um cartão: o banco, a data de vencimento e a de fechamento, os lançamentos na ordem da fonte, cada um com o
 /// final do cartão que fez a compra, e o pagamento da fatura anterior, à parte. Uma fatura traz vários finais (o cartão
 /// físico e o virtual), e cada final é um cartão. Do cartão, só o final: o número completo e o titular não entram nela.
 /// </summary>
@@ -32,6 +32,9 @@ public sealed class Fatura : ValueObject
     /// <summary>O vencimento da fatura, o mesmo para todos os finais.</summary>
     public VencimentoFatura Vencimento { get; }
 
+    /// <summary>O último dia de compras da fatura, como veio da fonte; vazio quando ela não o informa.</summary>
+    public DateOnly? Fechamento { get; }
+
     public IReadOnlyList<LancamentoFatura> Lancamentos => _lancamentos;
 
     /// <summary>Os pagamentos da fatura anterior, na ordem da fonte, que são do cartão principal.</summary>
@@ -46,11 +49,13 @@ public sealed class Fatura : ValueObject
     private Fatura(
         Banco banco,
         VencimentoFatura vencimento,
+        DateOnly? fechamento,
         List<LancamentoFatura> lancamentos,
         List<PagamentoFaturaAnterior> pagamentosAnteriores)
     {
         Banco = banco;
         Vencimento = vencimento;
+        Fechamento = fechamento;
         _lancamentos = lancamentos;
         _pagamentosAnteriores = pagamentosAnteriores;
         _sufixos = lancamentos
@@ -66,6 +71,7 @@ public sealed class Fatura : ValueObject
     public static Result<Fatura> Criar(
         Banco banco,
         VencimentoFatura vencimento,
+        DateOnly? fechamento,
         IEnumerable<LancamentoFatura> lancamentos,
         IEnumerable<PagamentoFaturaAnterior> pagamentosAnteriores)
     {
@@ -74,7 +80,7 @@ public sealed class Fatura : ValueObject
 
         return Result.SuccessIf(
             lancamentosFatura.Count > 0 || pagamentosFatura.Count > 0,
-            value: new Fatura(banco, vencimento, lancamentosFatura, pagamentosFatura),
+            value: new Fatura(banco, vencimento, fechamento, lancamentosFatura, pagamentosFatura),
             "A fatura não traz lançamentos nem o pagamento da fatura anterior.");
     }
 
@@ -158,6 +164,24 @@ public sealed class Fatura : ValueObject
     /// </summary>
     public Maybe<Periodo> PeriodoPagamentosAnteriores => PeriodoDe(DatasPagamentosAnteriores.ToArray());
 
+    /// <summary>
+    /// O período da importação do cartão: o das compras dele e, quando a importação dele guarda o pagamento da fatura
+    /// anterior, também o dos pagamentos. Vazio quando o final não tem nenhum dos dois.
+    /// </summary>
+    /// <param name="guardaPagamentoAnterior">
+    /// Se a importação do cartão guarda o pagamento da fatura anterior, o que só o cadastro sabe (o cartão principal).
+    /// </param>
+    public Maybe<Periodo> PeriodoImportacao(SufixoCartao sufixo, bool guardaPagamentoAnterior)
+    {
+        Maybe<Periodo> compras = PeriodoCartao(sufixo);
+        Maybe<Periodo> pagamentos = guardaPagamentoAnterior ? PeriodoPagamentosAnteriores : Maybe<Periodo>.None;
+
+        if (compras.HasValue && pagamentos.HasValue)
+            return compras.Value.Unir(pagamentos.Value);
+
+        return compras.Or(pagamentos);
+    }
+
     private IEnumerable<DateOnly> DatasPagamentosAnteriores => _pagamentosAnteriores.Select(p => p.Data);
 
     /// <summary>Da menor à maior das datas; vazio sem data.</summary>
@@ -174,6 +198,7 @@ public sealed class Fatura : ValueObject
     {
         yield return Banco;
         yield return Vencimento;
+        yield return Fechamento;
 
         foreach (LancamentoFatura lancamento in _lancamentos)
             yield return lancamento;

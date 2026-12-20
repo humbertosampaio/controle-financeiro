@@ -29,8 +29,7 @@ public sealed class AlterarPapelCartaoEndpoint : Endpoint<AlterarPapelCartaoRequ
     public override async Task HandleAsync(AlterarPapelCartaoRequest req, CancellationToken ct)
     {
         CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
-        IdCartao idCartao = IdCartao.From(req.IdCartao);
-        Maybe<Cartao> cartao = cartoesDoUsuario.TryFirst(c => c.Id == idCartao);
+        Maybe<Cartao> cartao = cartoesDoUsuario.Obter(IdCartao.From(req.IdCartao));
 
         if (cartao.HasNoValue)
         {

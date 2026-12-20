@@ -29,6 +29,27 @@ public sealed class FaturasPluggyTests
     }
 
     [Theory, DomainAutoData]
+    public void Criar_Deve_LerOFechamentoNoDiaUtc(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+
+        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.Fechamento.Should().Be(periodo.Fim);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_FaturaSemFechamento_Deve_LerSemFechamento(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.BillClosingDate = null;
+
+        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.Fechamento.Should().BeNull();
+    }
+
+    [Theory, DomainAutoData]
     public void Criar_Deve_InverterOSinalParaACompraSairNegativaEOEstornoPositivo(CartaoOpenFinance cartao, Periodo periodo)
     {
         Bill fatura = CriarFatura(periodo);

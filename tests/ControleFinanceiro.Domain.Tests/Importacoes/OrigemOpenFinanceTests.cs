@@ -92,4 +92,37 @@ public sealed class OrigemOpenFinanceTests
 
         outro.Should().NotBe(cartao);
     }
+
+    [Theory, DomainAutoData]
+    public void ObterPapel_Quando_FinalDoPrincipal_Deve_SerPrincipal(Banco banco, ReferenciaOpenFinance referencia, SufixoCartao sufixo)
+    {
+        CartaoOpenFinance sut = CartaoOpenFinance.Criar(banco, referencia, sufixo, sufixosAdicionais: []);
+
+        sut.ObterPapel(sufixo).Should().Be(PapelCartao.Principal);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterPapel_Quando_FinalAdicional_Deve_SerAdicional(
+        Banco banco,
+        ReferenciaOpenFinance referencia,
+        SufixoCartao sufixoPrincipal,
+        SufixoCartao sufixo)
+    {
+        CartaoOpenFinance sut = CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal, [sufixo]);
+
+        sut.ObterPapel(sufixo).Should().Be(PapelCartao.Adicional);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterPapel_Quando_FinalForaDaFonte_Deve_SerAClassificar(
+        Banco banco,
+        ReferenciaOpenFinance referencia,
+        SufixoCartao sufixoPrincipal,
+        SufixoCartao sufixoAdicional,
+        SufixoCartao sufixo)
+    {
+        CartaoOpenFinance sut = CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal, [sufixoAdicional]);
+
+        sut.ObterPapel(sufixo).Should().Be(PapelCartao.AClassificar);
+    }
 }

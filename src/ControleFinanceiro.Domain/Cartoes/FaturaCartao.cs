@@ -79,7 +79,7 @@ public sealed class FaturaCartao : ValueObject
 
     private static Cartao CartaoComId(IdCartao idCartao, CartoesUsuario cartoesUsuario)
     {
-        return cartoesUsuario.FirstOrDefault(c => c.Id == idCartao)
+        return cartoesUsuario.Obter(idCartao).GetValueOrDefault()
             ?? throw new ArgumentException("O cartão não está na lista.", nameof(cartoesUsuario));
     }
 

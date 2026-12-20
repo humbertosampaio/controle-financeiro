@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
@@ -17,9 +18,13 @@ namespace ControleFinanceiro.Domain.Cartoes;
 public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
 {
     private readonly List<Cartao> _cartoes;
+    private readonly List<Cartao> _criados = [];
 
     /// <summary>O dono de todos os cartões.</summary>
     public IdUsuario IdUsuario { get; }
+
+    /// <summary>Os cartões que a coleção criou desde que foi montada, que quem a usa ainda precisa gravar.</summary>
+    public IReadOnlyList<Cartao> Criados => _criados;
 
     public int Count => _cartoes.Count;
 
@@ -70,7 +75,7 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
             SubstituirPrincipal(banco, OrigemPapelCartao.Usuario);
 
         Cartao cartao = Cartao.Criar(IdUsuario, banco, sufixo, cicloFatura, OrigemCicloFatura.Usuario, papel, OrigemPapelCartao.Usuario);
-        _cartoes.Add(cartao);
+        Adicionar(cartao);
 
         return cartao;
     }
@@ -91,6 +96,10 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
         cartao.AlterarPapel(papel, OrigemPapelCartao.Usuario);
     }
 
+    /// <summary>O cartão com o id; vazio quando ele não é do usuário.</summary>
+    public Maybe<Cartao> Obter(IdCartao idCartao) =>
+        _cartoes.TryFirst(c => c.Id == idCartao);
+
     /// <summary>O principal vigente do banco, o dono do pagamento da fatura; vazio quando o banco não tem.</summary>
     public Maybe<Cartao> ObterPrincipal(Banco banco) =>
         _cartoes.TryFirst(c => c.Banco == banco && c.EhPrincipal);
@@ -100,27 +109,113 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
         _cartoes.TryFirst(c => c.PossuiBancoESufixo(banco, sufixo));
 
     /// <summary>
-    /// Um cartão por final distinto, na ordem em que os finais aparecem, ou a falha
-    /// <see cref="ErroCartoesNaoResolvidos"/> quando algum final não tem cartão no banco.
+    /// Os cartões que entram na importação da fatura: o de cada final, criando os que faltam (<see cref="Criados"/>), com
+    /// o papel que a fonte dá a cada final (<see cref="CartaoOpenFinance.ObterPapel"/>), e, quando a fatura traz o
+    /// pagamento da fatura anterior, o principal vigente do banco, que o guarda. O principal da fonte também é criado,
+    /// mesmo sem compra na fatura. Falha com <see cref="ErroCartaoPrincipalNaoDefinido"/> quando a fatura traz o pagamento
+    /// e o banco não tem principal.
     /// </summary>
-    public Result<IReadOnlyList<Cartao>, Erro> ObterDosFinais(Banco banco, IEnumerable<SufixoCartao> sufixos)
+    /// <remarks>
+    /// <para>
+    /// O cartão novo nasce com o <paramref name="cicloCartoesNovos"/>; o ciclo do cartão que já existe não muda.
+    /// </para>
+    /// <para>
+    /// No cartão que já existe, o papel de principal ou de adicional da fonte substitui o que a importação tinha dado, e
+    /// o principal anterior vira substituído. O papel que o usuário definiu não muda, e o principal que ele definiu também
+    /// não é substituído: o final que a fonte diz ser o principal fica a classificar.
+    /// </para>
+    /// </remarks>
+    /// <param name="cartaoOpenFinance">A conta-cartão da fonte, do banco da fatura.</param>
+    /// <param name="cicloCartoesNovos">O ciclo dos cartões criados agora, o das faturas do cartão (<see cref="CicloFatura.Estimar"/>).</param>
+    /// <exception cref="ArgumentException">Quando a conta-cartão é de outro banco.</exception>
+    public Result<CartoesFatura, Erro> ObterOuCriarCartoesFatura(CartaoOpenFinance cartaoOpenFinance, Fatura fatura, CicloEstimado cicloCartoesNovos)
     {
-        Maybe<Cartao>[] cartoes = sufixos
-            .Distinct()
-            .Select(sufixo => ObterDoFinal(banco, sufixo))
+        if (cartaoOpenFinance.Banco != fatura.Banco)
+            throw new ArgumentException("A conta-cartão é de outro banco.", nameof(cartaoOpenFinance));
+
+        IEnumerable<SufixoCartao> sufixos = cartaoOpenFinance.SufixoPrincipal is SufixoCartao sufixoPrincipal
+            ? fatura.Sufixos.Append(sufixoPrincipal).Distinct()
+            : fatura.Sufixos;
+
+        foreach (SufixoCartao sufixo in sufixos)
+        {
+            PapelCartao papel = ObterPapelFonte(cartaoOpenFinance, sufixo);
+            Maybe<Cartao> existente = ObterDoFinal(fatura.Banco, sufixo);
+
+            if (existente.HasValue)
+                AplicarPapelFonte(existente.Value, papel);
+            else
+                CriarDaFonte(fatura.Banco, sufixo, papel, cicloCartoesNovos);
+        }
+
+        Cartao[] cartoesFinais = fatura.Sufixos
+            .Select(sufixo => ObterDoFinal(fatura.Banco, sufixo).Value)
             .ToArray();
 
-        if (cartoes.Any(cartao => cartao.HasNoValue))
-            return ErroCartoesNaoResolvidos.Instancia;
+        if (fatura.PagamentosAnteriores.Count == 0)
+            return new CartoesFatura(cartoesFinais, Maybe<Cartao>.None);
 
-        return cartoes
-            .Select(cartao => cartao.Value)
-            .ToArray();
+        Maybe<Cartao> principal = ObterPrincipal(fatura.Banco);
+
+        if (principal.HasNoValue)
+            return ErroCartaoPrincipalNaoDefinido.Instancia;
+
+        IReadOnlyList<Cartao> cartoes = cartoesFinais.Contains(principal.Value) ? cartoesFinais : [.. cartoesFinais, principal.Value];
+
+        return new CartoesFatura(cartoes, principal);
     }
 
     public IEnumerator<Cartao> GetEnumerator() => _cartoes.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    /// <summary>
+    /// O papel da fonte para o final, menos o de principal quando o banco tem outro principal definido pelo usuário: aí o
+    /// final fica a classificar.
+    /// </summary>
+    private PapelCartao ObterPapelFonte(CartaoOpenFinance cartaoOpenFinance, SufixoCartao sufixo)
+    {
+        PapelCartao papel = cartaoOpenFinance.ObterPapel(sufixo);
+
+        if (papel != PapelCartao.Principal)
+            return papel;
+
+        bool principalUsuario = ObterPrincipal(cartaoOpenFinance.Banco)
+            .Map(principal => principal.Sufixo != sufixo && principal.OrigemPapel == OrigemPapelCartao.Usuario)
+            .GetValueOrDefault();
+
+        return principalUsuario ? PapelCartao.AClassificar : papel;
+    }
+
+    /// <summary>
+    /// O principal ou o adicional da fonte no cartão cujo papel veio da importação. O papel a classificar não diz nada, e
+    /// o cartão fica como está: o principal substituído também não aparece como principal nem como adicional na fonte.
+    /// </summary>
+    private void AplicarPapelFonte(Cartao cartao, PapelCartao papel)
+    {
+        if (papel == PapelCartao.AClassificar || cartao.OrigemPapel == OrigemPapelCartao.Usuario || cartao.Papel == papel)
+            return;
+
+        if (papel == PapelCartao.Principal)
+            SubstituirPrincipal(cartao.Banco, OrigemPapelCartao.OpenFinance);
+
+        cartao.AlterarPapel(papel, OrigemPapelCartao.OpenFinance);
+    }
+
+    private void CriarDaFonte(Banco banco, SufixoCartao sufixo, PapelCartao papel, CicloEstimado ciclo)
+    {
+        if (papel == PapelCartao.Principal)
+            SubstituirPrincipal(banco, OrigemPapelCartao.OpenFinance);
+
+        Cartao cartao = Cartao.Criar(IdUsuario, banco, sufixo, ciclo.Ciclo, ciclo.Origem, papel, OrigemPapelCartao.OpenFinance);
+        Adicionar(cartao);
+    }
+
+    private void Adicionar(Cartao cartao)
+    {
+        _cartoes.Add(cartao);
+        _criados.Add(cartao);
+    }
 
     /// <summary>O principal vigente do banco, quando há, vira substituído, com a origem de quem o substituiu.</summary>
     private void SubstituirPrincipal(Banco banco, OrigemPapelCartao origemPapel)

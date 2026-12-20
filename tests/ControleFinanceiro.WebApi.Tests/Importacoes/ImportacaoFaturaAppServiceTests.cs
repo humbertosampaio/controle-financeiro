@@ -160,22 +160,61 @@ public sealed class ImportacaoFaturaAppServiceTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Importar_Quando_FinalSemCartaoDoUsuario_Deve_FalharSemGravar(
+    public async Task Importar_Quando_FinalSemCartao_Deve_CriarOCartaoComOPapelDaFonteEOCicloDasFaturas(
         CadastrarUsuarioRequest cadastro,
-        CadastrarUsuarioRequest cadastroOutroUsuario,
-        FaturaDeTeste fatura)
+        FaturaDeTeste fatura,
+        ReferenciaOpenFinance referencia)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        Guid idOutroUsuario = await _api.CadastrarUsuarioAsync(cadastroOutroUsuario);
         Fatura completa = fatura.Completa();
-        await _api.ResolverCartoesFaturaAsync(idOutroUsuario, completa);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa);
         await _api.ResolverCategoriasFaturaAsync(idUsuario, completa);
+        SufixoCartao sufixoPrincipal = completa.Sufixos[0];
+        CartaoOpenFinance cartaoOpenFinance = CartaoOpenFinance.Criar(completa.Banco, referencia, sufixoPrincipal, completa.Sufixos.Skip(1));
 
-        Result<FaturaImportadaDto, Erro> importacao = await _api.ImportarFaturaAsync(idUsuario, completa);
+        Result<FaturaImportadaDto, Erro> importacao = await _api.ImportarFaturaAsync(idUsuario, cartaoOpenFinance, faturasCartao: [], completa);
 
-        importacao.Should().FailWith(ErroCartoesNaoResolvidos.Instancia);
-        await _api.DeveEstarSemImportacaoAsync();
+        importacao.Should().Succeed();
+        List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
+        cartoes.Select(c => c.Sufixo).Should().BeEquivalentTo(completa.Sufixos);
+        cartoes.Should().OnlyContain(c =>
+            c.CicloFatura == CicloFatura.Criar((DiaVencimentoCartao)fatura.Vencimento.Value.Day, (DiaFechamentoCartao)fatura.Fechamento.Day)
+            && c.OrigemCicloFatura == OrigemCicloFatura.OpenFinance
+            && c.OrigemPapel == OrigemPapelCartao.OpenFinance);
+        cartoes.Single(c => c.Sufixo == sufixoPrincipal).Papel.Should().Be(PapelCartao.Principal);
+        cartoes.Where(c => c.Sufixo != sufixoPrincipal).Should().OnlyContain(c => c.Papel == PapelCartao.Adicional);
+    }
+
+    // A troca passa pela EX_cartoes_principal_banco, verificada no fim da transação: o novo principal e o anterior são
+    // gravados no mesmo commit da importação.
+    [Theory, ApiAutoData]
+    public async Task Importar_Quando_PrincipalDaFonteMuda_Deve_GravarOAnteriorComoSubstituido(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        ReferenciaOpenFinance referencia)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Fatura completa = fatura.Completa();
+        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa);
+        await _api.ResolverCategoriasFaturaAsync(idUsuario, completa);
+        SufixoCartao sufixoAnterior = completa.Sufixos[0];
+        SufixoCartao sufixoNovo = completa.Sufixos[1];
+        await _api.ImportarFaturaAsync(
+            idUsuario,
+            CartaoOpenFinance.Criar(completa.Banco, referencia, sufixoAnterior, completa.Sufixos.Skip(1)),
+            faturasCartao: [],
+            completa);
+
+        Result<FaturaImportadaDto, Erro> importacao = await _api.ImportarFaturaAsync(
+            idUsuario,
+            CartaoOpenFinance.Criar(completa.Banco, referencia, sufixoNovo, completa.Sufixos.Skip(2)),
+            faturasCartao: [],
+            completa);
+
+        importacao.Should().Succeed();
+        List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
+        cartoes.Single(c => c.Sufixo == sufixoAnterior).Papel.Should().Be(PapelCartao.Substituido);
+        cartoes.Single(c => c.Sufixo == sufixoNovo).Papel.Should().Be(PapelCartao.Principal);
     }
 
     [Theory, ApiAutoData]

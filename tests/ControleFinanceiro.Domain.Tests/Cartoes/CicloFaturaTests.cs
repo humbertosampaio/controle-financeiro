@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
@@ -44,5 +45,100 @@ public sealed class CicloFaturaTests
             (DiaOcorrenciaRecorrente)dia);
 
         result.Should().Be(new DateOnly(anoEsperado, mesEsperado, dia));
+    }
+
+    [Fact]
+    public void Padrao_Deve_VencerNoDia1EFecharNoDia25()
+    {
+        CicloFatura.Padrao.Should().Be(CicloFatura.Criar((DiaVencimentoCartao)1, (DiaFechamentoCartao)25));
+    }
+
+    [Theory, DomainAutoData]
+    public void Estimar_Deve_SerODiaMaisFrequenteDeCadaDataComOrigemOpenFinance(Fatura modelo)
+    {
+        Fatura[] faturas =
+        [
+            modelo.Em(new DateOnly(2026, 03, 10), new DateOnly(2026, 03, 02)),
+            modelo.Em(new DateOnly(2026, 04, 13), new DateOnly(2026, 04, 03)),
+            modelo.Em(new DateOnly(2026, 05, 10), new DateOnly(2026, 05, 03)),
+        ];
+
+        CicloEstimado result = CicloFatura.Estimar(faturas);
+
+        result.Should().Be(new CicloEstimado(
+            CicloFatura.Criar((DiaVencimentoCartao)10, (DiaFechamentoCartao)3),
+            OrigemCicloFatura.OpenFinance));
+    }
+
+    [Theory, DomainAutoData]
+    public void Estimar_Quando_Empate_Deve_SerODiaDaDataMaisRecente(Fatura modelo)
+    {
+        Fatura[] faturas =
+        [
+            modelo.Em(new DateOnly(2026, 05, 12), new DateOnly(2026, 04, 28)),
+            modelo.Em(new DateOnly(2026, 03, 10), new DateOnly(2026, 02, 28)),
+            modelo.Em(new DateOnly(2026, 04, 12), new DateOnly(2026, 03, 31)),
+            modelo.Em(new DateOnly(2026, 02, 10), new DateOnly(2026, 01, 31)),
+        ];
+
+        CicloEstimado result = CicloFatura.Estimar(faturas);
+
+        result.Ciclo.Should().Be(CicloFatura.Criar((DiaVencimentoCartao)12, (DiaFechamentoCartao)28));
+    }
+
+    [Theory, DomainAutoData]
+    public void Estimar_Quando_VencimentoDepoisDoDia28_Deve_SerODiaComoVeio(Fatura modelo)
+    {
+        Fatura[] faturas = [modelo.Em(new DateOnly(2026, 03, 30), new DateOnly(2026, 03, 21))];
+
+        CicloEstimado result = CicloFatura.Estimar(faturas);
+
+        result.Ciclo.DiaVencimento.Should().Be((DiaVencimentoCartao)30);
+    }
+
+    [Theory, DomainAutoData]
+    public void Estimar_Quando_FaturaSemFechamento_Deve_SerOPadrao(Fatura modelo)
+    {
+        Fatura[] faturas =
+        [
+            modelo.Em(new DateOnly(2026, 03, 10), new DateOnly(2026, 03, 02)),
+            modelo.Em(new DateOnly(2026, 04, 10), fechamento: null),
+        ];
+
+        CicloEstimado result = CicloFatura.Estimar(faturas);
+
+        result.Should().Be(new CicloEstimado(CicloFatura.Padrao, OrigemCicloFatura.Padrao));
+    }
+
+    [Fact]
+    public void Estimar_Quando_SemFaturas_Deve_SerOPadrao()
+    {
+        CicloEstimado result = CicloFatura.Estimar([]);
+
+        result.Should().Be(new CicloEstimado(CicloFatura.Padrao, OrigemCicloFatura.Padrao));
+    }
+
+    [Fact]
+    public void VencimentoNoMes_Quando_MesSemODia_Deve_SerOUltimoDiaDoMes()
+    {
+        CicloFatura sut = CicloFatura.Criar((DiaVencimentoCartao)31, (DiaFechamentoCartao)20);
+
+        VencimentoFatura result = sut.VencimentoNoMes((MesReferencia)(02, 2026));
+
+        result.Value.Should().Be(new DateOnly(2026, 02, 28));
+    }
+}
+
+file static class FaturasCicloDeTeste
+{
+    extension(Fatura modelo)
+    {
+        /// <summary>A fatura com os lançamentos do modelo, no vencimento e no fechamento pedidos.</summary>
+        public Fatura Em(DateOnly vencimento, DateOnly? fechamento)
+        {
+            return Fatura
+                .Criar(modelo.Banco, (VencimentoFatura)vencimento, fechamento, modelo.Lancamentos, pagamentosAnteriores: [])
+                .Value;
+        }
     }
 }

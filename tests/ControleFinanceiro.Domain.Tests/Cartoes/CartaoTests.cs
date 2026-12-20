@@ -1,6 +1,8 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
@@ -17,12 +19,27 @@ public sealed class CartaoTests
         sut.CicloFatura.Should().Be(outroCiclo);
     }
 
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_CicloDaFonte_Deve_MarcarOCicloComoDoUsuario(
+        IdUsuario idUsuario,
+        Fatura fatura,
+        ReferenciaOpenFinance referencia,
+        CicloFatura outroCiclo)
+    {
+        CartaoOpenFinance cartaoOpenFinance = CartaoOpenFinance.Criar(fatura.Banco, referencia, sufixoPrincipal: null, sufixosAdicionais: []);
+        Cartao sut = new CartoesUsuario(idUsuario, cartoes: []).ObterOuCriarCartoesFatura(cartaoOpenFinance, fatura, CicloFatura.Estimar([fatura])).Value.Cartoes[0];
+
+        sut.AlterarCicloFatura(outroCiclo);
+
+        sut.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
+    }
+
     [Theory]
     [InlineDomainAutoData(0)]
     [InlineDomainAutoData(Cartao.ToleranciaDiasVencimento)]
     public void ConferirVencimento_Quando_DoDiaCadastradoAteATolerancia_Deve_TerSucesso(int diasDepois, Cartao sut, MesReferencia mes)
     {
-        DateOnly vencimento = mes.NoDia(sut.CicloFatura.DiaVencimento).AddDays(diasDepois);
+        DateOnly vencimento = mes.NoDia(sut.CicloFatura.DiaVencimento).Value.AddDays(diasDepois);
 
         Result result = sut.ConferirVencimento((VencimentoFatura)vencimento);
 
@@ -34,7 +51,7 @@ public sealed class CartaoTests
     [InlineDomainAutoData(Cartao.ToleranciaDiasVencimento + 1)]
     public void ConferirVencimento_Quando_AntesDoDiaCadastradoOuDepoisDaTolerancia_Deve_FalharComOAviso(int diasDepois, Cartao sut, MesReferencia mes)
     {
-        DateOnly vencimento = mes.NoDia(sut.CicloFatura.DiaVencimento).AddDays(diasDepois);
+        DateOnly vencimento = mes.NoDia(sut.CicloFatura.DiaVencimento).Value.AddDays(diasDepois);
 
         Result result = sut.ConferirVencimento((VencimentoFatura)vencimento);
 
