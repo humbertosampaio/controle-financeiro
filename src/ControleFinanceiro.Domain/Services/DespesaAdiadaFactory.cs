@@ -38,7 +38,7 @@ public static class DespesaAdiadaFactory
         IdUsuario idUsuario,
         IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
         VencimentoFatura vencimento,
         IReadOnlyList<TransacaoCartao> transacoesNovas)
@@ -99,7 +99,7 @@ public static class DespesaAdiadaFactory
         Beneficiario beneficiario,
         Alias alias,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura,
         IEnumerable<TransacaoCartao> saidasAlias)
@@ -122,7 +122,7 @@ public static class DespesaAdiadaFactory
         IdUsuario idUsuario,
         Beneficiario beneficiario,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
         IGrouping<VencimentoFatura, ImportacaoFatura> fatura,
         TransacaoCartao[] compras)

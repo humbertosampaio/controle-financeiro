@@ -57,7 +57,7 @@ public sealed class DespesasCartaoAliasAppService
             return DespesasCartaoAliasDto.Nenhuma;
 
         IReadOnlyList<CategoriaDespesa> categorias = await _categoriaDespesaRepository.ListarAsync(ct);
-        IReadOnlyList<Cartao> cartoes = await _cartaoRepository.ListarAsync(ct);
+        CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
         IReadOnlyList<DespesaAdiada> adiadas = await _despesaRepository.ListarAdiadasAsync(ct);
         IReadOnlyList<DespesaParcelada> parceladas = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<ImportacaoFatura> importacoesFatura = await _importacaoFaturaRepository.ListarAsync(ct);

@@ -5,7 +5,7 @@ using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Transacoes;
 
-/// <summary>Uma transação vinda da fatura de um cartão: a compra, à vista ou parcelada, o estorno, a tarifa ou o pagamento da fatura anterior.</summary>
+/// <summary>Uma transação vinda da fatura de um cartão: a compra, à vista ou parcelada, o estorno ou a tarifa.</summary>
 public sealed class TransacaoCartao : Transacao, ICompraCartao
 {
     public IdCartao IdCartao { get; private set; }
@@ -25,18 +25,12 @@ public sealed class TransacaoCartao : Transacao, ICompraCartao
     /// <summary>Verdadeiro quando a transação é uma saída parcelada, a única que pode pagar uma parcela.</summary>
     public bool EhParcelaPaga => EhSaida && EhParcelada;
 
-    /// <summary>
-    /// Verdadeiro quando a transação é a entrada que pagou a fatura anterior, copiado do
-    /// <see cref="LancamentoCartao.EhPagamentoFaturaAnterior"/>. A transação importada antes da marca fica falsa.
-    /// </summary>
-    public bool EhPagamentoFaturaAnterior { get; private set; }
-
     /// <summary>A descrição na saída, pela regra do <see cref="LancamentoCartao.TextoBeneficiario"/>.</summary>
     public override string? TextoBeneficiario => LancamentoCartao.TextoBeneficiarioDe(EhSaida, Descricao);
 
     /// <summary>
-    /// Verdadeiro na saída sem parcela que <see cref="Transacao.MencionaBeneficiario"/>. O pagamento da fatura anterior e o
-    /// estorno chegam como entrada e ficam de fora.
+    /// Verdadeiro na saída sem parcela que <see cref="Transacao.MencionaBeneficiario"/>. O estorno chega como entrada e fica
+    /// de fora.
     /// </summary>
     public bool GeraDespesaAdiada => EhSaida && !EhParcelada && MencionaBeneficiario;
 
@@ -60,19 +54,17 @@ public sealed class TransacaoCartao : Transacao, ICompraCartao
         IdCartao = idCartao;
         MesVencimentoFatura = mesVencimentoFatura;
         Parcela = lancamento.Parcela;
-        EhPagamentoFaturaAnterior = lancamento.EhPagamentoFaturaAnterior;
     }
 
     /// <summary>
     /// Verdadeiro na linha que entra no total da <paramref name="fatura"/>: de um cartão dela, trazida pela fatura do mês
-    /// de vencimento dela (o <see cref="MesVencimentoFatura"/>), e que não é o pagamento da fatura anterior. Entram as
-    /// compras, as parcelas, os estornos e as tarifas.
+    /// de vencimento dela (o <see cref="MesVencimentoFatura"/>). Entram as compras, as parcelas, os estornos e as tarifas;
+    /// o pagamento da fatura anterior não é transação.
     /// </summary>
     public bool CompoeTotalFatura(FaturaCartao fatura)
     {
         return fatura.Contem(IdCartao)
-            && MesVencimentoFatura == fatura.Vencimento.Mes
-            && !EhPagamentoFaturaAnterior;
+            && MesVencimentoFatura == fatura.Vencimento.Mes;
     }
 
     /// <remarks>

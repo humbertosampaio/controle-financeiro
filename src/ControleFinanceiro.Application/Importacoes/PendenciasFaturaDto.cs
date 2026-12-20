@@ -22,6 +22,6 @@ public sealed record PendenciasFaturaDto(
     IReadOnlyList<Alias> Beneficiarios,
     IReadOnlyList<Alias> CategoriasBanco)
 {
-    /// <param name="Cartao">O cartão do usuário com esse final no banco da fatura; vazio quando ele precisa cadastrá-lo antes de importar.</param>
+    /// <param name="Cartao">O cartão do usuário com esse final no banco da fatura; vazio quando a importação vai criá-lo.</param>
     public sealed record FinalCartao(SufixoCartao Sufixo, Maybe<Cartao> Cartao);
 }

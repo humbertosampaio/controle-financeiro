@@ -63,7 +63,7 @@ public sealed class DespesaParceladaTests
         {
             parcela.MesReferencia.Should().Be(mes);
             if (parcela.NumeroParcela != 3)
-                parcela.Pagamento.DataProjetada.Should().Be(mes.NoDia(cartao.DiaVencimento));
+                parcela.Pagamento.DataProjetada.Should().Be(mes.NoDia(cartao.CicloFatura.DiaVencimento).Value);
 
             mes = mes.Posterior();
         }
@@ -227,7 +227,7 @@ public sealed class DespesaParceladaTests
     {
         CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
 
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.Parcelas[0].MesReferencia)).Should().BeTrue();
+        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia)).Should().BeTrue();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -240,7 +240,7 @@ public sealed class DespesaParceladaTests
     {
         CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
 
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.Parcelas[1].MesReferencia)).Should().BeFalse();
+        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[1].MesReferencia)).Should().BeFalse();
     }
 
     [Theory, DomainAutoData]
@@ -248,7 +248,7 @@ public sealed class DespesaParceladaTests
     {
         DespesaParcelada sut = Parcelar(idUsuario, cartao, numero: 3, total: 10);
 
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.Parcelas[0].MesReferencia)).Should().BeFalse();
+        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia)).Should().BeFalse();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -262,7 +262,7 @@ public sealed class DespesaParceladaTests
         CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, [cartaoOutroBanco], sut.Parcelas[0].MesReferencia)).Should().BeFalse();
+        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, cartaoOutroBanco.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia)).Should().BeFalse();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -275,7 +275,7 @@ public sealed class DespesaParceladaTests
     {
         TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
 
-        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.Parcelas[0].MesReferencia), saidaFatura.Id).Should().BeTrue();
+        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia), saidaFatura.Id).Should().BeTrue();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -288,7 +288,7 @@ public sealed class DespesaParceladaTests
     {
         TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
 
-        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartao.Id, [cartao], sut.Parcelas[1].MesReferencia), saidaFatura.Id).Should().BeFalse();
+        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[1].MesReferencia), saidaFatura.Id).Should().BeFalse();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -302,7 +302,7 @@ public sealed class DespesaParceladaTests
         TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
-        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, [cartaoOutroBanco], sut.Parcelas[0].MesReferencia), saidaFatura.Id)
+        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, cartaoOutroBanco.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia), saidaFatura.Id)
             .Should().BeFalse();
     }
 
@@ -317,7 +317,7 @@ public sealed class DespesaParceladaTests
         CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
-        sut.SaidaPagamentoFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, [cartaoOutroBanco], sut.Parcelas[0].MesReferencia)).Should().HaveNoValue();
+        sut.SaidaPagamentoFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, cartaoOutroBanco.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia)).Should().HaveNoValue();
     }
 
     [Theory, PagaPelaFaturaAutoData]
@@ -449,7 +449,7 @@ public sealed class DespesaParceladaTests
     private static TransacaoCartao CobrarPrimeira(DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra)
     {
         TransacaoCartao parcela = transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 1));
-        VinculoTransacaoService.Vincular(parcela, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(parcela, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
         return parcela;
     }
 
@@ -459,7 +459,7 @@ public sealed class DespesaParceladaTests
         CobrarPrimeira(despesa, cartao, transacoes, compra);
         TransacaoConta saidaFatura = transacoes.DaConta(pagamento.AVista());
         PagamentoFaturaService
-            .Pagar(saidaFatura, cartao, despesa.Parcelas[0].MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: [])
+            .Pagar(saidaFatura, cartao, despesa.Parcelas[0].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [])
             .Should().Succeed();
         return saidaFatura;
     }

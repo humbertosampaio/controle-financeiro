@@ -7,12 +7,12 @@ namespace ControleFinanceiro.Domain.Tests.Cartoes;
 
 public sealed class DiaVencimentoCartaoTests
 {
-    public static readonly TheoryData<int> DiasValidos = new(1, 14, 24);
-    public static readonly TheoryData<int> DiasInvalidos = new(0, -1, 25, 28, 31);
+    public static readonly TheoryData<int> DiasValidos = new(1, 14, 24, 31);
+    public static readonly TheoryData<int> DiasInvalidos = new(0, -1, 32);
 
     [Theory]
     [MemberData(nameof(DiasValidos))]
-    public void Criar_Quando_DiaEntre1e24_Deve_RetornarSucesso(int dia)
+    public void Criar_Quando_DiaEntre1e31_Deve_RetornarSucesso(int dia)
     {
         Result<DiaVencimentoCartao> result = DiaVencimentoCartao.Criar(dia);
 
@@ -22,11 +22,11 @@ public sealed class DiaVencimentoCartaoTests
 
     [Theory]
     [MemberData(nameof(DiasInvalidos))]
-    public void Criar_Quando_DiaMenorQue1OuMaiorQue24_Deve_RetornarFalha(int dia)
+    public void Criar_Quando_DiaMenorQue1OuMaiorQue31_Deve_RetornarFalha(int dia)
     {
         Result<DiaVencimentoCartao> result = DiaVencimentoCartao.Criar(dia);
 
-        result.Should().FailWith($"O dia de vencimento do cartão deve estar entre 1 e 24. Valor fornecido: {dia}");
+        result.Should().FailWith($"O dia de vencimento do cartão deve estar entre 1 e 31. Valor fornecido: {dia}");
     }
 
     [Theory]

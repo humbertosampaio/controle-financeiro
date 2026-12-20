@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
@@ -39,7 +40,7 @@ public class FaturasImportadasDeTeste
     {
         Resolver(compras);
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _periodo, vencimento, compras.Length, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: cartao.MontarCartoesUsuario(), importacoesFaturaMes: [], _periodo, vencimento, compras.Length, pagamentosAnteriores: [], _importadaEm)
             .Value;
         _importacoes.Add(importacao);
 

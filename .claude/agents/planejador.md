@@ -16,7 +16,7 @@ Se a tarefa for trivial (até 2 arquivos, sem classe, endpoint ou migration nova
 
 1. Leia o `CLAUDE.md` e a issue inteira (`gh issue view <n> --comments`), não só o título.
 2. Localize a área: domínio, importação, persistência, API, MCP, agente, avaliação ou frontend. Se a tarefa cria ou muda agregado, entidade, value object ou regra de domínio, leia o `docs/padroes-de-dominio.md` e o `docs/modelo-de-dominio.md`.
-3. **Ache o análogo mais próximo que já existe e leia.** O plano cita arquivos reais. Exemplos de âncora: `Despesas/Despesa.cs` para agregado, `Shared/ValueObjects/ReaisPositivo.cs` para value object, `Services/CartaoFactory.cs` para regra que cruza agregados, `Cartoes/CartaoConfiguration.cs` para mapeamento EF, `Endpoints/Usuarios/Cadastrar/` para endpoint.
+3. **Ache o análogo mais próximo que já existe e leia.** O plano cita arquivos reais. Exemplos de âncora: `Despesas/Despesa.cs` para agregado, `Shared/ValueObjects/ReaisPositivo.cs` para value object, `Services/ContaBancariaFactory.cs` para regra que cruza agregados, `Cartoes/CartoesUsuario.cs` para regra entre agregados do mesmo tipo, `Cartoes/CartaoConfiguration.cs` para mapeamento EF, `Endpoints/Usuarios/Cadastrar/` para endpoint.
 4. Leia as regras das pastas que a tarefa toca, passando ao script os arquivos da tabela de Arquivos (ou as pastas da área):
 
    ```bash

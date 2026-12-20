@@ -26,10 +26,10 @@ public sealed class FaturaCartao : ValueObject
     /// dia do cartão. O banco e o vencimento são os do cartão, pela regra do <see cref="Cartao.EhDaMesmaFaturaQue"/>.
     /// </summary>
     /// <exception cref="ArgumentException">Quando o cartão não está na lista: é bug de quem chama.</exception>
-    public static FaturaCartao DoCartao(IdCartao idCartao, IReadOnlyCollection<Cartao> cartoesUsuario, MesReferencia mesVencimento)
+    public static FaturaCartao DoCartao(IdCartao idCartao, CartoesUsuario cartoesUsuario, MesReferencia mesVencimento)
     {
         Cartao cartao = CartaoComId(idCartao, cartoesUsuario);
-        return Agrupar(cartao.Banco, [cartao], cartoesUsuario, cartao.VencimentoNoMes(mesVencimento));
+        return Agrupar(cartao.Banco, [cartao], cartoesUsuario, cartao.ObterVencimentoNoMes(mesVencimento));
     }
 
     /// <summary>
@@ -41,7 +41,7 @@ public sealed class FaturaCartao : ValueObject
     public static FaturaCartao Importada(
         Banco banco,
         IReadOnlyCollection<Cartao> cartoesFatura,
-        IReadOnlyCollection<Cartao> cartoesUsuario,
+        CartoesUsuario cartoesUsuario,
         VencimentoFatura vencimento)
     {
         if (cartoesFatura.Any(c => c.Banco != banco))
@@ -51,7 +51,7 @@ public sealed class FaturaCartao : ValueObject
     }
 
     /// <summary>As faturas do usuário que vencem no mês, uma por grupo de cartões da mesma fatura, com o vencimento projetado.</summary>
-    public static IReadOnlyList<FaturaCartao> TodasVencendoEm(IReadOnlyCollection<Cartao> cartoesUsuario, MesReferencia mesVencimento)
+    public static IReadOnlyList<FaturaCartao> TodasVencendoEm(CartoesUsuario cartoesUsuario, MesReferencia mesVencimento)
     {
         return cartoesUsuario
             .Select(cartao => DoCartao(cartao.Id, cartoesUsuario, mesVencimento))
@@ -65,7 +65,7 @@ public sealed class FaturaCartao : ValueObject
     private static FaturaCartao Agrupar(
         Banco banco,
         IReadOnlyCollection<Cartao> referencias,
-        IReadOnlyCollection<Cartao> cartoesUsuario,
+        CartoesUsuario cartoesUsuario,
         VencimentoFatura vencimento)
     {
         HashSet<IdCartao> cartoes = cartoesUsuario
@@ -77,9 +77,9 @@ public sealed class FaturaCartao : ValueObject
         return new FaturaCartao(cartoes, banco, vencimento);
     }
 
-    private static Cartao CartaoComId(IdCartao idCartao, IReadOnlyCollection<Cartao> cartoesUsuario)
+    private static Cartao CartaoComId(IdCartao idCartao, CartoesUsuario cartoesUsuario)
     {
-        return cartoesUsuario.FirstOrDefault(c => c.Id == idCartao)
+        return cartoesUsuario.Obter(idCartao).GetValueOrDefault()
             ?? throw new ArgumentException("O cartão não está na lista.", nameof(cartoesUsuario));
     }
 

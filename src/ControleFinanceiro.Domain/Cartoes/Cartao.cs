@@ -21,8 +21,13 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     public IdUsuario IdUsuario { get; private set; }
     public Banco Banco { get; private set; } = null!;
     public SufixoCartao Sufixo { get; private set; } = null!;
-    public DiaVencimentoCartao DiaVencimento { get; private set; } = null!;
-    public DiaFechamentoCartao DiaFechamento { get; private set; } = null!;
+    public CicloFatura CicloFatura { get; private set; } = null!;
+    public OrigemCicloFatura OrigemCicloFatura { get; private set; } = null!;
+    public PapelCartao Papel { get; private set; } = null!;
+    public OrigemPapelCartao OrigemPapel { get; private set; } = null!;
+
+    /// <summary>O cartão é o principal vigente do banco, o dono do pagamento da fatura.</summary>
+    public bool EhPrincipal => Papel == PapelCartao.Principal;
 
     private Cartao()
     {
@@ -33,50 +38,74 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
         IdUsuario idUsuario,
         Banco banco,
         SufixoCartao sufixo,
-        DiaVencimentoCartao diaVencimento,
-        DiaFechamentoCartao diaFechamento)
+        CicloFatura cicloFatura,
+        OrigemCicloFatura origemCicloFatura,
+        PapelCartao papel,
+        OrigemPapelCartao origemPapel)
         : base(id)
     {
         IdUsuario = idUsuario;
         Banco = banco;
         Sufixo = sufixo;
-        DiaVencimento = diaVencimento;
-        DiaFechamento = diaFechamento;
+        CicloFatura = cicloFatura;
+        OrigemCicloFatura = origemCicloFatura;
+        Papel = papel;
+        OrigemPapel = origemPapel;
     }
 
     /// <remarks>
-    /// Interno pois o usuário não pode ter dois cartões do mesmo banco com o mesmo final, e só a
-    /// <see cref="Services.CartaoFactory"/>, que recebe os cartões do usuário, confere isso.
+    /// Interno pois o usuário não pode ter dois cartões do mesmo banco com o mesmo final, nem dois principais no mesmo
+    /// banco, e só a <see cref="CartoesUsuario"/>, que reúne os cartões do usuário, confere isso.
     /// </remarks>
     internal static Cartao Criar(
         IdUsuario idUsuario,
         Banco banco,
         SufixoCartao sufixo,
-        DiaVencimentoCartao diaVencimento,
-        DiaFechamentoCartao diaFechamento)
+        CicloFatura cicloFatura,
+        OrigemCicloFatura origemCicloFatura,
+        PapelCartao papel,
+        OrigemPapelCartao origemPapel)
     {
-        return new Cartao(IdCartao.FromNewVersion7Guid(), idUsuario, banco, sufixo, diaVencimento, diaFechamento);
+        return new Cartao(
+            IdCartao.FromNewVersion7Guid(),
+            idUsuario,
+            banco,
+            sufixo,
+            cicloFatura,
+            origemCicloFatura,
+            papel,
+            origemPapel);
     }
 
+    /// <summary>A correção do ciclo pelo usuário, que passa a ser a origem dele.</summary>
     /// <remarks>
     /// As despesas já geradas não mudam, porque guardam a data projetada do pagamento: os dias novos valem para as
     /// geradas depois.
     /// </remarks>
-    public void AlterarCicloFatura(DiaVencimentoCartao diaVencimento, DiaFechamentoCartao diaFechamento)
+    public void AlterarCicloFatura(CicloFatura cicloFatura)
     {
-        DiaVencimento = diaVencimento;
-        DiaFechamento = diaFechamento;
+        CicloFatura = cicloFatura;
+        OrigemCicloFatura = OrigemCicloFatura.Usuario;
+    }
+
+    /// <remarks>
+    /// Interno pois o banco tem um só principal vigente, e só a <see cref="CartoesUsuario"/>, que reúne os
+    /// cartões do usuário, confere isso.
+    /// </remarks>
+    internal void AlterarPapel(PapelCartao papel, OrigemPapelCartao origemPapel)
+    {
+        Papel = papel;
+        OrigemPapel = origemPapel;
     }
 
     public bool PossuiBancoESufixo(Banco banco, SufixoCartao sufixo) => Banco == banco && Sufixo == sufixo;
 
     /// <summary>
-    /// Verdadeiro quando os dois cartões saem na mesma fatura: mesmo banco, mesmo dia de vencimento e mesmo dia de
-    /// fechamento. No C6, cada final é um cartão, e os finais da mesma fatura são pagos juntos. Um cartão é da mesma
-    /// fatura que ele mesmo.
+    /// Verdadeiro quando os dois cartões saem na mesma fatura: mesmo banco e mesmo ciclo da fatura. No C6, cada final é um
+    /// cartão, e os finais da mesma fatura são pagos juntos. Um cartão é da mesma fatura que ele mesmo.
     /// </summary>
     public bool EhDaMesmaFaturaQue(Cartao outro) =>
-        Banco == outro.Banco && DiaVencimento == outro.DiaVencimento && DiaFechamento == outro.DiaFechamento;
+        Banco == outro.Banco && CicloFatura == outro.CicloFatura;
 
     /// <summary>
     /// Confere o vencimento da fatura com o ciclo cadastrado: ele cai do dia de vencimento do cartão, no mês dele, até
@@ -85,7 +114,7 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     /// </summary>
     public Result ConferirVencimento(VencimentoFatura vencimento)
     {
-        DateOnly cadastrado = VencimentoNoMes(vencimento.Mes);
+        DateOnly cadastrado = ObterVencimentoNoMes(vencimento.Mes);
 
         return Result.SuccessIf(
             vencimento >= cadastrado && vencimento <= cadastrado.AddDays(ToleranciaDiasVencimento),
@@ -93,25 +122,9 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     }
 
     /// <summary>O vencimento da fatura do cartão no mês, no dia de vencimento dele.</summary>
-    public VencimentoFatura VencimentoNoMes(MesReferencia mesVencimento) => VencimentoFatura.Projetado(mesVencimento, DiaVencimento);
+    public VencimentoFatura ObterVencimentoNoMes(MesReferencia mesVencimento) => CicloFatura.ObterVencimentoNoMes(mesVencimento);
 
-    /// <summary>
-    /// A data, no dia informado, da compra que cai na fatura que vence em <paramref name="mesVencimento"/>, pelos dias do
-    /// cartão: o dia de fechamento é o último dia de compras da fatura, e o vencimento cai no mês do fechamento só quando o
-    /// dia de vencimento é maior que o de fechamento; com os dois dias iguais, vai para o mês seguinte. Pode ficar até dois
-    /// meses antes dele. Serve à previsão do que ainda não foi importado: a compra importada é da fatura que a trouxe.
-    /// </summary>
-    /// <remarks>
-    /// O banco empurra o fechamento que cai em fim de semana ou feriado, e o cálculo não sabe disso: a compra prevista
-    /// para esses dias pode sair na fatura vizinha.
-    /// </remarks>
-    public DateOnly DataOcorrenciaQueVenceEm(MesReferencia mesVencimento, DiaValidoEmTodoMes dia)
-    {
-        MesReferencia mesFechamento = VenceNoMesDoFechamento ? mesVencimento : mesVencimento.Anterior();
-        MesReferencia mesCompra = dia <= DiaFechamento ? mesFechamento : mesFechamento.Anterior();
-
-        return mesCompra.NoDia(dia);
-    }
-
-    private bool VenceNoMesDoFechamento => DiaVencimento > DiaFechamento;
+    /// <inheritdoc cref="Cartoes.CicloFatura.DataOcorrenciaQueVenceEm"/>
+    public DateOnly DataOcorrenciaQueVenceEm(MesReferencia mesVencimento, DiaValidoEmTodoMes dia) =>
+        CicloFatura.DataOcorrenciaQueVenceEm(mesVencimento, dia);
 }

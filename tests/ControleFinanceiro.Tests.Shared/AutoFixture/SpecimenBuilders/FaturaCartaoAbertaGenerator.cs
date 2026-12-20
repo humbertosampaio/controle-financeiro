@@ -1,7 +1,6 @@
 using AutoFixture.Kernel;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
-using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -22,14 +21,13 @@ public sealed class FaturaCartaoAbertaGenerator : ISpecimenBuilder
             return new NoSpecimen();
 
         IdUsuario idUsuario = context.Create<IdUsuario>();
-        Cartao cartao = CartaoFactory
+        CartoesUsuario cartoes = new(idUsuario, cartoes: []);
+        Cartao cartao = cartoes
             .Criar(
-                idUsuario,
-                cartoesDoUsuario: [],
                 context.Create<Banco>(),
                 context.Create<SufixoCartao>(),
-                context.Create<DiaVencimentoCartao>(),
-                context.Create<DiaFechamentoCartao>())
+                context.Create<CicloFatura>(),
+                context.Create<PapelCartao>())
             .Value;
         ContaBancaria conta = ContaBancariaFactory
             .Criar(idUsuario, contasDoUsuario: [], context.Create<Banco>(), context.Create<TipoConta>(), context.Create<SufixoConta>())
@@ -43,6 +41,6 @@ public sealed class FaturaCartaoAbertaGenerator : ISpecimenBuilder
 
         cenario.ImportarFatura(cartao, vencimento, context.Create<Lancamento>().NoCartaoComValor(-100m));
         cenario.Saida(context.Create<Lancamento>(), vencimento, (ReaisPositivo)100m);
-        return cenario.Apontar([cartao], vencimento.Mes).Single().FaturaCartaoAberta;
+        return cenario.Apontar(cartoes, vencimento.Mes).Single().FaturaCartaoAberta;
     }
 }

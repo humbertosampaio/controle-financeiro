@@ -1,5 +1,6 @@
 using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -34,6 +35,8 @@ internal static class ImportacaoExtensions
     /// </summary>
     private const int DiaFechamentoCartao = 3;
 
+    private static readonly ReferenciaOpenFinance ReferenciaCartao = (ReferenciaOpenFinance)"cartao-de-teste";
+
     extension(ApiComPostgresFixture api)
     {
         public Task<Result<ExtratoImportadoDto, Erro>> ImportarExtratoAsync(Guid idUsuario, Extrato extrato)
@@ -50,11 +53,27 @@ internal static class ImportacaoExtensions
             return importacao.Value;
         }
 
+        /// <summary>
+        /// A fatura importada como se viesse de uma conta-cartão que não diz o papel de nenhum final: o papel fica o que
+        /// a ponte cadastrou.
+        /// </summary>
         public Task<Result<FaturaImportadaDto, Erro>> ImportarFaturaAsync(Guid idUsuario, Fatura fatura)
+        {
+            CartaoOpenFinance semFinais = CartaoOpenFinance.Criar(fatura.Banco, ReferenciaCartao, sufixoPrincipal: null, sufixosAdicionais: []);
+
+            return api.ImportarFaturaAsync(idUsuario, semFinais, faturasCartao: [], fatura);
+        }
+
+        public Task<Result<FaturaImportadaDto, Erro>> ImportarFaturaAsync(
+            Guid idUsuario,
+            CartaoOpenFinance cartaoOpenFinance,
+            IReadOnlyCollection<Fatura> faturasCartao,
+            Fatura fatura)
         {
             return api.ExecutarComoUsuarioAsync(
                 idUsuario,
-                (ImportacaoFaturaAppService importacao, IdUsuario id) => importacao.ImportarAsync(id, fatura, CancellationToken.None));
+                (ImportacaoFaturaAppService importacao, IdUsuario id) =>
+                    importacao.ImportarAsync(id, cartaoOpenFinance, faturasCartao, fatura, CancellationToken.None));
         }
 
         public async Task<FaturaImportadaDto> ImportarFaturaComSucessoAsync(Guid idUsuario, Fatura fatura)
@@ -132,7 +151,10 @@ internal static class ImportacaoExtensions
             await api.CadastrarBeneficiariosPendentesAsync(idUsuario, pendencias.Beneficiarios);
         }
 
-        /// <summary>Cada final sem cartão vira um cartão com o dia de vencimento da fatura.</summary>
+        /// <summary>
+        /// Cada final sem cartão vira um cartão com o dia de vencimento da fatura. O primeiro final da fatura é o principal,
+        /// que recebe o pagamento da fatura anterior, e os demais, adicionais.
+        /// </summary>
         public async Task ResolverCartoesFaturaAsync(Guid idUsuario, Fatura fatura)
         {
             PendenciasFaturaDto pendencias = await api.ListarPendenciasFaturaAsync(idUsuario, fatura);
@@ -145,6 +167,7 @@ internal static class ImportacaoExtensions
                     Sufixo = final.Sufixo.ToString(),
                     DiaVencimento = fatura.Vencimento.Value.Day,
                     DiaFechamento = DiaFechamentoCartao,
+                    Papel = final == pendencias.Finais[0] ? PapelCartao.Principal : PapelCartao.Adicional,
                 });
             }
         }

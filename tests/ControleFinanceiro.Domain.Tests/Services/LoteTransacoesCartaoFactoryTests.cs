@@ -7,7 +7,6 @@ using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
 
@@ -55,34 +54,6 @@ public sealed class LoteTransacoesCartaoFactoryTests
         TransacaoCartao transacao = result.Should().Succeed().Which.Should().ContainSingle().Subject;
         transacao.IdCartao.Should().Be(cartao.Id);
         transacao.Chave.Should().Be(ChaveDeduplicacao.Calcular(cartao.Banco, cartao.Id, lancamento.Identidade, ordinal: 1));
-    }
-
-    [Theory, DomainAutoData]
-    public void Criar_Quando_PagamentoFatura_Deve_CopiarAMarcaParaATransacao(
-        [Frozen] IdUsuario idUsuario,
-        [Frozen] Cartao cartao,
-        ImportacaoFatura importacao,
-        LancamentoCartao lancamento)
-    {
-        Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento.ComoPagamentoFaturaAnterior()]);
-
-        result.Should().Succeed()
-            .Which.Should().ContainSingle()
-            .Which.EhPagamentoFaturaAnterior.Should().BeTrue();
-    }
-
-    [Theory, DomainAutoData]
-    public void Criar_Quando_SoAMarcaDePagamentoFaturaDifere_Deve_GerarAMesmaChave(
-        [Frozen] IdUsuario idUsuario,
-        [Frozen] Cartao cartao,
-        ImportacaoFatura importacao,
-        LancamentoCartao lancamento)
-    {
-        TransacaoCartao semMarca = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento]).Value.Single();
-
-        TransacaoCartao comMarca = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento.ComoPagamentoFaturaAnterior()]).Value.Single();
-
-        comMarca.Chave.Should().Be(semMarca.Chave);
     }
 
     [Theory, DomainAutoData]

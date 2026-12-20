@@ -4,8 +4,7 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 
 /// <summary>
-/// Só monta a resposta: o cartão nasce na <see cref="Domain.Services.CartaoFactory"/>, que precisa dos cartões
-/// do usuário.
+/// Só monta a resposta: o cartão nasce na <see cref="CartoesUsuario"/>, que precisa dos cartões do usuário.
 /// </summary>
 /// <remarks>
 /// Herda o <see cref="Mapper{TRequest, TResponse, TEntity}"/> completo, sem o <c>ToEntity</c>, porque o

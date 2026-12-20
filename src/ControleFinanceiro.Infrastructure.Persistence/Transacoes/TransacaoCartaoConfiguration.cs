@@ -32,8 +32,5 @@ internal sealed class TransacaoCartaoConfiguration : IEntityTypeConfiguration<Tr
             parcela.Property(p => p.Total)
                 .HasColumnName("parcela_total");
         });
-
-        entity.Property(t => t.EhPagamentoFaturaAnterior)
-            .HasColumnName("eh_pagamento_fatura_anterior");
     }
 }

@@ -23,7 +23,7 @@ public static class GeracaoDespesasDoMesService
     public static Result<IReadOnlyList<Despesa>> GerarParaMes(
         IdUsuario idUsuario,
         IReadOnlyCollection<DespesaRecorrente> recorrentes,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
         MesReferencia mesReferencia)
     {
@@ -51,13 +51,13 @@ public static class GeracaoDespesasDoMesService
 
     private static Result<Despesa> Gerar(
         DespesaRecorrente recorrente,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         MesReferencia mesReferencia)
     {
         if (recorrente.IdCartao is not IdCartao idCartao)
             return GerarComPagamentoImediato(recorrente, mesReferencia);
 
-        Cartao cartao = cartoesDoUsuario.FirstOrDefault(c => c.Id == idCartao)
+        Cartao cartao = cartoesDoUsuario.Obter(idCartao).GetValueOrDefault()
             ?? throw new ArgumentException("O cartão de uma despesa recorrente não está na lista.", nameof(cartoesDoUsuario));
 
         return GerarComPagamentoAdiado(recorrente, cartao, mesReferencia);
@@ -124,7 +124,7 @@ public static class GeracaoDespesasDoMesService
                 dataOcorrencia,
                 despesaRecorrente.Valor,
                 cartao.Id,
-                cartao.VencimentoNoMes(mesReferencia),
+                cartao.ObterVencimentoNoMes(mesReferencia),
                 despesaRecorrente.Id);
     }
 }

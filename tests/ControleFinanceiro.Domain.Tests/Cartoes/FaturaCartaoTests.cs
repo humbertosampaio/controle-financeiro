@@ -13,16 +13,16 @@ public sealed class FaturaCartaoTests
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
         Cartao deOutroBanco = cartao.EmOutroBanco();
 
-        FaturaCartao result = FaturaCartao.DoCartao(cartao.Id, [cartao, outroFinal, deOutroBanco], mesVencimento);
+        FaturaCartao result = FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(outroFinal, deOutroBanco), mesVencimento);
 
         result.Cartoes.Should().BeEquivalentTo([cartao.Id, outroFinal.Id]);
-        result.Vencimento.Should().Be(cartao.VencimentoNoMes(mesVencimento));
+        result.Vencimento.Should().Be(cartao.ObterVencimentoNoMes(mesVencimento));
     }
 
     [Theory, DomainAutoData]
     public void DoCartao_Quando_CartaoForaDaLista_Deve_LancarExcecao(Cartao cartao, MesReferencia mesVencimento)
     {
-        Action act = () => FaturaCartao.DoCartao(cartao.Id, cartoesUsuario: [], mesVencimento);
+        Action act = () => FaturaCartao.DoCartao(cartao.Id, cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), mesVencimento);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
     }
@@ -36,7 +36,7 @@ public sealed class FaturaCartaoTests
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
-        FaturaCartao result = FaturaCartao.Importada(cartao.Banco, [cartao], [outroFinal, cartaoOutroBanco], vencimento);
+        FaturaCartao result = FaturaCartao.Importada(cartao.Banco, [cartao], outroFinal.MontarCartoesUsuario(cartaoOutroBanco), vencimento);
 
         result.Cartoes.Should().BeEquivalentTo([cartao.Id, outroFinal.Id]);
         result.Vencimento.Should().Be(vencimento);
@@ -45,7 +45,7 @@ public sealed class FaturaCartaoTests
     [Theory, DomainAutoData]
     public void Importada_Quando_SemCartoesFatura_Deve_FicarSemCartoes(Cartao cartao, VencimentoFatura vencimento)
     {
-        FaturaCartao result = FaturaCartao.Importada(cartao.Banco, cartoesFatura: [], [cartao], vencimento);
+        FaturaCartao result = FaturaCartao.Importada(cartao.Banco, cartoesFatura: [], cartao.MontarCartoesUsuario(), vencimento);
 
         result.Cartoes.Should().BeEmpty();
     }
@@ -55,7 +55,7 @@ public sealed class FaturaCartaoTests
     {
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
 
-        Action act = () => FaturaCartao.Importada(cartao.Banco, [cartao, cartaoOutroBanco], cartoesUsuario: [], vencimento);
+        Action act = () => FaturaCartao.Importada(cartao.Banco, [cartao, cartaoOutroBanco], cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), vencimento);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesFatura");
     }
@@ -65,7 +65,7 @@ public sealed class FaturaCartaoTests
     {
         Cartao deOutroBanco = cartao.EmOutroBanco();
 
-        FaturaCartao.DoCartao(cartao.Id, [cartao, deOutroBanco], mesVencimento).Contem(deOutroBanco.Id).Should().BeFalse();
+        FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(deOutroBanco), mesVencimento).Contem(deOutroBanco.Id).Should().BeFalse();
     }
 
     [Theory, DomainAutoData]
@@ -73,20 +73,20 @@ public sealed class FaturaCartaoTests
     {
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
 
-        FaturaCartao.DoCartao(cartao.Id, [cartao, outroFinal], mesVencimento)
-            .Should().Be(FaturaCartao.DoCartao(outroFinal.Id, [outroFinal, cartao], mesVencimento));
+        FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(outroFinal), mesVencimento)
+            .Should().Be(FaturaCartao.DoCartao(outroFinal.Id, outroFinal.MontarCartoesUsuario(cartao), mesVencimento));
     }
 
     [Theory, DomainAutoData]
     public void DoCartao_Deve_TerOBancoDoCartao(Cartao cartao, MesReferencia mesVencimento)
     {
-        FaturaCartao.DoCartao(cartao.Id, [cartao], mesVencimento).Banco.Should().Be(cartao.Banco);
+        FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), mesVencimento).Banco.Should().Be(cartao.Banco);
     }
 
     [Theory, DomainAutoData]
     public void Importada_Quando_SemCartoesFatura_Deve_TerOBancoInformado(Banco banco, Cartao cartao, VencimentoFatura vencimento)
     {
-        FaturaCartao.Importada(banco, cartoesFatura: [], [cartao], vencimento).Banco.Should().Be(banco);
+        FaturaCartao.Importada(banco, cartoesFatura: [], cartao.MontarCartoesUsuario(), vencimento).Banco.Should().Be(banco);
     }
 
     [Theory, DomainAutoData]
@@ -94,8 +94,8 @@ public sealed class FaturaCartaoTests
     {
         Banco outroBanco = Banco.List.First(b => b != cartao.Banco);
 
-        FaturaCartao.Importada(cartao.Banco, cartoesFatura: [], [cartao], vencimento)
-            .Should().NotBe(FaturaCartao.Importada(outroBanco, cartoesFatura: [], [cartao], vencimento));
+        FaturaCartao.Importada(cartao.Banco, cartoesFatura: [], cartao.MontarCartoesUsuario(), vencimento)
+            .Should().NotBe(FaturaCartao.Importada(outroBanco, cartoesFatura: [], cartao.MontarCartoesUsuario(), vencimento));
     }
 
     [Theory, DomainAutoData]
@@ -103,7 +103,7 @@ public sealed class FaturaCartaoTests
     {
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
-        Cartao[] cartoes = [cartao, outroFinal, cartaoOutroBanco];
+        CartoesUsuario cartoes = cartao.MontarCartoesUsuario(outroFinal, cartaoOutroBanco);
 
         IReadOnlyList<FaturaCartao> result = FaturaCartao.TodasVencendoEm(cartoes, mesVencimento);
 

@@ -17,7 +17,7 @@ internal static class CenarioPagamentoFaturaExtensions
         {
             cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
             TransacaoConta saida = cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
-            CandidatoPagamentoFatura candidato = cenario.Apontar([cartao], vencimento.Mes).Single();
+            CandidatoPagamentoFatura candidato = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes).Single();
 
             return new CandidatoPagamentoFaturaDto(candidato, saida);
         }

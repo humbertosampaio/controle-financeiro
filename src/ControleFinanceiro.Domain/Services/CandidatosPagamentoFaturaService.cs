@@ -46,7 +46,7 @@ public static class CandidatosPagamentoFaturaService
     public static IReadOnlyList<CandidatoPagamentoFatura> Apontar(
         IdUsuario idUsuario,
         IReadOnlyCollection<MesReferencia> mesesVencimento,
-        IReadOnlyCollection<Cartao> cartoesUsuario,
+        CartoesUsuario cartoesUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturas,
         IReadOnlyCollection<TransacaoCartao> transacoesFaturas,
         IReadOnlyCollection<TransacaoConta> saidasConta,

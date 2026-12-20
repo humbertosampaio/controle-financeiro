@@ -35,7 +35,7 @@ public sealed class CenarioPagamentoFatura
     public IReadOnlyList<TransacaoCartao> ImportarFatura(Cartao cartao, VencimentoFatura vencimento, params LancamentoCartao[] linhas)
     {
         ImportacaoFatura importacao = ImportacaoFactory
-            .Registrar(cartao, cartoesUsuario: [cartao], importacoesFaturaMes: [], _periodo, vencimento, linhas.Length, _importadaEm)
+            .Registrar(cartao, cartoesUsuario: cartao.MontarCartoesUsuario(), importacoesFaturaMes: [], _periodo, vencimento, linhas.Length, pagamentosAnteriores: [], _importadaEm)
             .Value;
         IReadOnlyList<TransacaoCartao> transacoes = LoteTransacoesCartaoFactory
             .Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, linhas)
@@ -60,11 +60,11 @@ public sealed class CenarioPagamentoFatura
         return saida;
     }
 
-    public IReadOnlyList<CandidatoPagamentoFatura> Apontar(IReadOnlyCollection<Cartao> cartoesUsuario, MesReferencia mesVencimento) =>
+    public IReadOnlyList<CandidatoPagamentoFatura> Apontar(CartoesUsuario cartoesUsuario, MesReferencia mesVencimento) =>
         Apontar(cartoesUsuario, mesVencimento, despesasMeses: [], despesasPagasSaidas: []);
 
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
-        IReadOnlyCollection<Cartao> cartoesUsuario,
+        CartoesUsuario cartoesUsuario,
         MesReferencia mesVencimento,
         IReadOnlyCollection<Despesa> despesasMeses,
         IReadOnlyCollection<Despesa> despesasPagasSaidas)

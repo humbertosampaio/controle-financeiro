@@ -29,6 +29,27 @@ public sealed class FaturasPluggyTests
     }
 
     [Theory, DomainAutoData]
+    public void Criar_Deve_LerOFechamentoNoDiaUtc(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+
+        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.Fechamento.Should().Be(periodo.Fim);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_FaturaSemFechamento_Deve_LerSemFechamento(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.BillClosingDate = null;
+
+        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.Fechamento.Should().BeNull();
+    }
+
+    [Theory, DomainAutoData]
     public void Criar_Deve_InverterOSinalParaACompraSairNegativaEOEstornoPositivo(CartaoOpenFinance cartao, Periodo periodo)
     {
         Bill fatura = CriarFatura(periodo);
@@ -55,7 +76,6 @@ public sealed class FaturasPluggyTests
 
         lancamento.Data.Should().Be(periodo.Inicio);
         lancamento.Parcela.Should().BeNull();
-        lancamento.EhPagamentoFaturaAnterior.Should().BeFalse();
     }
 
     [Theory, DomainAutoData]
@@ -135,17 +155,67 @@ public sealed class FaturasPluggyTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_PagamentoFaturaAnterior_Deve_LerComoPagamentoPositivo(CartaoOpenFinance cartao, Periodo periodo)
+    public void Criar_Quando_PagamentoFaturaAnterior_Deve_LerAParteDosLancamentosComValorPositivo(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        Transaction compra = CriarCompra(fatura, periodo.Inicio);
+        Transaction pagamento = CriarCompra(fatura, periodo.Fim);
+        pagamento.OperationType = OperacaoPagamentoFatura;
+        pagamento.Amount = -500;
+
+        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [compra, pagamento], [fatura]).Value.Single();
+
+        lida.Lancamentos.Should().ContainSingle();
+        PagamentoFaturaAnterior pagamentoLido = lida.PagamentosAnteriores.Should().ContainSingle().Subject;
+        pagamentoLido.Data.Should().Be(periodo.Fim);
+        pagamentoLido.Valor.Should().Be((ReaisPositivo)500m);
+        pagamentoLido.Descricao.Should().Be((TextoObrigatorio)pagamento.DescriptionRaw);
+        pagamentoLido.Sufixo.Should().Be((SufixoCartao)FinalCartao);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_SoPagamentoFaturaAnterior_Deve_LerAFaturaSemLancamentos(CartaoOpenFinance cartao, Periodo periodo)
     {
         Bill fatura = CriarFatura(periodo);
         Transaction pagamento = CriarCompra(fatura, periodo.Inicio);
         pagamento.OperationType = OperacaoPagamentoFatura;
         pagamento.Amount = -500;
 
-        LancamentoCartao lancamento = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]).Value.Single().Lancamentos.Single().Lancamento;
+        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]).Value.Single();
 
-        lancamento.EhPagamentoFaturaAnterior.Should().BeTrue();
-        lancamento.Valor.Should().Be((Reais)500m);
+        lida.Lancamentos.Should().BeEmpty();
+        lida.PagamentosAnteriores.Should().ContainSingle();
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_TransacaoSemDescricaoNemFinal_Deve_FalharComOsDoisMotivos(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        Transaction compra = CriarCompra(fatura, periodo.Inicio);
+        compra.DescriptionRaw = " ";
+        compra.CreditCardMetadata.CardNumber = null;
+
+        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [compra], [fatura]);
+
+        result.Should().FailWith(CriarRespostaInvalida(
+            "Uma transação da Pluggy não tem descrição. Uma transação do cartão na Pluggy não traz o final do cartão."));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_PagamentoFaturaAnteriorSemDescricaoComValorCompra_Deve_FalharComOsDoisMotivos(
+        CartaoOpenFinance cartao,
+        Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        Transaction pagamento = CriarCompra(fatura, periodo.Inicio);
+        pagamento.OperationType = OperacaoPagamentoFatura;
+        pagamento.DescriptionRaw = " ";
+        pagamento.Amount = 500;
+
+        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]);
+
+        result.Should().FailWith(CriarRespostaInvalida(
+            "Uma transação da Pluggy não tem descrição. Um pagamento da fatura anterior na Pluggy tem o valor de uma compra."));
     }
 
     [Theory, DomainAutoData]

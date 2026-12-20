@@ -1,15 +1,17 @@
-﻿using ControleFinanceiro.Domain.Shared.ValueObjects;
-
 namespace ControleFinanceiro.Domain.Cartoes;
 
 /// <summary>
-/// O dia de vencimento da fatura do cartão, de 1 a 24. O banco empurra o vencimento que cai em fim de semana ou feriado
-/// por até 4 dias, e com o máximo no dia 24 o vencimento empurrado nunca muda de mês, nem em fevereiro: o mês da fatura
-/// sai da data do vencimento.
+/// O dia de vencimento da fatura do cartão, de 1 a 31: há cartão que vence depois do dia 28. No mês que não tem o dia,
+/// a fatura vence no último dia dele (<see cref="VencimentoFatura.Projetado"/>).
 /// </summary>
-public sealed class DiaVencimentoCartao : DiaValidoEmTodoMes
+/// <remarks>
+/// O banco empurra o vencimento que cai em fim de semana ou feriado, e o do fim do mês pode ir para o mês seguinte: como
+/// o mês da fatura sai da data do vencimento, essa fatura colide com a do mês seguinte. Risco aceito na #302.
+/// </remarks>
+public sealed class DiaVencimentoCartao : SimpleValueObject<int>
 {
-    public new const int Maximo = 24;
+    public const int Minimo = 1;
+    public const int Maximo = 31;
 
     private DiaVencimentoCartao(int value) : base(value)
     {

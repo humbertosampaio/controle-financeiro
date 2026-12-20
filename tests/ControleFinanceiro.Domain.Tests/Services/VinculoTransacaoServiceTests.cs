@@ -1,9 +1,6 @@
 using AutoFixture.Xunit2;
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
-using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -30,7 +27,7 @@ public sealed class VinculoTransacaoServiceTests
         ReaisPositivo previsto = despesa.Pagamento.ValorProjetado;
         DateOnly projetada = despesa.Pagamento.DataProjetada;
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Succeed();
         despesa.Pagamento.EstaPago.Should().BeTrue();
@@ -48,7 +45,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         ReaisPositivo projetado = despesa.Pagamento.ValorProjetado;
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Succeed();
         despesa.Pagamento.ValorEfetivo.Should().Be(saida.ValorPago);
@@ -65,7 +62,7 @@ public sealed class VinculoTransacaoServiceTests
         Pagamento pendente = despesa.Pagamento;
         Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario());
 
         result.Should().Succeed();
         despesa.Cobranca.Should().Be(new Cobranca(transacao.Id, saida.ValorPago));
@@ -82,7 +79,7 @@ public sealed class VinculoTransacaoServiceTests
         Pagamento[] pagamentos = despesa.Parcelas.Select(p => p.Pagamento).ToArray();
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Succeed();
         despesa.Parcelas[2].Cobranca.Should().Be(new Cobranca(transacao.Id, saida.ValorPago));
@@ -102,7 +99,7 @@ public sealed class VinculoTransacaoServiceTests
         paga.EstaPago.Should().BeTrue();
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 1));
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Succeed();
         primeira.Cobranca.Should().Be(new Cobranca(transacao.Id, saida.ValorPago));
@@ -118,7 +115,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Transacao transacao = transacoes.DaConta(saida.AVista());
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, outra, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, outra, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail()
             .Which.Should().BeOfType<ErroTransacaoJaVinculada>()
@@ -133,9 +130,9 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DaConta(saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesa, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesa, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail()
             .Which.Should().BeOfType<ErroTransacaoJaVinculada>()
@@ -150,9 +147,9 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste outraSaida)
     {
         Transacao primeira = transacoes.DaConta(saida.AVista());
-        VinculoTransacaoService.Vincular(primeira, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(primeira, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(outraSaida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(outraSaida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroDespesaJaPaga.Instancia);
         despesa.Pagamento.IdTransacao.Should().Be(primeira.Id);
@@ -167,10 +164,10 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste outraSaida)
     {
         Transacao primeira = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
-        VinculoTransacaoService.Vincular(primeira, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(primeira, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
         Transacao outra = transacoes.DoCartao(cartao, outraSaida.DaCompra(despesa, numero: 3));
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(outra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(outra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroDespesaJaCobrada.Instancia);
         despesa.Parcelas[2].Cobranca!.IdTransacao.Should().Be(primeira.Id);
@@ -185,9 +182,9 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste outraSaida)
     {
         Transacao primeira = transacoes.DoCartao(cartao, saida.AVista());
-        VinculoTransacaoService.Vincular(primeira, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(primeira, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, outraSaida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, outraSaida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario());
 
         result.Should().Fail().Which.Should().Be(ErroDespesaJaCobrada.Instancia);
         despesa.Cobranca!.IdTransacao.Should().Be(primeira.Id);
@@ -204,7 +201,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Transacao transacao = transacoes.DaConta(saida.ComValor(valor));
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoEhSaida.Instancia);
     }
@@ -216,7 +213,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroOrigemIncompativelComDespesa.Instancia);
     }
@@ -228,7 +225,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario());
 
         result.Should().Fail().Which.Should().Be(ErroOrigemIncompativelComDespesa.Instancia);
     }
@@ -244,7 +241,7 @@ public sealed class VinculoTransacaoServiceTests
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
         Transacao transacao = transacoes.DoCartao(outroFinal, saida.AVista());
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao, outroFinal]);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(outroFinal));
 
         result.Should().Succeed();
         despesa.Cobranca.Should().Be(new Cobranca(transacao.Id, saida.ValorPago));
@@ -259,7 +256,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Cartao outroBanco = cartao.EmOutroBanco();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(outroBanco, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao, outroBanco]);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(outroBanco, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(outroBanco));
 
         result.Should().Fail().Which.Should().Be(ErroOrigemIncompativelComDespesa.Instancia);
     }
@@ -271,7 +268,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        Action act = () => VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        Action act = () => VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
     }
@@ -283,7 +280,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(outroCartao, saida.DaCompra(despesa, numero: 3)), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(outroCartao, saida.DaCompra(despesa, numero: 3)), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroOrigemIncompativelComDespesa.Instancia);
     }
@@ -294,7 +291,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroParcelaIncompativelComDespesa.Instancia);
     }
@@ -308,7 +305,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.ComParcela());
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroParcelaIncompativelComDespesa.Instancia);
     }
@@ -322,7 +319,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.ComParcela());
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroParcelaIncompativelComDespesa.Instancia);
     }
@@ -334,7 +331,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroParcelaIncompativelComDespesa.Instancia);
     }
@@ -348,7 +345,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         LancamentoCartao compra = saida.DaCompra(despesa.DataOcorrencia.AddDays(1), despesa.Descricao, (Parcela)(3, despesa.Parcelas.Count));
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, compra), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, compra), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroParcelaIncompativelComDespesa.Instancia);
     }
@@ -365,7 +362,7 @@ public sealed class VinculoTransacaoServiceTests
         LancamentoCartao compra = saida.DaCompra(despesa.DataOcorrencia, outraDescricao, (Parcela)(3, despesa.Parcelas.Count));
         Transacao transacao = transacoes.DoCartao(cartao, compra);
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Succeed();
         despesa.Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacao.Id);
@@ -380,7 +377,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         LancamentoCartao compra = saida.DaCompra(despesa.DataOcorrencia, despesa.Descricao, (Parcela)(3, despesa.Parcelas.Count + 2));
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, compra), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, compra), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Fail().Which.Should().Be(ErroParcelaIncompativelComDespesa.Instancia);
     }
@@ -395,7 +392,7 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DaConta(saida.AVista());
         transacao.IdUsuario.Should().Be(outroUsuario);
 
-        Action act = () => VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        Action act = () => VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacao");
     }
@@ -411,7 +408,7 @@ public sealed class VinculoTransacaoServiceTests
         deOutroUsuario.IdUsuario.Should().NotBe(idUsuario);
         Transacao transacao = transacoes.DaConta(saida.AVista());
 
-        Action act = () => VinculoTransacaoService.Vincular(transacao, despesa, deOutroUsuario, cartoesDoUsuario: []);
+        Action act = () => VinculoTransacaoService.Vincular(transacao, despesa, deOutroUsuario, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesaQueUsaATransacao");
     }
@@ -427,7 +424,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         deOutroUsuario.IdUsuario.Should().NotBe(idUsuario);
 
-        Action act = () => VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [deOutroUsuario]);
+        Action act = () => VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: deOutroUsuario.MontarCartoesUsuario());
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesDoUsuario");
     }
@@ -440,7 +437,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Pagamento original = despesa.Pagamento;
         Transacao transacao = transacoes.DaConta(saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
 
@@ -457,7 +454,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Pagamento original = despesa.Pagamento;
         Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
 
@@ -487,7 +484,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste outraSaida)
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DoCartao(cartao, outraSaida.AVista()), despesa);
 
@@ -515,7 +512,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Pagamento[] originais = despesa.Parcelas.Select(p => p.Pagamento).ToArray();
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
 
@@ -533,7 +530,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Pagamento paga = despesa.Parcelas[0].Pagamento;
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 1));
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
 
@@ -551,8 +548,8 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste pagamento)
     {
         Transacao transacao = transacoes.DoCartao(cartao, compra.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
-        PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+        PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
         Cobranca cobranca = despesa.Cobranca!;
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
@@ -570,8 +567,8 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste pagamento)
     {
         Transacao transacao = transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 3));
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
-        PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.Parcelas[2].MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+        PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.Parcelas[2].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
         Cobranca cobranca = despesa.Parcelas[2].Cobranca!;
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
@@ -601,7 +598,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste outraSaida)
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
         Transacao outra = transacoes.DoCartao(cartao, outraSaida.DaCompra(despesa, numero: 3));
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(outra, despesa);
@@ -629,7 +626,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste outraSaida)
     {
         Transacao transacao = transacoes.DaConta(saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DaConta(outraSaida.AVista()), despesa);
 
@@ -676,7 +673,7 @@ public sealed class VinculoTransacaoServiceTests
             .Value;
         Transacao transacao = transacoes.DaConta(saida.AVista());
 
-        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []);
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []));
 
         result.Should().Succeed();
         despesa.Pagamento.IdTransacao.Should().Be(transacao.Id);
@@ -690,7 +687,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DaConta(saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         IReadOnlyList<Pagamento> result = despesa.PagamentosRealizadosPor(transacao.Id);
 
@@ -712,7 +709,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida,
         IdTransacao outraTransacao)
     {
-        VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         IReadOnlyList<Pagamento> result = despesa.PagamentosRealizadosPor(outraTransacao);
 
@@ -727,7 +724,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
         IReadOnlyList<Pagamento> result = despesa.PagamentosRealizadosPor(transacao.Id);
 
@@ -742,7 +739,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
         Maybe<Pagamento> result = despesa.PagamentoCobradoPor(transacao.Id);
 
@@ -757,7 +754,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida,
         IdTransacao outraTransacao)
     {
-        VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
         Maybe<Pagamento> result = despesa.PagamentoCobradoPor(outraTransacao);
 
@@ -771,7 +768,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DaConta(saida.AVista());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         Maybe<Pagamento> result = despesa.PagamentoCobradoPor(transacao.Id);
 
@@ -786,7 +783,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         Maybe<Pagamento> result = despesa.PagamentoCobradoPor(transacao.Id);
 
@@ -801,7 +798,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         Maybe<ParcelaDespesa> result = despesa.ParcelaCobradaPor(transacao.Id);
 
@@ -824,7 +821,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
         VinculoTransacaoService.Desvincular(transacao, despesa).Should().Succeed();
 
         Maybe<ParcelaDespesa> result = despesa.ParcelaCobradaPor(transacao.Id);
@@ -840,7 +837,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         IReadOnlyList<ParcelaDespesa> result = despesa.ParcelasPagasPor(transacao.Id);
 
@@ -854,7 +851,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
         Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia);
 
@@ -868,7 +865,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3)), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3)), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.Parcelas[2].MesReferencia);
 
@@ -883,7 +880,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         ParcelaDespesa primeira = despesa.Parcelas[0];
-        VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 1)), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 1)), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(primeira.MesReferencia);
 
@@ -896,7 +893,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
         Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia);
 

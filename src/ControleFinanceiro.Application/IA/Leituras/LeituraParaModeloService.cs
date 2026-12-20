@@ -115,7 +115,7 @@ public sealed class LeituraParaModeloService
     /// </summary>
     public async Task<CartoesParaModelo> ListarCartoesAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<Cartao> cartoes = await _cartoes.ListarAsync(cancellationToken);
+        CartoesUsuario cartoes = await _cartoes.ListarAsync(cancellationToken);
 
         return CartoesParaModelo.De(cartoes.Select(cartao => cartao.ParaModelo()).ToArray());
     }

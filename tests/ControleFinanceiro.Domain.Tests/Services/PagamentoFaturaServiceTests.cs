@@ -26,7 +26,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Succeed().Which.Pagas.Should().Equal(despesa);
         despesa.Pagamento.EstaPago.Should().BeTrue();
@@ -48,7 +48,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Cobrar(outra, cartao, transacoes.DoCartao(cartao, outraCompra.AVista()));
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, [cartao], [despesa, outra], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa, outra], despesasPagasPelaSaida: []);
 
         result.Should().Succeed().Which.Total.Value.Should().Be(compra.ValorPago.Value + outraCompra.ValorPago.Value);
     }
@@ -65,7 +65,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 1)));
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, outraCompra.DaCompra(despesa, numero: 2)));
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.Parcelas[0].MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.Parcelas[0].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Succeed().Which.Total.Should().Be(compra.ValorPago);
     }
@@ -83,7 +83,7 @@ public sealed class PagamentoFaturaServiceTests
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         Pagamento segunda = despesa.Parcelas[1].Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, despesa.Parcelas[0].MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, despesa.Parcelas[0].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Succeed().Which.Pagas.Should().Equal(despesa);
         despesa.Parcelas[0].Pagamento.IdTransacao.Should().Be(saida.Id);
@@ -108,7 +108,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(doOutroFinal, outroFinal, transacoes.DoCartao(outroFinal, compra.AVista()));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, doCartao.MesReferencia, [cartao, outroFinal], [doCartao, doOutroFinal], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, doCartao.MesReferencia, cartao.MontarCartoesUsuario(outroFinal), [doCartao, doOutroFinal], despesasPagasPelaSaida: []);
 
         result.Should().Succeed().Which.Pagas.Should().Equal(doCartao, doOutroFinal);
         doOutroFinal.Pagamento.IdTransacao.Should().Be(saida.Id);
@@ -127,12 +127,12 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cartao outroCartao = cartao.OutroFinal(outroSufixo);
         DespesaAdiada doOutroCartao = AdiadaDo(outroCartao, fixture);
-        outroCartao.AlterarCicloFatura(outroVencimento, cartao.DiaFechamento);
+        outroCartao.AlterarCicloFatura(CicloFatura.Criar(outroVencimento, cartao.CicloFatura.DiaFechamento));
         Cobrar(doCartao, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Cobrar(doOutroCartao, outroCartao, transacoes.DoCartao(outroCartao, compra.AVista()));
         Pagamento pendente = doOutroCartao.Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, doCartao.MesReferencia, [cartao, outroCartao], [doCartao, doOutroCartao], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, doCartao.MesReferencia, cartao.MontarCartoesUsuario(outroCartao), [doCartao, doOutroCartao], despesasPagasPelaSaida: []);
 
         result.Should().Succeed().Which.Pagas.Should().Equal(doCartao);
         doOutroCartao.Pagamento.Should().Be(pendente);
@@ -150,7 +150,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(adiada, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Pagamento pendente = simples.Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, adiada.MesReferencia, [cartao], [simples, adiada], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, adiada.MesReferencia, cartao.MontarCartoesUsuario(), [simples, adiada], despesasPagasPelaSaida: []);
 
         result.Should().Succeed().Which.Pagas.Should().Equal(adiada);
         simples.Pagamento.Should().Be(pendente);
@@ -167,7 +167,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Pagamento pendente = despesa.Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia.Posterior(), [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia.Posterior(), cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Fail().Which.Should().Be(ErroFaturaSemCobrancaPendente.Instancia);
         despesa.Pagamento.Should().Be(pendente);
@@ -182,7 +182,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         Pagamento pendente = despesa.Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Fail().Which.Should().Be(ErroFaturaSemCobrancaPendente.Instancia);
         despesa.Pagamento.Should().Be(pendente);
@@ -198,10 +198,10 @@ public sealed class PagamentoFaturaServiceTests
         SaidaDeTeste outroPagamento)
     {
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
-        PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
         Pagamento pago = despesa.Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(outroPagamento.AVista()), cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(outroPagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Fail().Which.Should().Be(ErroFaturaSemCobrancaPendente.Instancia);
         despesa.Pagamento.Should().Be(pago);
@@ -220,7 +220,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 1)));
         Pagamento paga = despesa.Parcelas[0].Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.Parcelas[0].MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.Parcelas[0].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Fail().Which.Should().Be(ErroFaturaSemCobrancaPendente.Instancia);
         despesa.Parcelas[0].Pagamento.Should().Be(paga);
@@ -237,10 +237,10 @@ public sealed class PagamentoFaturaServiceTests
     {
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         Cobrar(primeira, cartao, transacoes.DoCartao(cartao, compra.AVista()));
-        PagamentoFaturaService.Pagar(saida, cartao, primeira.MesReferencia, [cartao], [primeira, nova], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, primeira.MesReferencia, cartao.MontarCartoesUsuario(), [primeira, nova], despesasPagasPelaSaida: []).Should().Succeed();
         Cobrar(nova, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, primeira.MesReferencia, [cartao], [primeira, nova], [primeira]);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, primeira.MesReferencia, cartao.MontarCartoesUsuario(), [primeira, nova], [primeira]);
 
         result.Should().Succeed().Which.Pagas.Should().Equal(nova);
         nova.Pagamento.IdTransacao.Should().Be(saida.Id);
@@ -256,9 +256,9 @@ public sealed class PagamentoFaturaServiceTests
     {
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
-        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia.Posterior(), [cartao], despesasDoMes: [], [despesa]);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia.Posterior(), cartao.MontarCartoesUsuario(), despesasDoMes: [], [despesa]);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoPagaOutraFatura.Instancia);
     }
@@ -276,14 +276,14 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cartao outroCartao = cartao.OutroFinal(outroSufixo);
         DespesaAdiada doOutroCartao = AdiadaDo(outroCartao, fixture);
-        outroCartao.AlterarCicloFatura(outroVencimento, cartao.DiaFechamento);
+        outroCartao.AlterarCicloFatura(CicloFatura.Criar(outroVencimento, cartao.CicloFatura.DiaFechamento));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         Cobrar(doOutroCartao, outroCartao, transacoes.DoCartao(outroCartao, compra.AVista()));
-        PagamentoFaturaService.Pagar(saida, outroCartao, doOutroCartao.MesReferencia, [cartao, outroCartao], [doOutroCartao], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, outroCartao, doOutroCartao.MesReferencia, cartao.MontarCartoesUsuario(outroCartao), [doOutroCartao], despesasPagasPelaSaida: []).Should().Succeed();
         Cobrar(doCartao, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Pagamento pendente = doCartao.Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, doCartao.MesReferencia, [cartao, outroCartao], [doCartao], [doOutroCartao]);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, doCartao.MesReferencia, cartao.MontarCartoesUsuario(outroCartao), [doCartao], [doOutroCartao]);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoPagaOutraFatura.Instancia);
         doCartao.Pagamento.Should().Be(pendente);
@@ -299,10 +299,10 @@ public sealed class PagamentoFaturaServiceTests
         SaidaDeTeste pagamento)
     {
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: [])).Should().Succeed();
         Cobrar(adiada, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, adiada.MesReferencia, [cartao], [adiada], [simples]);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, adiada.MesReferencia, cartao.MontarCartoesUsuario(), [adiada], [simples]);
 
         result.Should().Fail()
             .Which.Should().BeOfType<ErroTransacaoJaVinculada>()
@@ -320,7 +320,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DoCartao(cartao, pagamento.AVista()), cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DoCartao(cartao, pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Fail().Which.Should().Be(ErroOrigemIncompativelComDespesa.Instancia);
         despesa.Pagamento.EstaPago.Should().BeFalse();
@@ -339,7 +339,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.ComValor(valor)), cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.ComValor(valor)), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoEhSaida.Instancia);
         despesa.Pagamento.EstaPago.Should().BeFalse();
@@ -356,7 +356,7 @@ public sealed class PagamentoFaturaServiceTests
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         saida.IdUsuario.Should().Be(idUsuario);
 
-        Action act = () => PagamentoFaturaService.Pagar(saida, deOutroUsuario, mesVencimento, cartoesDoUsuario: [], despesasDoMes: [], despesasPagasPelaSaida: []);
+        Action act = () => PagamentoFaturaService.Pagar(saida, deOutroUsuario, mesVencimento, cartoesDoUsuario: new CartoesUsuario(idUsuario, cartoes: []), despesasDoMes: [], despesasPagasPelaSaida: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartao");
     }
@@ -371,7 +371,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         cartao.IdUsuario.Should().Be(idUsuario);
 
-        Action act = () => PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, deOutroUsuario.MesReferencia, [cartao], [deOutroUsuario], despesasPagasPelaSaida: []);
+        Action act = () => PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, deOutroUsuario.MesReferencia, cartao.MontarCartoesUsuario(), [deOutroUsuario], despesasPagasPelaSaida: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasDoMes");
     }
@@ -387,7 +387,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         cartao.IdUsuario.Should().Be(idUsuario);
 
-        Action act = () => PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, mesVencimento, [cartao, deOutroUsuario], despesasDoMes: [], despesasPagasPelaSaida: []);
+        Action act = () => PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, mesVencimento, deOutroUsuario.MontarCartoesUsuario(), despesasDoMes: [], despesasPagasPelaSaida: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesDoUsuario");
     }
@@ -402,7 +402,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         cartao.IdUsuario.Should().Be(idUsuario);
 
-        Action act = () => PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, deOutroUsuario.MesReferencia, [cartao], despesasDoMes: [], [deOutroUsuario]);
+        Action act = () => PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, deOutroUsuario.MesReferencia, cartao.MontarCartoesUsuario(), despesasDoMes: [], [deOutroUsuario]);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasPagasPelaSaida");
     }
@@ -419,7 +419,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Cobranca? cobranca = despesa.Cobranca;
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
 
         UnitResult<Erro> result = PagamentoFaturaService.Desfazer(saida, [despesa]);
 
@@ -442,8 +442,8 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 2)));
         Cobranca? cobranca = despesa.Parcelas[0].Cobranca;
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        PagamentoFaturaService.Pagar(saida, cartao, despesa.Parcelas[0].MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
-        PagamentoFaturaService.Pagar(transacoes.DaConta(outroPagamento.AVista()), cartao, despesa.Parcelas[1].MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, despesa.Parcelas[0].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(transacoes.DaConta(outroPagamento.AVista()), cartao, despesa.Parcelas[1].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
         Pagamento segunda = despesa.Parcelas[1].Pagamento;
 
         UnitResult<Erro> result = PagamentoFaturaService.Desfazer(saida, [despesa]);
@@ -466,7 +466,7 @@ public sealed class PagamentoFaturaServiceTests
         DespesaParcelada despesa = fixture.Create<DespesaParcelada>();
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 2)));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        PagamentoFaturaService.Pagar(saida, cartao, despesa.Parcelas[1].MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, despesa.Parcelas[1].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
         Pagamento paga = despesa.Parcelas[0].Pagamento;
 
         UnitResult<Erro> result = PagamentoFaturaService.Desfazer(saida, [despesa]);
@@ -487,8 +487,8 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cobrar(adiada, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        PagamentoFaturaService.Pagar(saida, cartao, adiada.MesReferencia, [cartao], [adiada], despesasPagasPelaSaida: []).Should().Succeed();
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, adiada.MesReferencia, cartao.MontarCartoesUsuario(), [adiada], despesasPagasPelaSaida: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: [])).Should().Succeed();
         Pagamento paga = simples.Pagamento;
 
         UnitResult<Erro> result = PagamentoFaturaService.Desfazer(saida, [simples, adiada]);
@@ -505,7 +505,7 @@ public sealed class PagamentoFaturaServiceTests
         SaidaDeTeste pagamento)
     {
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: [])).Should().Succeed();
         Pagamento paga = simples.Pagamento;
 
         UnitResult<Erro> result = PagamentoFaturaService.Desfazer(saida, [simples]);
@@ -612,7 +612,7 @@ public sealed class PagamentoFaturaServiceTests
         MesReferencia mesVencimento = despesa.Parcelas[0].MesReferencia;
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 1)));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        PagamentoFaturaService.Pagar(saida, cartao, mesVencimento, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, mesVencimento, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
 
         despesa.SaidaPagamentoFatura(FaturaDe(cartao, mesVencimento)).Should().HaveValue(saida.Id);
     }
@@ -639,7 +639,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Cobrar(outra, cartao, transacoes.DoCartao(cartao, outraCompra.AVista()));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, [cartao], [despesa, outra], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa, outra], despesasPagasPelaSaida: []).Should().Succeed();
 
         IReadOnlyList<IdTransacao> result = PagamentoFaturaService.SaidasPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa, outra]);
 
@@ -682,16 +682,16 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, [cartao], [despesa], despesasPagasPelaSaida: []).Should().Succeed();
+        PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
 
         return saida;
     }
 
-    private static FaturaCartao FaturaDe(Cartao cartao, MesReferencia mesVencimento) => FaturaCartao.DoCartao(cartao.Id, [cartao], mesVencimento);
+    private static FaturaCartao FaturaDe(Cartao cartao, MesReferencia mesVencimento) => FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), mesVencimento);
 
     private static void Cobrar(Despesa despesa, Cartao cartao, Transacao compra)
     {
-        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: [cartao]).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
     }
 
     /// <summary>

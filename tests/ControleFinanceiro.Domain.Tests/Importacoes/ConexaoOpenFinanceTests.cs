@@ -11,8 +11,8 @@ public sealed class ConexaoOpenFinanceTests
         ReferenciaOpenFinance referenciaCartao,
         ReferenciaOpenFinance outraReferenciaCartao)
     {
-        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(Banco.C6, referenciaCartao);
-        CartaoOpenFinance outroCartao = CartaoOpenFinance.Criar(Banco.C6, outraReferenciaCartao);
+        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(Banco.C6, referenciaCartao, sufixoPrincipal: null, sufixosAdicionais: []);
+        CartaoOpenFinance outroCartao = CartaoOpenFinance.Criar(Banco.C6, outraReferenciaCartao, sufixoPrincipal: null, sufixosAdicionais: []);
 
         ConexaoOpenFinance sut = ConexaoOpenFinance.Criar(Banco.C6, SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: null, [cartao, outroCartao]);
 
@@ -22,7 +22,7 @@ public sealed class ConexaoOpenFinanceTests
     [Theory, DomainAutoData]
     public void Criar_Quando_OrigemOutroBanco_Deve_LancarExcecao(ReferenciaOpenFinance referencia)
     {
-        CartaoOpenFinance cartaoOutroBanco = CartaoOpenFinance.Criar(Banco.MercadoPago, referencia);
+        CartaoOpenFinance cartaoOutroBanco = CartaoOpenFinance.Criar(Banco.MercadoPago, referencia, sufixoPrincipal: null, sufixosAdicionais: []);
 
         Func<ConexaoOpenFinance> act = () => ConexaoOpenFinance.Criar(Banco.C6, SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: null, [cartaoOutroBanco]);
 
@@ -32,7 +32,7 @@ public sealed class ConexaoOpenFinanceTests
     [Theory, DomainAutoData]
     public void Equals_Quando_MesmosCamposEOrigens_Deve_SerIgual(ReferenciaOpenFinance referenciaCartao)
     {
-        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(Banco.C6, referenciaCartao);
+        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(Banco.C6, referenciaCartao, sufixoPrincipal: null, sufixosAdicionais: []);
         ConexaoOpenFinance conexao = ConexaoOpenFinance.Criar(Banco.C6, SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: null, [cartao]);
 
         ConexaoOpenFinance outraConexao = ConexaoOpenFinance.Criar(Banco.C6, SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: null, [cartao]);

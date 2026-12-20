@@ -13,8 +13,8 @@ namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
 /// O que o usuário precisa resolver antes de importar um extrato ou uma fatura já lidos da fonte: os beneficiários e as
-/// categorias do banco sem alias e, na fatura, os finais sem cartão. No extrato, diz também se a conta existe ou será
-/// criada pela importação. Nada é gravado.
+/// categorias do banco sem alias. Diz também se a conta do extrato e o cartão de cada final da fatura existem ou serão
+/// criados pela importação. Nada é gravado.
 /// </summary>
 public sealed class PendenciasImportacaoAppService
 {
@@ -48,14 +48,14 @@ public sealed class PendenciasImportacaoAppService
 
     public async Task<PendenciasFaturaDto> ListarDaFaturaAsync(IdUsuario idUsuario, Fatura fatura, CancellationToken ct)
     {
-        IReadOnlyList<Cartao> cartoes = await _cartaoRepository.ListarAsync(ct);
+        CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
         IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<CategoriaDespesa> categorias = await _categoriaDespesaRepository.ListarAsync(ct);
         LancamentoCartao[] lancamentos = fatura.Lancamentos.Select(l => l.Lancamento).ToArray();
 
         return new PendenciasFaturaDto(
             fatura.Sufixos
-                .Select(sufixo => new PendenciasFaturaDto.FinalCartao(sufixo, CartaoFactory.ObterDoFinal(idUsuario, cartoes, fatura.Banco, sufixo)))
+                .Select(sufixo => new PendenciasFaturaDto.FinalCartao(sufixo, cartoes.ObterDoFinal(fatura.Banco, sufixo)))
                 .ToArray(),
             AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiarios, lancamentos),
             AliasesCategoriaPendentesService.Listar(idUsuario, categorias, lancamentos));

@@ -27,7 +27,7 @@ public static class PagamentoFaturaService
         Transacao saida,
         Cartao cartao,
         MesReferencia mesVencimento,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
         IReadOnlyCollection<Despesa> despesasPagasPelaSaida)
     {
@@ -107,7 +107,7 @@ public static class PagamentoFaturaService
     private static void ConferirUsuario(
         Transacao saida,
         Cartao cartao,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
         IReadOnlyCollection<Despesa> despesasPagasPelaSaida)
     {

@@ -78,8 +78,12 @@ public sealed class VencimentoFatura : SimpleValueObject<DateOnly>
     /// <summary>O vencimento exato da fatura importada.</summary>
     public static VencimentoFatura Criar(DateOnly data) => new(data);
 
-    /// <summary>O vencimento projetado da fatura que ainda não veio: o dia de vencimento do cartão no mês.</summary>
-    public static VencimentoFatura Projetado(MesReferencia mes, DiaVencimentoCartao dia) => new(mes.NoDia(dia));
+    /// <summary>
+    /// O vencimento projetado da fatura que ainda não veio: o dia de vencimento do cartão no mês, ou o último dia do mês
+    /// que não tem esse dia (o 31 de fevereiro é o dia 28 ou 29).
+    /// </summary>
+    public static VencimentoFatura Projetado(MesReferencia mes, DiaVencimentoCartao dia) =>
+        new(new DateOnly(mes.Ano, mes.Mes, Math.Min(dia, mes.Fim.Day)));
 
     public static explicit operator VencimentoFatura(DateOnly data) => Criar(data);
 }

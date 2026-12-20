@@ -68,7 +68,7 @@ public sealed class CandidatosPagamentoFaturaAppService
 
     private async Task<CandidatoPagamentoFaturaDto[]> ApontarAsync(IReadOnlyList<MesReferencia> mesesVencimento, CancellationToken ct)
     {
-        IReadOnlyList<Cartao> cartoes = await _cartaoRepository.ListarAsync(ct);
+        CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
         List<ImportacaoFatura> importacoes = [];
         List<TransacaoCartao> transacoesFaturas = [];
         List<TransacaoConta> saidasConta = [];

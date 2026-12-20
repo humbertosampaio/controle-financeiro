@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.OpenFinance;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -22,7 +23,7 @@ public sealed class ConexaoPluggyTests
     {
         Account corrente = CriarContaBanco(AccountSubtype.CHECKING_ACCOUNT, "1234-5");
         Account poupanca = CriarContaBanco(AccountSubtype.SAVINGS_ACCOUNT, "98765");
-        Account cartao = CriarCartao();
+        Account cartao = CriarCartao("1111 22** **** 1234", "**** 5678");
 
         ConexaoOpenFinance conexao = ConexaoPluggy.Criar(CriarItem(ConectorC6), [corrente, poupanca, cartao]).Value;
 
@@ -30,7 +31,7 @@ public sealed class ConexaoPluggyTests
         conexao.Origens.Should().Equal(
             ContaOpenFinance.Criar(Banco.C6, ObterReferencia(corrente), TipoConta.ContaCorrente, (SufixoConta)"2345"),
             ContaOpenFinance.Criar(Banco.C6, ObterReferencia(poupanca), TipoConta.ContaPoupanca, (SufixoConta)"8765"),
-            CartaoOpenFinance.Criar(Banco.C6, ObterReferencia(cartao)));
+            CartaoOpenFinance.Criar(Banco.C6, ObterReferencia(cartao), (SufixoCartao)"1234", [(SufixoCartao)"5678"]));
     }
 
     [Fact]
@@ -41,7 +42,60 @@ public sealed class ConexaoPluggyTests
         ConexaoOpenFinance conexao = ConexaoPluggy.Criar(CriarItem(ConectorMercadoPago), [cartao]).Value;
 
         conexao.Banco.Should().Be(Banco.MercadoPago);
-        conexao.Origens.Should().Equal(CartaoOpenFinance.Criar(Banco.MercadoPago, ObterReferencia(cartao)));
+        conexao.Origens.Should().Equal(CartaoOpenFinance.Criar(Banco.MercadoPago, ObterReferencia(cartao), (SufixoCartao)"1234", sufixosAdicionais: []));
+    }
+
+    [Fact]
+    public void Criar_Quando_CartaoSemNumeroNemAdicionais_Deve_CriarOCartaoSemFinais()
+    {
+        Account cartao = CriarCartao(numero: null);
+
+        ConexaoOpenFinance conexao = ConexaoPluggy.Criar(CriarItem(ConectorC6), [cartao]).Value;
+
+        conexao.Origens.Should().Equal(CartaoOpenFinance.Criar(Banco.C6, ObterReferencia(cartao), sufixoPrincipal: null, sufixosAdicionais: []));
+    }
+
+    [Fact]
+    public void Criar_Quando_CartaoComVariosAdicionais_Deve_LerOsFinaisNaOrdem()
+    {
+        Account cartao = CriarCartao("1234", "**** 5678", "9012", "3456");
+
+        ConexaoOpenFinance conexao = ConexaoPluggy.Criar(CriarItem(ConectorC6), [cartao]).Value;
+
+        conexao.Origens.Cast<CartaoOpenFinance>().Single().SufixosAdicionais.Should().Equal(
+            (SufixoCartao)"5678",
+            (SufixoCartao)"9012",
+            (SufixoCartao)"3456");
+    }
+
+    [Fact]
+    public void Criar_Quando_NumeroCartaoSemQuatroDigitos_Deve_FalharSemCitarONumero()
+    {
+        Account cartao = CriarCartao("**3");
+
+        Result<ConexaoOpenFinance, FalhaOpenFinance> result = ConexaoPluggy.Criar(CriarItem(ConectorC6), [cartao]);
+
+        result.Should().FailWith(CriarRespostaInvalida("O número de um cartão da Pluggy não tem o formato esperado."));
+    }
+
+    [Fact]
+    public void Criar_Quando_AdicionalSemNumero_Deve_DeixarOAdicionalDeFora()
+    {
+        Account cartao = CriarCartao("1234", null, "5678");
+
+        ConexaoOpenFinance conexao = ConexaoPluggy.Criar(CriarItem(ConectorC6), [cartao]).Value;
+
+        conexao.Origens.Cast<CartaoOpenFinance>().Single().SufixosAdicionais.Should().Equal((SufixoCartao)"5678");
+    }
+
+    [Fact]
+    public void Criar_Quando_NumeroAdicionalSemQuatroDigitos_Deve_FalharSemCitarONumero()
+    {
+        Account cartao = CriarCartao("1234", "**3");
+
+        Result<ConexaoOpenFinance, FalhaOpenFinance> result = ConexaoPluggy.Criar(CriarItem(ConectorC6), [cartao]);
+
+        result.Should().FailWith(CriarRespostaInvalida("O número de um cartão adicional da Pluggy não tem o formato esperado."));
     }
 
     [Fact]
@@ -174,8 +228,20 @@ public sealed class ConexaoPluggyTests
     private static Account CriarContaBanco(AccountSubtype subtipo, string? numero) =>
         new() { Id = Guid.NewGuid(), Type = AccountType.BANK, Subtype = subtipo, Number = numero };
 
-    private static Account CriarCartao() =>
-        new() { Id = Guid.NewGuid(), Type = AccountType.CREDIT, Subtype = AccountSubtype.CREDIT_CARD };
+    private static Account CriarCartao(string? numero = "1234", params string?[] numerosAdicionais)
+    {
+        return new Account
+        {
+            Id = Guid.NewGuid(),
+            Type = AccountType.CREDIT,
+            Subtype = AccountSubtype.CREDIT_CARD,
+            Number = numero,
+            CreditData = new CreditAccount
+            {
+                AdditionalCards = numerosAdicionais.Select(n => new AdditionalCard { Number = n }).ToList(),
+            },
+        };
+    }
 
     private static ReferenciaOpenFinance ObterReferencia(Account conta) => (ReferenciaOpenFinance)conta.Id.ToString();
 

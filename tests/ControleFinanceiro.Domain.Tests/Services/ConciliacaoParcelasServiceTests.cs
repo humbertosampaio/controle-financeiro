@@ -163,7 +163,7 @@ public sealed class ConciliacaoParcelasServiceTests
         IReadOnlyList<DespesaParcelada> gemeas = compra.Despesas(compra.Parcela(), compra.Parcela());
         TransacaoCartao vinculada = compra.Transacao(compra.Parcela());
         TransacaoCartao livre = compra.Transacao(compra.Parcela());
-        VinculoTransacaoService.Vincular(vinculada, gemeas[1], despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: []).Should().Succeed();
+        VinculoTransacaoService.Vincular(vinculada, gemeas[1], despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(gemeas[1].IdUsuario, cartoes: [])).Should().Succeed();
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, [vinculada, livre]);
 
@@ -373,7 +373,7 @@ public sealed class ConciliacaoParcelasServiceTests
         public IReadOnlyList<DespesaParcelada> Despesas(params LancamentoCartao[] lancamentos)
         {
             _beneficiarios.AddRange(BeneficiariosResolvidos.Novos(_cartao.IdUsuario, _beneficiarios, lancamentos));
-            VencimentoFatura vencimento = _cartao.VencimentoNoMes(lancamentos[0].PrimeiroMesVencimentoPossivel.Posterior());
+            VencimentoFatura vencimento = _cartao.ObterVencimentoNoMes(lancamentos[0].PrimeiroMesVencimentoPossivel.Posterior());
 
             return DespesaParceladaFactory.CriarDaFatura(
                 _cartao.IdUsuario,

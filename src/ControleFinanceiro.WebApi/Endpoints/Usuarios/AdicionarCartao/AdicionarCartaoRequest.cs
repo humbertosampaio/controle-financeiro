@@ -11,4 +11,7 @@ public sealed record class AdicionarCartaoRequest
     public string? Sufixo { get; init; }
     public int DiaVencimento { get; init; }
     public int DiaFechamento { get; init; }
+
+    /// <summary>Código do <see cref="Domain.Cartoes.PapelCartao"/>.</summary>
+    public int Papel { get; init; }
 }

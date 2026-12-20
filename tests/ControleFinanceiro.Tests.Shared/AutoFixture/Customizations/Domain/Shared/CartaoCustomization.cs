@@ -4,6 +4,9 @@ namespace ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Shar
 
 internal sealed class CartaoCustomization : ICustomization
 {
-    public void Customize(IFixture fixture) =>
+    public void Customize(IFixture fixture)
+    {
+        fixture.Customizations.Add(new CicloFaturaGenerator());
         fixture.Customizations.Add(new CartaoGenerator());
+    }
 }

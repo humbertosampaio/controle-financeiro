@@ -84,7 +84,7 @@ public static class DespesaParceladaFactory
         Beneficiario beneficiario,
         Alias alias,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
-        IReadOnlyCollection<Cartao> cartoesDoUsuario,
+        CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura,
         IEnumerable<TransacaoCartao> saidasAlias)
@@ -102,7 +102,7 @@ public static class DespesaParceladaFactory
             if (comprasImportacao.Length == 0)
                 continue;
 
-            Cartao cartao = cartoesDoUsuario.FirstOrDefault(c => c.Id == importacao.IdCartao)
+            Cartao cartao = cartoesDoUsuario.Obter(importacao.IdCartao).GetValueOrDefault()
                 ?? throw new ArgumentException("O cartão de uma importação não está na lista.", nameof(cartoesDoUsuario));
 
             IReadOnlyList<DespesaParcelada> novas =
@@ -182,7 +182,7 @@ public static class DespesaParceladaFactory
             compra.ValorAbsoluto,
             cartao.Id,
             vencimento,
-            cartao.DiaVencimento,
+            cartao.CicloFatura.DiaVencimento,
             compra.Parcela!);
     }
 }

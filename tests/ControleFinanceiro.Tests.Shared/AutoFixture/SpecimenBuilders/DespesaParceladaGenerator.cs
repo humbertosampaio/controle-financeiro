@@ -33,7 +33,7 @@ public sealed class DespesaParceladaGenerator : ISpecimenBuilder
             categoriaBanco: null,
             context.Create<IdentidadeLancamento>());
 
-        VencimentoFatura vencimento = cartao.VencimentoNoMes(compra.PrimeiroMesVencimentoPossivel.Posterior());
+        VencimentoFatura vencimento = cartao.ObterVencimentoNoMes(compra.PrimeiroMesVencimentoPossivel.Posterior());
 
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiarioFactory
             .Resolver(cartao.IdUsuario, beneficiariosDoUsuario: [], [new BeneficiarioNovo(descricao, (Alias)(string)descricao)])

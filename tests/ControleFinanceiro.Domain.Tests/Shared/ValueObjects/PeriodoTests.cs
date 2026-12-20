@@ -68,4 +68,26 @@ public sealed class PeriodoTests
 
         act.Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("diasDepois");
     }
+
+    [Fact]
+    public void Unir_Quando_PeriodosSeparados_Deve_IrDoInicioMaisCedoAoFimMaisTarde()
+    {
+        Periodo sut = Periodo.Criar(new DateOnly(2026, 3, 20), new DateOnly(2026, 3, 25)).Value;
+        Periodo outro = Periodo.Criar(new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 8)).Value;
+
+        Periodo result = sut.Unir(outro);
+
+        result.Should().Be(Periodo.Criar(new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 25)).Value);
+    }
+
+    [Fact]
+    public void Unir_Quando_UmContemOOutro_Deve_SerOMaior()
+    {
+        Periodo maior = Periodo.Criar(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)).Value;
+        Periodo menor = Periodo.Criar(new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 12)).Value;
+
+        Periodo result = menor.Unir(maior);
+
+        result.Should().Be(maior);
+    }
 }
