@@ -23,7 +23,8 @@ public sealed class CartaoGenerator : ISpecimenBuilder
                 cartoesDoUsuario: [],
                 context.Create<Banco>(),
                 context.Create<SufixoCartao>(),
-                context.Create<CicloFatura>())
+                context.Create<CicloFatura>(),
+                context.Create<PapelCartao>())
             .Value;
     }
 }

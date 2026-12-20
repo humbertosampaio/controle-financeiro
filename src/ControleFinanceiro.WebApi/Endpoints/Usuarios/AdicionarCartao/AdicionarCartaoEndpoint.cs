@@ -42,7 +42,8 @@ public sealed class AdicionarCartaoEndpoint : Endpoint<AdicionarCartaoRequest, A
             cartoesDoUsuario,
             Banco.FromValue(req.Banco),
             (SufixoCartao)req.Sufixo,
-            CicloFatura.Criar((DiaVencimentoCartao)req.DiaVencimento, (DiaFechamentoCartao)req.DiaFechamento));
+            CicloFatura.Criar((DiaVencimentoCartao)req.DiaVencimento, (DiaFechamentoCartao)req.DiaFechamento),
+            PapelCartao.FromValue(req.Papel));
 
         if (!criado.TryGetValue(out Cartao? cartao, out Erro? erro))
         {

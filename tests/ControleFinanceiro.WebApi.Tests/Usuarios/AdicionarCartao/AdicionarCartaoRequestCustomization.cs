@@ -18,6 +18,7 @@ internal sealed class AdicionarCartaoRequestCustomization : ICustomization
             Sufixo = cartao.Sufixo,
             DiaVencimento = cartao.CicloFatura.DiaVencimento,
             DiaFechamento = cartao.CicloFatura.DiaFechamento,
+            Papel = cartao.Papel,
         });
     }
 }

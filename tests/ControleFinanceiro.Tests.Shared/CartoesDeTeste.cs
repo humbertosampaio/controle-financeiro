@@ -14,8 +14,8 @@ public static class CartoesDeTeste
 {
     extension(Cartao cartao)
     {
-        /// <summary>Outro final do mesmo banco, com o mesmo ciclo da fatura: sai na mesma fatura.</summary>
-        public Cartao OutroFinal(SufixoCartao sufixo) => cartao.Copiar(cartao.Banco, sufixo);
+        /// <summary>Outro final do mesmo banco, adicional, com o mesmo ciclo da fatura: sai na mesma fatura.</summary>
+        public Cartao OutroFinal(SufixoCartao sufixo) => cartao.Copiar(cartao.Banco, sufixo, PapelCartao.Adicional);
 
         /// <summary>A fatura do banco do cartão, com o vencimento e os lançamentos pedidos, todos no final dele.</summary>
         public Fatura FaturaCom(VencimentoFatura vencimento, params LancamentoCartao[] lancamentos)
@@ -26,11 +26,11 @@ public static class CartoesDeTeste
         }
 
         /// <summary>O mesmo final e o mesmo ciclo, num banco diferente do dele.</summary>
-        public Cartao EmOutroBanco() => cartao.Copiar(Banco.List.First(b => b != cartao.Banco), cartao.Sufixo);
+        public Cartao EmOutroBanco() => cartao.Copiar(Banco.List.First(b => b != cartao.Banco), cartao.Sufixo, cartao.Papel);
 
-        private Cartao Copiar(Banco banco, SufixoCartao sufixo)
+        private Cartao Copiar(Banco banco, SufixoCartao sufixo, PapelCartao papel)
         {
-            return CartaoFactory.Criar(cartao.IdUsuario, cartoesDoUsuario: [], banco, sufixo, cartao.CicloFatura).Value;
+            return CartaoFactory.Criar(cartao.IdUsuario, cartoesDoUsuario: [], banco, sufixo, cartao.CicloFatura, papel).Value;
         }
     }
 }

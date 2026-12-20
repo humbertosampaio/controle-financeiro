@@ -28,7 +28,8 @@ public sealed class FaturaCartaoAbertaGenerator : ISpecimenBuilder
                 cartoesDoUsuario: [],
                 context.Create<Banco>(),
                 context.Create<SufixoCartao>(),
-                context.Create<CicloFatura>())
+                context.Create<CicloFatura>(),
+                context.Create<PapelCartao>())
             .Value;
         ContaBancaria conta = ContaBancariaFactory
             .Criar(idUsuario, contasDoUsuario: [], context.Create<Banco>(), context.Create<TipoConta>(), context.Create<SufixoConta>())

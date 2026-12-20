@@ -6,11 +6,16 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Cria o cartão do usuário garantindo um só cartão por banco e final, ou obtém os cartões dos finais de uma
-/// fatura. O índice único da tabela é a rede para duas requisições ao mesmo tempo.
+/// Cria o cartão do usuário e troca o papel dele garantindo um só cartão por banco e final e um só principal vigente por
+/// banco, ou obtém os cartões dos finais de uma fatura. O índice único da tabela é a rede para duas requisições ao
+/// mesmo tempo no mesmo final.
 /// </summary>
 public static class CartaoFactory
 {
+    /// <summary>
+    /// O cartão que o usuário cadastra, com o ciclo e o papel dele. O cartão novo que é principal substitui o principal
+    /// vigente do banco.
+    /// </summary>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário, e só os dele.</param>
     /// <exception cref="ArgumentException">Quando a lista traz um cartão de outro usuário.</exception>
     public static Result<Cartao, Erro> Criar(
@@ -18,14 +23,34 @@ public static class CartaoFactory
         IReadOnlyCollection<Cartao> cartoesDoUsuario,
         Banco banco,
         SufixoCartao sufixo,
-        CicloFatura cicloFatura)
+        CicloFatura cicloFatura,
+        PapelCartao papel)
     {
         cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
 
         if (DoFinal(cartoesDoUsuario, banco, sufixo).HasValue)
             return new ErroCartaoJaCadastrado(banco, sufixo);
 
-        return Cartao.Criar(idUsuario, banco, sufixo, cicloFatura, OrigemCicloFatura.Usuario);
+        if (papel == PapelCartao.Principal)
+            SubstituirPrincipal(cartoesDoUsuario, banco, OrigemPapelCartao.Usuario);
+
+        return Cartao.Criar(idUsuario, banco, sufixo, cicloFatura, OrigemCicloFatura.Usuario, papel, OrigemPapelCartao.Usuario);
+    }
+
+    /// <summary>
+    /// A correção do papel pelo usuário, que passa a ser a origem dele. O cartão que vira principal substitui o principal
+    /// vigente do banco.
+    /// </summary>
+    /// <param name="cartoesDoUsuario">Todos os cartões do dono do <paramref name="cartao"/>, e só os dele.</param>
+    /// <exception cref="ArgumentException">Quando a lista traz um cartão de outro usuário.</exception>
+    public static void AlterarPapel(IReadOnlyCollection<Cartao> cartoesDoUsuario, Cartao cartao, PapelCartao papel)
+    {
+        cartoesDoUsuario.ConferirDono(cartao.IdUsuario, nameof(cartoesDoUsuario));
+
+        if (papel == PapelCartao.Principal)
+            SubstituirPrincipal(cartoesDoUsuario.Where(c => c != cartao), cartao.Banco, OrigemPapelCartao.Usuario);
+
+        cartao.AlterarPapel(papel, OrigemPapelCartao.Usuario);
     }
 
     /// <summary>
@@ -66,6 +91,18 @@ public static class CartaoFactory
     {
         cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
         return DoFinal(cartoesDoUsuario, banco, sufixo);
+    }
+
+    /// <summary>
+    /// O principal vigente do banco, quando há, vira substituído, com a origem de quem o substituiu. O banco tem no máximo
+    /// um principal, regra que só esta factory mantém.
+    /// </summary>
+    private static void SubstituirPrincipal(IEnumerable<Cartao> cartoes, Banco banco, OrigemPapelCartao origemPapel)
+    {
+        Maybe<Cartao> principal = cartoes.TryFirst(c => c.Banco == banco && c.Papel == PapelCartao.Principal);
+
+        if (principal.HasValue)
+            principal.Value.AlterarPapel(PapelCartao.Substituido, origemPapel);
     }
 
     private static Maybe<Cartao> DoFinal(IReadOnlyCollection<Cartao> cartoes, Banco banco, SufixoCartao sufixo)

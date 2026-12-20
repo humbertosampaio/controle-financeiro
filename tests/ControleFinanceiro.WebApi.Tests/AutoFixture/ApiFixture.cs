@@ -14,6 +14,7 @@ using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
+using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarPapelCartao;
 using ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar;
 
 namespace ControleFinanceiro.WebApi.Tests.AutoFixture;
@@ -31,6 +32,7 @@ public sealed class ApiFixture : DomainFixture
             .Customize(new AdicionarCartaoRequestCustomization())
             .Customize(new AdicionarContaRequestCustomization())
             .Customize(new AlterarCicloFaturaCartaoRequestCustomization())
+            .Customize(new AlterarPapelCartaoRequestCustomization())
             .Customize(new CadastrarLoteCategoriasRequestCustomization())
             .Customize(new RenomearCategoriaRequestCustomization())
             .Customize(new RemoverAliasCategoriaRequestCustomization())

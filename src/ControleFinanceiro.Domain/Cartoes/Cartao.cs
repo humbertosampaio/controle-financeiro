@@ -23,6 +23,8 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     public SufixoCartao Sufixo { get; private set; } = null!;
     public CicloFatura CicloFatura { get; private set; } = null!;
     public OrigemCicloFatura OrigemCicloFatura { get; private set; } = null!;
+    public PapelCartao Papel { get; private set; } = null!;
+    public OrigemPapelCartao OrigemPapel { get; private set; } = null!;
 
     private Cartao()
     {
@@ -34,7 +36,9 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
         Banco banco,
         SufixoCartao sufixo,
         CicloFatura cicloFatura,
-        OrigemCicloFatura origemCicloFatura)
+        OrigemCicloFatura origemCicloFatura,
+        PapelCartao papel,
+        OrigemPapelCartao origemPapel)
         : base(id)
     {
         IdUsuario = idUsuario;
@@ -42,20 +46,32 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
         Sufixo = sufixo;
         CicloFatura = cicloFatura;
         OrigemCicloFatura = origemCicloFatura;
+        Papel = papel;
+        OrigemPapel = origemPapel;
     }
 
     /// <remarks>
-    /// Interno pois o usuário não pode ter dois cartões do mesmo banco com o mesmo final, e só a
-    /// <see cref="Services.CartaoFactory"/>, que recebe os cartões do usuário, confere isso.
+    /// Interno pois o usuário não pode ter dois cartões do mesmo banco com o mesmo final, nem dois principais no mesmo
+    /// banco, e só a <see cref="Services.CartaoFactory"/>, que recebe os cartões do usuário, confere isso.
     /// </remarks>
     internal static Cartao Criar(
         IdUsuario idUsuario,
         Banco banco,
         SufixoCartao sufixo,
         CicloFatura cicloFatura,
-        OrigemCicloFatura origemCicloFatura)
+        OrigemCicloFatura origemCicloFatura,
+        PapelCartao papel,
+        OrigemPapelCartao origemPapel)
     {
-        return new Cartao(IdCartao.FromNewVersion7Guid(), idUsuario, banco, sufixo, cicloFatura, origemCicloFatura);
+        return new Cartao(
+            IdCartao.FromNewVersion7Guid(),
+            idUsuario,
+            banco,
+            sufixo,
+            cicloFatura,
+            origemCicloFatura,
+            papel,
+            origemPapel);
     }
 
     /// <summary>A correção do ciclo pelo usuário, que passa a ser a origem dele.</summary>
@@ -67,6 +83,16 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     {
         CicloFatura = cicloFatura;
         OrigemCicloFatura = OrigemCicloFatura.Usuario;
+    }
+
+    /// <remarks>
+    /// Interno pois o banco tem um só principal vigente, e só a <see cref="Services.CartaoFactory"/>, que recebe os
+    /// cartões do usuário, confere isso.
+    /// </remarks>
+    internal void AlterarPapel(PapelCartao papel, OrigemPapelCartao origemPapel)
+    {
+        Papel = papel;
+        OrigemPapel = origemPapel;
     }
 
     public bool PossuiBancoESufixo(Banco banco, SufixoCartao sufixo) => Banco == banco && Sufixo == sufixo;

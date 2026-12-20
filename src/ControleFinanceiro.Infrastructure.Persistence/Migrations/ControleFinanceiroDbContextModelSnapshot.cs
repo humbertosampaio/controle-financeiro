@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220001440_CicloFaturaCartaoOrigem";
+    public override string LastMigrationId => "20261220023644_PapelCartao";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -72,6 +72,14 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("OrigemCicloFatura")
                     .HasColumnType("integer")
                     .HasColumnName("origem_ciclo_fatura");
+
+                b.Property<int>("OrigemPapel")
+                    .HasColumnType("integer")
+                    .HasColumnName("origem_papel");
+
+                b.Property<int>("Papel")
+                    .HasColumnType("integer")
+                    .HasColumnName("papel");
 
                 b.Property<string>("Sufixo")
                     .IsRequired()

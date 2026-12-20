@@ -24,5 +24,8 @@ public sealed class AdicionarCartaoValidator : Validator<AdicionarCartaoRequest>
 
         RuleFor(x => x.DiaFechamento)
             .MustBeValueObject(DiaFechamentoCartao.Criar);
+
+        RuleFor(x => x.Papel)
+            .MustBeSmartEnum(PapelCartao.List);
     }
 }

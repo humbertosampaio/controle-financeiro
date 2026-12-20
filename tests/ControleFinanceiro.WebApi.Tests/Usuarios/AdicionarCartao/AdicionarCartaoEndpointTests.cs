@@ -63,6 +63,22 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Post_Quando_PrincipalNoBancoComPrincipalVigente_Deve_GravarOVigenteComoSubstituido(
+        CadastrarUsuarioRequest cadastro,
+        AdicionarCartaoRequest vigente,
+        AdicionarCartaoRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idVigente = await _api.AdicionarCartaoAsync(idUsuario, vigente with { Papel = PapelCartao.Principal });
+
+        Guid idCartao = await _api.AdicionarCartaoAsync(idUsuario, requisicao with { Banco = vigente.Banco, Papel = PapelCartao.Principal });
+
+        List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
+        cartoes.Should().ContainSingle(c => c.Id == IdCartao.From(idCartao)).Which.Papel.Should().Be(PapelCartao.Principal);
+        cartoes.Should().ContainSingle(c => c.Id == IdCartao.From(idVigente)).Which.Papel.Should().Be(PapelCartao.Substituido);
+    }
+
+    [Theory, ApiAutoData]
     public async Task Post_Quando_OutroUsuarioTemOMesmoCartao_Deve_Gravar(
         CadastrarUsuarioRequest cadastro,
         CadastrarUsuarioRequest outroCadastro,
@@ -109,12 +125,12 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AdicionarCartaoRequest requisicao)
     {
-        AdicionarCartaoRequest invalida = requisicao with { Banco = "999", Sufixo = "12a4", DiaVencimento = 0, DiaFechamento = 32 };
+        AdicionarCartaoRequest invalida = requisicao with { Banco = "999", Sufixo = "12a4", DiaVencimento = 0, DiaFechamento = 32, Papel = -1 };
 
         using HttpResponseMessage resposta = await AdicionarAsync(Guid.Empty, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "banco", "sufixo", "diaVencimento", "diaFechamento");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "banco", "sufixo", "diaVencimento", "diaFechamento", "papel");
         (await ContarCartoesAsync()).Should().Be(0);
     }
 

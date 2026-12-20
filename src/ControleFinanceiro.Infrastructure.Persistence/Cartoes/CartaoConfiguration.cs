@@ -44,6 +44,14 @@ internal sealed class CartaoConfiguration : IEntityTypeConfiguration<Cartao>
         entity.Property(c => c.OrigemCicloFatura)
             .HasColumnName("origem_ciclo_fatura");
 
+        // Um só principal por banco do usuário: a exclusion constraint EX_cartoes_principal_banco, verificada no fim da
+        // transação, vai por SQL na migration PapelCartao, porque o EF não a cria.
+        entity.Property(c => c.Papel)
+            .HasColumnName("papel");
+
+        entity.Property(c => c.OrigemPapel)
+            .HasColumnName("origem_papel");
+
         entity.Property(c => c.IdUsuario)
             .HasColumnName("id_usuario");
 

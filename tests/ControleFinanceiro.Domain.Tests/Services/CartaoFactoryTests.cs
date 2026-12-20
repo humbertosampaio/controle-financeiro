@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
 
@@ -16,9 +17,10 @@ public sealed class CartaoFactoryTests
         IdUsuario idUsuario,
         Banco banco,
         SufixoCartao sufixo,
-        CicloFatura cicloFatura)
+        CicloFatura cicloFatura,
+        PapelCartao papel)
     {
-        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, cartoesDoUsuario: [], banco, sufixo, cicloFatura);
+        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, cartoesDoUsuario: [], banco, sufixo, cicloFatura, papel);
 
         Cartao cartao = result.Should().Succeed().Subject;
         cartao.IdUsuario.Should().Be(idUsuario);
@@ -26,6 +28,8 @@ public sealed class CartaoFactoryTests
         cartao.Sufixo.Should().Be(sufixo);
         cartao.CicloFatura.Should().Be(cicloFatura);
         cartao.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
+        cartao.Papel.Should().Be(papel);
+        cartao.OrigemPapel.Should().Be(OrigemPapelCartao.Usuario);
     }
 
     [Theory, DomainAutoData]
@@ -34,9 +38,10 @@ public sealed class CartaoFactoryTests
         [Frozen] Banco banco,
         [Frozen] SufixoCartao sufixo,
         Cartao existente,
-        CicloFatura cicloFatura)
+        CicloFatura cicloFatura,
+        PapelCartao papel)
     {
-        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, [existente], banco, sufixo, cicloFatura);
+        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, [existente], banco, sufixo, cicloFatura, papel);
 
         result.Should().Fail()
             .Which.Should().BeOfType<ErroCartaoJaCadastrado>()
@@ -48,11 +53,12 @@ public sealed class CartaoFactoryTests
         [Frozen] IdUsuario idUsuario,
         [Frozen] SufixoCartao sufixo,
         Cartao existente,
-        CicloFatura cicloFatura)
+        CicloFatura cicloFatura,
+        PapelCartao papel)
     {
         Banco outroBanco = Banco.List.First(b => b != existente.Banco);
 
-        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, [existente], outroBanco, sufixo, cicloFatura);
+        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, [existente], outroBanco, sufixo, cicloFatura, papel);
 
         result.Should().Succeed().Which.Banco.Should().Be(outroBanco);
     }
@@ -63,9 +69,10 @@ public sealed class CartaoFactoryTests
         [Frozen] Banco banco,
         [Frozen] SufixoCartao sufixo,
         Cartao cartaoDeOutroUsuario,
-        CicloFatura cicloFatura)
+        CicloFatura cicloFatura,
+        PapelCartao papel)
     {
-        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, cartoesDoUsuario: [], banco, sufixo, cicloFatura);
+        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, cartoesDoUsuario: [], banco, sufixo, cicloFatura, papel);
 
         Cartao cartao = result.Should().Succeed().Subject;
         cartao.Id.Should().NotBe(cartaoDeOutroUsuario.Id);
@@ -78,9 +85,104 @@ public sealed class CartaoFactoryTests
         Cartao cartaoDeOutroUsuario,
         Banco banco,
         SufixoCartao sufixo,
+        CicloFatura cicloFatura,
+        PapelCartao papel)
+    {
+        Action act = () => CartaoFactory.Criar(idUsuario, [cartaoDeOutroUsuario], banco, sufixo, cicloFatura, papel);
+
+        act.Should().ThrowExactly<ArgumentException>();
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_PrincipalNoBancoComPrincipalVigente_Deve_SubstituirOPrincipalVigente(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] Banco banco,
+        Cartao vigente,
+        SufixoCartao sufixo,
         CicloFatura cicloFatura)
     {
-        Action act = () => CartaoFactory.Criar(idUsuario, [cartaoDeOutroUsuario], banco, sufixo, cicloFatura);
+        CartaoFactory.AlterarPapel([vigente], vigente, PapelCartao.Principal);
+
+        Result<Cartao, Erro> result = CartaoFactory.Criar(idUsuario, [vigente], banco, sufixo, cicloFatura, PapelCartao.Principal);
+
+        result.Should().Succeed().Which.Papel.Should().Be(PapelCartao.Principal);
+        vigente.Papel.Should().Be(PapelCartao.Substituido);
+        vigente.OrigemPapel.Should().Be(OrigemPapelCartao.Usuario);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_PrincipalEmOutroBanco_Deve_ManterOPrincipalDoOutroBanco(
+        [Frozen] IdUsuario idUsuario,
+        Cartao principalOutroBanco,
+        SufixoCartao sufixo,
+        CicloFatura cicloFatura)
+    {
+        CartaoFactory.AlterarPapel([principalOutroBanco], principalOutroBanco, PapelCartao.Principal);
+        Banco banco = Banco.List.First(b => b != principalOutroBanco.Banco);
+
+        CartaoFactory.Criar(idUsuario, [principalOutroBanco], banco, sufixo, cicloFatura, PapelCartao.Principal);
+
+        principalOutroBanco.Papel.Should().Be(PapelCartao.Principal);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_SufixoRepetidoEPrincipal_Deve_ManterOPrincipalVigente(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] Banco banco,
+        [Frozen] SufixoCartao sufixo,
+        Cartao vigente,
+        CicloFatura cicloFatura)
+    {
+        CartaoFactory.AlterarPapel([vigente], vigente, PapelCartao.Principal);
+
+        CartaoFactory.Criar(idUsuario, [vigente], banco, sufixo, cicloFatura, PapelCartao.Principal);
+
+        vigente.Papel.Should().Be(PapelCartao.Principal);
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarPapel_Quando_Principal_Deve_SubstituirOPrincipalVigenteDoBanco(Cartao vigente, SufixoCartao sufixo)
+    {
+        Cartao cartao = vigente.OutroFinal(sufixo);
+        CartaoFactory.AlterarPapel([vigente, cartao], vigente, PapelCartao.Principal);
+
+        CartaoFactory.AlterarPapel([vigente, cartao], cartao, PapelCartao.Principal);
+
+        cartao.Papel.Should().Be(PapelCartao.Principal);
+        cartao.OrigemPapel.Should().Be(OrigemPapelCartao.Usuario);
+        vigente.Papel.Should().Be(PapelCartao.Substituido);
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarPapel_Quando_PrincipalVigenteViraPrincipal_Deve_ContinuarPrincipal(Cartao vigente)
+    {
+        CartaoFactory.AlterarPapel([vigente], vigente, PapelCartao.Principal);
+
+        CartaoFactory.AlterarPapel([vigente], vigente, PapelCartao.Principal);
+
+        vigente.Papel.Should().Be(PapelCartao.Principal);
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarPapel_Quando_NaoPrincipal_Deve_ManterOPrincipalVigente(Cartao vigente, SufixoCartao sufixo)
+    {
+        Cartao cartao = vigente.OutroFinal(sufixo);
+        CartaoFactory.AlterarPapel([vigente, cartao], vigente, PapelCartao.Principal);
+
+        CartaoFactory.AlterarPapel([vigente, cartao], cartao, PapelCartao.Virtual);
+
+        cartao.Papel.Should().Be(PapelCartao.Virtual);
+        cartao.OrigemPapel.Should().Be(OrigemPapelCartao.Usuario);
+        vigente.Papel.Should().Be(PapelCartao.Principal);
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarPapel_Quando_ListaComCartaoDeOutroUsuario_Deve_LancarExcecao(
+        Cartao cartao,
+        Cartao cartaoDeOutroUsuario,
+        PapelCartao papel)
+    {
+        Action act = () => CartaoFactory.AlterarPapel([cartaoDeOutroUsuario], cartao, papel);
 
         act.Should().ThrowExactly<ArgumentException>();
     }
