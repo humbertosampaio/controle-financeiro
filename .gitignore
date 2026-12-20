@@ -427,3 +427,6 @@ FodyWeavers.xsd
 *.dump
 *.backup
 *.sql
+
+# Relatórios das sessões de implementação para a orquestradora (orquestrar-issue)
+.claude/relatorios/

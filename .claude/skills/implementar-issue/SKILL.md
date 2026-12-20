@@ -1,39 +1,49 @@
 ---
 name: implementar-issue
-description: Implementa uma issue do controle-financeiro a partir do plano publicado nela, numa sessão nova e com o contexto limpo. Lê só a issue e o comentário do plano, cria a branch, segue os passos com commits semânticos, tira as dúvidas com o dono no chat e registra os desvios do plano na issue. Use quando o pedido for "/implementar-issue N" ou "implementar a issue N".
+description: Implementa uma etapa de uma issue do controle-financeiro a partir do plano publicado, numa sessão nova e com o contexto limpo. Lê só o plano e a sub-issue, cria ou retoma a branch, segue os passos da etapa com commits semânticos, roda os gates da etapa, tira as dúvidas com o dono no chat e relata à orquestradora. Use quando o pedido for "/implementar-issue N etapa K orquestradora ID", "/implementar-issue N" ou "implementar a issue N".
 ---
 
 # implementar-issue
 
-Leva uma issue de "plano publicado" a "branch revisada com PR aberto". Roda numa sessão nova, aberta depois da `planejar-issue`: o que esta sessão sabe do trabalho vem do GitHub, não da conversa em que o plano nasceu.
+Leva uma etapa de uma issue de "plano publicado" a "commits da etapa com os gates verdes", e relata. Roda numa sessão nova, iniciada pela orquestradora (`orquestrar-issue`): o que esta sessão sabe do trabalho vem do GitHub, não da conversa em que o plano nasceu. Uma sessão faz só a sua etapa; a revisão, o PR e o registro dos desvios no plano são da sessão de fechamento e da orquestradora.
+
+## Argumentos
+
+`<n> etapa <k> orquestradora <id>`:
+
+- `<n>`: a issue a implementar (a sub-issue, quando houver). Valide que é numérico antes de usá-lo em comando.
+- `etapa <k>`: a etapa, como no título `#### <k>. <título>` da sub-issue. Sem ela, a issue inteira é uma etapa só, com os passos do plano.
+- `orquestradora <id>`: o id `local_…` da sessão que recebe o relatório. A palavra `startedBy` no lugar do id quer dizer a sessão que iniciou esta: é o campo `startedBy` desta sessão em `mcp__ccd_session_mgmt__list_sessions` com `linked: true`. Sem orquestradora, o relatório vai no chat.
 
 ## 1. Ler o briefing, e só ele
-
-Valide que `<n>` é numérico antes de usá-lo em comando.
 
 ```bash
 gh issue view <n> --json number,title,body,labels
 ```
 
-O plano é o comentário que começa com `<!-- plano -->`, na issue pai indicada na linha `Plano: #<pai>` do corpo, ou na própria issue quando ela não for sub-issue:
+Da sub-issue, leia a seção da etapa `<k>` e as que valem para todas as etapas (Objetivo, Decisões fechadas, Pergunte em vez de improvisar, Depende de). O plano é o comentário que começa com `<!-- plano -->`, na issue pai indicada na linha `Plano: #<pai>` do corpo, ou na própria issue quando ela não for sub-issue:
 
 ```bash
 gh api repos/{owner}/{repo}/issues/<pai-ou-n>/comments --paginate --jq '.[] | select(.body | startswith("<!-- plano -->")) | .body'
 ```
 
+Na seção **Execução** do plano, as **Respostas por etapa** valem como decisões do dono para esta etapa.
+
 Não leia os demais comentários: a discussão do planejamento já está consolidada no plano, e lê-la de novo traz de volta as opções descartadas. Só abra um comentário que o plano ou a sub-issue citem.
 
 Sem comentário de plano e com tarefa não trivial (mais de 2 arquivos, classe, endpoint ou migration nova, integração externa), pare e sugira a `planejar-issue`.
 
-Leia também os arquivos-âncora que o plano cita antes de escrever qualquer coisa, e o `docs/testes-com-autofixture.md` antes de escrever teste. Passe ao script os caminhos da tabela de Arquivos e leia cada `CLAUDE.md` que ele listar, com as regras das pastas que a issue toca:
+Leia também os arquivos-âncora que a etapa cita antes de escrever qualquer coisa, e o `docs/testes-com-autofixture.md` antes de escrever teste. Passe ao script os caminhos da tabela de Arquivos da etapa e leia cada `CLAUDE.md` que ele listar, com as regras das pastas que ela toca:
 
 ```bash
 node scripts/harness/claude-md-aplicaveis.mjs <caminho>...
 ```
 
+Leitura ampla (procurar em muitos arquivos, entender uma área) vai para um subagente `Explore`: entra na conversa a conclusão, e não os arquivos.
+
 ## 2. Preparar a branch
 
-A sessão trabalha, por padrão, no checkout original, que o dono acompanha no Visual Studio. Antes de mexer nele:
+A sessão trabalha na pasta em que foi iniciada: o checkout original, que o dono acompanha no Visual Studio, ou o worktree da issue. Antes de mexer nele:
 
 ```bash
 git status --short
@@ -41,6 +51,8 @@ git branch --show-current
 ```
 
 Working tree sujo ou branch de outra issue: **pare e pergunte**. Pode ser trabalho do dono em andamento.
+
+Se a branch da issue já existe (uma etapa anterior a criou, ou a sessão está retomando o trabalho), troque para ela e continue do primeiro passo da etapa sem commit. Senão, crie-a.
 
 Se a sub-issue depende de outra (seção "Depende de") que ainda não está na `main`, pergunte se a branch parte da branch dela ou se a implementação espera o merge.
 
@@ -51,13 +63,13 @@ git fetch origin main --quiet
 git switch --no-track -c <tipo>/<n>-<slug> origin/main
 ```
 
-Se a branch já existir (a sessão está retomando o trabalho), troque para ela e continue do primeiro passo sem commit.
-
 ## 3. Implementar
 
-Siga os passos na ordem do plano. Cada passo vira um commit semântico em Conventional Commits PT-BR, com `Refs #<n>` no corpo. Onde o plano marca um ponto de parada, mostre o resultado e espere o ok antes de seguir.
+Siga os passos da etapa na ordem do plano. Cada passo vira um commit semântico em Conventional Commits PT-BR, com `Refs #<n>` no corpo. Onde o plano marca um ponto de parada, mostre o resultado e espere o ok antes de seguir.
 
-Código novo segue o análogo citado no plano. Escolha o análogo de um método pelo que significa "não deu certo" na operação, e não só pela vizinhança do fluxo: antes de copiar a forma do retorno (`bool`, `Maybe`, `Result`), confira com [filtro ou falha](../../../docs/padroes-de-dominio.md#5-falhas) que o "não aplica" tem o mesmo sentido nos dois. Desfazer o pagamento da fatura copiou o `bool` do pagar, quando o análogo certo era o `Result` dos outros desfazeres. Regra nova tem teste no mesmo commit, ou no seguinte quando o plano separa; use o `autor-de-testes` quando faltar cobertura.
+Código novo segue o análogo citado no plano. Escolha o análogo de um método pelo que significa "não deu certo" na operação, e não só pela vizinhança do fluxo: antes de copiar a forma do retorno (`bool`, `Maybe`, `Result`), confira com [filtro ou falha](../../../docs/padroes-de-dominio.md#5-falhas) que o "não aplica" tem o mesmo sentido nos dois. Desfazer o pagamento da fatura copiou o `bool` do pagar, quando o análogo certo era o `Result` dos outros desfazeres.
+
+Regra nova tem teste no mesmo commit, ou no seguinte quando o plano separa. Se a etapa traz código novo sem teste correspondente (regra de domínio, adaptador da Pluggy, ferramenta MCP, lógica do agente), rode o `autor-de-testes` antes do último gate: os testes dele entram na etapa, e a revisão do fechamento os confere.
 
 Ao criar uma classe de testes com muitos casos, escreva dois ou três, releia-os com o critério de [cada parâmetro precisa se justificar](../../../docs/testes-com-autofixture.md#cada-parâmetro-precisa-se-justificar) e só então replique o formato nos demais.
 
@@ -73,23 +85,34 @@ O plano pode errar: um arquivo que não é como ele supôs, uma decisão que o c
 
 - diga o que o plano previa, o que o código mostra e as alternativas, com a sua recomendação;
 - espere a decisão do dono e implemente como ele disser;
-- anote o desvio (o que o plano dizia, o que ficou, por quê e quem decidiu) para o passo 7.
+- anote o desvio (o que o plano dizia, o que ficou, por quê e quem decidiu) para o relatório.
 
-As "Decisões fechadas" do plano valem como decididas: só se reabrem com o dono, nunca por iniciativa da sessão. Desvio pequeno e sem escolha (um nome de arquivo diferente do previsto, um passo dividido em dois commits) não precisa de pergunta, mas entra na lista.
+As "Decisões fechadas" do plano e as Respostas por etapa valem como decididas: só se reabrem com o dono, nunca por iniciativa da sessão. Desvio pequeno e sem escolha (um nome de arquivo diferente do previsto, um passo dividido em dois commits) não precisa de pergunta, mas entra na lista.
 
-O comentário do plano não é editado: ele registra o que foi combinado antes do código.
+O plano não é editado por esta sessão: o desenho registra o que foi combinado antes do código, e a Execução é da orquestradora.
 
-## 5. Revisar
+## 5. Gates da etapa
 
-Com todos os passos implementados, rode a `revisar-mudanca`. Todo achado, de qualquer severidade, se corrige antes de seguir, a não ser que o dono decida ignorá-lo depois de ouvir o achado e o motivo; se a correção mudar algo do plano, ela também entra na lista de desvios.
+Com os passos da etapa feitos, rode:
+
+```bash
+dotnet build ControleFinanceiro.slnx
+dotnet test ControleFinanceiro.slnx --no-build --filter "FullyQualifiedName!~ControleFinanceiro.WebApi.Tests&FullyQualifiedName!~ControleFinanceiro.Mcp.Tests"
+filtro=$(git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-afetados.mjs); echo "integração: ${filtro:-nenhum}"
+filtro_mcp=$(git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-afetados.mjs --mcp); echo "servidor MCP: ${filtro_mcp:-nenhum}"
+```
+
+e os testes de integração afetados, como no [passo 2 da `revisar-mudanca`](../revisar-mudanca/SKILL.md#2-gates-mecânicos). Se a etapa toca `scripts/harness/`, `.claude/`, `docs/` ou um `CLAUDE.md`, rode também os testes do harness da mesma lista. Etapa que só toca instruções e scripts do harness dispensa o build e os testes do .NET.
+
+Algum vermelho: corrija antes de relatar. A revisão por agentes não roda aqui: ela é da sessão de fechamento, numa rodada só para o PR inteiro.
 
 ## 6. Refinar o harness
 
-Antes de registrar os desvios e de abrir o PR, faça a análise do [refino contínuo](../../../docs/harness.md#refino-contínuo) para cada correção do dono e cada sugestão dele que você aceitou durante a sessão, inclusive as que viraram desvio do plano e as que vieram como comentário numa linha de código. No chat, liste cada uma com a causa e a proposta de texto e de lugar, ou com a linha que diz que as instruções já davam o critério. Leia o item 3 do refino contínuo antes de propor, em vez de reconstruí-lo de memória: cada proposta diz o lugar escolhido e, para cada lugar mais barato da ordem dele, em uma linha, por que esse lugar não serve. Com o ok do dono, cada mudança vira um commit `docs(harness)` próprio na branch da issue.
+Antes do relatório, faça a análise do [refino contínuo](../../../docs/harness.md#refino-contínuo) para cada correção do dono e cada sugestão dele que você aceitou durante a etapa, inclusive as que viraram desvio do plano e as que vieram como comentário numa linha de código. No chat, liste cada uma com a causa e a proposta de texto e de lugar, ou com a linha que diz que as instruções já davam o critério. Leia o item 3 do refino contínuo antes de propor, em vez de reconstruí-lo de memória: cada proposta diz o lugar escolhido e, para cada lugar mais barato da ordem dele, em uma linha, por que esse lugar não serve. Com o ok do dono, cada mudança vira um commit `docs(harness)` próprio na branch da issue.
 
 ### Revisão das instruções
 
-Depois do refino, revise as instruções que valem para o diff ([por quê](../../../docs/harness.md#revisão-das-instruções)):
+Na última etapa da issue, depois do refino, revise as instruções que valem para o diff ([por quê](../../../docs/harness.md#revisão-das-instruções)):
 
 ```bash
 git diff --name-only origin/main...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
@@ -105,29 +128,36 @@ Leia cada `CLAUDE.md` listado e os guias, agentes e skills que o diff alterou. S
 
 No chat, proponha o que juntar, tirar ou corrigir, ou diga em uma linha que nada mudou. Com o ok do dono, a mudança vira um commit `docs(harness)` na branch da issue, no mesmo PR, sem issue própria.
 
-Este passo, com a revisão, entra na lista de tarefas desde o primeiro `update_plan` da implementação, para não depender de o dono lembrar.
+Este passo entra na lista de tarefas desde o primeiro `update_plan`, para não depender de o dono lembrar; nas etapas que não são a última, ele é só o refino.
 
-## 7. Registrar os desvios do plano
+## 7. Relatar
 
-Se houve desvio, publique um comentário na issue implementada (a sub-issue, quando for o caso), começando com `<!-- desvios -->`:
+Grave o relatório em `.claude/relatorios/<n>-etapa-<k>.md` (a pasta está no `.gitignore`; sem etapa, `.claude/relatorios/<n>.md`):
 
 ```markdown
-<!-- desvios -->
-### Desvios do plano
+# #<n> etapa <k>: <concluída | parada no passo X>
 
+## Commits
+<hash curto e assunto, um por linha, na ordem>
+
+## Gates
+<cada comando e o resultado em uma linha: contagem de testes, "sem erro", "nenhum">
+
+## Desvios
 | O plano previa | O que ficou | Por quê | Decidido por |
 |---|---|---|---|
-| ... | ... | ... | dono do repositório / restrição do código |
+
+## Perguntas ao dono
+<cada pergunta e a resposta dele; "nenhuma">
+
+## Em aberto
+<o que ficou para depois e para quem; "nada">
 ```
 
-```bash
-gh issue comment <n> --body-file <arquivo-dos-desvios.md>
-```
+O relatório inteiro (desvios, perguntas e respostas) descreve só estrutura e regra (campos, formatos): nunca valores, descrições nem nomes vindos de `dados/` ou colados no chat, porque a orquestradora o copia para o plano, que é público.
 
-Escreva o arquivo no diretório temporário da sessão. Sem desvio, não há comentário. Quando o desvio veio de uma resposta vista em `dados/`, descreva só a estrutura (campos, formatos): o comentário não cita valores, descrições nem nomes de arquivos reais.
+Com orquestradora, mande a ela por `SendMessage` (`to`: o id `local_…`) uma mensagem curta cuja primeira linha é a conclusão, "Etapa <k> concluída: commits <hashes>" ou "Etapa <k> parada no passo <X>: <motivo>", e que cita o arquivo do relatório. Não depende do repasse automático de fim de turno: quando o dono conduz os turnos desta sessão, a nota de fim de turno não acorda a orquestradora.
 
-## 8. Abrir o PR
+Depois do relatório, não mande outra mensagem, a não ser em resposta a uma correção que a orquestradora pedir: corrija, atualize o relatório e mande outra mensagem curta.
 
-Rode a `abrir-pr`. O corpo do PR aponta para o comentário de desvios, quando ele existir.
-
-Depois, se a issue implementada for sub-issue e a pai tiver outra sub-issue aberta e sem dependência pendente, proponha uma sessão nova para ela, do mesmo jeito que a `planejar-issue` propõe a primeira: contexto limpo, prompt `/implementar-issue <m>`, checkout original por padrão e cartão que o dono confirma.
+Sem orquestradora, mostre o relatório no chat. Se for a última etapa, o próximo passo é o fechamento, numa sessão nova: `/revisar-mudanca <n>`.
