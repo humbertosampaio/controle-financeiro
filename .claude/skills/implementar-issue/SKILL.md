@@ -5,7 +5,7 @@ description: Implementa uma etapa de uma issue do controle-financeiro a partir d
 
 # implementar-issue
 
-Leva uma etapa de uma issue de "plano publicado" a "commits da etapa com os gates verdes", e relata. Roda numa sessão nova, iniciada pela orquestradora (`orquestrar-issue`): o que esta sessão sabe do trabalho vem do GitHub, não da conversa em que o plano nasceu. Uma sessão faz só a sua etapa; a revisão, o PR e o registro dos desvios no plano são da sessão de fechamento e da orquestradora.
+Leva uma etapa de uma issue de "plano publicado" a "commits da etapa com os gates verdes", e relata. Roda numa sessão nova, iniciada pela orquestradora (`orquestrar-issue`): o que esta sessão sabe do trabalho vem do GitHub, não da conversa em que o plano nasceu. Uma sessão faz só a sua etapa; a revisão e o PR são da sessão de fechamento, e o registro dos desvios no plano é da orquestradora.
 
 ## Argumentos
 

@@ -25,6 +25,8 @@ gh api repos/{owner}/{repo}/issues/<n>/sub_issues --jq '.[] | {number, title, st
 
 Leia o corpo de cada sub-issue aberta (`gh issue view <m> --json number,title,body`): cada etapa é uma seção `#### <k>. <título>` dela. Não leia os demais comentários da issue, o código nem o histórico: a orquestradora sabe o que o plano e as sub-issues dizem e o que os relatórios contam.
 
+Num plano sem sub-issues, `<m>` é o próprio `<n>`, e as etapas (1, 2, …) estão no comentário do plano.
+
 Sem comentário de plano, ou sem a seção **Execução** nele, pare e sugira a `planejar-issue`.
 
 ## 2. O id desta sessão
@@ -50,7 +52,7 @@ Grave a resposta em **Respostas por etapa** (seção 7) antes de iniciar a sess�
 
 ## 5. Iniciar a sessão
 
-Uma de cada vez, todas na mesma branch e na mesma pasta. As filhas herdam a pasta desta sessão, por isso a orquestradora precisa rodar na pasta da issue: o worktree dela, quando houver, ou o checkout original. Inicie-a no turno da resposta do dono, por `mcp__ccd_session__start_session`:
+Uma de cada vez: as etapas de uma sub-issue na mesma branch, e todas as sessões na mesma pasta. As filhas herdam a pasta desta sessão, por isso a orquestradora precisa rodar na pasta da issue: o worktree dela, quando houver, ou o checkout original. Inicie-a no turno da resposta do dono, por `mcp__ccd_session__start_session`:
 
 - `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: false` (numa sessão em worktree, a filha nasce nesse mesmo worktree);
 - `title`: `#<m> etapa <k>` ou `#<m> fechamento`;
@@ -113,4 +115,4 @@ Com o fechamento concluído (PR mesclado, que a sessão de fechamento relata), m
 
 ## 9. Passar a vez
 
-Ao fim de cada PR, ou antes, perto de ~250K de contexto (o aviso de contexto do harness, onde existir, chega antes de 280K), inicie uma `/orquestrar-issue <n>` nova, como na seção 5, e pare: o estado está todo no plano. Antes, confira que a Execução está em dia.
+Ao fim de cada PR, ou antes, quando chegar o [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness, inicie uma `/orquestrar-issue <n>` nova, como na seção 5, e pare: o estado está todo no plano. Antes, confira que a Execução está em dia.
