@@ -111,8 +111,7 @@ public sealed class CartaoTests
     [Theory, DomainAutoData]
     public void EhDaMesmaFaturaQue_Quando_OutroVencimento_Deve_SerFalso(Cartao sut, SufixoCartao outroSufixo, DiaVencimentoCartao outroVencimento)
     {
-        Cartao outro = sut.OutroFinal(outroSufixo);
-        outro.AlterarCicloFatura(CicloFatura.Criar(outroVencimento, sut.CicloFatura.DiaFechamento));
+        Cartao outro = sut.OutroFinal(outroSufixo, CicloFatura.Criar(outroVencimento, sut.CicloFatura.DiaFechamento));
 
         sut.EhDaMesmaFaturaQue(outro).Should().BeFalse();
     }
@@ -120,8 +119,7 @@ public sealed class CartaoTests
     [Theory, DomainAutoData]
     public void EhDaMesmaFaturaQue_Quando_OutroFechamento_Deve_SerFalso(Cartao sut, SufixoCartao outroSufixo, DiaFechamentoCartao outroFechamento)
     {
-        Cartao outro = sut.OutroFinal(outroSufixo);
-        outro.AlterarCicloFatura(CicloFatura.Criar(sut.CicloFatura.DiaVencimento, outroFechamento));
+        Cartao outro = sut.OutroFinal(outroSufixo, CicloFatura.Criar(sut.CicloFatura.DiaVencimento, outroFechamento));
 
         sut.EhDaMesmaFaturaQue(outro).Should().BeFalse();
     }

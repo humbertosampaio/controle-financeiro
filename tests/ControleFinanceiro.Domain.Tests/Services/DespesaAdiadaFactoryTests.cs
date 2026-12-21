@@ -54,14 +54,15 @@ public sealed class DespesaAdiadaFactoryTests
     [Theory, CompraAutoData]
     public void CriarDaFatura_Quando_CompraDepoisDoFechamentoCadastrado_Deve_CriarNaFaturaDaImportacao(
         Cartao cartao,
+        SufixoCartao outroSufixo,
         FaturaDeTeste fatura,
         LancamentoCartao compra)
     {
-        cartao.AlterarCicloFatura(CicloFatura.Criar((DiaVencimentoCartao)10, (DiaFechamentoCartao)3));
+        Cartao cartaoFechamentoDia3 = cartao.OutroFinal(outroSufixo, CicloFatura.Criar((DiaVencimentoCartao)10, (DiaFechamentoCartao)3));
         VencimentoFatura vencimentoEmpurrado = (VencimentoFatura)new DateOnly(2026, 03, 13);
-        IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartao, vencimentoEmpurrado, Compra(compra.Identidade, data: new DateOnly(2026, 03, 04)));
+        IReadOnlyList<TransacaoCartao> novas = fatura.Importar(cartaoFechamentoDia3, vencimentoEmpurrado, Compra(compra.Identidade, data: new DateOnly(2026, 03, 04)));
 
-        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartao.MontarCartoesUsuario(), adiadasDoUsuario: [], vencimentoEmpurrado, novas);
+        IReadOnlyList<DespesaAdiada> result = fatura.CriarAdiadas(cartaoFechamentoDia3.MontarCartoesUsuario(), adiadasDoUsuario: [], vencimentoEmpurrado, novas);
 
         DespesaAdiada despesa = result.Should().ContainSingle().Subject;
         despesa.MesReferencia.Should().Be((MesReferencia)(03, 2026));
