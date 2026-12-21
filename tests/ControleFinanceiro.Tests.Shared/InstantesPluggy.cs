@@ -1,7 +1,7 @@
-namespace ControleFinanceiro.Infrastructure.Pluggy.Tests;
+namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>Os instantes como a Pluggy os manda: em UTC, com hora.</summary>
-internal static class InstantesPluggy
+public static class InstantesPluggy
 {
     /// <summary>O instante em UTC da hora de Brasília (UTC−3) no dia: 23h de Brasília já é o dia seguinte em UTC.</summary>
     public static DateTime ObterEmBrasilia(DateOnly dia, int hora, int minuto) =>
