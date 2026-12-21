@@ -28,6 +28,9 @@ public sealed class Periodo : ValueObject
 
     public bool Contem(DateOnly data) => data >= Inicio && data <= Fim;
 
+    /// <summary>Se o <paramref name="outro"/> cabe inteiro neste, com as duas pontas dentro.</summary>
+    public bool Contem(Periodo outro) => Contem(outro.Inicio) && Contem(outro.Fim);
+
     /// <summary>O mesmo período, começando <paramref name="diasAntes"/> dias antes e terminando <paramref name="diasDepois"/> dias depois.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Quando algum dos dias é negativo: é bug de quem chama.</exception>
     public Periodo Ampliado(int diasAntes, int diasDepois)

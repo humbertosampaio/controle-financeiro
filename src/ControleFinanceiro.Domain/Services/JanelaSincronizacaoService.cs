@@ -4,8 +4,8 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// O período que a sincronização pede à fonte do Open Finance. Termina sempre em hoje, e nunca começa antes do
-/// histórico que o Open Finance guarda.
+/// O período que a sincronização pede à fonte do Open Finance: o padrão de cada conta ou o escolhido para a
+/// sincronização inteira. Nenhum termina depois de hoje nem começa antes do histórico que o Open Finance guarda.
 /// </summary>
 public static class JanelaSincronizacaoService
 {
@@ -22,7 +22,7 @@ public static class JanelaSincronizacaoService
     /// <param name="ultimaImportacaoConta">A importação mais recente do extrato da conta; nada na primeira sincronização.</param>
     public static Periodo ObterPeriodoConta(Maybe<ImportacaoExtrato> ultimaImportacaoConta, DateOnly hoje)
     {
-        Periodo historico = Periodo.Criar(hoje.AddMonths(-MesesHistorico), hoje).Value;
+        Periodo historico = ObterHistorico(hoje);
 
         if (ultimaImportacaoConta.HasNoValue)
             return historico;
@@ -31,4 +31,19 @@ public static class JanelaSincronizacaoService
 
         return releitura.Inicio < historico.Inicio ? historico : releitura;
     }
+
+    /// <summary>
+    /// O período escolhido para a sincronização, no lugar do padrão de cada conta, quando ele cabe no histórico: termina
+    /// até <paramref name="hoje"/> e não começa antes dos <see cref="MesesHistorico"/> meses até ele.
+    /// </summary>
+    public static Result<Periodo, ErroPeriodoForaHistorico> ConferirPeriodoEscolhido(Periodo escolhido, DateOnly hoje)
+    {
+        if (!ObterHistorico(hoje).Contem(escolhido))
+            return ErroPeriodoForaHistorico.Instancia;
+
+        return escolhido;
+    }
+
+    /// <summary>Os <see cref="MesesHistorico"/> meses até <paramref name="hoje"/>, que o Open Finance dá a ler.</summary>
+    private static Periodo ObterHistorico(DateOnly hoje) => Periodo.Criar(hoje.AddMonths(-MesesHistorico), hoje).Value;
 }

@@ -61,4 +61,47 @@ public sealed class JanelaSincronizacaoServiceTests
 
         result.Should().Be(Periodo.Criar(inicioHistorico, hoje).Value);
     }
+
+    [Theory, DomainAutoData]
+    public void ConferirPeriodoEscolhido_Quando_DentroDoHistorico_Deve_DevolverOPeriodoEscolhido(DateOnly hoje)
+    {
+        Periodo escolhido = Periodo.Criar(hoje.AddMonths(-6), hoje.AddDays(-10)).Value;
+
+        Result<Periodo, ErroPeriodoForaHistorico> result = JanelaSincronizacaoService.ConferirPeriodoEscolhido(escolhido, hoje);
+
+        result.Should().Succeed().Which.Should().Be(escolhido);
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirPeriodoEscolhido_Quando_NasDuasPontasDoHistorico_Deve_DevolverOPeriodoEscolhido(DateOnly hoje)
+    {
+        DateOnly inicioHistorico = hoje.AddMonths(-12);
+        Periodo escolhido = Periodo.Criar(inicioHistorico, hoje).Value;
+
+        Result<Periodo, ErroPeriodoForaHistorico> result = JanelaSincronizacaoService.ConferirPeriodoEscolhido(escolhido, hoje);
+
+        result.Should().Succeed().Which.Should().Be(escolhido);
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirPeriodoEscolhido_Quando_FimDepoisDeHoje_Deve_FalharForaDoHistorico(DateOnly hoje)
+    {
+        DateOnly amanha = hoje.AddDays(1);
+        Periodo escolhido = Periodo.Criar(hoje.AddMonths(-1), amanha).Value;
+
+        Result<Periodo, ErroPeriodoForaHistorico> result = JanelaSincronizacaoService.ConferirPeriodoEscolhido(escolhido, hoje);
+
+        result.Should().Fail().Which.Should().Be(ErroPeriodoForaHistorico.Instancia);
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirPeriodoEscolhido_Quando_InicioAntesDoHistorico_Deve_FalharForaDoHistorico(DateOnly hoje)
+    {
+        DateOnly vesperaHistorico = hoje.AddMonths(-12).AddDays(-1);
+        Periodo escolhido = Periodo.Criar(vesperaHistorico, hoje.AddMonths(-1)).Value;
+
+        Result<Periodo, ErroPeriodoForaHistorico> result = JanelaSincronizacaoService.ConferirPeriodoEscolhido(escolhido, hoje);
+
+        result.Should().Fail().Which.Should().Be(ErroPeriodoForaHistorico.Instancia);
+    }
 }
