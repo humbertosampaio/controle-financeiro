@@ -4,12 +4,14 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using Pluggy.SDK.Model;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.Sincronizar;
@@ -101,6 +103,139 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoExtrato>())).Should().ContainSingle()
             .Which.Lidas.Should().Be(0);
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().BeEmpty();
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_LancamentosIdenticosNoMesmoDia_Deve_GravarUmaTransacaoParaCadaSemDuplicarNaRessincronizacao(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extrato);
+        Extrato completo = extrato.Completo();
+        await _api.SincronizarComSucessoAsync(idUsuario, completo.Periodo);
+
+        await _api.SincronizarComSucessoAsync(idUsuario, completo.Periodo);
+
+        (await _api.ObterTodosAsync(db => db.Transacoes))
+            .Where(t => t.Descricao == extrato.TarifaRepetida.Descricao)
+            .Should()
+            .HaveSameCount(completo.Lancamentos.Where(l => l == extrato.TarifaRepetida));
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_ContaJaCadastrada_Deve_UsarAContaSemCriarOutra(CadastrarUsuarioRequest cadastro, ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idConta = await _api.AdicionarContaAsync(idUsuario, new AdicionarContaRequest
+        {
+            Banco = extrato.Banco,
+            Tipo = extrato.TipoConta,
+            Sufixo = extrato.SufixoConta.ToString(),
+        });
+        await _api.ResponderConexaoAsync(extrato);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.Importacao importacao = corpo.Conexoes[0].Contas.Single().Importacao!;
+        importacao.ContaCriada.Should().BeFalse();
+        importacao.IdConta.Should().Be(idConta);
+        (await _api.ObterTodosAsync(db => db.Contas)).Should().ContainSingle();
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_ContaCadastradaApenasPorOutroUsuario_Deve_CriarAContaDoUsuario(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarUsuarioRequest cadastroOutroUsuario,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idOutroUsuario = await _api.CadastrarUsuarioAsync(cadastroOutroUsuario);
+        Guid idContaOutroUsuario = await _api.AdicionarContaAsync(idOutroUsuario, new AdicionarContaRequest
+        {
+            Banco = extrato.Banco,
+            Tipo = extrato.TipoConta,
+            Sufixo = extrato.SufixoConta.ToString(),
+        });
+        await _api.ResponderConexaoAsync(extrato);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.Importacao importacao = corpo.Conexoes[0].Contas.Single().Importacao!;
+        importacao.ContaCriada.Should().BeTrue();
+        importacao.IdConta.Should().NotBe(idContaOutroUsuario);
+        (await _api.ObterTodosAsync(db => db.Contas)).Should().ContainSingle(c => c.Id == IdConta.From(importacao.IdConta))
+            .Which.IdUsuario.Value.Should().Be(idUsuario);
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_GravadaNoPeriodoQueAFonteNaoTrazMais_Deve_AvisarASomaDoPeriodo(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Periodo periodo = extrato.Completo().Periodo;
+        await _api.ResponderConexaoAsync(extrato);
+        await _api.SincronizarComSucessoAsync(idUsuario, periodo);
+        await _api.PluggySimulada.ResetarAsync();
+        await _api.ResponderConexaoAsync(extrato.SemSaidaNoMesmoPeriodo());
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario, periodo);
+
+        corpo.Conexoes[0].Contas.Single().Importacao!.AvisoSomaPeriodo.Should().NotBeNull();
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_NovaNoPeriodoJaSincronizado_Deve_FecharASomaDoPeriodo(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Periodo periodo = extrato.Completo().Periodo;
+        await _api.ResponderConexaoAsync(extrato.SemSaidaNoMesmoPeriodo());
+        await _api.SincronizarComSucessoAsync(idUsuario, periodo);
+        await _api.PluggySimulada.ResetarAsync();
+        await _api.ResponderConexaoAsync(extrato);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario, periodo);
+
+        corpo.Conexoes[0].Contas.Single().Importacao!.AvisoSomaPeriodo.Should().BeNull();
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_DiasSemImportacaoDesdeAAnterior_Deve_AvisarOPeriodoNaoImportado(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        [Range(1, 30)] int diasSemImportacao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Extrato completo = extrato.Completo();
+        Extrato seguinte = extrato.Seguinte(diasSemImportacao);
+        await _api.ResponderConexaoAsync(extrato);
+        await _api.SincronizarComSucessoAsync(idUsuario, completo.Periodo);
+        _api.Relogio.Advance(TimeSpan.FromDays(seguinte.Periodo.Fim.DayNumber - Hoje().DayNumber));
+        await _api.PluggySimulada.ResetarAsync();
+        await _api.ResponderConexaoAsync(seguinte);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario, seguinte.Periodo);
+
+        DateOnly fimAnterior = completo.Periodo.Fim;
+        corpo.Conexoes[0].Contas.Single().Importacao!.PeriodoNaoImportado.Should()
+            .Be(new SincronizarResponse.Periodo(fimAnterior.AddDays(1), fimAnterior.AddDays(diasSemImportacao)));
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_BeneficiariosSemAlias_Deve_ContarOsTextosQueAsPendenciasListam(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extrato);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        ListarPendenciasBeneficiarioResponse pendencias = await _api.ListarPendenciasBeneficiarioAsync(idUsuario);
+        corpo.Conexoes[0].Contas.Single().Importacao!.BeneficiariosSemAlias.Should().Be(pendencias.Pendencias.Count);
     }
 
     [Theory, SincronizacaoAutoData]

@@ -8,6 +8,7 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Autenticacao;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
@@ -15,6 +16,7 @@ using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 
@@ -221,6 +223,15 @@ internal static class ImportacaoExtensions
                 (PendenciasImportacaoAppService pendenciasImportacao, IdUsuario id) => pendenciasImportacao.ListarDoExtratoAsync(id, extrato, CancellationToken.None));
             pendencias.Should().Succeed();
             return pendencias.Value;
+        }
+
+        /// <summary>A fila dos textos de beneficiário sem alias do usuário, pela API, conferindo o 200.</summary>
+        public async Task<ListarPendenciasBeneficiarioResponse> ListarPendenciasBeneficiarioAsync(Guid idUsuario)
+        {
+            using HttpResponseMessage resposta = await api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios/pendencias", UriKind.Relative));
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+
+            return (await resposta.Content.ReadFromJsonAsync<ListarPendenciasBeneficiarioResponse>())!;
         }
 
         public Task<PendenciasFaturaDto> ListarPendenciasFaturaAsync(Guid idUsuario, Fatura fatura)
