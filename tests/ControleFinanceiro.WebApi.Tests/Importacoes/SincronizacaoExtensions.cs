@@ -81,20 +81,30 @@ internal static class SincronizacaoExtensions
         /// <summary>Como o outro, com a primeira conexão no <paramref name="estado"/>.</summary>
         public async Task<IReadOnlyList<Guid>> ResponderConexaoAsync(EstadoConexaoDeTeste estado, params Extrato[] extratos)
         {
-            Banco banco = extratos[0].Banco;
-            if (extratos.Any(e => e.Banco != banco))
-                throw new ArgumentException("Os extratos de uma conexão são do mesmo banco.", nameof(extratos));
+            Guid[] idsContas = await api.ResponderItemComContasAsync(ApiComPostgresFixture.ItemPrimeiraConexao, estado, extratos);
+            await api.ResponderItemAsync(
+                Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao),
+                _conectores[extratos[0].Banco],
+                contas: [],
+                EstadoConexaoDeTeste.Atualizada);
 
-            Guid idItem = Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao);
-            Account[] contas = extratos.Select(extrato => CriarConta(idItem, extrato)).ToArray();
+            return idsContas;
+        }
 
-            await api.ResponderItemAsync(idItem, _conectores[banco], contas, estado);
-            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao), _conectores[banco], contas: [], EstadoConexaoDeTeste.Atualizada);
+        /// <summary>
+        /// A primeira conexão no <paramref name="estadoPrimeira"/>, com a conta da <paramref name="primeira"/>; a segunda,
+        /// atualizada, com a conta da <paramref name="segunda"/>. Devolve o id de cada conta na Pluggy, na ordem das
+        /// conexões.
+        /// </summary>
+        public async Task<(Guid ContaPrimeira, Guid ContaSegunda)> ResponderDuasConexoesAsync(
+            EstadoConexaoDeTeste estadoPrimeira,
+            ExtratoDeTeste primeira,
+            ExtratoDeTeste segunda)
+        {
+            Guid[] contaPrimeira = await api.ResponderItemComContasAsync(ApiComPostgresFixture.ItemPrimeiraConexao, estadoPrimeira, [primeira.Completo()]);
+            Guid[] contaSegunda = await api.ResponderItemComContasAsync(ApiComPostgresFixture.ItemSegundaConexao, EstadoConexaoDeTeste.Atualizada, [segunda.Completo()]);
 
-            foreach ((Account conta, Extrato extrato) in contas.Zip(extratos))
-                await api.ResponderTransacoesAsync(conta.Id, extrato.Lancamentos);
-
-            return contas.Select(c => c.Id).ToArray();
+            return (contaPrimeira.Single(), contaSegunda.Single());
         }
 
         /// <summary>A <c>/v2/transactions</c> da conta passa a responder <paramref name="status"/>.</summary>
@@ -171,6 +181,28 @@ internal static class SincronizacaoExtensions
         public async Task<int> ContarRequisicoesPluggyAsync()
         {
             return (await api.PluggySimulada.Administracao.GetRequestsAsync()).Count;
+        }
+
+        /// <summary>
+        /// A conexão do <paramref name="item"/>, no banco dos extratos, com uma conta para cada um, cujas transações são
+        /// os lançamentos dele. Devolve o id de cada conta na Pluggy, na ordem dos extratos.
+        /// </summary>
+        /// <param name="extratos">Do mesmo banco, que é o da conexão.</param>
+        private async Task<Guid[]> ResponderItemComContasAsync(string item, EstadoConexaoDeTeste estado, IReadOnlyList<Extrato> extratos)
+        {
+            Banco banco = extratos[0].Banco;
+            if (extratos.Any(e => e.Banco != banco))
+                throw new ArgumentException("Os extratos de uma conexão são do mesmo banco.", nameof(extratos));
+
+            Guid idItem = Guid.Parse(item);
+            Account[] contas = extratos.Select(extrato => CriarConta(idItem, extrato)).ToArray();
+
+            await api.ResponderItemAsync(idItem, _conectores[banco], contas, estado);
+
+            foreach ((Account conta, Extrato extrato) in contas.Zip(extratos))
+                await api.ResponderTransacoesAsync(conta.Id, extrato.Lancamentos);
+
+            return contas.Select(c => c.Id).ToArray();
         }
 
         private async Task ResponderItemAsync(Guid idItem, long idConector, IReadOnlyList<Account> contas, EstadoConexaoDeTeste estado)

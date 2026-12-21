@@ -10,9 +10,10 @@ namespace ControleFinanceiro.Application.OpenFinance;
 /// <summary>
 /// A sincronização com o Open Finance: confere o período escolhido, quando há, lista as conexões configuradas, confere a
 /// autorização, o consentimento e a atualização de cada uma e sincroniza cada conta delas pelo
-/// <see cref="SincronizacaoContaAppService"/>, todas com o mesmo dia de hoje e o mesmo período escolhido. Cada conta é gravada no seu commit, e a recusa de uma não impede as outras. Falha, sem gravar
-/// nada, quando o período escolhido não cabe no histórico ou a listagem das conexões falha. Os cartões das conexões
-/// ficam de fora.
+/// <see cref="SincronizacaoContaAppService"/>, todas com o mesmo dia de hoje e o mesmo período escolhido. As contas da
+/// conexão com a autorização expirada não são lidas. Cada conta é gravada no seu commit, e a recusa de uma não impede as
+/// outras. Falha, sem gravar nada, quando o período escolhido não cabe no histórico ou a listagem das conexões falha. Os
+/// cartões das conexões ficam de fora.
 /// </summary>
 public sealed class SincronizacaoOpenFinanceAppService
 {
@@ -70,10 +71,13 @@ public sealed class SincronizacaoOpenFinanceAppService
 
         foreach (ConexaoOpenFinance conexao in conexoes)
         {
-            IReadOnlyList<ContaSincronizadaDto> contas = await SincronizarContasAsync(idUsuario, conexao, periodoEscolhido, hoje, ct);
+            Result autorizacao = conexao.ConferirAutorizacao();
+            IReadOnlyList<ContaSincronizadaDto> contas = autorizacao.IsSuccess
+                ? await SincronizarContasAsync(idUsuario, conexao, periodoEscolhido, hoje, ct)
+                : [];
             sincronizadas.Add(new ConexaoSincronizadaDto(
                 conexao,
-                conexao.ConferirAutorizacao(),
+                autorizacao,
                 conexao.ConferirConsentimento(hoje),
                 conexao.ConferirAtualizacao(),
                 contas));

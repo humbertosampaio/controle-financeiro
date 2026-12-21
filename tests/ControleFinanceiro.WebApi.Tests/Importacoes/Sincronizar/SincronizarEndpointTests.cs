@@ -157,6 +157,28 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
     }
 
     [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_AutorizacaoExpirada_Deve_ResponderAFalhaSemLerAsContasDelaEGravarAOutraConexao(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste expirado,
+        ExtratoDeTeste gravado)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        EstadoConexaoDeTeste autorizacaoExpirada = EstadoConexaoDeTeste.Atualizada with { Status = ItemStatus.LOGIN_ERROR };
+        (Guid contaExpirada, _) = await _api.ResponderDuasConexoesAsync(autorizacaoExpirada, expirado, gravado);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.Conexao conexaoExpirada = corpo.Conexoes[0];
+        conexaoExpirada.Falha.Should().StartWith("A autorização da conexão");
+        conexaoExpirada.Contas.Should().BeEmpty();
+        (await _api.ListarPeriodosPedidosAsync(contaExpirada)).Should().BeEmpty();
+        SincronizarResponse.Importacao importacao = corpo.Conexoes[1].Contas.Should().ContainSingle().Subject.Importacao!;
+        (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>())).Should()
+            .HaveSameCount(gravado.Completo().Lancamentos)
+            .And.OnlyContain(t => t.IdConta == IdConta.From(importacao.IdConta));
+    }
+
+    [Theory, SincronizacaoAutoData]
     public async Task Post_Quando_ContaCadastradaComOutroTipo_Deve_RecusarApenasElaEGravarAOutra(
         CadastrarUsuarioRequest cadastro,
         [Frozen] Banco banco,
