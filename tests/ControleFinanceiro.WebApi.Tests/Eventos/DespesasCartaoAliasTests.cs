@@ -38,7 +38,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task ProcessarPendentes_Quando_AliasCadastradoDepoisDaImportacao_Deve_CriarAsDespesasECobrarAParcela(
+    public async Task ProcessarOutbox_Quando_AliasCadastradoDepoisDaImportacao_Deve_CriarAsDespesasECobrarAParcela(
         CadastrarUsuarioRequest cadastro,
         FaturaDeTeste fatura)
     {
@@ -46,7 +46,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, fatura);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura.Completa());
 
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
 
         IReadOnlyList<DespesaAdiada> adiadas = await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>());
         adiadas.Should()
@@ -59,14 +59,14 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarPendentes_Quando_EventosDosAliasesTratadosDeNovo_Deve_NaoDuplicar(
+    public async Task ProcessarOutbox_Quando_EventosDosAliasesTratadosDeNovo_Deve_NaoDuplicar(
         CadastrarUsuarioRequest cadastro,
         FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, fatura);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura.Completa());
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
         List<Despesa> criadas = await _api.ObterTodosAsync(db => db.Despesas);
 
         await TratarDeNovoAsync();
@@ -76,20 +76,20 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
     // O alias novo não cria despesa, porque a compra já tem a dela, mas libera a parcela que esperava por ele.
     [Theory, ApiAutoData]
-    public async Task ProcessarPendentes_Quando_AliasDoOutroTextoDaCompraCadastradoDepois_Deve_CobrarAParcelaSemCriarDespesa(
+    public async Task ProcessarOutbox_Quando_AliasDoOutroTextoDaCompraCadastradoDepois_Deve_CobrarAParcelaSemCriarDespesa(
         CadastrarUsuarioRequest cadastro,
         FaturaDeTeste fatura,
         TextoObrigatorio outroTexto)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
         await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte(outroTexto));
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, outroTexto);
 
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
 
         (await _api.ObterParceladasAsync())
             .Should().ContainSingle()
@@ -101,7 +101,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
     // Pagar a fatura antes exige alguma cobrança: todos os textos têm alias, menos o de uma compra à vista do cartão físico.
     [Theory, ApiAutoData]
-    public async Task ProcessarPendentes_Quando_FaturaJaPagaPorUmaSaida_Deve_PagarADespesaNovaPelaMesmaSaida(
+    public async Task ProcessarOutbox_Quando_FaturaJaPagaPorUmaSaida_Deve_PagarADespesaNovaPelaMesmaSaida(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
         FaturaDeTeste fatura,
@@ -114,13 +114,13 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ResolverCategoriasFaturaAsync(idUsuario, completa);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, fatura.CompraAVista);
         await _api.ImportarFaturaComSucessoAsync(idUsuario, completa);
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
         await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.Id, fatura.MesVencimento));
         await CadastrarAliasAsync(idUsuario, fatura.CompraAVista);
 
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
 
         Pagamento pagamento = (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).Pagamento;
         pagamento.Status.Should().Be(StatusPagamento.Pago);
@@ -131,7 +131,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
     // Cada final da fatura é importado à parte e pago por uma saída: só quem liga sabe qual delas paga a compra nova.
     [Theory, ApiAutoData]
-    public async Task ProcessarPendentes_Quando_FaturaPagaPorDuasSaidas_Deve_DeixarADespesaNovaPendente(
+    public async Task ProcessarOutbox_Quando_FaturaPagaPorDuasSaidas_Deve_DeixarADespesaNovaPendente(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
         FaturaDeTeste fatura,
@@ -150,7 +150,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await ImportarEPagarFinalAsync(idUsuario, fatura, cartoes.Single(c => c.Sufixo == fatura.SufixoVirtual), outraSaida, requisicao);
         await CadastrarAliasAsync(idUsuario, fatura.CompraAVista);
 
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
 
         (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).Pagamento.Status.Should().Be(StatusPagamento.Pendente);
     }
@@ -159,7 +159,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     private async Task ImportarEPagarFinalAsync(Guid idUsuario, FaturaDeTeste fatura, Cartao cartao, Transacao saida, PagarFaturaRequest requisicao)
     {
         await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ApenasLancamentosFinal(cartao.Sufixo));
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
         await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, cartao.Id, fatura.MesVencimento));
     }
 

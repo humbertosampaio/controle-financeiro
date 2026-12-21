@@ -121,7 +121,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         FaturaDeTeste fatura)
     {
         Guid idUsuario = await ImportarFaturaAsync(cadastro, fatura);
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
         Pagamento[] pagamentos = await ObterPagamentosAsync();
         await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.Completa());
 
@@ -363,7 +363,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
             idsUsuarios.Add(idUsuario);
         }
 
-        await _api.ProcessarPendentesAsync();
+        await _api.ProcessarOutboxAsync();
 
         foreach (Guid idUsuario in idsUsuarios)
             await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura);
