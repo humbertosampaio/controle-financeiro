@@ -5,6 +5,7 @@ using ControleFinanceiro.AppHost.Resources;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Infrastructure.Persistence;
+using ControleFinanceiro.Infrastructure.Pluggy.Options;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
@@ -67,12 +68,24 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     public IServiceProvider ServicosWorker =>
         _servicosWorker ?? throw new InvalidOperationException("O worker ainda não foi montado.");
 
+    /// <summary>
+    /// Põe na API dos testes uma seção da Pluggy fictícia, que só passa na conferência da partida. Vale para toda API
+    /// montada nos testes, também fora da fixture.
+    /// </summary>
+    public static IWebHostBuilder UsarPluggyFicticia(IWebHostBuilder builder)
+    {
+        return builder
+            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.ClientId)}", "client-id-testes")
+            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.ClientSecret)}", "client-secret-testes")
+            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Itens)}:0", "0f6b3c1e-8d2a-4f5b-9c7e-1a2b3c4d5e6f");
+    }
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
 
         _factory = new WebApplicationFactory<webapi::Program>()
-            .WithWebHostBuilder(builder => builder
+            .WithWebHostBuilder(builder => UsarPluggyFicticia(builder)
                 .UseEnvironment(AmbienteTestes)
                 .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer)
                 // O host só valida o container sozinho em Development.

@@ -29,6 +29,14 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Worker
    ```
 
+5. **Credenciais e itens da Pluggy** nos User Secrets da API, que sincroniza pelo Open Finance. Sem eles, a API não sobe: a seção `Pluggy` é conferida na partida. O `ClientId` e o `ClientSecret` vêm do Dashboard da Pluggy, e cada `Itens:<n>` é o itemId de uma conexão do MeuPluggy, a partir de `0`:
+
+   ```bash
+   dotnet user-secrets set "Pluggy:ClientId" "<client-id>" --project src/ControleFinanceiro.WebApi
+   dotnet user-secrets set "Pluggy:ClientSecret" "<client-secret>" --project src/ControleFinanceiro.WebApi
+   dotnet user-secrets set "Pluggy:Itens:0" "<item-id>" --project src/ControleFinanceiro.WebApi
+   ```
+
 ## Log da API e do worker
 
 A API e o worker logam pelo Serilog, configurado na seção `Serilog` do `appsettings.json` de cada um, em três lugares:
