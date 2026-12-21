@@ -1,3 +1,5 @@
+using ControleFinanceiro.Domain.Despesas;
+
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 
 public sealed record class CadastrarDespesaRecorrenteRequest
@@ -9,7 +11,10 @@ public sealed record class CadastrarDespesaRecorrenteRequest
     public string? Descricao { get; init; }
     public Guid IdCategoria { get; init; }
 
-    /// <summary>O código da forma de pagamento: 1 (Pix), 2 (crédito) ou 3 (boleto).</summary>
+    /// <summary>
+    /// O código da forma de pagamento: o do <see cref="FormaPagamento.Pix"/>, do <see cref="FormaPagamento.Credito"/> ou do
+    /// <see cref="FormaPagamento.Boleto"/>.
+    /// </summary>
     public int FormaPagamento { get; init; }
 
     /// <summary>Obrigatório no crédito e proibido nas outras formas.</summary>
