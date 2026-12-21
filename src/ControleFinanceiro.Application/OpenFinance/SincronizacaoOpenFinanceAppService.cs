@@ -1,6 +1,5 @@
 using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
@@ -8,9 +7,9 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.OpenFinance;
 
 /// <summary>
-/// A sincronização com o Open Finance: confere o período escolhido, quando há, lista as conexões configuradas, confere a
-/// autorização, o consentimento e a atualização de cada uma e sincroniza cada conta delas pelo
-/// <see cref="SincronizacaoContaAppService"/>, todas com o mesmo dia de hoje e o mesmo período escolhido. As contas da
+/// A sincronização com o Open Finance. Monta a <see cref="JanelaSincronizacao"/>, que confere o período escolhido quando
+/// há um, lista as conexões configuradas, confere a autorização, o consentimento e a atualização de cada uma e
+/// sincroniza cada conta delas pelo <see cref="SincronizacaoContaAppService"/>, todas com a mesma janela. As contas da
 /// conexão com a autorização expirada não são lidas. Cada conta é gravada no seu commit, e a recusa de uma não impede as
 /// outras. Falha, sem gravar nada, quando o período escolhido não cabe no histórico ou a listagem das conexões falha. Os
 /// cartões das conexões ficam de fora.
@@ -40,31 +39,27 @@ public sealed class SincronizacaoOpenFinanceAppService
     {
         DateOnly hoje = _timeProvider.GetUtcNow().ToDateOnly();
 
-        if (!ConferirPeriodoEscolhido(periodoEscolhido, hoje).TryGetValue(out Maybe<Periodo> periodo, out ErroPeriodoForaHistorico? erro))
-            return FalhaSincronizacao.De(erro);
+        return await JanelaSincronizacao
+            .Criar(hoje, periodoEscolhido)
+            .MapError(FalhaSincronizacao.De)
+            .Bind(janela => SincronizarConexoesAsync(idUsuario, janela, ct));
+    }
 
-        return await _fonteOpenFinance
+    private Task<Result<SincronizacaoDto, FalhaSincronizacao>> SincronizarConexoesAsync(
+        IdUsuario idUsuario,
+        JanelaSincronizacao janela,
+        CancellationToken ct)
+    {
+        return _fonteOpenFinance
             .ListarConexoesAsync(ct)
             .MapError(FalhaSincronizacao.De)
-            .Map(conexoes => SincronizarConexoesAsync(idUsuario, conexoes, periodo, hoje, ct));
+            .Map(conexoes => SincronizarCadaConexaoAsync(idUsuario, janela, conexoes, ct));
     }
 
-    /// <summary>O período escolhido, quando cabe no histórico; nada, sem falha, quando não há período escolhido.</summary>
-    private static Result<Maybe<Periodo>, ErroPeriodoForaHistorico> ConferirPeriodoEscolhido(Maybe<Periodo> periodoEscolhido, DateOnly hoje)
-    {
-        if (!periodoEscolhido.TryGetValue(out Periodo? escolhido))
-            return Maybe<Periodo>.None;
-
-        return JanelaSincronizacaoService
-            .ConferirPeriodoEscolhido(escolhido, hoje)
-            .Map(conferido => (Maybe<Periodo>)conferido);
-    }
-
-    private async Task<SincronizacaoDto> SincronizarConexoesAsync(
+    private async Task<SincronizacaoDto> SincronizarCadaConexaoAsync(
         IdUsuario idUsuario,
+        JanelaSincronizacao janela,
         IReadOnlyList<ConexaoOpenFinance> conexoes,
-        Maybe<Periodo> periodoEscolhido,
-        DateOnly hoje,
         CancellationToken ct)
     {
         List<ConexaoSincronizadaDto> sincronizadas = [];
@@ -73,12 +68,12 @@ public sealed class SincronizacaoOpenFinanceAppService
         {
             Result autorizacao = conexao.ConferirAutorizacao();
             IReadOnlyList<ContaSincronizadaDto> contas = autorizacao.IsSuccess
-                ? await SincronizarContasAsync(idUsuario, conexao, periodoEscolhido, hoje, ct)
+                ? await SincronizarContasAsync(idUsuario, janela, conexao, ct)
                 : [];
             sincronizadas.Add(new ConexaoSincronizadaDto(
                 conexao,
                 autorizacao,
-                conexao.ConferirConsentimento(hoje),
+                conexao.ConferirConsentimento(janela.Hoje),
                 conexao.ConferirAtualizacao(),
                 contas));
         }
@@ -88,17 +83,15 @@ public sealed class SincronizacaoOpenFinanceAppService
 
     private async Task<IReadOnlyList<ContaSincronizadaDto>> SincronizarContasAsync(
         IdUsuario idUsuario,
+        JanelaSincronizacao janela,
         ConexaoOpenFinance conexao,
-        Maybe<Periodo> periodoEscolhido,
-        DateOnly hoje,
         CancellationToken ct)
     {
         List<ContaSincronizadaDto> sincronizadas = [];
 
         foreach (ContaOpenFinance conta in conexao.Contas)
         {
-            Result<ExtratoImportadoDto, RecusaOrigemDto> importacao =
-                await _sincronizacaoContaAppService.ImportarAsync(idUsuario, conta, periodoEscolhido, hoje, ct);
+            Result<ExtratoImportadoDto, RecusaOrigemDto> importacao = await _sincronizacaoContaAppService.ImportarAsync(idUsuario, janela, conta, ct);
             sincronizadas.Add(new ContaSincronizadaDto(conta, importacao));
         }
 

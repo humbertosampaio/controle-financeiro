@@ -10,10 +10,11 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.OpenFinance;
 
 /// <summary>
-/// A sincronização de uma conta do Open Finance: acha a conta cadastrada com o banco e o final, usa o período escolhido
-/// para a sincronização ou, sem ele, calcula o padrão pela última importação dela, lê o extrato desse período pela
-/// <see cref="IFonteOpenFinance"/> e o entrega ao <see cref="ImportacaoExtratoAppService"/>. A conta de outro tipo é recusada antes da leitura. O
-/// <see cref="AplicarAsync"/> não grava, e o <see cref="ImportarAsync"/> grava a conta num commit só dela.
+/// A sincronização de uma conta do Open Finance: acha a conta cadastrada com o banco e o final, pede à
+/// <see cref="JanelaSincronizacao"/> o período da conta pela última importação dela, lê o extrato desse período pela
+/// <see cref="IFonteOpenFinance"/> e o entrega ao <see cref="ImportacaoExtratoAppService"/>. A conta de outro tipo é
+/// recusada antes da leitura. O <see cref="AplicarAsync"/> não grava, e o <see cref="ImportarAsync"/> grava a conta num
+/// commit só dela.
 /// </summary>
 public sealed class SincronizacaoContaAppService
 {
@@ -36,37 +37,30 @@ public sealed class SincronizacaoContaAppService
 
     /// <summary>Lê o extrato da conta e o aplica ao escopo, sem gravar.</summary>
     /// <param name="idUsuario">Um usuário que existe.</param>
-    /// <param name="periodoEscolhido">Já conferido com o <paramref name="hoje"/>; nada para o período padrão da conta.</param>
-    /// <param name="hoje">O dia da sincronização, em que o período padrão termina.</param>
     public Task<Result<ExtratoImportadoDto, RecusaOrigemDto>> AplicarAsync(
         IdUsuario idUsuario,
+        JanelaSincronizacao janela,
         ContaOpenFinance conta,
-        Maybe<Periodo> periodoEscolhido,
-        DateOnly hoje,
         CancellationToken ct)
     {
-        return SincronizarAsync(idUsuario, conta, periodoEscolhido, hoje, _importacaoExtratoAppService.AplicarAsync, ct);
+        return SincronizarAsync(idUsuario, janela, conta, _importacaoExtratoAppService.AplicarAsync, ct);
     }
 
     /// <summary>Lê o extrato da conta e o grava, num commit só, se nada falhar.</summary>
     /// <param name="idUsuario">Um usuário que existe.</param>
-    /// <param name="periodoEscolhido">Já conferido com o <paramref name="hoje"/>; nada para o período padrão da conta.</param>
-    /// <param name="hoje">O dia da sincronização, em que o período padrão termina.</param>
     public Task<Result<ExtratoImportadoDto, RecusaOrigemDto>> ImportarAsync(
         IdUsuario idUsuario,
+        JanelaSincronizacao janela,
         ContaOpenFinance conta,
-        Maybe<Periodo> periodoEscolhido,
-        DateOnly hoje,
         CancellationToken ct)
     {
-        return SincronizarAsync(idUsuario, conta, periodoEscolhido, hoje, _importacaoExtratoAppService.ImportarAsync, ct);
+        return SincronizarAsync(idUsuario, janela, conta, _importacaoExtratoAppService.ImportarAsync, ct);
     }
 
     private async Task<Result<ExtratoImportadoDto, RecusaOrigemDto>> SincronizarAsync(
         IdUsuario idUsuario,
+        JanelaSincronizacao janela,
         ContaOpenFinance conta,
-        Maybe<Periodo> periodoEscolhido,
-        DateOnly hoje,
         Func<IdUsuario, Extrato, CancellationToken, Task<Result<ExtratoImportadoDto, Erro>>> importar,
         CancellationToken ct)
     {
@@ -75,24 +69,17 @@ public sealed class SincronizacaoContaAppService
         return await ContaBancariaFactory
             .ObterDoFinal(idUsuario, contas, conta.Banco, conta.TipoConta, conta.SufixoConta)
             .MapError(RecusaOrigemDto.De)
-            .Map((Maybe<ContaBancaria> contaCadastrada) => ObterPeriodoAsync(contaCadastrada, periodoEscolhido, hoje, ct))
+            .Map((Maybe<ContaBancaria> contaCadastrada) => ObterPeriodoAsync(contaCadastrada, janela, ct))
             .Bind(periodo => LerExtratoAsync(conta, periodo, ct))
             .Bind(extrato => importar(idUsuario, extrato, ct).MapError(RecusaOrigemDto.De));
     }
 
-    /// <summary>O período escolhido, quando há; senão, o padrão da conta, pela última importação dela.</summary>
-    private async Task<Periodo> ObterPeriodoAsync(
-        Maybe<ContaBancaria> contaCadastrada,
-        Maybe<Periodo> periodoEscolhido,
-        DateOnly hoje,
-        CancellationToken ct)
+    /// <summary>O período que a janela dá à conta, pela última importação dela.</summary>
+    private async Task<Periodo> ObterPeriodoAsync(Maybe<ContaBancaria> contaCadastrada, JanelaSincronizacao janela, CancellationToken ct)
     {
-        if (periodoEscolhido.TryGetValue(out Periodo? escolhido))
-            return escolhido;
-
         Maybe<ImportacaoExtrato> ultimaImportacao = await ObterUltimaImportacaoAsync(contaCadastrada, ct);
 
-        return JanelaSincronizacaoService.ObterPeriodoConta(ultimaImportacao, hoje);
+        return janela.ObterPeriodoConta(ultimaImportacao);
     }
 
     /// <summary>A importação mais recente da conta; nada quando a conta ainda não está cadastrada.</summary>
