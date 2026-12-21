@@ -122,3 +122,10 @@ Este catálogo é a fonte do texto das regras que têm gate: o `src/CLAUDE.md` e
 
 - Fora: o `count(*)` e o texto concatenado com `+`, em que cada pedaço é visto sozinho.
 - Por quê: com o `*`, uma coluna nova entra calada na consulta, e quem lê o SQL não sabe o que ela traz.
+
+## CF0017
+
+**Valor obrigatório do `Maybe<T>` sai pelo `GetValueOrThrow(exceção)`**, e não por `GetValueOrDefault() ?? throw`: `cartoes.Obter(id).GetValueOrThrow(new ArgumentException("O cartão não está na lista.", nameof(cartoes)))`. Aponta a coalescência com `throw` cuja esquerda é o `GetValueOrDefault()` sem argumento sobre um `Maybe<T>` do CSharpFunctionalExtensions.
+
+- Fora: o `GetValueOrDefault` com valor padrão, a coalescência com um valor no lugar do `throw` e o `GetValueOrDefault()` de outro tipo.
+- Por quê: o `?? throw` abre o `Maybe` num nulo só para logo exigir o valor, e o `GetValueOrThrow` diz isso numa chamada só.
