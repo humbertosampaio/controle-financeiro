@@ -16,13 +16,13 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Parameters:PostgresPassword" "<senha>" --project src/ControleFinanceiro.AppHost
    ```
 
-3. **Senha de admin do Seq** nos User Secrets do AppHost. Escolha uma senha nova: ela vira a do usuário `admin` na primeira subida e depois fica no volume `seq-volume` (a configuração do Seq está em [docs/servidor-mcp.md](servidor-mcp.md#seq)):
+3. **Senha de admin do Seq** nos User Secrets do AppHost. Escolha uma senha nova: ela vira a do usuário `admin` na primeira subida e depois fica no volume `seq-volume` (a configuração do Seq está em [docs/servidor-mcp.md](../docs/servidor-mcp.md#seq)):
 
    ```bash
    dotnet user-secrets set "Parameters:SeqAdminPassword" "<senha>" --project src/ControleFinanceiro.AppHost
    ```
 
-4. **Chave de ingestão do Seq** nos User Secrets da API e do worker, a mesma chave do servidor MCP e do agente (como criá-la está em [docs/servidor-mcp.md](servidor-mcp.md#seq)):
+4. **Chave de ingestão do Seq** nos User Secrets da API e do worker, a mesma chave do servidor MCP e do agente (como criá-la está em [docs/servidor-mcp.md](../docs/servidor-mcp.md#seq)):
 
    ```bash
    dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.WebApi
@@ -43,7 +43,7 @@ A API e o worker logam pelo Serilog, configurado na seção `Serilog` do `appset
 
 - **no console**, que o dashboard do Aspire mostra em Console;
 - **no dashboard do Aspire**, em Structured Logs, ligado aos traces pelo `TraceId` e pelo `SpanId`. O endereço, o protocolo, a chave e o nome do recurso vêm das variáveis `OTEL_*` que o AppHost injeta; rodando fora dele, esse destino não existe. Traces e métricas ficam no OpenTelemetry ([abaixo](#traces-e-métricas-da-api-e-do-worker));
-- **no Seq local**, com o `service.name` `webapi` e `worker`, do mesmo jeito que o do [servidor MCP](servidor-mcp.md#seq): `Information` ou mais grave, com a exceção inteira, e o endpoint no `appsettings.Development.json`.
+- **no Seq local**, com o `service.name` `webapi` e `worker`, do mesmo jeito que o do [servidor MCP](../docs/servidor-mcp.md#seq): `Information` ou mais grave, com a exceção inteira, e o endpoint no `appsettings.Development.json`.
 
 Os testes de integração tiram da API em memória os endpoints de log, de traces e de métricas do Seq e conferem que ficaram vazios: o log, os traces e as métricas deles não chegam ao Seq do desenvolvedor.
 
@@ -62,4 +62,4 @@ O que cada span leva:
 - **consulta da API ao banco** (`AddConsultasBanco` da Persistence, pelo `Npgsql.OpenTelemetry`, registrado só na API), filha da requisição que a fez: o SQL parametrizado (tabelas, colunas e `$1`, `$2`), o banco, o host e o usuário do Postgres, nunca os valores dos parâmetros. Na falha do comando, o Npgsql grava no span a exceção, com a mensagem e a pilha, e a mensagem do Postgres pode repetir um valor; é o mesmo risco aceito do log de erro do EF, que já vai ao Seq, e as opções de rastreio do Npgsql não permitem desligá-lo. O worker não registra essa fonte: a consulta ao outbox a cada volta do laço viraria um trace raiz;
 - **mensagem do outbox no worker** (`ControleFinanceiro.Outbox`, span `ProcessarMensagem`), aberto só quando há mensagem pendente: o `IdMensagem` e o `TipoEvento`, e, na falha, o status de erro com o tipo da exceção. O `Conteudo` da mensagem nunca vai, porque traz dados das transações importadas.
 
-O servidor MCP e o agente de conciliação não sobem pelo AppHost: os pré-requisitos deles estão no [docs/servidor-mcp.md](servidor-mcp.md) e no [docs/agente-conciliacao.md](agente-conciliacao.md).
+O servidor MCP e o agente de conciliação não sobem pelo AppHost: os pré-requisitos deles estão no [docs/servidor-mcp.md](../docs/servidor-mcp.md) e no [docs/agente-conciliacao.md](../docs/agente-conciliacao.md).

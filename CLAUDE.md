@@ -99,7 +99,7 @@ dotnet ef migrations has-pending-model-changes --project src/ControleFinanceiro.
 
 Os testes de integração, o `pre-push` e a cobertura precisam do **Docker** rodando: sem ele, a suíte de integração falha (não é pulada).
 
-Antes de rodar o AppHost pela primeira vez: [docs/ambiente-local.md](docs/ambiente-local.md).
+Antes de rodar o AppHost pela primeira vez: [desenvolvimento-local/ambiente-local.md](desenvolvimento-local/ambiente-local.md).
 
 ## Harness
 
