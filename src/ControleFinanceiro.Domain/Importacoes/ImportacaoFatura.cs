@@ -85,6 +85,12 @@ public sealed class ImportacaoFatura : Importacao
         fatura.Contem(IdCartao) && Vencimento.EhOutraDataNoMesmoMes(fatura.Vencimento);
 
     /// <summary>
+    /// Se esta importação trouxe a <paramref name="fatura"/>: é de um cartão dela, com o vencimento exato dela. Com outra
+    /// data no mesmo mês, não trouxe (<see cref="TemOutroVencimentoNoMesmoMes"/>).
+    /// </summary>
+    public bool TrouxeFatura(FaturaCartao fatura) => fatura.Contem(IdCartao) && Vencimento == fatura.Vencimento;
+
+    /// <summary>
     /// O vencimento real da <paramref name="fatura"/>, quando esta importação a trouxe: é de um cartão dela, com vencimento
     /// no mês dela. É o que a fatura trouxe, e não o projetado pelo dia do cartão. Vazio na importação de outra
     /// fatura.

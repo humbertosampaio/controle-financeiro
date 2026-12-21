@@ -19,5 +19,23 @@ internal static class BillExtensions
 
         /// <summary>Verdadeiro quando a fatura fechou antes do início do período.</summary>
         public bool FechouAntes(Periodo periodo) => fatura.DataFechamento < periodo.Inicio;
+
+        /// <summary>
+        /// Verdadeiro quando a fatura começou antes do início do período: a anterior dela nas <paramref name="faturas"/>,
+        /// a de maior fechamento antes do dela, fechou antes da véspera do início. Falso quando a fatura não tem
+        /// fechamento ou quando nenhuma das <paramref name="faturas"/> fechou antes dela.
+        /// </summary>
+        public bool ComecouAntes(Periodo periodo, IEnumerable<Bill> faturas)
+        {
+            if (fatura.DataFechamento is not DateOnly fechamento)
+                return false;
+
+            DateOnly? fechamentoAnterior = faturas
+                .Select(f => f.DataFechamento)
+                .Where(f => f < fechamento)
+                .Max();
+
+            return fechamentoAnterior < periodo.Inicio.AddDays(-1);
+        }
     }
 }

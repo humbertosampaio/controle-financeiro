@@ -35,8 +35,8 @@ public interface IFonteOpenFinance
     /// exato, em ordem de vencimento. Vazia quando nenhum lançamento do período é de fatura fechada.
     /// </summary>
     /// <remarks>
-    /// A fatura traz só os lançamentos do período: quem chama escolhe o início depois do fechamento da última fatura já
-    /// importada, para cada fatura vir inteira. A fatura que fechou antes do início do período fica de fora.
+    /// Cada fatura vem inteira: a que fechou ou começou antes do início do período fica de fora, e quem chama não precisa
+    /// alinhar o início com um fechamento.
     /// </remarks>
     Task<Result<IReadOnlyList<Fatura>, FalhaOpenFinance>> LerFaturasFechadasAsync(
         CartaoOpenFinance cartao,
