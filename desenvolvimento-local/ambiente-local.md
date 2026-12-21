@@ -37,6 +37,41 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Pluggy:Itens:0" "<item-id>" --project src/ControleFinanceiro.WebApi
    ```
 
+## Recomeçar do zero
+
+Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, os vínculos e as cobranças ligados a elas, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox. Ficam o usuário, os cartões, os beneficiários e as categorias com os aliases, as despesas recorrentes e as geradas por elas, pendentes de novo. Até a sincronização dos cartões (#257), o balanço fica sem as despesas do cartão. Os comandos rodam da raiz do repositório.
+
+1. **Backup do banco** em `dados/`, com o AppHost rodando (o container do Postgres se chama `database`):
+
+   ```powershell
+   $arquivo = "controlefinanceiro-$(Get-Date -Format yyyy-MM-dd-HHmm).dump"
+   docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD pg_dump -U postgres -Fc -f /tmp/$arquivo controlefinanceiro"
+   docker cp "database:/tmp/$arquivo" "dados/$arquivo"
+   ```
+
+2. **Limpeza**, numa transação só, que confere no fim que nada do Open Finance ficou para trás; um erro desfaz tudo:
+
+   ```powershell
+   docker cp desenvolvimento-local/limpar-open-finance.sql database:/tmp/limpar-open-finance.sql
+   docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD psql -U postgres -d controlefinanceiro -v ON_ERROR_STOP=1 -f /tmp/limpar-open-finance.sql"
+   ```
+
+   O `pg_dump` e o `psql` rodam pelo `sh` do container, que lê a senha do `POSTGRES_PASSWORD` dele: sem ela, o `pg_dump` cria o arquivo vazio e falha. A crase deixa o PowerShell passar a variável sem expandi-la, e o comando não leva aspas internas, que o PowerShell perde ao repassar os argumentos ao `docker`.
+
+3. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
+
+   ```powershell
+   $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
+   Invoke-RestMethod -Method Post -Uri "http://localhost:5070/api/usuarios/$idUsuario/sincronizacoes" -ContentType 'application/json' -Body '{}' | ConvertTo-Json -Depth 10
+   ```
+
+   A resposta traz cada conexão e cada conta, com a conta criada com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Uma segunda sincronização relê só os últimos dias de cada conta.
+
+4. **Worker** de pé (o AppHost o sobe), para tratar as mensagens do outbox que a sincronização deixou.
+5. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta.
+
+O gabarito da [avaliação do agente](../docs/agente-conciliacao.md#avaliar-a-taxa-de-acerto) são os vínculos confirmados, que a limpeza apaga: refaça os vínculos das despesas geradas pelas recorrentes antes de avaliar de novo.
+
 ## Log da API e do worker
 
 A API e o worker logam pelo Serilog, configurado na seção `Serilog` do `appsettings.json` de cada um, em três lugares:
