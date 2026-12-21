@@ -3,9 +3,10 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using CSharpFunctionalExtensions;
 using CompraDeTeste = ControleFinanceiro.Domain.Tests.Services.ConciliacaoParcelasServiceTests.CompraDeTeste;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
@@ -119,17 +120,126 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     }
 
     [Theory, ReprojecaoAutoData]
-    public void Reprojetar_Quando_ParceladasComCicloNovo_Deve_ContarAsDespesasReprojetadas(
+    public void Reprojetar_Quando_AdiadaDaRecorrenteEmMesSemFatura_Deve_FicarComoAGeracaoDoMesNoCicloNovo(
         Cartao cartao,
-        CompraDeTeste compra,
+        DespesaRecorrente recorrente,
+        MesReferencia mes,
         CicloFatura novoCiclo)
     {
-        IReadOnlyList<DespesaParcelada> despesas = compra.Despesas(compra.Parcela(), compra.Parcela());
+        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
         cartao.AlterarCicloFatura(novoCiclo);
 
-        ReprojecaoDespesasCartao result = Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesas.ToArray());
+        ReprojetarAdiada(cartao, importacoes: [], recorrente, adiada);
 
-        result.Should().Be(new ReprojecaoDespesasCartao(Parceladas: 2, Adiadas: 0));
+        DespesaAdiada esperada = GerarAdiada(recorrente, cartao, mes);
+        adiada.Pagamento.Should().Be(esperada.Pagamento);
+        adiada.DataOcorrencia.Should().Be(esperada.DataOcorrencia);
+        adiada.MesReferencia.Should().Be(mes);
+    }
+
+    [Theory, ReprojecaoAutoData]
+    public void Reprojetar_Quando_AdiadaAvulsa_Deve_ManterADespesa(Cartao cartao, DespesaAdiada avulsa, CicloFatura novoCiclo)
+    {
+        Pagamento antes = avulsa.Pagamento;
+        DateOnly dataOcorrenciaAntes = avulsa.DataOcorrencia;
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
+
+        ReprojetarAdiada(cartao, importacoes: [], recorrente: null, avulsa);
+
+        avulsa.Pagamento.Should().Be(antes);
+        avulsa.DataOcorrencia.Should().Be(dataOcorrenciaAntes);
+    }
+
+    [Theory, ReprojecaoAutoData]
+    public void Reprojetar_Quando_AdiadaDeOutroCartao_Deve_ManterADespesa(
+        Cartao cartao,
+        DespesaRecorrente recorrente,
+        MesReferencia mes,
+        CicloFatura novoCiclo)
+    {
+        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        Pagamento antes = adiada.Pagamento;
+        DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+        cartaoOutroBanco.MontarCartoesUsuario().AlterarCicloFatura(cartaoOutroBanco, novoCiclo);
+
+        ReprojecaoDespesasCartaoService.Reprojetar(
+            cartao.IdUsuario,
+            cartaoOutroBanco.Id,
+            cartao.MontarCartoesUsuario(cartaoOutroBanco),
+            importacoesFaturas: [],
+            parceladas: [],
+            [adiada],
+            [recorrente]);
+
+        adiada.Pagamento.Should().Be(antes);
+        adiada.DataOcorrencia.Should().Be(dataOcorrenciaAntes);
+    }
+
+    [Theory, ReprojecaoAutoData]
+    public void Reprojetar_Quando_AdiadaCobradaPelaFatura_Deve_ManterADespesa(
+        Cartao cartao,
+        DespesaRecorrente recorrente,
+        MesReferencia mes,
+        CicloFatura novoCiclo,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linhaCompra)
+    {
+        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        Transacao compra = transacoes.DoCartao(cartao, linhaCompra.NoCartaoComValor(-recorrente.Valor));
+        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartao.MontarCartoesUsuario());
+        Pagamento antes = adiada.Pagamento;
+        DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
+        cartao.AlterarCicloFatura(novoCiclo);
+
+        ReprojetarAdiada(cartao, importacoes: [], recorrente, adiada);
+
+        adiada.Pagamento.Should().Be(antes);
+        adiada.DataOcorrencia.Should().Be(dataOcorrenciaAntes);
+    }
+
+    [Theory, ReprojecaoAutoData]
+    public void Reprojetar_Quando_AdiadaEmMesComFaturaImportada_Deve_ManterADespesa(
+        Cartao cartao,
+        DespesaRecorrente recorrente,
+        MesReferencia mes,
+        CicloFatura novoCiclo,
+        FaturasImportadasDeTeste faturas)
+    {
+        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        Pagamento antes = adiada.Pagamento;
+        DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
+        faturas.Importar(cartao, (VencimentoFatura)antes.DataProjetada);
+        cartao.AlterarCicloFatura(novoCiclo);
+
+        ReprojetarAdiada(cartao, faturas.Importacoes, recorrente, adiada);
+
+        adiada.Pagamento.Should().Be(antes);
+        adiada.DataOcorrencia.Should().Be(dataOcorrenciaAntes);
+    }
+
+    [Theory, ReprojecaoAutoData]
+    public void Reprojetar_Quando_ParceladasEAdiadaComCicloNovo_Deve_ContarAsDespesasReprojetadas(
+        Cartao cartao,
+        CompraDeTeste compra,
+        DespesaRecorrente recorrente,
+        MesReferencia mes,
+        CicloFatura novoCiclo)
+    {
+        IReadOnlyList<DespesaParcelada> parceladas = compra.Despesas(compra.Parcela(), compra.Parcela());
+        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        cartao.AlterarCicloFatura(novoCiclo);
+
+        ReprojecaoDespesasCartao result = ReprojecaoDespesasCartaoService.Reprojetar(
+            cartao.IdUsuario,
+            cartao.Id,
+            cartao.MontarCartoesUsuario(),
+            importacoesFaturas: [],
+            parceladas,
+            [adiada],
+            [recorrente]);
+
+        result.Should().Be(new ReprojecaoDespesasCartao(Parceladas: 2, Adiadas: 1));
     }
 
     [Theory, ReprojecaoAutoData]
@@ -162,6 +272,16 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
     }
 
+    [Theory, ReprojecaoAutoData]
+    public void Reprojetar_Quando_RecorrenteDaAdiadaAusente_Deve_LancarExcecao(Cartao cartao, DespesaRecorrente recorrente, MesReferencia mes)
+    {
+        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+
+        Action act = () => ReprojetarAdiada(cartao, importacoes: [], recorrente: null, adiada);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("recorrentes");
+    }
+
     /// <summary>A compra de novembro de 2026: as parcelas vencem de dezembro a fevereiro de 2027, na virada do ano.</summary>
     private static readonly DateOnly _compraNovembro = new(2026, 11, 10);
 
@@ -181,11 +301,38 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
             recorrentes: []);
     }
 
-    /// <summary>O usuário e o cartão congelados: a compra, as despesas e as faturas importadas saem desse cartão.</summary>
+    /// <param name="recorrente">A recorrente que gerou a adiada, ou nulo para a lista de recorrentes vazia.</param>
+    private static ReprojecaoDespesasCartao ReprojetarAdiada(
+        Cartao cartao,
+        IReadOnlyCollection<ImportacaoFatura> importacoes,
+        DespesaRecorrente? recorrente,
+        DespesaAdiada adiada)
+    {
+        return ReprojecaoDespesasCartaoService.Reprojetar(
+            cartao.IdUsuario,
+            cartao.Id,
+            cartao.MontarCartoesUsuario(),
+            importacoes,
+            parceladas: [],
+            [adiada],
+            recorrente is null ? [] : [recorrente]);
+    }
+
+    private static DespesaAdiada GerarAdiada(DespesaRecorrente recorrente, Cartao cartao, MesReferencia mes) =>
+        (DespesaAdiada)GeracaoDespesasDoMesService.GerarComPagamentoAdiado(recorrente, cartao, mes).Value;
+
+    /// <summary>
+    /// O usuário e o cartão congelados, e a recorrente no crédito: a compra, as despesas, as faturas importadas e a
+    /// recorrente saem desse cartão.
+    /// </summary>
     private sealed class ReprojecaoAutoDataAttribute : UsuarioUnicoAutoDataAttribute
     {
         public ReprojecaoAutoDataAttribute()
-            : base(fixture => fixture.Freeze<Cartao>())
+            : base(fixture =>
+            {
+                fixture.Freeze<Cartao>();
+                fixture.Inject(FormaPagamento.Credito);
+            })
         {
         }
     }

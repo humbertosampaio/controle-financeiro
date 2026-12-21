@@ -8,7 +8,8 @@ namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
 /// Leva o ciclo atual do cartão às despesas dele que nenhuma fatura importada trouxe: as parcelas pendentes e sem cobrança
-/// passam a vencer no dia novo, cada uma no próprio mês. Os meses em que vence uma fatura importada de qualquer final da
+/// passam a vencer no dia novo, cada uma no próprio mês, e as despesas adiadas que as recorrentes no crédito geraram, ainda
+/// sem cobrança, ganham o vencimento e a ocorrência do ciclo novo. Os meses em que vence uma fatura importada de qualquer final da
 /// mesma fatura ficam como estão, porque o vencimento deles é o da fatura. O mês de referência nunca muda. A idempotência
 /// vem do estado: a segunda chamada com o mesmo ciclo não muda nada.
 /// </summary>
@@ -21,7 +22,8 @@ public static class ReprojecaoDespesasCartaoService
     /// <param name="adiadas">Todas as despesas adiadas do usuário, e só as dele.</param>
     /// <param name="recorrentes">Todas as despesas recorrentes do usuário, e só as dele.</param>
     /// <exception cref="ArgumentException">
-    /// Quando um item das listas é de outro usuário ou o cartão não está entre os cartões do usuário: é bug de quem chama.
+    /// Quando um item das listas é de outro usuário, o cartão não está entre os cartões do usuário ou a recorrente de uma
+    /// despesa adiada do cartão não está entre as recorrentes: é bug de quem chama.
     /// </exception>
     public static ReprojecaoDespesasCartao Reprojetar(
         IdUsuario idUsuario,
@@ -43,13 +45,23 @@ public static class ReprojecaoDespesasCartaoService
             .GetValueOrThrow(new ArgumentException("O cartão não está na lista.", nameof(cartoesUsuario)));
 
         HashSet<MesReferencia> mesesFaturaImportada = ObterMesesFaturaImportada(cartao, cartoesUsuario, importacoesFaturas);
-        DiaVencimentoCartao diaVencimento = cartao.CicloFatura.DiaVencimento;
+        CicloFatura ciclo = cartao.CicloFatura;
 
-        int quantidadeParceladas = parceladas
-            .Where(despesa => despesa.IdCartao == cartao.Id)
-            .Count(despesa => despesa.ReprojetarVencimento(diaVencimento, mesesFaturaImportada));
+        int quantidadeParceladas = 0;
+        foreach (DespesaParcelada parcelada in parceladas.Where(despesa => despesa.IdCartao == cartao.Id))
+        {
+            if (parcelada.ReprojetarVencimento(ciclo.DiaVencimento, mesesFaturaImportada))
+                quantidadeParceladas++;
+        }
 
-        return new ReprojecaoDespesasCartao(quantidadeParceladas, Adiadas: 0);
+        int quantidadeAdiadas = 0;
+        foreach (DespesaAdiada adiada in adiadas.Where(despesa => despesa.EhPrevisaoRecorrenteNo(cartao.Id)))
+        {
+            if (adiada.ReprojetarPrevisao(ciclo, ObterRecorrente(adiada, recorrentes).DiaOcorrencia, mesesFaturaImportada))
+                quantidadeAdiadas++;
+        }
+
+        return new ReprojecaoDespesasCartao(quantidadeParceladas, quantidadeAdiadas);
     }
 
     /// <summary>
@@ -68,5 +80,13 @@ public static class ReprojecaoDespesasCartaoService
             .Where(fatura => importacoesFaturas.Any(importacao => importacao.VencimentoImportado(fatura).HasValue))
             .Select(fatura => fatura.Vencimento.Mes)
             .ToHashSet();
+    }
+
+    /// <summary>A recorrente que gerou a despesa adiada. Lê a despesa e as recorrentes, dois agregados, por isso mora aqui.</summary>
+    private static DespesaRecorrente ObterRecorrente(DespesaAdiada adiada, IReadOnlyCollection<DespesaRecorrente> recorrentes)
+    {
+        return recorrentes
+            .TryFirst(recorrente => recorrente.Id == adiada.IdDespesaRecorrente)
+            .GetValueOrThrow(new ArgumentException("A recorrente da despesa adiada não está na lista.", nameof(recorrentes)));
     }
 }

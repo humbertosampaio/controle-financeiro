@@ -119,6 +119,50 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
             && fatura.Contem(IdCartao);
     }
 
+    /// <summary>
+    /// Verdadeiro quando a despesa é a previsão que uma recorrente no crédito gerou no cartão: a lançada avulsa e a de
+    /// outro cartão não seguem o ciclo dele.
+    /// </summary>
+    public bool EhPrevisaoRecorrenteNo(IdCartao idCartao) => IdCartao == idCartao && PassaPelaConciliacao;
+
+    /// <summary>
+    /// Verdadeiro quando a despesa está pendente e nenhuma compra da fatura a cobrou: o vencimento dela ainda é o projetado
+    /// pelo ciclo do cartão.
+    /// </summary>
+    public bool AguardaCobranca => Cobranca is null && !Pagamento.EstaPago;
+
+    /// <summary>
+    /// Leva a despesa gerada pela recorrente ao <paramref name="ciclo"/>, como a geração do mês a criaria com ele: o
+    /// pagamento vence no dia do ciclo e a ocorrência vai para a compra que cai nessa fatura, a partir do mesmo mês de
+    /// referência, que não muda. Devolve se mudou: a despesa cobrada, a paga, a de mês com fatura importada e a que já está
+    /// no ciclo ficam como estão.
+    /// </summary>
+    /// <remarks>
+    /// Interno porque só o <see cref="Services.ReprojecaoDespesasCartaoService"/> confere que o ciclo é o do cartão, acha
+    /// a recorrente que gerou a despesa e os meses com fatura importada.
+    /// </remarks>
+    /// <param name="diaOcorrencia">O dia de ocorrência da recorrente que gerou a despesa.</param>
+    /// <param name="mesesFaturaImportada">
+    /// Os meses em que alguma fatura importada de um final da mesma fatura vence: neles, quem dá o vencimento é a fatura.
+    /// </param>
+    internal bool ReprojetarPrevisao(
+        CicloFatura ciclo,
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        IReadOnlyCollection<MesReferencia> mesesFaturaImportada)
+    {
+        if (!AguardaCobranca || mesesFaturaImportada.Contains(MesReferencia))
+            return false;
+
+        VencimentoFatura vencimento = ciclo.ObterVencimentoNoMes(MesReferencia);
+        DateOnly dataOcorrencia = ciclo.DataOcorrenciaQueVenceEm(MesReferencia, diaOcorrencia);
+        if ((VencimentoFatura)Pagamento.DataProjetada == vencimento && DataOcorrencia == dataOcorrencia)
+            return false;
+
+        Pagamento = Pagamento.ReprojetarPara(vencimento);
+        DataOcorrencia = dataOcorrencia;
+        return true;
+    }
+
     /// <summary>O efetivo quando paga, o cobrado quando a fatura a cobrou, senão o projetado.</summary>
     public override ReaisPositivo ValorVigente => Pagamento.ValorVigenteCom(Cobranca);
 
