@@ -22,7 +22,7 @@ Até ~800 linhas, leia o diff inteiro. Acima disso, nesta ordem: arquivos de dad
 ## O que procurar
 
 ### 1. Dado financeiro real no repositório (CRÍTICO)
-- Qualquer arquivo de `dados/`, ou `*.ofx`/`*.csv`/`*.xlsx`/`*.dump`/`*.backup`/`*.sql` em qualquer pasta.
+- Qualquer arquivo de `dados/`, ou `*.ofx`/`*.csv`/`*.xlsx`/`*.dump`/`*.backup` em qualquer pasta, ou `*.sql` fora de `desenvolvimento-local/` (lá, só script sem dado).
 - Dado de teste que parece real: nome completo de pessoa, número de agência ou conta, CPF/CNPJ, ids longos com cara de gerados pelo banco ou pela Pluggy, nomes de estabelecimento que batem com `dados/`. Compare só o necessário para confirmar, e no relatório **não reproduza o valor encontrado**: diga arquivo, linha e o tipo de dado.
 - Dado real colado em comentário, teste, docs, mensagem de commit (`git log origin/main..HEAD`) ou exemplo `.http`.
 

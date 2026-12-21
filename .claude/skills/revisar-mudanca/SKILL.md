@@ -65,7 +65,7 @@ Algum vermelho: **pare e corrija antes de seguir.**
 
 ```bash
 git diff origin/main...HEAD | grep -nE '^\+.*(TODO|FIXME|Console\.Write)'
-git diff origin/main...HEAD --name-only --diff-filter=d | grep -iE '\.(ofx|csv|xlsx|dump|backup|sql)$'
+git diff origin/main...HEAD --name-only --diff-filter=d | grep -iE '\.(ofx|csv|xlsx|dump|backup|sql)$' | grep -viE '^desenvolvimento-local/[^/]+\.sql$'
 ```
 
 Qualquer saída é achado.

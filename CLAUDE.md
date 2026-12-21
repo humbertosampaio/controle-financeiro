@@ -38,7 +38,7 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 
 Discordar de uma regra é motivo para conversar, não para contorná-la no código.
 
-1. **Dados financeiros reais nunca entram no git.** Respostas da Pluggy, dumps e backups do banco e qualquer arquivo de banco ficam em `dados/` (ignorada), assim como `*.ofx`, `*.csv`, `*.xlsx`, `*.dump`, `*.backup`, `*.sql` e bancos locais. Teste usa dado fictício montado em memória, nunca copiado de `dados/` nem de uma resposta real. Não copie trechos de `dados/` para código, teste, issue, PR ou commit.
+1. **Dados financeiros reais nunca entram no git.** Respostas da Pluggy, dumps e backups do banco e qualquer arquivo de banco ficam em `dados/` (ignorada), assim como `*.ofx`, `*.csv`, `*.xlsx`, `*.dump`, `*.backup`, `*.sql` (fora os scripts de `desenvolvimento-local/`) e bancos locais. Teste usa dado fictício montado em memória, nunca copiado de `dados/` nem de uma resposta real. Não copie trechos de `dados/` para código, teste, issue, PR ou commit.
 2. **Secrets ficam em User Secrets**, nunca em `appsettings*.json`, código ou docs. Isso vale para a senha do Postgres, a chave da Anthropic e as credenciais da Pluggy.
 3. **O modelo recebe o mínimo.** Das transações vão ao Claude só descrição, valor e data (e o indispensável, justificado no PR), sempre por um tipo de `Application/IA/Saida` (`ISaidaModelo`), que mascara os documentos; número de conta e agência nunca saem. O detalhe, a exceção e o risco aceito estão em `src/ControleFinanceiro.Application/IA/CLAUDE.md`.
 4. **O domínio não conhece infraestrutura.** `ControleFinanceiro.Domain` não referencia EF Core, ASP.NET nem Npgsql (o `DependenciasCamadasTests` confere). Mapeamento fica em `IEntityTypeConfiguration` na Persistence.

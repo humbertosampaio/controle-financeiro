@@ -50,6 +50,7 @@ const commandCases = [
   ["git add backup/controle.dump", "deny"],
   ["git add controle.backup", "deny"],
   ["git add scripts/carga.sql", "deny"],
+  ["git add desenvolvimento-local/sub/carga.sql", "deny"],
   ["git -C . add dados/c6.csv", "deny"],
   ["git -C 'D:/pasta com espaco' add dados/c6.csv", "deny"],
   ["git -c core.quotepath=off add dados/c6.csv", "deny"],
@@ -88,6 +89,7 @@ const commandCases = [
   ["git status", "allow"],
   ["git add src/ControleFinanceiro.Domain/Transacoes/Transacao.cs", "allow"],
   ["git add -A", "allow"],
+  ["git add desenvolvimento-local/limpeza.sql", "allow"],
   ["git commit -m \"feat(importacao): Lê o extrato OFX do C6\"", "allow"],
   ["git commit -m \"docs: Explica a opção -n do comando\"", "allow"],
   ["git commit --amend -m \"feat: X\"", "allow"],
@@ -212,6 +214,7 @@ const writeCases = [
   // allow
   ["src/ControleFinanceiro.Domain/Transacoes/Transacao.cs", "public sealed class Transacao {}", "allow"],
   ["src/ControleFinanceiro.WebApi/appsettings.Development.json", "{\"Logging\":{}}", "allow"],
+  ["desenvolvimento-local/limpeza.sql", "DELETE FROM transacoes;", "allow"],
   [".mcp.json", "{\"env\":{\"c\":\"Host=x\"}}", "allow"],
   ["foo.mcp.json", "{\"env\":{\"c\":\"Host=x;Password=segredo\"}}", "allow"],
   ["docs/trabalhando-com-ia.md", "Use `dotnet user-secrets set` para a senha.", "allow"],
