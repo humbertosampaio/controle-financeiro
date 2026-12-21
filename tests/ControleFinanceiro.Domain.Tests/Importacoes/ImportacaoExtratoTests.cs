@@ -61,6 +61,46 @@ public sealed class ImportacaoExtratoTests
         conferir.Should().ThrowExactly<ArgumentException>().WithParameterName("ultima");
     }
 
+    [Theory, DomainAutoData]
+    public void ObterPeriodoReleitura_Quando_FimAteHoje_Deve_ComecarSeteDiasAntesDoFimETerminarHoje(
+        ImportacaoExtrato sut,
+        byte diasDepoisFim)
+    {
+        DateOnly hoje = sut.Periodo.Fim.AddDays(diasDepoisFim);
+
+        Periodo result = sut.ObterPeriodoReleitura(hoje);
+
+        result.Should().Be(Periodo.Criar(sut.Periodo.Fim.AddDays(-7), hoje).Value);
+    }
+
+    [Theory]
+    [InlineDomainAutoData(1)]
+    [InlineDomainAutoData(7)]
+    public void ObterPeriodoReleitura_Quando_FimDepoisDeHojeAteSeteDias_Deve_ComecarSeteDiasAntesDoFim(
+        int diasFimDepoisHoje,
+        ImportacaoExtrato sut)
+    {
+        DateOnly hoje = sut.Periodo.Fim.AddDays(-diasFimDepoisHoje);
+
+        Periodo result = sut.ObterPeriodoReleitura(hoje);
+
+        result.Should().Be(Periodo.Criar(sut.Periodo.Fim.AddDays(-7), hoje).Value);
+    }
+
+    [Theory]
+    [InlineDomainAutoData(8)]
+    [InlineDomainAutoData(30)]
+    public void ObterPeriodoReleitura_Quando_FimMaisDeSeteDiasDepoisDeHoje_Deve_ComecarETerminarHoje(
+        int diasFimDepoisHoje,
+        ImportacaoExtrato sut)
+    {
+        DateOnly hoje = sut.Periodo.Fim.AddDays(-diasFimDepoisHoje);
+
+        Periodo result = sut.ObterPeriodoReleitura(hoje);
+
+        result.Should().Be(Periodo.Criar(hoje, hoje).Value);
+    }
+
     private static ImportacaoExtrato Com(Fixture fixture, ContaBancaria conta, Periodo periodo)
     {
         fixture.Inject(conta);
