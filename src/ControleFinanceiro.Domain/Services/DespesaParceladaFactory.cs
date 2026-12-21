@@ -102,8 +102,8 @@ public static class DespesaParceladaFactory
             if (comprasImportacao.Length == 0)
                 continue;
 
-            Cartao cartao = cartoesDoUsuario.Obter(importacao.IdCartao).GetValueOrDefault()
-                ?? throw new ArgumentException("O cartão de uma importação não está na lista.", nameof(cartoesDoUsuario));
+            Cartao cartao = cartoesDoUsuario.Obter(importacao.IdCartao)
+                .GetValueOrThrow(new ArgumentException("O cartão de uma importação não está na lista.", nameof(cartoesDoUsuario)));
 
             IReadOnlyList<DespesaParcelada> novas =
                 Criar(idUsuario, [beneficiario], categoriasDoUsuario, cartao, importacao.Vencimento, existentes, comprasImportacao);

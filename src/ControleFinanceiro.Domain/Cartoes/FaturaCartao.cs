@@ -79,8 +79,8 @@ public sealed class FaturaCartao : ValueObject
 
     private static Cartao CartaoComId(IdCartao idCartao, CartoesUsuario cartoesUsuario)
     {
-        return cartoesUsuario.Obter(idCartao).GetValueOrDefault()
-            ?? throw new ArgumentException("O cartão não está na lista.", nameof(cartoesUsuario));
+        return cartoesUsuario.Obter(idCartao)
+            .GetValueOrThrow(new ArgumentException("O cartão não está na lista.", nameof(cartoesUsuario)));
     }
 
     protected override IEnumerable<object?> GetEqualityComponents()
