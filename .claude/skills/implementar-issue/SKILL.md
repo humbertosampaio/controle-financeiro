@@ -29,6 +29,8 @@ gh api repos/{owner}/{repo}/issues/<pai-ou-n>/comments --paginate --jq '.[] | se
 
 Na seção **Execução** do plano, as **Respostas por etapa** valem como decisões do dono para esta etapa.
 
+Na retomada, o que a sessão anterior deixou (o relatório do passo 7, um patch ou uma nota na pasta das sessões) é anterior às decisões que a orquestradora registrou depois dele: leia o plano antes desse material, e a Execução vence onde os dois divergem.
+
 Não leia os demais comentários: a discussão do planejamento já está consolidada no plano, e lê-la de novo traz de volta as opções descartadas. Só abra um comentário que o plano ou a sub-issue citem.
 
 Sem comentário de plano e com tarefa não trivial (mais de 2 arquivos, classe, endpoint ou migration nova, integração externa), pare e sugira a `planejar-issue`.
