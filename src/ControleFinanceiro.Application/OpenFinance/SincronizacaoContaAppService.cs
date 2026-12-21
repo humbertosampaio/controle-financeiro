@@ -2,7 +2,6 @@ using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
-using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
@@ -13,8 +12,7 @@ namespace ControleFinanceiro.Application.OpenFinance;
 /// A sincronização de uma conta do Open Finance: acha a conta cadastrada com o banco e o final, pede à
 /// <see cref="JanelaSincronizacao"/> o período da conta pela última importação dela, lê o extrato desse período pela
 /// <see cref="IFonteOpenFinance"/> e o entrega ao <see cref="ImportacaoExtratoAppService"/>. A conta de outro tipo é
-/// recusada antes da leitura. O <see cref="AplicarAsync"/> não grava, e o <see cref="ImportarAsync"/> grava a conta num
-/// commit só dela.
+/// recusada antes da leitura. A conta é gravada num commit só dela.
 /// </summary>
 public sealed class SincronizacaoContaAppService
 {
@@ -35,33 +33,12 @@ public sealed class SincronizacaoContaAppService
         _importacaoExtratoAppService = importacaoExtratoAppService;
     }
 
-    /// <summary>Lê o extrato da conta e o aplica ao escopo, sem gravar.</summary>
-    /// <param name="idUsuario">Um usuário que existe.</param>
-    public Task<Result<ExtratoImportadoDto, RecusaOrigemDto>> AplicarAsync(
-        IdUsuario idUsuario,
-        JanelaSincronizacao janela,
-        ContaOpenFinance conta,
-        CancellationToken ct)
-    {
-        return SincronizarAsync(idUsuario, janela, conta, _importacaoExtratoAppService.AplicarAsync, ct);
-    }
-
     /// <summary>Lê o extrato da conta e o grava, num commit só, se nada falhar.</summary>
     /// <param name="idUsuario">Um usuário que existe.</param>
-    public Task<Result<ExtratoImportadoDto, RecusaOrigemDto>> ImportarAsync(
+    public async Task<Result<ExtratoImportadoDto, RecusaOrigemDto>> ImportarAsync(
         IdUsuario idUsuario,
         JanelaSincronizacao janela,
         ContaOpenFinance conta,
-        CancellationToken ct)
-    {
-        return SincronizarAsync(idUsuario, janela, conta, _importacaoExtratoAppService.ImportarAsync, ct);
-    }
-
-    private async Task<Result<ExtratoImportadoDto, RecusaOrigemDto>> SincronizarAsync(
-        IdUsuario idUsuario,
-        JanelaSincronizacao janela,
-        ContaOpenFinance conta,
-        Func<IdUsuario, Extrato, CancellationToken, Task<Result<ExtratoImportadoDto, Erro>>> importar,
         CancellationToken ct)
     {
         IReadOnlyList<ContaBancaria> contas = await _contaRepository.ListarAsync(ct);
@@ -71,7 +48,7 @@ public sealed class SincronizacaoContaAppService
             .MapError(RecusaOrigemDto.De)
             .Map((Maybe<ContaBancaria> contaCadastrada) => ObterPeriodoAsync(contaCadastrada, janela, ct))
             .Bind(periodo => LerExtratoAsync(conta, periodo, ct))
-            .Bind(extrato => importar(idUsuario, extrato, ct).MapError(RecusaOrigemDto.De));
+            .Bind(extrato => _importacaoExtratoAppService.ImportarAsync(idUsuario, extrato, ct).MapError(RecusaOrigemDto.De));
     }
 
     /// <summary>O período que a janela dá à conta, pela última importação dela.</summary>
