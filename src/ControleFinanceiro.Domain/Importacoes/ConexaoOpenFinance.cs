@@ -8,6 +8,14 @@ namespace ControleFinanceiro.Domain.Importacoes;
 /// </summary>
 public sealed class ConexaoOpenFinance : ValueObject
 {
+    /// <summary>Com quantos dias de antecedência o vencimento do consentimento vira aviso.</summary>
+    internal const int DiasAvisoConsentimento = 30;
+
+    private const string RenovacaoMudaIdentificador =
+        "Ao renovar a autorização, a conexão muda de identificador e precisa ser atualizada na configuração.";
+
+    private const string ExtratoPodeVirIncompleto = "o extrato pode vir incompleto.";
+
     public Banco Banco { get; }
     public SituacaoConexaoOpenFinance Situacao { get; }
 
@@ -16,6 +24,9 @@ public sealed class ConexaoOpenFinance : ValueObject
 
     /// <summary>As contas e os cartões, na ordem da fonte.</summary>
     public IReadOnlyList<OrigemOpenFinance> Origens { get; }
+
+    /// <summary>As origens que são conta, na ordem da fonte.</summary>
+    public IReadOnlyList<ContaOpenFinance> Contas { get; }
 
     private ConexaoOpenFinance(
         Banco banco,
@@ -27,6 +38,7 @@ public sealed class ConexaoOpenFinance : ValueObject
         Situacao = situacao;
         ConsentimentoVenceEm = consentimentoVenceEm;
         Origens = origens.ToList().AsReadOnly();
+        Contas = Origens.OfType<ContaOpenFinance>().ToList().AsReadOnly();
     }
 
     /// <exception cref="ArgumentException">Quando uma origem é de outro banco.</exception>
@@ -42,6 +54,60 @@ public sealed class ConexaoOpenFinance : ValueObject
             throw new ArgumentException("Toda origem da conexão é do banco dela.", nameof(origens));
 
         return new ConexaoOpenFinance(banco, situacao, consentimentoVenceEm, lista);
+    }
+
+    /// <summary>
+    /// Confere que a autorização vale: falha quando a conexão está <see cref="SituacaoConexaoOpenFinance.Expirada"/>, e
+    /// então as contas dela não se leem.
+    /// </summary>
+    public Result ConferirAutorizacao()
+    {
+        return Result.FailureIf(
+            Situacao == SituacaoConexaoOpenFinance.Expirada,
+            $"A autorização da conexão com o {Banco} expirou: renove-a no Open Finance. {RenovacaoMudaIdentificador}");
+    }
+
+    /// <summary>
+    /// Confere que o consentimento não está perto de vencer: falha, como aviso, quando ele vence em até
+    /// <see cref="DiasAvisoConsentimento"/> dias depois de <paramref name="hoje"/>, ou já venceu. Passa quando a fonte não
+    /// informa o vencimento.
+    /// </summary>
+    public Result ConferirConsentimento(DateOnly hoje)
+    {
+        if (ConsentimentoVenceEm is not DateOnly vencimento)
+            return Result.Success();
+
+        return Result.FailureIf(
+            ConsentimentoVenceEmBreve(vencimento, hoje),
+            $"O consentimento da conexão com o {Banco} vence em {vencimento.ToStringPtBr()}: renove a autorização antes disso. {RenovacaoMudaIdentificador}");
+    }
+
+    /// <summary>
+    /// O consentimento vence em até <see cref="DiasAvisoConsentimento"/> dias depois de <paramref name="hoje"/>, ou já
+    /// venceu.
+    /// </summary>
+    private static bool ConsentimentoVenceEmBreve(DateOnly vencimento, DateOnly hoje)
+    {
+        return vencimento <= hoje.AddDays(DiasAvisoConsentimento);
+    }
+
+    /// <summary>
+    /// Confere que a última atualização da conexão terminou com todos os dados: falha, como aviso, quando a conexão está
+    /// <see cref="SituacaoConexaoOpenFinance.Atualizando"/>, <see cref="SituacaoConexaoOpenFinance.Desatualizada"/> ou
+    /// <see cref="SituacaoConexaoOpenFinance.AtualizadaParcialmente"/>, porque o extrato pode vir incompleto.
+    /// </summary>
+    public Result ConferirAtualizacao()
+    {
+        if (Situacao == SituacaoConexaoOpenFinance.Atualizando)
+            return Result.Failure($"A conexão com o {Banco} está sendo atualizada: {ExtratoPodeVirIncompleto}");
+
+        if (Situacao == SituacaoConexaoOpenFinance.Desatualizada)
+            return Result.Failure($"A última atualização da conexão com o {Banco} falhou: o extrato é o da atualização anterior.");
+
+        if (Situacao == SituacaoConexaoOpenFinance.AtualizadaParcialmente)
+            return Result.Failure($"A última atualização da conexão com o {Banco} terminou sem alguns dados: {ExtratoPodeVirIncompleto}");
+
+        return Result.Success();
     }
 
     protected override IEnumerable<object?> GetEqualityComponents()

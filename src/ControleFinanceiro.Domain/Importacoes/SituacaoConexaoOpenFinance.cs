@@ -17,6 +17,9 @@ public sealed class SituacaoConexaoOpenFinance : SmartEnum<SituacaoConexaoOpenFi
     /// <summary>O consentimento venceu ou foi revogado, ou o banco pede ação do usuário: ele precisa renovar a autorização.</summary>
     public static readonly SituacaoConexaoOpenFinance Expirada = new(nameof(Expirada), 3);
 
+    /// <summary>A última atualização terminou, mas sem alguns dados: o que faltou é o da atualização anterior.</summary>
+    public static readonly SituacaoConexaoOpenFinance AtualizadaParcialmente = new(nameof(AtualizadaParcialmente), 4);
+
     private SituacaoConexaoOpenFinance(string name, int value) : base(name, value)
     {
     }
