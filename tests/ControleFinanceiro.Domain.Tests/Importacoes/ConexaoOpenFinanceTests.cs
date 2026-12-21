@@ -54,6 +54,18 @@ public sealed class ConexaoOpenFinanceTests
         sut.Contas.Should().Equal(conta, outraConta);
     }
 
+    [Theory, DomainAutoData]
+    public void Cartoes_Deve_TrazerApenasOsCartoesNaOrdem(
+        [Frozen] Banco banco,
+        CartaoOpenFinance cartao,
+        ContaOpenFinance conta,
+        CartaoOpenFinance outroCartao)
+    {
+        ConexaoOpenFinance sut = ConexaoOpenFinance.Criar(banco, SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: null, [cartao, conta, outroCartao]);
+
+        sut.Cartoes.Should().Equal(cartao, outroCartao);
+    }
+
     [Fact]
     public void ConferirAutorizacao_Quando_Expirada_Deve_FalharPedindoRenovacao()
     {

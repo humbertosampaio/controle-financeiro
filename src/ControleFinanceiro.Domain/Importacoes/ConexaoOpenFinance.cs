@@ -28,6 +28,9 @@ public sealed class ConexaoOpenFinance : ValueObject
     /// <summary>As origens que são conta, na ordem da fonte.</summary>
     public IReadOnlyList<ContaOpenFinance> Contas { get; }
 
+    /// <summary>As origens que são cartão, na ordem da fonte.</summary>
+    public IReadOnlyList<CartaoOpenFinance> Cartoes { get; }
+
     private ConexaoOpenFinance(
         Banco banco,
         SituacaoConexaoOpenFinance situacao,
@@ -39,6 +42,7 @@ public sealed class ConexaoOpenFinance : ValueObject
         ConsentimentoVenceEm = consentimentoVenceEm;
         Origens = origens.ToList().AsReadOnly();
         Contas = Origens.OfType<ContaOpenFinance>().ToList().AsReadOnly();
+        Cartoes = Origens.OfType<CartaoOpenFinance>().ToList().AsReadOnly();
     }
 
     /// <exception cref="ArgumentException">Quando uma origem é de outro banco.</exception>
