@@ -7,7 +7,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 
 /// <summary>
 /// Troca os dias de vencimento e de fechamento de um cartão do usuário e dos outros finais da mesma fatura. As despesas
-/// já geradas não mudam: os dias novos valem para as geradas depois.
+/// deles que nenhuma fatura importada trouxe passam a seguir os dias novos quando o worker trata o evento do ciclo.
 /// </summary>
 public sealed class AlterarCicloFaturaCartaoEndpoint : Endpoint<AlterarCicloFaturaCartaoRequest>
 {

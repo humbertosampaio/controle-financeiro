@@ -85,8 +85,8 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     /// <see cref="CartoesUsuario"/>, que reúne os cartões do usuário, garante isso.
     /// </para>
     /// <para>
-    /// As despesas já geradas não mudam, porque guardam a data projetada do pagamento: os dias novos valem para as
-    /// geradas depois.
+    /// Quando os dias mudam, registra o <see cref="CicloFaturaCartaoAlteradoEvent"/>: as despesas do cartão que nenhuma
+    /// fatura importada trouxe passam a seguir o ciclo novo. Com o mesmo ciclo, só a origem muda.
     /// </para>
     /// </remarks>
     internal void AlterarCicloFatura(CicloFatura cicloFatura)
