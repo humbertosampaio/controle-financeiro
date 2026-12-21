@@ -20,6 +20,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Respawn;
 using System.Net;
@@ -57,6 +58,12 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
     /// <summary>A Pluggy que a API dos testes chama, num container do WireMock.</summary>
     public PluggySimulada PluggySimulada { get; } = new();
+
+    /// <summary>
+    /// O relógio da API, no mesmo instante do <see cref="TimeProvider"/> do AutoFixture, para a janela da sincronização
+    /// cobrir as datas dos lançamentos de teste. Recriado a cada teste, pelo <see cref="ResetarBancoAsync"/>.
+    /// </summary>
+    public FakeTimeProvider Relogio { get; private set; } = CriarRelogio();
 
     private WebApplicationFactory<webapi::Program>? _factory;
     private Respawner? _respawner;
@@ -106,6 +113,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
                 // As repetições dos 5xx continuam; só a espera entre elas some, para o teste não esperar por elas.
                 .ConfigureTestServices(servicos => servicos.ConfigureAll<HttpStandardResilienceOptions>(
                     opcoes => opcoes.Retry.Delay = TimeSpan.Zero))
+                // Transiente com fábrica: cada requisição pega o relógio do teste em andamento.
+                .ConfigureTestServices(servicos => servicos.AddTransient<TimeProvider>(_ => Relogio))
                 // O host só valida o container sozinho em Development.
                 .UseDefaultServiceProvider(opcoes =>
                 {
@@ -143,8 +152,9 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// Apaga os dados de todas as tabelas e volta a <see cref="PluggySimulada"/> a responder só a autenticação. Roda
-    /// antes de cada teste, não depois: o que um teste que falhou gravou fica no banco para depuração.
+    /// Apaga os dados de todas as tabelas, volta a <see cref="PluggySimulada"/> a responder só a autenticação e recria o
+    /// <see cref="Relogio"/>. Roda antes de cada teste, não depois: o que um teste que falhou gravou fica no banco para
+    /// depuração.
     /// </summary>
     public async Task ResetarBancoAsync()
     {
@@ -154,6 +164,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         await using NpgsqlConnection conexao = await AbrirConexaoAsync();
         await _respawner.ResetAsync(conexao);
         await PluggySimulada.ResetarAsync();
+        Relogio = CriarRelogio();
     }
 
     /// <summary>Cadastra um usuário pela API, conferindo o 201, e devolve o id dele.</summary>
@@ -280,6 +291,14 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         NpgsqlConnectionStringBuilder a = new(conexao);
         NpgsqlConnectionStringBuilder b = new(outra);
         return a.Host == b.Host && a.Port == b.Port && a.Database == b.Database;
+    }
+
+    /// <summary>Como o <c>TimeProviderCustomization</c> do AutoFixture: o instante inicial dele, no fuso local.</summary>
+    private static FakeTimeProvider CriarRelogio()
+    {
+        FakeTimeProvider relogio = new();
+        relogio.SetLocalTimeZone(TimeZoneInfo.Local);
+        return relogio;
     }
 
     private ServiceProvider MontarServicosWorker()
