@@ -288,6 +288,35 @@ public sealed class CartoesUsuarioTests
     }
 
     [Theory, DomainAutoData]
+    public void ListarCicloFaturaAConfirmar_Quando_CiclosPadraoFonteEUsuario_Deve_ListarOsPadraoEFontePorBancoEFinal(
+        IdUsuario idUsuario,
+        ReferenciaOpenFinance referencia,
+        LancamentoCartao lancamento,
+        CicloFatura cicloFonte,
+        CicloFatura cicloUsuario)
+    {
+        SufixoCartao finalUsuario = (SufixoCartao)"0000";
+        SufixoCartao finalMenor = (SufixoCartao)"1111";
+        SufixoCartao finalMaior = (SufixoCartao)"2222";
+        CartoesUsuario sut = new(idUsuario, cartoes: []);
+        sut.ObterOuCriarCartoesFatura(SemFinais(Banco.C6, referencia), FaturaCom(Banco.C6, lancamento, finalMaior), CicloCartoesNovos);
+        sut.ObterOuCriarCartoesFatura(
+            SemFinais(Banco.C6, referencia),
+            FaturaCom(Banco.C6, lancamento, finalMenor),
+            new CicloEstimado(cicloFonte, OrigemCicloFatura.OpenFinance));
+        sut.ObterOuCriarCartoesFatura(SemFinais(Banco.MercadoPago, referencia), FaturaCom(Banco.MercadoPago, lancamento, finalMaior), CicloCartoesNovos);
+        sut.Criar(Banco.C6, finalUsuario, cicloUsuario, PapelCartao.AClassificar);
+
+        IReadOnlyList<Cartao> result = sut.ListarCicloFaturaAConfirmar();
+
+        // O C6 vem depois do Mercado Pago, pelo código do banco, embora criado antes.
+        result.Select(c => (c.Banco, c.Sufixo)).Should().Equal(
+            (Banco.MercadoPago, finalMaior),
+            (Banco.C6, finalMenor),
+            (Banco.C6, finalMaior));
+    }
+
+    [Theory, DomainAutoData]
     public void Obter_Quando_CartaoNaColecao_Deve_RetornarOCartao(Cartao cartao, SufixoCartao outroSufixo)
     {
         CartoesUsuario sut = cartao.MontarCartoesUsuario(cartao.OutroFinal(outroSufixo));

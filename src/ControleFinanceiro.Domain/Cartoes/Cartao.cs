@@ -30,6 +30,12 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     /// <summary>O cartão é o principal vigente do banco, o dono do pagamento da fatura.</summary>
     public bool EhPrincipal => Papel == PapelCartao.Principal;
 
+    /// <summary>
+    /// O ciclo da fatura veio do padrão ou da fonte, e o usuário ainda não o confirmou: os dias podem estar errados até ele
+    /// os corrigir.
+    /// </summary>
+    public bool CicloFaturaAguardaConfirmacao => OrigemCicloFatura != OrigemCicloFatura.Usuario;
+
     private Cartao()
     {
     }

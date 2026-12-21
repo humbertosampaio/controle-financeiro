@@ -115,6 +115,19 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
             cartaoMesmaFatura.AlterarCicloFatura(ciclo);
     }
 
+    /// <summary>
+    /// Os cartões cujo ciclo da fatura o usuário ainda não confirmou (<see cref="Cartao.CicloFaturaAguardaConfirmacao"/>),
+    /// por banco e final. Corrigido o ciclo, o cartão e os finais da mesma fatura saem da lista.
+    /// </summary>
+    public IReadOnlyList<Cartao> ListarCicloFaturaAConfirmar()
+    {
+        return _cartoes
+            .Where(c => c.CicloFaturaAguardaConfirmacao)
+            .OrderBy(c => c.Banco)
+            .ThenBy(c => c.Sufixo)
+            .ToArray();
+    }
+
     /// <summary>O cartão com o id; vazio quando ele não é do usuário.</summary>
     public Maybe<Cartao> Obter(IdCartao idCartao) =>
         _cartoes.TryFirst(c => c.Id == idCartao);
