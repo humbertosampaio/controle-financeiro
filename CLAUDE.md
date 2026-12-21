@@ -25,7 +25,7 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Domínio | Domain |
 | `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests` | Tradução das respostas da Pluggy; sem Docker | Pluggy, Tests.Shared |
-| `tests/ControleFinanceiro.WebApi.Tests` | Endpoints e outbox: API em memória + Postgres do Testcontainers | WebApi, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.WebApi.Tests` | Endpoints e outbox: API em memória + Postgres e Pluggy simulada (WireMock) do Testcontainers | WebApi, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Mcp.Tests` | Servidor MCP e o agente contra ele: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Agente.Tests` | Regras puras do agente; sem Docker | Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Worker.Tests` | Validação das opções do worker; sem Docker | Worker, Tests.Shared |

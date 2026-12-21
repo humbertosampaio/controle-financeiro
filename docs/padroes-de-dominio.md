@@ -46,13 +46,15 @@ Uma regra que depende de mais de um agregado, como "um cartão por banco e final
 - **Um agregado não recebe agregado de outro tipo nos próprios métodos.** A regra que precisa dos dois vai para a factory, que passa ao agregado só o id. A `DespesaRecorrente.Criar` recebe o `IdCartao`; a `DespesaRecorrenteFactory` recebe o `Cartao` e confere que ele é do usuário. Receber uma instância do mesmo tipo é aceito, como a `ImportacaoExtrato.PeriodoNaoImportado`, que lê a importação anterior da mesma conta.
 - Um parâmetro que às vezes é ignorado esconde a regra: prefira uma sobrecarga por caso, com o nome do caso (`GerarComPagamentoImediato` e `GerarComPagamentoAdiado`).
 
+**A lógica desce até a camada mais funda em que cabe.** Em todo código, de qualquer camada, considere o lugar da lógica nesta ordem: value object, entidade ou raiz de agregado, serviço de domínio e só então app service. A ordem é para considerar, e não para forçar: confira se a lógica cabe de fato no lugar mais fundo. A que depende de carregar dados, de uma porta ou da transação fica no app service, e levá-la ao domínio também é erro. O serviço de domínio é o caso mais comum dessa conferência, nos itens abaixo.
+
 **O serviço de domínio só orquestra.** Ele fica com o que depende de mais de um agregado e pergunta o resto a quem tem os dados:
 
 - Pergunta sobre um único agregado (condição sobre os campos dele, busca nas entidades internas, valor derivado) mora no agregado, ou na entidade interna ou no value object dele.
 - Conceito composto usado como chave vira tipo com nome.
 - Algoritmo longo vai para um tipo próprio, que o serviço chama.
 
-Sinais de que a lógica está no lugar errado, para conferir em cada método do serviço:
+Sinais de que a lógica está no lugar errado, para conferir em cada método do serviço e em qualquer tipo que pergunte vários campos de outro objeto:
 
 - encadeamento que atravessa o agregado, como `d.Parcelas.First(p => p.Numero == n).Pagamento.Valor`;
 - condição com vários campos de um só objeto, entidade ou value object, como `t.EhSaida && t.Parcela != null`, ou `historico.Contem(escolhido.Inicio) && historico.Contem(escolhido.Fim)`, que virou `historico.Contem(escolhido)`;

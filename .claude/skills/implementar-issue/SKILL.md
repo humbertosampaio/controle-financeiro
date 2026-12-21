@@ -77,9 +77,10 @@ Ao criar uma classe de testes com muitos casos, escreva dois ou três, releia-os
 
 Antes de criar um tipo no Domain, confira a forma dele com as perguntas de [a forma do tipo vem do conceito](../../../docs/padroes-de-dominio.md#7-value-objects-e-ids) (entidade, SmartEnum, value object ou `record`), mesmo que o plano já a tenha definido: a forma que o plano escolheu é desenho a conferir, e não decisão fechada, a não ser que esteja em "Decisões fechadas". Se o critério der outra forma, pergunte ao dono como na seção 4 e registre o desvio.
 
-Num passo que cria um serviço de domínio ou acrescenta um método a ele, depois de os testes passarem e antes de mostrar o passo, releia cada método que o passo escreveu, público ou privado, com o critério de [o serviço de domínio só orquestra](../../../docs/padroes-de-dominio.md#3-regras-que-cruzam-agregados): se ele lê dados de um agregado só ou mostra um dos sinais listados lá, leve a lógica para o agregado, a entidade, o value object ou um tipo próprio. Um membro que o plano não previa entra na lista de desvios.
+Num passo que escreve lógica, de qualquer camada, depois de os testes passarem e antes de mostrar o passo, releia-a com os critérios da [seção 3 dos padrões de domínio](../../../docs/padroes-de-dominio.md#3-regras-que-cruzam-agregados):
 
-Num passo que cria um serviço, de qualquer camada, ou que acrescenta algo a ele, releia-o antes de mostrar o passo e conte as responsabilidades dele com o critério de [cada serviço tem uma responsabilidade só](../../../docs/padroes-de-dominio.md#3-regras-que-cruzam-agregados). Com mais de uma, proponha ao dono um serviço por responsabilidade, mesmo que o plano tenha previsto um só, como na seção 4.
+- confira o lugar de cada lógica pela ordem de lá (value object, entidade ou raiz de agregado, serviço de domínio e só então app service), sem forçar: leve-a ao lugar mais fundo em que ela cabe de fato. No serviço de domínio, releia cada método que o passo escreveu, público ou privado, contra os sinais listados lá. Um membro que o plano não previa entra na lista de desvios;
+- num serviço criado ou alterado, de qualquer camada, conte as responsabilidades dele: com mais de uma, proponha ao dono um serviço por responsabilidade, mesmo que o plano tenha previsto um só, como na seção 4.
 
 ## 4. Quando o plano não fecha com o código
 
