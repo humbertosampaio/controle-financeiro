@@ -24,6 +24,7 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 /// </summary>
 internal static class SincronizacaoExtensions
 {
+    private const string RotaAutenticacao = "/auth";
     private const string RotaTransacoes = "/v2/transactions";
     private const string ParametroConta = "accountId";
     private const string ParametroCursor = "after";
@@ -35,6 +36,12 @@ internal static class SincronizacaoExtensions
 
     /// <summary>A hora de Brasília das transações: longe da virada do dia em UTC.</summary>
     private const int HoraTransacao = 12;
+
+    /// <summary>Um conector de banco que o app não conhece.</summary>
+    private const long ConectorDesconhecido = 1;
+
+    /// <summary>A prioridade da falha, que vence a resposta de sucesso da mesma rota.</summary>
+    private const int PrioridadeFalha = 1;
 
     /// <summary>A prioridade da segunda página, que vence a da primeira quando o pedido traz o cursor.</summary>
     private const int PrioridadeSegundaPagina = 1;
@@ -73,8 +80,8 @@ internal static class SincronizacaoExtensions
             Guid idItem = Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao);
             Account[] contas = extratos.Select(extrato => CriarConta(idItem, extrato)).ToArray();
 
-            await api.ResponderItemAsync(idItem, banco, contas);
-            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao), banco, contas: []);
+            await api.ResponderItemAsync(idItem, _conectores[banco], contas);
+            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao), _conectores[banco], contas: []);
 
             foreach ((Account conta, Extrato extrato) in contas.Zip(extratos))
                 await api.ResponderTransacoesAsync(conta.Id, extrato.Lancamentos);
@@ -83,15 +90,31 @@ internal static class SincronizacaoExtensions
         }
 
         /// <summary>A <c>/v2/transactions</c> da conta passa a responder <paramref name="status"/>.</summary>
-        public Task ResponderTransacoesComFalhaAsync(Guid idConta, HttpStatusCode status)
+        public Task ResponderTransacoesComFalhaAsync(Guid idConta, HttpStatusCode status) =>
+            api.ResponderFalhaAsync(PedirTransacoes(idConta), status);
+
+        /// <summary>As duas conexões, atualizadas e sem contas, no banco <paramref name="banco"/>.</summary>
+        public async Task ResponderConexoesSemContasAsync(Banco banco)
         {
-            return api.PluggySimulada.Administracao.PostMappingAsync(new MappingModel
-            {
-                Priority = PrioridadeSegundaPagina,
-                Request = PedirTransacoes(idConta),
-                Response = new ResponseModel { StatusCode = (int)status },
-            });
+            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao), _conectores[banco], contas: []);
+            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao), _conectores[banco], contas: []);
         }
+
+        /// <summary>O <c>POST /auth</c> passa a responder <paramref name="status"/>, no lugar da apiKey.</summary>
+        public Task ResponderAutenticacaoComFalhaAsync(HttpStatusCode status) =>
+            api.ResponderFalhaAsync(new RequestModel { Path = RotaAutenticacao, Methods = ["POST"] }, status);
+
+        /// <summary>O <c>GET /items/{id}</c> da primeira conexão responde <paramref name="status"/>.</summary>
+        public Task ResponderPrimeiraConexaoComFalhaAsync(HttpStatusCode status)
+        {
+            RequestModel pedido = new() { Path = $"/items/{ApiComPostgresFixture.ItemPrimeiraConexao}", Methods = ["GET"] };
+
+            return api.ResponderFalhaAsync(pedido, status);
+        }
+
+        /// <summary>A primeira conexão, sem contas, num conector de banco que o app não conhece.</summary>
+        public Task ResponderPrimeiraConexaoComConectorDesconhecidoAsync() =>
+            api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao), ConectorDesconhecido, contas: []);
 
         /// <summary>
         /// O período de cada pedido de transações da conta que a Pluggy simulada recebeu, na ordem: o <c>dateFrom</c> e o
@@ -124,12 +147,12 @@ internal static class SincronizacaoExtensions
             return (await resposta.Content.ReadFromJsonAsync<SincronizarResponse>())!;
         }
 
-        private async Task ResponderItemAsync(Guid idItem, Banco banco, IReadOnlyList<Account> contas)
+        private async Task ResponderItemAsync(Guid idItem, long idConector, IReadOnlyList<Account> contas)
         {
             Item item = new()
             {
                 Id = idItem,
-                Connector = new Connector { Id = _conectores[banco] },
+                Connector = new Connector { Id = idConector },
                 Status = ItemStatus.UPDATED,
                 ExecutionStatus = "SUCCESS",
             };
@@ -168,6 +191,16 @@ internal static class SincronizacaoExtensions
                 pedidoSegundaPagina,
                 new CursorPageResults<Transaction> { Results = segundaPagina, Next = null },
                 PrioridadeSegundaPagina);
+        }
+
+        private Task ResponderFalhaAsync(RequestModel pedido, HttpStatusCode status)
+        {
+            return api.PluggySimulada.Administracao.PostMappingAsync(new MappingModel
+            {
+                Priority = PrioridadeFalha,
+                Request = pedido,
+                Response = new ResponseModel { StatusCode = (int)status },
+            });
         }
 
         private Task ResponderAsync(RequestModel pedido, object corpo, int? prioridade = null)

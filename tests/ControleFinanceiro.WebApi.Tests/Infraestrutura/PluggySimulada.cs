@@ -29,6 +29,12 @@ public sealed class PluggySimulada : IAsyncDisposable
 
     private const string ApiKey = "api-key-testes";
 
+    /// <summary>
+    /// A prioridade da autenticação padrão, abaixo da de qualquer resposta que o teste registre: a falha da autenticação
+    /// que um teste registra vence a apiKey. No WireMock, o número menor vence.
+    /// </summary>
+    private const int PrioridadeAutenticacaoPadrao = 100;
+
     private readonly WireMockContainer _container = new WireMockContainerBuilder()
         .WithImage(Completa)
         .Build();
@@ -60,6 +66,7 @@ public sealed class PluggySimulada : IAsyncDisposable
 
         AdminApiMappingBuilder respostas = Administracao.GetMappingBuilder();
         respostas.Given(resposta => resposta
+            .WithPriority(PrioridadeAutenticacaoPadrao)
             .WithRequest(requisicao => requisicao.UsingPost().WithPath(RotaAutenticacao))
             .WithResponse(corpo => corpo
                 .WithStatusCode(HttpStatusCode.OK)

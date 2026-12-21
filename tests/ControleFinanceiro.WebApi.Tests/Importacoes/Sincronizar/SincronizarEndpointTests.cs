@@ -164,6 +164,68 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .And.OnlyContain(t => t.IdConta == IdConta.From(importacao.IdConta));
     }
 
+    [Theory]
+    [InlineApiAutoData(FalhaListagem.AutenticacaoRecusada, HttpStatusCode.BadGateway)]
+    [InlineApiAutoData(FalhaListagem.ConexaoInexistente, HttpStatusCode.BadGateway)]
+    [InlineApiAutoData(FalhaListagem.ConectorDesconhecido, HttpStatusCode.BadGateway)]
+    [InlineApiAutoData(FalhaListagem.PluggyIndisponivel, HttpStatusCode.ServiceUnavailable)]
+    public async Task Post_Quando_ListagemConexoesFalha_Deve_ResponderOStatusDaFalhaSemGravar(
+        FalhaListagem falha,
+        HttpStatusCode esperado,
+        CadastrarUsuarioRequest cadastro)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ResponderAsync(falha);
+
+        using HttpResponseMessage resposta = await _api.SincronizarAsync(idUsuario);
+
+        resposta.StatusCode.Should().Be(esperado);
+        await _api.DeveEstarSemImportacaoAsync();
+    }
+
+    [Fact]
+    public async Task Post_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
+    {
+        using HttpResponseMessage resposta = await _api.SincronizarAsync(Guid.Empty);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
+    }
+
+    /// <summary>A resposta da Pluggy simulada que faz a listagem das conexões falhar.</summary>
+    public enum FalhaListagem
+    {
+        /// <summary>O <c>/auth</c> responde 401, com as conexões respondidas: só a autenticação falha.</summary>
+        AutenticacaoRecusada,
+
+        /// <summary>O item da primeira conexão responde 404.</summary>
+        ConexaoInexistente,
+
+        /// <summary>O item da primeira conexão é de um banco que o app não conhece.</summary>
+        ConectorDesconhecido,
+
+        /// <summary>O item da primeira conexão responde 503, também nas repetições.</summary>
+        PluggyIndisponivel,
+    }
+
+    private Task ResponderAsync(FalhaListagem falha)
+    {
+        return falha switch
+        {
+            FalhaListagem.AutenticacaoRecusada => ResponderAutenticacaoRecusadaAsync(),
+            FalhaListagem.ConexaoInexistente => _api.ResponderPrimeiraConexaoComFalhaAsync(HttpStatusCode.NotFound),
+            FalhaListagem.ConectorDesconhecido => _api.ResponderPrimeiraConexaoComConectorDesconhecidoAsync(),
+            FalhaListagem.PluggyIndisponivel => _api.ResponderPrimeiraConexaoComFalhaAsync(HttpStatusCode.ServiceUnavailable),
+            _ => throw new ArgumentOutOfRangeException(nameof(falha), falha, message: null),
+        };
+    }
+
+    private async Task ResponderAutenticacaoRecusadaAsync()
+    {
+        await _api.ResponderConexoesSemContasAsync(Banco.C6);
+        await _api.ResponderAutenticacaoComFalhaAsync(HttpStatusCode.Unauthorized);
+    }
+
     private DateOnly Hoje() => DateOnly.FromDateTime(_api.Relogio.GetLocalNow().DateTime);
 
     /// <summary>Só os tipos de conta que a Pluggy informa: corrente e poupança.</summary>
