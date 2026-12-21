@@ -201,15 +201,6 @@ internal static class ImportacaoExtensions
             });
         }
 
-        public async Task<PendenciasExtratoDto> ListarPendenciasExtratoAsync(Guid idUsuario, Extrato extrato)
-        {
-            Result<PendenciasExtratoDto, Erro> pendencias = await api.ExecutarComoUsuarioAsync(
-                idUsuario,
-                (PendenciasImportacaoAppService pendenciasImportacao, IdUsuario id) => pendenciasImportacao.ListarDoExtratoAsync(id, extrato, CancellationToken.None));
-            pendencias.Should().Succeed();
-            return pendencias.Value;
-        }
-
         /// <summary>A fila dos textos de beneficiário sem alias do usuário, pela API, conferindo o 200.</summary>
         public async Task<ListarPendenciasBeneficiarioResponse> ListarPendenciasBeneficiarioAsync(Guid idUsuario)
         {
