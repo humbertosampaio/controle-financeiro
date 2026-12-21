@@ -1,6 +1,8 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Importacoes;
 
@@ -39,4 +41,134 @@ public sealed class ConexaoOpenFinanceTests
 
         outraConexao.Should().Be(conexao);
     }
+
+    [Theory, DomainAutoData]
+    public void Contas_Deve_TrazerApenasAsContasNaOrdem(
+        [Frozen] Banco banco,
+        ContaOpenFinance conta,
+        CartaoOpenFinance cartao,
+        ContaOpenFinance outraConta)
+    {
+        ConexaoOpenFinance sut = ConexaoOpenFinance.Criar(banco, SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: null, [conta, cartao, outraConta]);
+
+        sut.Contas.Should().Equal(conta, outraConta);
+    }
+
+    [Fact]
+    public void ConferirAutorizacao_Quando_Expirada_Deve_FalharPedindoRenovacao()
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Expirada);
+
+        Result result = sut.ConferirAutorizacao();
+
+        result.Should().FailWith(
+            "A autorização da conexão com o C6 Bank expirou: renove-a no Open Finance. Ao renovar a autorização, a conexão muda de identificador e precisa ser atualizada na configuração.");
+    }
+
+    [Theory]
+    [MemberData(nameof(SituacoesNaoExpiradas))]
+    public void ConferirAutorizacao_Quando_NaoExpirada_Deve_Passar(string nomeSituacao)
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.FromName(nomeSituacao));
+
+        Result result = sut.ConferirAutorizacao();
+
+        result.Should().Succeed();
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirConsentimento_Quando_VenceEmTrintaDias_Deve_FalharCitandoBancoEData(DateOnly hoje)
+    {
+        DateOnly vencimento = hoje.AddDays(30);
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: vencimento);
+
+        Result result = sut.ConferirConsentimento(hoje);
+
+        result.Should().FailWith(
+            $"O consentimento da conexão com o C6 Bank vence em {vencimento:dd/MM/yyyy}: renove a autorização antes disso. Ao renovar a autorização, a conexão muda de identificador e precisa ser atualizada na configuração.");
+    }
+
+    [Theory]
+    [InlineDomainAutoData(0)]
+    [InlineDomainAutoData(-1)]
+    public void ConferirConsentimento_Quando_VenceHojeOuJaVenceu_Deve_Falhar(int diasAteVencimento, DateOnly hoje)
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: hoje.AddDays(diasAteVencimento));
+
+        Result result = sut.ConferirConsentimento(hoje);
+
+        result.Should().Fail();
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirConsentimento_Quando_VenceDepoisDeTrintaDias_Deve_Passar(DateOnly hoje)
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Atualizada, consentimentoVenceEm: hoje.AddDays(31));
+
+        Result result = sut.ConferirConsentimento(hoje);
+
+        result.Should().Succeed();
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirConsentimento_Quando_SemVencimento_Deve_Passar(DateOnly hoje)
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Atualizada);
+
+        Result result = sut.ConferirConsentimento(hoje);
+
+        result.Should().Succeed();
+    }
+
+    [Fact]
+    public void ConferirAtualizacao_Quando_Atualizando_Deve_AvisarQueOExtratoPodeVirIncompleto()
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Atualizando);
+
+        Result result = sut.ConferirAtualizacao();
+
+        result.Should().FailWith("A conexão com o C6 Bank está sendo atualizada: o extrato pode vir incompleto.");
+    }
+
+    [Fact]
+    public void ConferirAtualizacao_Quando_Desatualizada_Deve_AvisarQueOExtratoEDaAtualizacaoAnterior()
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Desatualizada);
+
+        Result result = sut.ConferirAtualizacao();
+
+        result.Should().FailWith("A última atualização da conexão com o C6 Bank falhou: o extrato é o da atualização anterior.");
+    }
+
+    [Fact]
+    public void ConferirAtualizacao_Quando_AtualizadaParcialmente_Deve_AvisarQueOExtratoPodeVirIncompleto()
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.AtualizadaParcialmente);
+
+        Result result = sut.ConferirAtualizacao();
+
+        result.Should().FailWith("A última atualização da conexão com o C6 Bank terminou sem alguns dados: o extrato pode vir incompleto.");
+    }
+
+    [Theory]
+    [InlineData(nameof(SituacaoConexaoOpenFinance.Atualizada))]
+    [InlineData(nameof(SituacaoConexaoOpenFinance.Expirada))]
+    public void ConferirAtualizacao_Quando_AtualizadaOuExpirada_Deve_Passar(string nomeSituacao)
+    {
+        ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.FromName(nomeSituacao));
+
+        Result result = sut.ConferirAtualizacao();
+
+        result.Should().Succeed();
+    }
+
+    public static TheoryData<string> SituacoesNaoExpiradas()
+    {
+        return new TheoryData<string>(SituacaoConexaoOpenFinance.List
+            .Where(s => s != SituacaoConexaoOpenFinance.Expirada)
+            .Select(s => s.Name));
+    }
+
+    private static ConexaoOpenFinance CriarSemOrigens(SituacaoConexaoOpenFinance situacao, DateOnly? consentimentoVenceEm = null) =>
+        ConexaoOpenFinance.Criar(Banco.C6, situacao, consentimentoVenceEm, origens: []);
 }

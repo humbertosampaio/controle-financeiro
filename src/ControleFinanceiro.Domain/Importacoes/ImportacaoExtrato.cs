@@ -10,6 +10,12 @@ namespace ControleFinanceiro.Domain.Importacoes;
 /// </summary>
 public sealed class ImportacaoExtrato : Importacao
 {
+    /// <summary>
+    /// Quantos dias antes do fim desta importação a sincronização seguinte da conta volta a ler, quando ela não pede
+    /// outro período. O pedido de um período escolhido, dentro do histórico do Open Finance, sobrepõe este padrão.
+    /// </summary>
+    internal const int DiasReleituraPadrao = 7;
+
     public IdConta IdConta { get; private set; }
 
     private ImportacaoExtrato()
@@ -62,5 +68,17 @@ public sealed class ImportacaoExtrato : Importacao
         return Periodo
             .Criar(ultima.Value.Periodo.Fim.AddDays(1), Periodo.Inicio.AddDays(-1))
             .AsMaybe();
+    }
+
+    /// <summary>
+    /// O período padrão que a sincronização seguinte da conta lê, quando ela não pede outro: de
+    /// <see cref="DiasReleituraPadrao"/> dias antes do fim desta importação até <paramref name="hoje"/>, para pegar os
+    /// lançamentos que a fonte só mostrou depois. Nunca começa depois de <paramref name="hoje"/>.
+    /// </summary>
+    public Periodo ObterPeriodoReleitura(DateOnly hoje)
+    {
+        DateOnly inicioReleitura = Periodo.Fim.AddDays(-DiasReleituraPadrao);
+
+        return Periodo.Criar(inicioReleitura < hoje ? inicioReleitura : hoje, hoje).Value;
     }
 }

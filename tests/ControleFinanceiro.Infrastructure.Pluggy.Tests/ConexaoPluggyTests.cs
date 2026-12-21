@@ -159,11 +159,39 @@ public sealed class ConexaoPluggyTests
     }
 
     [Fact]
-    public void Criar_Quando_ItemAtualizado_Deve_SerAtualizada()
+    public void Criar_Quando_ItemAtualizadoComSucessoParcial_Deve_SerAtualizadaParcialmente()
     {
-        ConexaoOpenFinance conexao = ConexaoPluggy.Criar(CriarItem(ConectorC6, ItemStatus.UPDATED), contas: []).Value;
+        Item item = CriarItem(ConectorC6, ItemStatus.UPDATED);
+        item.ExecutionStatus = "PARTIAL_SUCCESS";
+
+        ConexaoOpenFinance conexao = ConexaoPluggy.Criar(item, contas: []).Value;
+
+        conexao.Situacao.Should().Be(SituacaoConexaoOpenFinance.AtualizadaParcialmente);
+    }
+
+    [Fact]
+    public void Criar_Quando_ItemAtualizadoComSucesso_Deve_SerAtualizada()
+    {
+        Item item = CriarItem(ConectorC6, ItemStatus.UPDATED);
+        item.ExecutionStatus = "SUCCESS";
+
+        ConexaoOpenFinance conexao = ConexaoPluggy.Criar(item, contas: []).Value;
 
         conexao.Situacao.Should().Be(SituacaoConexaoOpenFinance.Atualizada);
+    }
+
+    [Theory]
+    [InlineData(ItemStatus.UPDATED)]
+    [InlineData(ItemStatus.OUTDATED)]
+    [InlineData(ItemStatus.LOGIN_ERROR)]
+    public void Criar_Quando_ConsentimentoVencido_Deve_SerExpirada(ItemStatus status)
+    {
+        Item item = CriarItem(ConectorC6, status);
+        item.ExecutionStatus = "USER_AUTHORIZATION_EXPIRED";
+
+        ConexaoOpenFinance conexao = ConexaoPluggy.Criar(item, contas: []).Value;
+
+        conexao.Situacao.Should().Be(SituacaoConexaoOpenFinance.Expirada);
     }
 
     [Theory]

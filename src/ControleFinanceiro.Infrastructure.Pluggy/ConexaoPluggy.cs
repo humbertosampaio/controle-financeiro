@@ -19,6 +19,10 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <item>O <c>number</c> da conta tem o dígito verificador no fim, com ou sem separador, e tamanhos diferentes por banco.
 /// Só os 4 últimos caracteres são lidos, numa variável local.</item>
 /// <item>O vencimento do consentimento vem em UTC, com hora.</item>
+/// <item>O <c>executionStatus</c> do item é texto no SDK, e não enum: a leitura compara com os textos de
+/// <see cref="ItemExtensions"/>. Pela documentação pública da Pluggy, o <c>PARTIAL_SUCCESS</c> vem com o item
+/// <c>UPDATED</c>, e o <c>USER_AUTHORIZATION_EXPIRED</c> vem na primeira atualização depois de o consentimento vencer,
+/// sem que ela diga com que <c>status</c>.</item>
 /// <item>No cartão, o <c>number</c> termina no final do principal vigente, que pode não ter lançamentos, e o
 /// <c>creditData.additionalCards</c> traz os finais dos adicionais, entre eles o virtual. O <c>holderType</c> vem vazio,
 /// e nada separa o virtual do físico. O principal substituído só aparece nos lançamentos da fatura.</item>
@@ -34,7 +38,7 @@ public static class ConexaoPluggy
         return ConectoresPluggy.ObterBanco(item.Connector.Id)
             .ToResult(FalhasPluggy.RespostaInvalida("Uma conexão configurada é de um banco que o app não conhece."))
             .Bind(banco => CriarOrigens(banco, contas).Map(origens => (banco, origens)))
-            .Bind(lida => ObterSituacao(item.Status).Map(situacao => ConexaoOpenFinance.Criar(
+            .Bind(lida => ObterSituacao(item).Map(situacao => ConexaoOpenFinance.Criar(
                 lida.banco,
                 situacao,
                 item.ConsentimentoVenceEm,
@@ -42,14 +46,19 @@ public static class ConexaoPluggy
     }
 
     /// <summary>
-    /// A situação do item. O <c>LOGIN_ERROR</c> e o <c>WAITING_USER_INPUT</c> pedem que o usuário renove a autorização,
-    /// e o <c>CREATED</c> é o item que ainda não terminou a primeira atualização. Falha com a situação que a leitura não
-    /// conhece, que vem da Pluggy, e não de quem chama.
+    /// A situação do item. O consentimento vencido, o <c>LOGIN_ERROR</c> e o <c>WAITING_USER_INPUT</c> pedem que o
+    /// usuário renove a autorização, e o <c>CREATED</c> é o item que ainda não terminou a primeira atualização. O
+    /// consentimento vencido vale com qualquer <c>status</c>. Falha com a situação que a leitura não conhece, que vem da
+    /// Pluggy, e não de quem chama.
     /// </summary>
-    private static Result<SituacaoConexaoOpenFinance, FalhaOpenFinance> ObterSituacao(ItemStatus status)
+    private static Result<SituacaoConexaoOpenFinance, FalhaOpenFinance> ObterSituacao(Item item)
     {
-        return status switch
+        if (item.AutorizacaoExpirada)
+            return SituacaoConexaoOpenFinance.Expirada;
+
+        return item.Status switch
         {
+            ItemStatus.UPDATED when item.AtualizacaoParcial => SituacaoConexaoOpenFinance.AtualizadaParcialmente,
             ItemStatus.UPDATED => SituacaoConexaoOpenFinance.Atualizada,
             ItemStatus.UPDATING or ItemStatus.CREATED => SituacaoConexaoOpenFinance.Atualizando,
             ItemStatus.OUTDATED => SituacaoConexaoOpenFinance.Desatualizada,
