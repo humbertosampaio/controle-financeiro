@@ -1,5 +1,6 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Cartoes.Eventos;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -247,6 +248,32 @@ public sealed class CartoesUsuarioTests
         cartao.CicloFatura.Should().Be(novoCiclo);
         cartaoOutroBanco.CicloFatura.Should().Be(cicloAntes);
         cartaoOutroCiclo.CicloFatura.Should().Be(outroCiclo);
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_CicloMuda_Deve_RegistrarUmEventoPorFinalDaMesmaFatura(
+        Cartao cartao,
+        SufixoCartao outroSufixo,
+        CicloFatura novoCiclo)
+    {
+        Cartao outroFinal = cartao.OutroFinal(outroSufixo);
+        CartoesUsuario sut = cartao.MontarCartoesUsuario(outroFinal);
+
+        sut.AlterarCicloFatura(cartao, novoCiclo);
+
+        cartao.Eventos.Should().Equal(new CicloFaturaCartaoAlteradoEvent(cartao.IdUsuario, cartao.Id));
+        outroFinal.Eventos.Should().Equal(new CicloFaturaCartaoAlteradoEvent(outroFinal.IdUsuario, outroFinal.Id));
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_MesmoCiclo_Deve_NaoRegistrarEventoEGravarAOrigemUsuario(Cartao cartao)
+    {
+        CartoesUsuario sut = cartao.MontarCartoesUsuario();
+
+        sut.AlterarCicloFatura(cartao, cartao.CicloFatura);
+
+        cartao.Eventos.Should().BeEmpty();
+        cartao.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
     }
 
     [Theory, DomainAutoData]

@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Cartoes.Eventos;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
@@ -90,6 +91,9 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
     /// </remarks>
     internal void AlterarCicloFatura(CicloFatura cicloFatura)
     {
+        if (CicloFatura != cicloFatura)
+            RegistrarEvento(new CicloFaturaCartaoAlteradoEvent(IdUsuario, Id));
+
         CicloFatura = cicloFatura;
         OrigemCicloFatura = OrigemCicloFatura.Usuario;
     }
