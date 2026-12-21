@@ -14,6 +14,7 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Text.Json;
@@ -73,7 +74,7 @@ public sealed class DespesasCartaoCicloTests : IAsyncLifetime
         await GerarDoMesAsync(idUsuario, geracao);
         MesReferencia mes = (MesReferencia)(geracao.Mes, geracao.Ano);
 
-        await AlterarCicloAsync(idUsuario, idCartao, requisicao);
+        await _api.AlterarCicloFaturaCartaoComSucessoAsync(idUsuario, idCartao, requisicao);
         await _api.ProcessarOutboxAsync();
 
         CicloFatura ciclo = CicloFatura.Criar((DiaVencimentoCartao)requisicao.DiaVencimento, (DiaFechamentoCartao)requisicao.DiaFechamento);
@@ -113,15 +114,7 @@ public sealed class DespesasCartaoCicloTests : IAsyncLifetime
     private async Task AlterarCicloFisicoAsync(Guid idUsuario, FaturaDeTeste fatura, AlterarCicloFaturaCartaoRequest requisicao)
     {
         Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
-        await AlterarCicloAsync(idUsuario, fisico.Id.Value, requisicao);
-    }
-
-    private async Task AlterarCicloAsync(Guid idUsuario, Guid idCartao, AlterarCicloFaturaCartaoRequest requisicao)
-    {
-        using HttpResponseMessage resposta = await _api.Client.PutAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/cartoes/{idCartao}/ciclo-fatura", UriKind.Relative),
-            requisicao);
-        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await _api.AlterarCicloFaturaCartaoComSucessoAsync(idUsuario, fisico.Id.Value, requisicao);
     }
 
     /// <summary>A recorrente no crédito do cartão, com um beneficiário novo e a categoria Outros, que nasce com o usuário.</summary>
