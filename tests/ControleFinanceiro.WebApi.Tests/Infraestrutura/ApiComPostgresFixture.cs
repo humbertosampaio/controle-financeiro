@@ -14,9 +14,11 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Respawn;
@@ -47,6 +49,15 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImagem.Completa).Build();
 
+    /// <summary>O itemId da primeira conexão da seção <c>Pluggy</c> da API dos testes.</summary>
+    public const string ItemPrimeiraConexao = "0f6b3c1e-8d2a-4f5b-9c7e-1a2b3c4d5e6f";
+
+    /// <summary>O itemId da segunda conexão da seção <c>Pluggy</c> da API dos testes.</summary>
+    public const string ItemSegundaConexao = "7d4e2a9b-3c1f-4e8d-a6b5-9f8e7d6c5b4a";
+
+    /// <summary>A Pluggy que a API dos testes chama, num container do WireMock.</summary>
+    public PluggySimulada PluggySimulada { get; } = new();
+
     private WebApplicationFactory<webapi::Program>? _factory;
     private Respawner? _respawner;
     private ServiceProvider? _servicosWorker;
@@ -69,25 +80,32 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         _servicosWorker ?? throw new InvalidOperationException("O worker ainda não foi montado.");
 
     /// <summary>
-    /// Põe na API dos testes uma seção da Pluggy fictícia, que só passa na conferência da partida. Vale para toda API
-    /// montada nos testes, também fora da fixture.
+    /// Põe na API dos testes uma seção da Pluggy fictícia, que passa na conferência da partida, com as duas conexões
+    /// <see cref="ItemPrimeiraConexao"/> e <see cref="ItemSegundaConexao"/>. Vale para toda API montada nos testes, também
+    /// fora da fixture; sem o <see cref="PluggyOptions.Url"/>, que só a fixture aponta para a <see cref="PluggySimulada"/>.
     /// </summary>
     public static IWebHostBuilder UsarPluggyFicticia(IWebHostBuilder builder)
     {
         return builder
             .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.ClientId)}", "client-id-testes")
             .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.ClientSecret)}", "client-secret-testes")
-            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Itens)}:0", "0f6b3c1e-8d2a-4f5b-9c7e-1a2b3c4d5e6f");
+            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Itens)}:0", ItemPrimeiraConexao)
+            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Itens)}:1", ItemSegundaConexao);
     }
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
+        // Em paralelo, para a partida da Pluggy simulada não somar ao tempo da do Postgres.
+        await Task.WhenAll(_postgres.StartAsync(), PluggySimulada.IniciarAsync());
 
         _factory = new WebApplicationFactory<webapi::Program>()
             .WithWebHostBuilder(builder => UsarPluggyFicticia(builder)
                 .UseEnvironment(AmbienteTestes)
                 .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer)
+                .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Url)}", PluggySimulada.Url.ToString())
+                // As repetições dos 5xx continuam; só a espera entre elas some, para o teste não esperar por elas.
+                .ConfigureTestServices(servicos => servicos.ConfigureAll<HttpStandardResilienceOptions>(
+                    opcoes => opcoes.Retry.Delay = TimeSpan.Zero))
                 // O host só valida o container sozinho em Development.
                 .UseDefaultServiceProvider(opcoes =>
                 {
@@ -102,6 +120,11 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         string? conexaoDaApi = await ConsultarAsync(db => Task.FromResult(db.Database.GetConnectionString()));
         if (!MesmoBanco(conexaoDaApi, ConexaoDoContainer))
             throw new InvalidOperationException("A API dos testes não está usando o Postgres do container.");
+
+        // Pela mesma razão: com outra Url, a API dos testes chamaria a Pluggy real.
+        Uri urlPluggyApi = Factory.Services.GetRequiredService<IOptions<PluggyOptions>>().Value.Url;
+        if (urlPluggyApi != PluggySimulada.Url)
+            throw new InvalidOperationException("A API dos testes não está usando a Pluggy simulada.");
 
         await using (AsyncServiceScope escopo = Factory.Services.CreateAsyncScope())
             await escopo.ServiceProvider.GetRequiredService<ControleFinanceiroDbContext>().Database.MigrateAsync();
@@ -120,8 +143,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// Apaga os dados de todas as tabelas. Roda antes de cada teste, não depois: o que um teste que
-    /// falhou gravou fica no banco para depuração.
+    /// Apaga os dados de todas as tabelas e volta a <see cref="PluggySimulada"/> a responder só a autenticação. Roda
+    /// antes de cada teste, não depois: o que um teste que falhou gravou fica no banco para depuração.
     /// </summary>
     public async Task ResetarBancoAsync()
     {
@@ -130,6 +153,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
         await using NpgsqlConnection conexao = await AbrirConexaoAsync();
         await _respawner.ResetAsync(conexao);
+        await PluggySimulada.ResetarAsync();
     }
 
     /// <summary>Cadastra um usuário pela API, conferindo o 201, e devolve o id dele.</summary>
@@ -245,6 +269,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         if (_factory is not null)
             await _factory.DisposeAsync();
         await _postgres.DisposeAsync();
+        await PluggySimulada.DisposeAsync();
     }
 
     internal static bool MesmoBanco(string? conexao, string outra)
