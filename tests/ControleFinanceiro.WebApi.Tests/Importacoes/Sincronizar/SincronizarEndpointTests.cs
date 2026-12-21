@@ -9,6 +9,7 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using Pluggy.SDK.Model;
 using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.Sincronizar;
@@ -100,6 +101,59 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoExtrato>())).Should().ContainSingle()
             .Which.Lidas.Should().Be(0);
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().BeEmpty();
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_ConsentimentoVenceEmTrintaDias_Deve_AvisarDoVencimentoEGravarAConta(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        DateOnly vencimento = Hoje().AddDays(30);
+        EstadoConexaoDeTeste consentimentoVencendo = EstadoConexaoDeTeste.Atualizada with { ConsentimentoVenceEm = vencimento };
+        await _api.ResponderConexaoAsync(consentimentoVencendo, extrato);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.Conexao conexao = corpo.Conexoes[0];
+        conexao.Falha.Should().BeNull();
+        conexao.Avisos.Should().ContainSingle()
+            .Which.Should().StartWith("O consentimento da conexão").And.Contain($"{vencimento:dd/MM/yyyy}");
+        conexao.Contas.Single().Importacao!.Novas.Should().Be(extrato.Completo().Lancamentos.Count);
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_ConsentimentoVenceDepoisDeTrintaDias_Deve_SincronizarSemAviso(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        EstadoConexaoDeTeste consentimentoDistante = EstadoConexaoDeTeste.Atualizada with { ConsentimentoVenceEm = Hoje().AddDays(31) };
+        await _api.ResponderConexaoAsync(consentimentoDistante, extrato);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        corpo.Conexoes.Should().OnlyContain(c => c.Falha == null && c.Avisos.Count == 0);
+    }
+
+    [Theory]
+    [InlineSincronizacaoAutoData(ItemStatus.OUTDATED, EstadoConexaoDeTeste.ExecucaoSucesso)]
+    [InlineSincronizacaoAutoData(ItemStatus.UPDATED, "PARTIAL_SUCCESS")]
+    public async Task Post_Quando_UltimaAtualizacaoIncompleta_Deve_AvisarDaAtualizacaoEGravarAConta(
+        ItemStatus status,
+        string execucao,
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(new EstadoConexaoDeTeste(status, execucao, ConsentimentoVenceEm: null), extrato);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.Conexao conexao = corpo.Conexoes[0];
+        conexao.Falha.Should().BeNull();
+        conexao.Avisos.Should().ContainSingle().Which.Should().Contain("atualização da conexão");
+        conexao.Contas.Single().Importacao!.Novas.Should().Be(extrato.Completo().Lancamentos.Count);
     }
 
     [Theory, SincronizacaoAutoData]
@@ -278,6 +332,14 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
                 fixture.Customizations.Insert(index: 0, new ElementsBuilder<TipoConta>(TipoConta.ContaCorrente, TipoConta.ContaPoupanca));
                 return fixture;
             })
+        {
+        }
+    }
+
+    private sealed class InlineSincronizacaoAutoDataAttribute : InlineAutoDataAttribute
+    {
+        public InlineSincronizacaoAutoDataAttribute(params object[] valores)
+            : base(new SincronizacaoAutoDataAttribute(), valores)
         {
         }
     }

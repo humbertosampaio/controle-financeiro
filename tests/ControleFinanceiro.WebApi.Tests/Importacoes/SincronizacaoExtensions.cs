@@ -67,11 +67,19 @@ internal static class SincronizacaoExtensions
             api.ResponderConexaoAsync(extratos.Select(e => e.Completo()).ToArray());
 
         /// <summary>
-        /// A primeira conexão, no banco dos extratos, com uma conta para cada um, cujas transações são os lançamentos
-        /// dele; a segunda, sem contas. Devolve o id de cada conta na Pluggy, na ordem dos extratos.
+        /// A primeira conexão, atualizada, no banco dos extratos, com uma conta para cada um, cujas transações são os
+        /// lançamentos dele; a segunda, sem contas. Devolve o id de cada conta na Pluggy, na ordem dos extratos.
         /// </summary>
         /// <param name="extratos">Do mesmo banco, que é o da conexão.</param>
-        public async Task<IReadOnlyList<Guid>> ResponderConexaoAsync(params Extrato[] extratos)
+        public Task<IReadOnlyList<Guid>> ResponderConexaoAsync(params Extrato[] extratos) =>
+            api.ResponderConexaoAsync(EstadoConexaoDeTeste.Atualizada, extratos);
+
+        /// <summary>Como o outro, com o extrato completo de cada cenário e a primeira conexão no <paramref name="estado"/>.</summary>
+        public Task<IReadOnlyList<Guid>> ResponderConexaoAsync(EstadoConexaoDeTeste estado, params ExtratoDeTeste[] extratos) =>
+            api.ResponderConexaoAsync(estado, extratos.Select(e => e.Completo()).ToArray());
+
+        /// <summary>Como o outro, com a primeira conexão no <paramref name="estado"/>.</summary>
+        public async Task<IReadOnlyList<Guid>> ResponderConexaoAsync(EstadoConexaoDeTeste estado, params Extrato[] extratos)
         {
             Banco banco = extratos[0].Banco;
             if (extratos.Any(e => e.Banco != banco))
@@ -80,8 +88,8 @@ internal static class SincronizacaoExtensions
             Guid idItem = Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao);
             Account[] contas = extratos.Select(extrato => CriarConta(idItem, extrato)).ToArray();
 
-            await api.ResponderItemAsync(idItem, _conectores[banco], contas);
-            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao), _conectores[banco], contas: []);
+            await api.ResponderItemAsync(idItem, _conectores[banco], contas, estado);
+            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao), _conectores[banco], contas: [], EstadoConexaoDeTeste.Atualizada);
 
             foreach ((Account conta, Extrato extrato) in contas.Zip(extratos))
                 await api.ResponderTransacoesAsync(conta.Id, extrato.Lancamentos);
@@ -96,8 +104,8 @@ internal static class SincronizacaoExtensions
         /// <summary>As duas conexões, atualizadas e sem contas, no banco <paramref name="banco"/>.</summary>
         public async Task ResponderConexoesSemContasAsync(Banco banco)
         {
-            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao), _conectores[banco], contas: []);
-            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao), _conectores[banco], contas: []);
+            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao), _conectores[banco], contas: [], EstadoConexaoDeTeste.Atualizada);
+            await api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao), _conectores[banco], contas: [], EstadoConexaoDeTeste.Atualizada);
         }
 
         /// <summary>O <c>POST /auth</c> passa a responder <paramref name="status"/>, no lugar da apiKey.</summary>
@@ -114,7 +122,7 @@ internal static class SincronizacaoExtensions
 
         /// <summary>A primeira conexão, sem contas, num conector de banco que o app não conhece.</summary>
         public Task ResponderPrimeiraConexaoComConectorDesconhecidoAsync() =>
-            api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao), ConectorDesconhecido, contas: []);
+            api.ResponderItemAsync(Guid.Parse(ApiComPostgresFixture.ItemPrimeiraConexao), ConectorDesconhecido, contas: [], EstadoConexaoDeTeste.Atualizada);
 
         /// <summary>
         /// O período de cada pedido de transações da conta que a Pluggy simulada recebeu, na ordem: o <c>dateFrom</c> e o
@@ -165,14 +173,17 @@ internal static class SincronizacaoExtensions
             return (await api.PluggySimulada.Administracao.GetRequestsAsync()).Count;
         }
 
-        private async Task ResponderItemAsync(Guid idItem, long idConector, IReadOnlyList<Account> contas)
+        private async Task ResponderItemAsync(Guid idItem, long idConector, IReadOnlyList<Account> contas, EstadoConexaoDeTeste estado)
         {
             Item item = new()
             {
                 Id = idItem,
                 Connector = new Connector { Id = idConector },
-                Status = ItemStatus.UPDATED,
-                ExecutionStatus = "SUCCESS",
+                Status = estado.Status,
+                ExecutionStatus = estado.ExecutionStatus,
+                ConsentExpiresAt = estado.ConsentimentoVenceEm is DateOnly vencimento
+                    ? InstantesPluggy.ObterEmBrasilia(vencimento, HoraTransacao, minuto: 0)
+                    : null,
             };
 
             await api.ResponderAsync(new RequestModel { Path = $"/items/{idItem}", Methods = ["GET"] }, item);

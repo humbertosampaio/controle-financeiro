@@ -10,8 +10,10 @@ public sealed record class SincronizarResponse(IReadOnlyList<SincronizarResponse
 {
     /// <param name="Banco">O código COMPE do banco.</param>
     /// <param name="Situacao">O código da situação da conexão na última atualização da fonte.</param>
+    /// <param name="Falha">Só quando a autorização da conexão expirou, e então as contas dela não foram lidas.</param>
+    /// <param name="Avisos">Do consentimento e da atualização da conexão, na ordem; vazio quando não há.</param>
     /// <param name="Contas">As contas da conexão, na ordem da fonte.</param>
-    public sealed record class Conexao(string Banco, int Situacao, IReadOnlyList<Conta> Contas);
+    public sealed record class Conexao(string Banco, int Situacao, string? Falha, IReadOnlyList<string> Avisos, IReadOnlyList<Conta> Contas);
 
     /// <param name="Banco">O código COMPE do banco.</param>
     /// <param name="Tipo">O código do tipo da conta.</param>
@@ -48,7 +50,17 @@ public sealed record class SincronizarResponse(IReadOnlyList<SincronizarResponse
 
     private static Conexao Ler(ConexaoSincronizadaDto conexao)
     {
-        return new Conexao(conexao.Conexao.Banco, conexao.Conexao.Situacao, conexao.Contas.Select(Ler).ToArray());
+        string[] avisos = new[] { conexao.Consentimento, conexao.Atualizacao }
+            .Where(conferencia => conferencia.IsFailure)
+            .Select(conferencia => conferencia.Error)
+            .ToArray();
+
+        return new Conexao(
+            conexao.Conexao.Banco,
+            conexao.Conexao.Situacao,
+            conexao.Autorizacao.IsFailure ? conexao.Autorizacao.Error : null,
+            avisos,
+            conexao.Contas.Select(Ler).ToArray());
     }
 
     private static Conta Ler(ContaSincronizadaDto conta)
