@@ -197,6 +197,22 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
         return new CartoesFatura(cartoes, principal);
     }
 
+    /// <summary>
+    /// Os cartões já cadastrados que a importação da fatura usaria (<see cref="ObterOuCriarCartoesFatura"/>), sem criar
+    /// nenhum: o de cada final que tem cartão e, quando a fatura traz o pagamento da fatura anterior, o principal vigente
+    /// do banco. O final sem cartão fica de fora, assim como o principal que o banco não tem.
+    /// </summary>
+    public IReadOnlyList<Cartao> ListarCadastradosFatura(Fatura fatura)
+    {
+        Maybe<Cartao> principalDonoPagamento = fatura.PagamentosAnteriores.Count > 0
+            ? ObterPrincipal(fatura.Banco)
+            : Maybe<Cartao>.None;
+
+        return _cartoes
+            .Where(c => fatura.Sufixos.Any(sufixo => c.PossuiBancoESufixo(fatura.Banco, sufixo)) || principalDonoPagamento == c)
+            .ToArray();
+    }
+
     public IEnumerator<Cartao> GetEnumerator() => _cartoes.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

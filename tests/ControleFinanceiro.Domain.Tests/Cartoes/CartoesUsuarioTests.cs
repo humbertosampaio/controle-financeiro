@@ -585,6 +585,42 @@ public sealed class CartoesUsuarioTests
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartaoOpenFinance");
     }
 
+    // O principal não tem compra e entra pelo pagamento da fatura anterior; o final sem cartão fica de fora, sem ser criado.
+    [Theory, DomainAutoData]
+    public void ListarCadastradosFatura_Quando_PagamentoAnterior_Deve_ListarOsFinaisCadastradosEOPrincipalSemCriar(
+        Cartao principal,
+        SufixoCartao sufixoAdicional,
+        SufixoCartao sufixoSemCartao,
+        LancamentoCartao lancamento,
+        PagamentoFaturaAnterior pagamento)
+    {
+        Cartao adicional = principal.OutroFinal(sufixoAdicional);
+        CartoesUsuario sut = principal.MontarCartoesUsuario(adicional);
+        sut.AlterarPapel(principal, PapelCartao.Principal);
+        Fatura fatura = FaturaCom(principal.Banco, [pagamento], lancamento, sufixoAdicional, sufixoSemCartao);
+
+        IReadOnlyList<Cartao> result = sut.ListarCadastradosFatura(fatura);
+
+        result.Should().BeEquivalentTo([adicional, principal]);
+        sut.Criados.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarCadastradosFatura_Quando_SemPagamentoAnterior_Deve_DeixarOPrincipalSemCompraDeFora(
+        Cartao principal,
+        SufixoCartao sufixoAdicional,
+        LancamentoCartao lancamento)
+    {
+        Cartao adicional = principal.OutroFinal(sufixoAdicional);
+        CartoesUsuario sut = principal.MontarCartoesUsuario(adicional);
+        sut.AlterarPapel(principal, PapelCartao.Principal);
+        Fatura fatura = FaturaCom(principal.Banco, lancamento, sufixoAdicional);
+
+        IReadOnlyList<Cartao> result = sut.ListarCadastradosFatura(fatura);
+
+        result.Should().Equal(adicional);
+    }
+
     [Theory, DomainAutoData]
     public void ObterDoFinal_Quando_CartaoDoFinalNoMesmoBanco_Deve_RetornarOCartao(
         [Frozen] Banco banco,
