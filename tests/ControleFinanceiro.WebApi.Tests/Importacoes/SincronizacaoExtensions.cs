@@ -134,10 +134,8 @@ internal static class SincronizacaoExtensions
                 .ToArray();
         }
 
-        public Task<HttpResponseMessage> SincronizarAsync(Guid idUsuario)
-        {
-            return api.Client.PostAsync(new Uri($"/api/usuarios/{idUsuario}/sincronizacoes", UriKind.Relative), content: null);
-        }
+        /// <summary>A sincronização no período padrão de cada conta, com o corpo sem o período.</summary>
+        public Task<HttpResponseMessage> SincronizarAsync(Guid idUsuario) => api.SincronizarAsync(idUsuario, inicio: null, fim: null);
 
         public async Task<SincronizarResponse> SincronizarComSucessoAsync(Guid idUsuario)
         {
@@ -145,6 +143,26 @@ internal static class SincronizacaoExtensions
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
 
             return (await resposta.Content.ReadFromJsonAsync<SincronizarResponse>())!;
+        }
+
+        /// <summary>Como o outro, com o período escolhido no corpo; o campo nulo vai nulo.</summary>
+        public Task<HttpResponseMessage> SincronizarAsync(Guid idUsuario, DateOnly? inicio, DateOnly? fim)
+        {
+            return api.Client.PostAsJsonAsync(new Uri($"/api/usuarios/{idUsuario}/sincronizacoes", UriKind.Relative), new { inicio, fim });
+        }
+
+        public async Task<SincronizarResponse> SincronizarComSucessoAsync(Guid idUsuario, Periodo periodoEscolhido)
+        {
+            using HttpResponseMessage resposta = await api.SincronizarAsync(idUsuario, periodoEscolhido.Inicio, periodoEscolhido.Fim);
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+
+            return (await resposta.Content.ReadFromJsonAsync<SincronizarResponse>())!;
+        }
+
+        /// <summary>Quantas requisições a Pluggy simulada recebeu, de qualquer rota.</summary>
+        public async Task<int> ContarRequisicoesPluggyAsync()
+        {
+            return (await api.PluggySimulada.Administracao.GetRequestsAsync()).Count;
         }
 
         private async Task ResponderItemAsync(Guid idItem, long idConector, IReadOnlyList<Account> contas)

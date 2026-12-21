@@ -164,6 +164,46 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .And.OnlyContain(t => t.IdConta == IdConta.From(importacao.IdConta));
     }
 
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_PeriodoEscolhido_Deve_PedirOPeriodoEscolhidoEmCadaContaTambemNaJaImportada(
+        CadastrarUsuarioRequest cadastro,
+        [Frozen] Banco banco,
+        ExtratoDeTeste jaImportado,
+        ExtratoDeTeste novo)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(jaImportado);
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        await _api.PluggySimulada.ResetarAsync();
+        IReadOnlyList<Guid> idsContas = await _api.ResponderConexaoAsync(jaImportado, novo);
+        Periodo escolhido = jaImportado.Completo().Periodo.Unir(novo.Completo().Periodo);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario, escolhido);
+
+        corpo.Conexoes[0].Banco.Should().Be(banco);
+        corpo.Conexoes[0].Contas.Should().HaveCount(idsContas.Count).And.OnlyContain(c => c.Recusa == null);
+        Periodo escolhidoComUmDiaACadaLado = escolhido.Ampliado(diasAntes: 1, diasDepois: 1);
+        (await _api.ListarPeriodosPedidosAsync(idsContas[0])).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaACadaLado);
+        (await _api.ListarPeriodosPedidosAsync(idsContas[1])).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaACadaLado);
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_PeriodoEscolhidoForaDoHistorico_Deve_RetornarErroNoInicioSemChamarAPluggy(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extrato);
+        DateOnly amanha = Hoje().AddDays(1);
+
+        using HttpResponseMessage resposta = await _api.SincronizarAsync(idUsuario, Hoje(), amanha);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await resposta.CamposComErroAsync()).Should().Equal("inicio");
+        (await _api.ContarRequisicoesPluggyAsync()).Should().Be(0);
+        await _api.DeveEstarSemImportacaoAsync();
+    }
+
     [Theory]
     [InlineApiAutoData(FalhaListagem.AutenticacaoRecusada, HttpStatusCode.BadGateway)]
     [InlineApiAutoData(FalhaListagem.ConexaoInexistente, HttpStatusCode.BadGateway)]
@@ -184,12 +224,12 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Post_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
+    public async Task Post_Quando_IdUsuarioVazioEApenasInicio_Deve_RetornarErroNoIdUsuarioENoFim()
     {
-        using HttpResponseMessage resposta = await _api.SincronizarAsync(Guid.Empty);
+        using HttpResponseMessage resposta = await _api.SincronizarAsync(Guid.Empty, Hoje(), fim: null);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "fim");
     }
 
     /// <summary>A resposta da Pluggy simulada que faz a listagem das conexões falhar.</summary>
