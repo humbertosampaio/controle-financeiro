@@ -6,8 +6,8 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 
 /// <summary>
-/// Troca os dias de vencimento e de fechamento de um cartão do usuário. As despesas já geradas não mudam: os dias novos
-/// valem para as geradas depois.
+/// Troca os dias de vencimento e de fechamento de um cartão do usuário e dos outros finais da mesma fatura. As despesas
+/// já geradas não mudam: os dias novos valem para as geradas depois.
 /// </summary>
 public sealed class AlterarCicloFaturaCartaoEndpoint : Endpoint<AlterarCicloFaturaCartaoRequest>
 {
@@ -28,7 +28,8 @@ public sealed class AlterarCicloFaturaCartaoEndpoint : Endpoint<AlterarCicloFatu
 
     public override async Task HandleAsync(AlterarCicloFaturaCartaoRequest req, CancellationToken ct)
     {
-        Maybe<Cartao> cartao = await _cartaoRepository.ObterAsync(IdCartao.From(req.IdCartao), ct);
+        CartoesUsuario cartoesUsuario = await _cartaoRepository.ListarAsync(ct);
+        Maybe<Cartao> cartao = cartoesUsuario.Obter(IdCartao.From(req.IdCartao));
 
         if (cartao.HasNoValue)
         {
@@ -36,7 +37,7 @@ public sealed class AlterarCicloFaturaCartaoEndpoint : Endpoint<AlterarCicloFatu
             return;
         }
 
-        cartao.Value.AlterarCicloFatura(CicloFatura.Criar((DiaVencimentoCartao)req.DiaVencimento, (DiaFechamentoCartao)req.DiaFechamento));
+        cartoesUsuario.AlterarCicloFatura(cartao.Value, CicloFatura.Criar((DiaVencimentoCartao)req.DiaVencimento, (DiaFechamentoCartao)req.DiaFechamento));
         await _unitOfWork.CommitAsync(ct);
 
         await Send.NoContentAsync(ct);

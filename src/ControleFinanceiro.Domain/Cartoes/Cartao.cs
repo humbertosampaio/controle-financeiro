@@ -79,10 +79,16 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
 
     /// <summary>A correção do ciclo pelo usuário, que passa a ser a origem dele.</summary>
     /// <remarks>
+    /// <para>
+    /// Interno pois os finais da mesma fatura têm o mesmo ciclo (<see cref="EhDaMesmaFaturaQue"/>), e só a
+    /// <see cref="CartoesUsuario"/>, que reúne os cartões do usuário, garante isso.
+    /// </para>
+    /// <para>
     /// As despesas já geradas não mudam, porque guardam a data projetada do pagamento: os dias novos valem para as
     /// geradas depois.
+    /// </para>
     /// </remarks>
-    public void AlterarCicloFatura(CicloFatura cicloFatura)
+    internal void AlterarCicloFatura(CicloFatura cicloFatura)
     {
         CicloFatura = cicloFatura;
         OrigemCicloFatura = OrigemCicloFatura.Usuario;

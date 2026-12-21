@@ -43,6 +43,23 @@ public sealed class AlterarCicloFaturaCartaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Put_Quando_OutroFinalDaMesmaFatura_Deve_GravarOsNovosDiasNele(
+        CadastrarUsuarioRequest cadastro,
+        AdicionarCartaoRequest cartao,
+        SufixoCartao outroSufixo,
+        AlterarCicloFaturaCartaoRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idCartao = await _api.AdicionarCartaoAsync(idUsuario, cartao);
+        Guid idOutroFinal = await _api.AdicionarCartaoAsync(idUsuario, cartao with { Sufixo = outroSufixo.ToString() });
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idCartao, requisicao);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await LerCartaoAsync(idOutroFinal)).CicloFatura.Should().Be(CicloFatura.Criar((DiaVencimentoCartao)requisicao.DiaVencimento, (DiaFechamentoCartao)requisicao.DiaFechamento));
+    }
+
+    [Theory, ApiAutoData]
     public async Task Put_Quando_CartaoDeOutroUsuario_Deve_RetornarNaoEncontrado(
         CadastrarUsuarioRequest cadastro,
         CadastrarUsuarioRequest outroCadastro,

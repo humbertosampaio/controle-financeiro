@@ -22,7 +22,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         ParcelaDespesa ultima = despesa.Parcelas[^1];
         MesReferencia mes = ultima.MesReferencia;
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);
 
@@ -37,7 +37,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         DiaFechamentoCartao diaFechamento)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela(numero: 1, total: 3, data: _compraNovembro)).Single();
-        cartao.AlterarCicloFatura(CicloFatura.Criar((DiaVencimentoCartao)31, diaFechamento));
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, CicloFatura.Criar((DiaVencimentoCartao)31, diaFechamento));
 
         Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);
 
@@ -51,7 +51,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         CicloFatura novoCiclo)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela(numero: 1, total: 3, data: _compraNovembro)).Single();
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);
 
@@ -70,7 +70,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         ParcelaDespesa ultima = despesa.Parcelas[^1];
         Pagamento antes = ultima.Pagamento;
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
         faturas.Importar(outroFinal, (VencimentoFatura)antes.DataProjetada);
 
@@ -86,7 +86,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         compra.Conciliar([despesa], [compra.Transacao(compra.Parcela(numero: 4))]);
         ParcelaDespesa cobrada = despesa.Parcelas[3];
         Pagamento antes = cobrada.Pagamento;
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);
 
@@ -99,7 +99,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         ParcelaDespesa paga = despesa.Parcelas[0];
         Pagamento antes = paga.Pagamento;
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);
 
@@ -112,7 +112,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         Pagamento[] antes = despesa.Parcelas.Select(p => p.Pagamento).ToArray();
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
-        cartaoOutroBanco.AlterarCicloFatura(novoCiclo);
+        cartaoOutroBanco.MontarCartoesUsuario().AlterarCicloFatura(cartaoOutroBanco, novoCiclo);
 
         Reprojetar(cartaoOutroBanco, cartao.MontarCartoesUsuario(cartaoOutroBanco), importacoes: [], despesa);
 
@@ -127,7 +127,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         CicloFatura novoCiclo)
     {
         DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         ReprojetarAdiada(cartao, importacoes: [], recorrente, adiada);
 
@@ -190,7 +190,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartao.MontarCartoesUsuario());
         Pagamento antes = adiada.Pagamento;
         DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         ReprojetarAdiada(cartao, importacoes: [], recorrente, adiada);
 
@@ -210,7 +210,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         Pagamento antes = adiada.Pagamento;
         DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
         faturas.Importar(cartao, (VencimentoFatura)antes.DataProjetada);
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         ReprojetarAdiada(cartao, faturas.Importacoes, recorrente, adiada);
 
@@ -228,7 +228,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     {
         IReadOnlyList<DespesaParcelada> parceladas = compra.Despesas(compra.Parcela(), compra.Parcela());
         DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         ReprojecaoDespesasCartao result = ReprojecaoDespesasCartaoService.Reprojetar(
             cartao.IdUsuario,
@@ -246,7 +246,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     public void Reprojetar_Quando_ChamadoDeNovo_Deve_RetornarNenhuma(Cartao cartao, CompraDeTeste compra, CicloFatura novoCiclo)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
-        cartao.AlterarCicloFatura(novoCiclo);
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
         Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);
 
         ReprojecaoDespesasCartao result = Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);

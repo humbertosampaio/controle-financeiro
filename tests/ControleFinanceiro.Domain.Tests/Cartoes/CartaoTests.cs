@@ -11,29 +11,6 @@ namespace ControleFinanceiro.Domain.Tests.Cartoes;
 
 public sealed class CartaoTests
 {
-    [Theory, DomainAutoData]
-    public void AlterarCicloFatura_Deve_TrocarOCicloDaFatura(Cartao sut, CicloFatura outroCiclo)
-    {
-        sut.AlterarCicloFatura(outroCiclo);
-
-        sut.CicloFatura.Should().Be(outroCiclo);
-    }
-
-    [Theory, DomainAutoData]
-    public void AlterarCicloFatura_Quando_CicloDaFonte_Deve_MarcarOCicloComoDoUsuario(
-        IdUsuario idUsuario,
-        Fatura fatura,
-        ReferenciaOpenFinance referencia,
-        CicloFatura outroCiclo)
-    {
-        CartaoOpenFinance cartaoOpenFinance = CartaoOpenFinance.Criar(fatura.Banco, referencia, sufixoPrincipal: null, sufixosAdicionais: []);
-        Cartao sut = new CartoesUsuario(idUsuario, cartoes: []).ObterOuCriarCartoesFatura(cartaoOpenFinance, fatura, CicloFatura.Estimar([fatura])).Value.Cartoes[0];
-
-        sut.AlterarCicloFatura(outroCiclo);
-
-        sut.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
-    }
-
     [Theory]
     [InlineDomainAutoData(0)]
     [InlineDomainAutoData(Cartao.ToleranciaDiasVencimento)]

@@ -210,6 +210,57 @@ public sealed class CartoesUsuarioTests
     }
 
     [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_FinaisDaMesmaFaturaDaFonte_Deve_TrocarOCicloEAOrigemEmTodos(
+        IdUsuario idUsuario,
+        Fatura fatura,
+        ReferenciaOpenFinance referencia,
+        SufixoCartao sufixoPrincipal,
+        CicloFatura outroCiclo)
+    {
+        CartaoOpenFinance cartaoOpenFinance = CartaoOpenFinance.Criar(fatura.Banco, referencia, sufixoPrincipal, sufixosAdicionais: []);
+        CartoesUsuario sut = new(idUsuario, cartoes: []);
+        sut.ObterOuCriarCartoesFatura(cartaoOpenFinance, fatura, CicloFatura.Estimar([fatura]));
+
+        sut.AlterarCicloFatura(sut.ObterDoFinal(fatura.Banco, sufixoPrincipal).Value, outroCiclo);
+
+        sut.Should().HaveCountGreaterThan(1).And.AllSatisfy(c =>
+        {
+            c.CicloFatura.Should().Be(outroCiclo);
+            c.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
+        });
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_OutroBancoOuOutroCiclo_Deve_ManterOCicloDeles(
+        Cartao cartao,
+        SufixoCartao outroSufixo,
+        CicloFatura outroCiclo,
+        CicloFatura novoCiclo)
+    {
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+        Cartao cartaoOutroCiclo = cartao.OutroFinal(outroSufixo, outroCiclo);
+        CicloFatura cicloAntes = cartao.CicloFatura;
+        CartoesUsuario sut = cartao.MontarCartoesUsuario(cartaoOutroBanco, cartaoOutroCiclo);
+
+        sut.AlterarCicloFatura(cartao, novoCiclo);
+
+        cartao.CicloFatura.Should().Be(novoCiclo);
+        cartaoOutroBanco.CicloFatura.Should().Be(cicloAntes);
+        cartaoOutroCiclo.CicloFatura.Should().Be(outroCiclo);
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_CartaoForaDaColecao_Deve_LancarExcecao(Cartao cartao, SufixoCartao outroSufixo, CicloFatura ciclo)
+    {
+        Cartao foraDaColecao = cartao.OutroFinal(outroSufixo);
+        CartoesUsuario sut = cartao.MontarCartoesUsuario();
+
+        Action act = () => sut.AlterarCicloFatura(foraDaColecao, ciclo);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartao");
+    }
+
+    [Theory, DomainAutoData]
     public void Obter_Quando_CartaoNaColecao_Deve_RetornarOCartao(Cartao cartao, SufixoCartao outroSufixo)
     {
         CartoesUsuario sut = cartao.MontarCartoesUsuario(cartao.OutroFinal(outroSufixo));

@@ -96,6 +96,25 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
         cartao.AlterarPapel(papel, OrigemPapelCartao.Usuario);
     }
 
+    /// <summary>
+    /// A correção do ciclo pelo usuário, que passa a ser a origem dele, em todos os finais da mesma fatura do cartão
+    /// (<see cref="Cartao.EhDaMesmaFaturaQue"/>): corrigir um final só o tiraria da fatura dos outros.
+    /// </summary>
+    /// <exception cref="ArgumentException">Quando o cartão não está na coleção.</exception>
+    public void AlterarCicloFatura(Cartao cartao, CicloFatura ciclo)
+    {
+        if (!_cartoes.Contains(cartao))
+            throw new ArgumentException("O cartão não está entre os cartões do usuário.", nameof(cartao));
+
+        // Junta antes de trocar: com o ciclo novo, o cartão deixaria de ser da mesma fatura dos outros finais.
+        Cartao[] cartoesMesmaFatura = _cartoes
+            .Where(c => c.EhDaMesmaFaturaQue(cartao))
+            .ToArray();
+
+        foreach (Cartao cartaoMesmaFatura in cartoesMesmaFatura)
+            cartaoMesmaFatura.AlterarCicloFatura(ciclo);
+    }
+
     /// <summary>O cartão com o id; vazio quando ele não é do usuário.</summary>
     public Maybe<Cartao> Obter(IdCartao idCartao) =>
         _cartoes.TryFirst(c => c.Id == idCartao);
