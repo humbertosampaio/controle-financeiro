@@ -1,5 +1,6 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Cartoes.Eventos;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -207,6 +208,112 @@ public sealed class CartoesUsuarioTests
         Action act = () => sut.AlterarPapel(foraDaColecao, papel);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartao");
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_FinaisDaMesmaFaturaDaFonte_Deve_TrocarOCicloEAOrigemEmTodos(
+        IdUsuario idUsuario,
+        Fatura fatura,
+        ReferenciaOpenFinance referencia,
+        SufixoCartao sufixoPrincipal,
+        CicloFatura outroCiclo)
+    {
+        CartaoOpenFinance cartaoOpenFinance = CartaoOpenFinance.Criar(fatura.Banco, referencia, sufixoPrincipal, sufixosAdicionais: []);
+        CartoesUsuario sut = new(idUsuario, cartoes: []);
+        sut.ObterOuCriarCartoesFatura(cartaoOpenFinance, fatura, CicloFatura.Estimar([fatura]));
+
+        sut.AlterarCicloFatura(sut.ObterDoFinal(fatura.Banco, sufixoPrincipal).Value, outroCiclo);
+
+        sut.Should().HaveCountGreaterThan(1).And.AllSatisfy(c =>
+        {
+            c.CicloFatura.Should().Be(outroCiclo);
+            c.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
+        });
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_OutroBancoOuOutroCiclo_Deve_ManterOCicloDeles(
+        Cartao cartao,
+        SufixoCartao outroSufixo,
+        CicloFatura outroCiclo,
+        CicloFatura novoCiclo)
+    {
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+        Cartao cartaoOutroCiclo = cartao.OutroFinal(outroSufixo, outroCiclo);
+        CicloFatura cicloAntes = cartao.CicloFatura;
+        CartoesUsuario sut = cartao.MontarCartoesUsuario(cartaoOutroBanco, cartaoOutroCiclo);
+
+        sut.AlterarCicloFatura(cartao, novoCiclo);
+
+        cartao.CicloFatura.Should().Be(novoCiclo);
+        cartaoOutroBanco.CicloFatura.Should().Be(cicloAntes);
+        cartaoOutroCiclo.CicloFatura.Should().Be(outroCiclo);
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_CicloMuda_Deve_RegistrarUmEventoPorFinalDaMesmaFatura(
+        Cartao cartao,
+        SufixoCartao outroSufixo,
+        CicloFatura novoCiclo)
+    {
+        Cartao outroFinal = cartao.OutroFinal(outroSufixo);
+        CartoesUsuario sut = cartao.MontarCartoesUsuario(outroFinal);
+
+        sut.AlterarCicloFatura(cartao, novoCiclo);
+
+        cartao.Eventos.Should().Equal(new CicloFaturaCartaoAlteradoEvent(cartao.IdUsuario, cartao.Id));
+        outroFinal.Eventos.Should().Equal(new CicloFaturaCartaoAlteradoEvent(outroFinal.IdUsuario, outroFinal.Id));
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_MesmoCiclo_Deve_NaoRegistrarEventoEGravarAOrigemUsuario(Cartao cartao)
+    {
+        CartoesUsuario sut = cartao.MontarCartoesUsuario();
+
+        sut.AlterarCicloFatura(cartao, cartao.CicloFatura);
+
+        cartao.Eventos.Should().BeEmpty();
+        cartao.OrigemCicloFatura.Should().Be(OrigemCicloFatura.Usuario);
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarCicloFatura_Quando_CartaoForaDaColecao_Deve_LancarExcecao(Cartao cartao, SufixoCartao outroSufixo, CicloFatura ciclo)
+    {
+        Cartao foraDaColecao = cartao.OutroFinal(outroSufixo);
+        CartoesUsuario sut = cartao.MontarCartoesUsuario();
+
+        Action act = () => sut.AlterarCicloFatura(foraDaColecao, ciclo);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartao");
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarCicloFaturaAConfirmar_Quando_CiclosPadraoFonteEUsuario_Deve_ListarOsPadraoEFontePorBancoEFinal(
+        IdUsuario idUsuario,
+        ReferenciaOpenFinance referencia,
+        LancamentoCartao lancamento,
+        CicloFatura cicloFonte,
+        CicloFatura cicloUsuario)
+    {
+        SufixoCartao finalUsuario = (SufixoCartao)"0000";
+        SufixoCartao finalMenor = (SufixoCartao)"1111";
+        SufixoCartao finalMaior = (SufixoCartao)"2222";
+        CartoesUsuario sut = new(idUsuario, cartoes: []);
+        sut.ObterOuCriarCartoesFatura(SemFinais(Banco.C6, referencia), FaturaCom(Banco.C6, lancamento, finalMaior), CicloCartoesNovos);
+        sut.ObterOuCriarCartoesFatura(
+            SemFinais(Banco.C6, referencia),
+            FaturaCom(Banco.C6, lancamento, finalMenor),
+            new CicloEstimado(cicloFonte, OrigemCicloFatura.OpenFinance));
+        sut.ObterOuCriarCartoesFatura(SemFinais(Banco.MercadoPago, referencia), FaturaCom(Banco.MercadoPago, lancamento, finalMaior), CicloCartoesNovos);
+        sut.Criar(Banco.C6, finalUsuario, cicloUsuario, PapelCartao.AClassificar);
+
+        IReadOnlyList<Cartao> result = sut.ListarCicloFaturaAConfirmar();
+
+        // O C6 vem depois do Mercado Pago, pelo código do banco, embora criado antes.
+        result.Select(c => (c.Banco, c.Sufixo)).Should().Equal(
+            (Banco.MercadoPago, finalMaior),
+            (Banco.C6, finalMenor),
+            (Banco.C6, finalMaior));
     }
 
     [Theory, DomainAutoData]

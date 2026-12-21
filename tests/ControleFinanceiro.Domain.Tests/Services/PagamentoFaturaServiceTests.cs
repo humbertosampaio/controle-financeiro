@@ -125,9 +125,8 @@ public sealed class PagamentoFaturaServiceTests
         SaidaDeTeste pagamento,
         Fixture fixture)
     {
-        Cartao outroCartao = cartao.OutroFinal(outroSufixo);
+        Cartao outroCartao = cartao.OutroFinal(outroSufixo, CicloFatura.Criar(outroVencimento, cartao.CicloFatura.DiaFechamento));
         DespesaAdiada doOutroCartao = AdiadaDo(outroCartao, fixture);
-        outroCartao.AlterarCicloFatura(CicloFatura.Criar(outroVencimento, cartao.CicloFatura.DiaFechamento));
         Cobrar(doCartao, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Cobrar(doOutroCartao, outroCartao, transacoes.DoCartao(outroCartao, compra.AVista()));
         Pagamento pendente = doOutroCartao.Pagamento;
@@ -274,9 +273,8 @@ public sealed class PagamentoFaturaServiceTests
         SaidaDeTeste pagamento,
         Fixture fixture)
     {
-        Cartao outroCartao = cartao.OutroFinal(outroSufixo);
+        Cartao outroCartao = cartao.OutroFinal(outroSufixo, CicloFatura.Criar(outroVencimento, cartao.CicloFatura.DiaFechamento));
         DespesaAdiada doOutroCartao = AdiadaDo(outroCartao, fixture);
-        outroCartao.AlterarCicloFatura(CicloFatura.Criar(outroVencimento, cartao.CicloFatura.DiaFechamento));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         Cobrar(doOutroCartao, outroCartao, transacoes.DoCartao(outroCartao, compra.AVista()));
         PagamentoFaturaService.Pagar(saida, outroCartao, doOutroCartao.MesReferencia, cartao.MontarCartoesUsuario(outroCartao), [doOutroCartao], despesasPagasPelaSaida: []).Should().Succeed();
@@ -695,8 +693,7 @@ public sealed class PagamentoFaturaServiceTests
     }
 
     /// <summary>
-    /// Uma despesa adiada do cartão montado no teste, na mesma data das demais. Trocar o cartão depois, com o
-    /// <see cref="Cartao.AlterarCicloFatura"/>, não muda a despesa já gerada.
+    /// Uma despesa adiada do cartão montado no teste, na mesma data das demais, que vence no mês dela.
     /// </summary>
     private static DespesaAdiada AdiadaDo(Cartao cartao, Fixture fixture)
     {

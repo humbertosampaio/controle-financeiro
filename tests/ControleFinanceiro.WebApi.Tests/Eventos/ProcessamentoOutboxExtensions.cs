@@ -13,7 +13,7 @@ internal static class ProcessamentoOutboxExtensions
     extension(ApiComPostgresFixture api)
     {
         /// <summary>Processa até não haver pendente, cada uma num escopo, como o worker.</summary>
-        public async Task ProcessarPendentesAsync()
+        public async Task ProcessarOutboxAsync()
         {
             Result<bool> processamento;
             do

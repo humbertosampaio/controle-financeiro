@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Cartoes.Eventos;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
@@ -28,6 +29,12 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
 
     /// <summary>O cartão é o principal vigente do banco, o dono do pagamento da fatura.</summary>
     public bool EhPrincipal => Papel == PapelCartao.Principal;
+
+    /// <summary>
+    /// O ciclo da fatura veio do padrão ou da fonte, e o usuário ainda não o confirmou: os dias podem estar errados até ele
+    /// os corrigir.
+    /// </summary>
+    public bool CicloFaturaAguardaConfirmacao => OrigemCicloFatura != OrigemCicloFatura.Usuario;
 
     private Cartao()
     {
@@ -79,11 +86,20 @@ public sealed class Cartao : AggregateRoot<IdCartao>, IPertenceAoUsuario
 
     /// <summary>A correção do ciclo pelo usuário, que passa a ser a origem dele.</summary>
     /// <remarks>
-    /// As despesas já geradas não mudam, porque guardam a data projetada do pagamento: os dias novos valem para as
-    /// geradas depois.
+    /// <para>
+    /// Interno pois os finais da mesma fatura têm o mesmo ciclo (<see cref="EhDaMesmaFaturaQue"/>), e só a
+    /// <see cref="CartoesUsuario"/>, que reúne os cartões do usuário, garante isso.
+    /// </para>
+    /// <para>
+    /// Quando os dias mudam, registra o <see cref="CicloFaturaCartaoAlteradoEvent"/>: as despesas do cartão que nenhuma
+    /// fatura importada trouxe passam a seguir o ciclo novo. Com o mesmo ciclo, só a origem muda.
+    /// </para>
     /// </remarks>
-    public void AlterarCicloFatura(CicloFatura cicloFatura)
+    internal void AlterarCicloFatura(CicloFatura cicloFatura)
     {
+        if (CicloFatura != cicloFatura)
+            RegistrarEvento(new CicloFaturaCartaoAlteradoEvent(IdUsuario, Id));
+
         CicloFatura = cicloFatura;
         OrigemCicloFatura = OrigemCicloFatura.Usuario;
     }

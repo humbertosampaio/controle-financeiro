@@ -7,7 +7,7 @@ namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>
 /// Outro cartão do mesmo usuário, montado pela <see cref="CartoesUsuario"/> a partir de um cartão do fixture, trocando só
-/// o que o teste escolhe. Para outros dias, o teste chama o <see cref="Cartao.AlterarCicloFatura"/> no cartão devolvido.
+/// o que o teste escolhe.
 /// </summary>
 public static class CartoesDeTeste
 {
@@ -17,7 +17,10 @@ public static class CartoesDeTeste
         public CartoesUsuario MontarCartoesUsuario(params IEnumerable<Cartao> outros) => new(cartao.IdUsuario, [cartao, .. outros]);
 
         /// <summary>Outro final do mesmo banco, adicional, com o mesmo ciclo da fatura: sai na mesma fatura.</summary>
-        public Cartao OutroFinal(SufixoCartao sufixo) => cartao.Copiar(cartao.Banco, sufixo, PapelCartao.Adicional);
+        public Cartao OutroFinal(SufixoCartao sufixo) => cartao.OutroFinal(sufixo, cartao.CicloFatura);
+
+        /// <summary>Outro final do mesmo banco, adicional, com o <paramref name="ciclo"/>: com outro ciclo, sai em outra fatura.</summary>
+        public Cartao OutroFinal(SufixoCartao sufixo, CicloFatura ciclo) => cartao.Copiar(cartao.Banco, sufixo, ciclo, PapelCartao.Adicional);
 
         /// <summary>A fatura do banco do cartão, com o vencimento e os lançamentos pedidos, todos no final dele.</summary>
         public Fatura FaturaCom(VencimentoFatura vencimento, params LancamentoCartao[] lancamentos)
@@ -33,11 +36,11 @@ public static class CartoesDeTeste
         }
 
         /// <summary>O mesmo final e o mesmo ciclo, num banco diferente do dele.</summary>
-        public Cartao EmOutroBanco() => cartao.Copiar(Banco.List.First(b => b != cartao.Banco), cartao.Sufixo, cartao.Papel);
+        public Cartao EmOutroBanco() => cartao.Copiar(Banco.List.First(b => b != cartao.Banco), cartao.Sufixo, cartao.CicloFatura, cartao.Papel);
 
-        private Cartao Copiar(Banco banco, SufixoCartao sufixo, PapelCartao papel)
+        private Cartao Copiar(Banco banco, SufixoCartao sufixo, CicloFatura ciclo, PapelCartao papel)
         {
-            return new CartoesUsuario(cartao.IdUsuario, cartoes: []).Criar(banco, sufixo, cartao.CicloFatura, papel).Value;
+            return new CartoesUsuario(cartao.IdUsuario, cartoes: []).Criar(banco, sufixo, ciclo, papel).Value;
         }
     }
 }

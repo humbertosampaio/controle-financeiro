@@ -25,6 +25,12 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
     /// <summary>Verdadeiro quando uma compra da fatura cobrou a parcela.</summary>
     public bool TemCobranca => Cobranca is not null;
 
+    /// <summary>
+    /// Verdadeiro quando a parcela está pendente e nenhuma compra da fatura a cobrou: o vencimento dela ainda é o
+    /// projetado pelo ciclo do cartão.
+    /// </summary>
+    public bool AguardaCobranca => !TemCobranca && !Pagamento.EstaPago;
+
     public ReaisPositivo ValorProjetado => Pagamento.ValorProjetado;
 
     /// <summary>O efetivo quando paga, o cobrado quando a fatura a cobrou, senão o projetado.</summary>
@@ -78,6 +84,20 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
             return false;
 
         Pagamento = pago.Value;
+        return true;
+    }
+
+    /// <summary>
+    /// Passa a parcela que <see cref="AguardaCobranca"/> a vencer no <paramref name="vencimento"/>, no mesmo mês. Devolve
+    /// se mudou: a parcela cobrada, a paga e a que já vence nessa data ficam como estão.
+    /// </summary>
+    /// <param name="vencimento">O vencimento projetado no mês da parcela.</param>
+    internal bool ReprojetarVencimento(VencimentoFatura vencimento)
+    {
+        if (!AguardaCobranca || (VencimentoFatura)Pagamento.DataProjetada == vencimento)
+            return false;
+
+        Pagamento = Pagamento.ReprojetarPara(vencimento);
         return true;
     }
 
