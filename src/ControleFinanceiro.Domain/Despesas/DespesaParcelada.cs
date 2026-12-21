@@ -172,6 +172,26 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         return UnitResult.Success<Erro>();
     }
 
+    /// <summary>
+    /// Passa as parcelas que <see cref="ParcelaDespesa.AguardaCobranca"/>, fora dos meses com fatura importada, a vencer no
+    /// <paramref name="diaVencimento"/>, cada uma no próprio mês. Devolve se alguma mudou.
+    /// </summary>
+    /// <remarks>
+    /// Interno porque só o <see cref="Services.ReprojecaoDespesasCartaoService"/> confere que o dia é o do cartão da compra
+    /// e acha os meses com fatura importada.
+    /// </remarks>
+    /// <param name="mesesFaturaImportada">
+    /// Os meses em que alguma fatura importada de um final da mesma fatura vence: neles, quem dá o vencimento é a fatura.
+    /// </param>
+    internal bool ReprojetarVencimento(DiaVencimentoCartao diaVencimento, IReadOnlyCollection<MesReferencia> mesesFaturaImportada)
+    {
+        bool reprojetou = false;
+        foreach (ParcelaDespesa parcela in _parcelas.Where(p => p.AguardaCobranca && !mesesFaturaImportada.Contains(p.MesReferencia)))
+            reprojetou |= parcela.ReprojetarVencimento(VencimentoFatura.Projetado(parcela.MesReferencia, diaVencimento));
+
+        return reprojetou;
+    }
+
     /// <summary>Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a origem da transação.</summary>
     internal UnitResult<Erro> DesfazerCobranca(IdTransacao idTransacao)
     {
