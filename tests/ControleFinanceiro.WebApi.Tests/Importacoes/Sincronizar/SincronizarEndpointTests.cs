@@ -5,9 +5,11 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.Sincronizar;
 
@@ -98,6 +100,68 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoExtrato>())).Should().ContainSingle()
             .Which.Lidas.Should().Be(0);
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().BeEmpty();
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_ContaCadastradaComOutroTipo_Deve_RecusarApenasElaEGravarAOutra(
+        CadastrarUsuarioRequest cadastro,
+        [Frozen] Banco banco,
+        ExtratoDeTeste recusado,
+        ExtratoDeTeste gravado)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idContaOutroTipo = await _api.AdicionarContaAsync(idUsuario, new AdicionarContaRequest
+        {
+            Banco = banco,
+            Tipo = TipoConta.List.First(t => t != recusado.TipoConta),
+            Sufixo = recusado.SufixoConta.ToString(),
+        });
+        IReadOnlyList<Guid> idsContas = await _api.ResponderConexaoAsync(recusado, gravado);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        IReadOnlyList<SincronizarResponse.Conta> contas = corpo.Conexoes[0].Contas;
+        contas[0].Should().BeEquivalentTo(new { Importacao = (object?)null, Recusa = new { Codigo = "Contas.DeOutroTipo" } });
+        SincronizarResponse.Importacao importacao = contas[1].Importacao!;
+        importacao.Novas.Should().Be(gravado.Completo().Lancamentos.Count);
+        (await _api.ListarPeriodosPedidosAsync(idsContas[0])).Should().BeEmpty();
+        (await _api.ObterTodosAsync(db => db.Importacoes)).Should().ContainSingle()
+            .Which.Id.Should().Be(IdImportacao.From(importacao.IdImportacao));
+        (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>())).Should()
+            .HaveSameCount(gravado.Completo().Lancamentos)
+            .And.OnlyContain(t => t.IdConta == IdConta.From(importacao.IdConta) && t.IdConta != IdConta.From(idContaOutroTipo));
+    }
+
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_TransacoesDeUmaContaFalham_Deve_RecusarApenasElaComoIndisponivelDepoisDasRepeticoes(
+        CadastrarUsuarioRequest cadastro,
+        [Frozen] Banco banco,
+        ExtratoDeTeste recusado,
+        ExtratoDeTeste gravado)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        IReadOnlyList<Guid> idsContas = await _api.ResponderConexaoAsync(recusado, gravado);
+        await _api.ResponderTransacoesComFalhaAsync(idsContas[0], HttpStatusCode.InternalServerError);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        IReadOnlyList<SincronizarResponse.Conta> contas = corpo.Conexoes[0].Contas;
+        corpo.Conexoes[0].Banco.Should().Be(banco);
+        contas[0].Should().BeEquivalentTo(new
+        {
+            Importacao = (object?)null,
+            Recusa = new
+            {
+                Codigo = "Indisponivel",
+                Mensagem = "A Pluggy está indisponível ou recusou o pedido por excesso de chamadas: tente de novo mais tarde.",
+            },
+        });
+        int primeiraEAsTresRepeticoes = 4;
+        (await _api.ListarPeriodosPedidosAsync(idsContas[0])).Should().HaveCount(primeiraEAsTresRepeticoes);
+        SincronizarResponse.Importacao importacao = contas[1].Importacao!;
+        (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>())).Should()
+            .HaveSameCount(gravado.Completo().Lancamentos)
+            .And.OnlyContain(t => t.IdConta == IdConta.From(importacao.IdConta));
     }
 
     private DateOnly Hoje() => DateOnly.FromDateTime(_api.Relogio.GetLocalNow().DateTime);
