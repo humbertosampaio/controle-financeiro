@@ -6,13 +6,13 @@ Como registrar o servidor MCP (`src/ControleFinanceiro.Mcp`) no Claude Code e no
 
 1. **Postgres de pé**, pelo AppHost:
 
-   ```bash
+   ```powershell
    dotnet run --project src/ControleFinanceiro.AppHost
    ```
 
 2. **User Secrets do servidor**: a conexão e o usuário cujos dados as ferramentas leem. O servidor os carrega mesmo fora de Development.
 
-   ```bash
+   ```powershell
    dotnet user-secrets set "ConnectionStrings:controlefinanceiro" "<conexão>" --project src/ControleFinanceiro.Mcp
    dotnet user-secrets set "Mcp:IdUsuario" "<id do usuário>" --project src/ControleFinanceiro.Mcp
    ```
@@ -21,7 +21,7 @@ Como registrar o servidor MCP (`src/ControleFinanceiro.Mcp`) no Claude Code e no
 
 3. **Servidor publicado** em `artifacts/mcp/` (ignorada pelo git):
 
-   ```bash
+   ```powershell
    pwsh scripts/PublicarMcp.ps1
    ```
 
@@ -34,7 +34,7 @@ O servidor está registrado no projeto, em [`.mcp.json`](../.mcp.json), com o no
 1. Na primeira sessão, o Claude Code pergunta se aprova os servidores do `.mcp.json` do projeto. Aprove o `controle-financeiro`.
 2. Um registro antigo de escopo local com o mesmo nome vence o do projeto e o esconde. Confira com `claude mcp get controle-financeiro`: o escopo tem de ser `Project config`. Se aparecer `Local config`, remova o registro local:
 
-   ```bash
+   ```powershell
    claude mcp remove controle-financeiro -s local
    ```
 

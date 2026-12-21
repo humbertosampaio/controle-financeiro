@@ -231,7 +231,7 @@ O resto vai para a unidade:
 
 O `AdicionarCartao` é o modelo: cinco casos de integração no `AdicionarCartaoEndpointTests` e as regras do banco e do id no `AdicionarCartaoValidatorTests`.
 
-```bash
+```powershell
 dotnet test tests/ControleFinanceiro.WebApi.Tests
 dotnet test tests/ControleFinanceiro.WebApi.Tests --filter "FullyQualifiedName~ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar."
 ```

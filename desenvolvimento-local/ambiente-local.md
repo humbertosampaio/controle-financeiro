@@ -4,7 +4,7 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
 
 1. **Aspire CLI** na mesma versão do `Aspire.Hosting.AppHost` do `Directory.Packages.props`. Ela dá o `aspire describe` e o `aspire logs`, que leem o estado e os logs dos recursos sem o navegador.
 
-   ```bash
+   ```powershell
    dotnet tool install -g Aspire.Cli --version <versão>
    ```
 
@@ -12,26 +12,26 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
 
 2. **Senha do Postgres** nos User Secrets do AppHost, nunca em `appsettings*.json` (inviolável 2 do `CLAUDE.md` da raiz):
 
-   ```bash
+   ```powershell
    dotnet user-secrets set "Parameters:PostgresPassword" "<senha>" --project src/ControleFinanceiro.AppHost
    ```
 
 3. **Senha de admin do Seq** nos User Secrets do AppHost. Escolha uma senha nova: ela vira a do usuário `admin` na primeira subida e depois fica no volume `seq-volume` (a configuração do Seq está em [docs/servidor-mcp.md](../docs/servidor-mcp.md#seq)):
 
-   ```bash
+   ```powershell
    dotnet user-secrets set "Parameters:SeqAdminPassword" "<senha>" --project src/ControleFinanceiro.AppHost
    ```
 
 4. **Chave de ingestão do Seq** nos User Secrets da API e do worker, a mesma chave do servidor MCP e do agente (como criá-la está em [docs/servidor-mcp.md](../docs/servidor-mcp.md#seq)):
 
-   ```bash
+   ```powershell
    dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.WebApi
    dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Worker
    ```
 
 5. **Credenciais e itens da Pluggy** nos User Secrets da API, que sincroniza pelo Open Finance. Sem eles, a API não sobe: a seção `Pluggy` é conferida na partida. O `ClientId` e o `ClientSecret` vêm do Dashboard da Pluggy, e cada `Itens:<n>` é o itemId de uma conexão do MeuPluggy, a partir de `0`:
 
-   ```bash
+   ```powershell
    dotnet user-secrets set "Pluggy:ClientId" "<client-id>" --project src/ControleFinanceiro.WebApi
    dotnet user-secrets set "Pluggy:ClientSecret" "<client-secret>" --project src/ControleFinanceiro.WebApi
    dotnet user-secrets set "Pluggy:Itens:0" "<item-id>" --project src/ControleFinanceiro.WebApi

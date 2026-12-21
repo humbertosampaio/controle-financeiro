@@ -85,7 +85,7 @@ Valem no repositório inteiro:
 
 ## Comandos
 
-```bash
+```powershell
 dotnet build ControleFinanceiro.slnx
 dotnet test ControleFinanceiro.slnx                   # unidade + integração
 dotnet test tests/ControleFinanceiro.WebApi.Tests --filter "FullyQualifiedName~ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar."   # um endpoint
