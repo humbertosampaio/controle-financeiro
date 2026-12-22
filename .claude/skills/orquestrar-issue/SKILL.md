@@ -7,12 +7,7 @@ description: Conduz a execução de uma issue planejada do controle-financeiro, 
 
 Leva uma issue de "plano aprovado" a "PRs das sub-issues mesclados", uma etapa por vez. **Não escreve código, não lê diff nem saída longa**: quem implementa são as sessões que ela inicia, e o que volta delas é um relatório curto. Assim a conversa da orquestradora fica pequena o bastante para acompanhar a issue inteira.
 
-| Sessão | Skill | Entrega |
-|---|---|---|
-| planejamento | `planejar-issue` | plano com etapas e seção Execução |
-| **orquestradora** (esta) | `orquestrar-issue` | uma sessão por etapa e uma de fechamento por PR, conferidas; Execução atualizada |
-| implementação | `implementar-issue` | commits de uma etapa, gates, relatório |
-| fechamento | `revisar-mudanca` → `abrir-pr` | revisão, ok do dono, PR, CI e merge |
+As sessões do ciclo e o que cada uma entrega estão no [manual](../../../docs/trabalhando-com-ia.md#ciclo-de-uma-issue).
 
 Uma orquestradora por issue-pai, cobrindo todas as sub-issues. Valide que `<n>` é numérico antes de usá-lo em comando.
 
