@@ -26,6 +26,7 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.Vinculo.OrigemIncompativel,
         ErrosParaModelo.Vinculo.ParcelaIncompativel,
         ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura,
+        ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida,
         ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente,
         ErrosParaModelo.Vinculo.ResumoDivergente,
         ErrosParaModelo.PagamentoFatura.ResumoDivergente);
@@ -38,6 +39,7 @@ public sealed class ErrosParaModeloTests
         { ErroOrigemIncompativelComDespesa.Instancia, ErrosParaModelo.Vinculo.OrigemIncompativel },
         { ErroParcelaIncompativelComDespesa.Instancia, ErrosParaModelo.Vinculo.ParcelaIncompativel },
         { ErroTransacaoPagaOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura },
+        { ErroFaturaPagaPorOutraSaida.Instancia, ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida },
         { ErroFaturaSemCobrancaPendente.Instancia, ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente },
     };
 

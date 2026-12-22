@@ -39,7 +39,7 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
 
 ## Recomeçar do zero
 
-Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, os vínculos e as cobranças ligados a elas, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox. Ficam o usuário, os cartões, os beneficiários e as categorias com os aliases, as despesas recorrentes e as geradas por elas, pendentes de novo. Até a sincronização dos cartões (#257), o balanço fica sem as despesas do cartão. Os comandos rodam da raiz do repositório.
+Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, os vínculos e as cobranças ligados a elas, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox. Ficam o usuário, os cartões, os beneficiários e as categorias com os aliases, as despesas recorrentes e as geradas por elas, pendentes de novo. A sincronização acha os cartões cadastrados pelo final e só cria os que faltam. Os comandos rodam da raiz do repositório.
 
 1. **Backup do banco** em `dados/`, com o AppHost rodando (o container do Postgres se chama `database`):
 
@@ -65,10 +65,20 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
    Invoke-RestMethod -Method Post -Uri "http://localhost:5070/api/usuarios/$idUsuario/sincronizacoes" -ContentType 'application/json' -Body '{}' | ConvertTo-Json -Depth 10
    ```
 
-   A resposta traz cada conexão e cada conta, com a conta criada com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Uma segunda sincronização relê só os últimos dias de cada conta.
+   A resposta traz cada conexão com as contas e os cartões. Cada conta vem com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Cada cartão vem com as faturas fechadas dos últimos 12 meses ainda não importadas, cada uma gravada num commit próprio, com os cartões da fatura (obtidos ou criados pelo final, com o papel da fonte e o ciclo estimado pelas faturas) e as despesas adiadas e parceladas criadas, ou a recusa da fatura; ou a recusa do cartão inteiro. Uma segunda sincronização relê só os últimos dias de cada conta e pula as faturas já importadas.
 
-4. **Worker** de pé (o AppHost o sobe), para tratar as mensagens do outbox que a sincronização deixou.
-5. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta.
+   Cada sincronização consulta o `/bills` da Pluggy uma vez por cartão, e a cota é de 30 consultas por mês: sincronize os cartões só quando precisar. Com a cota estourada, a leitura do cartão é recusada, e as contas gravam do mesmo jeito.
+
+4. **Conferência dos cartões**: os finais dos `Cartoes` de cada fatura gravada, ou a `listar_cartoes` do servidor MCP, com banco, final e dias, devem ser os dos cartões que você tem. Um final que você não reconhece, ou um cartão com o banco ou os dias errados, se resolve restaurando o backup do passo 1 e corrigindo a causa (o cadastro do cartão ou o código) antes de sincronizar de novo. A restauração usa o backup mais recente de `dados/` e roda numa transação só, que espera as transações abertas da API e do worker:
+
+   ```powershell
+   $arquivo = (Get-ChildItem dados/controlefinanceiro-*.dump | Sort-Object LastWriteTime | Select-Object -Last 1).Name
+   docker cp "dados/$arquivo" "database:/tmp/$arquivo"
+   docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD pg_restore -U postgres -d controlefinanceiro --clean --if-exists --single-transaction /tmp/$arquivo"
+   ```
+
+5. **Worker** de pé (o AppHost o sobe), para tratar as mensagens do outbox que a sincronização deixou, entre elas a conciliação das parcelas das faturas.
+6. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta, inclusive os candidatos a pagamento da fatura sincronizada.
 
 O gabarito da [avaliação do agente](../docs/agente-conciliacao.md#avaliar-a-taxa-de-acerto) são os vínculos confirmados, que a limpeza apaga: refaça os vínculos das despesas geradas pelas recorrentes antes de avaliar de novo.
 

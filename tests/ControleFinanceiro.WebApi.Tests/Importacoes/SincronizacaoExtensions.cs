@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -11,6 +12,8 @@ using Pluggy.SDK.Model;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using WireMock.Admin.Mappings;
 using WireMock.Admin.Requests;
 
@@ -20,12 +23,13 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 /// Monta as respostas da <see cref="PluggySimulada"/> para a sincronização e lê as requisições que ela recebeu. Os corpos
 /// saem dos tipos do SDK da Pluggy serializados pelo Newtonsoft, como o SDK os lê. Todo item configurado na API dos
 /// testes recebe resposta, porque um 404 derruba a listagem inteira: o que o teste não descreve é uma conexão
-/// atualizada, sem contas.
+/// atualizada, sem contas. A resposta da conexão e das contas de um item tem um mapeamento fixo, e a seguinte a substitui.
 /// </summary>
 internal static class SincronizacaoExtensions
 {
     private const string RotaAutenticacao = "/auth";
     private const string RotaTransacoes = "/v2/transactions";
+    private const string RotaFaturas = "/bills";
     private const string ParametroConta = "accountId";
     private const string ParametroCursor = "after";
     private const string ParametroInicio = "dateFrom";
@@ -37,6 +41,9 @@ internal static class SincronizacaoExtensions
     /// <summary>A hora de Brasília das transações: longe da virada do dia em UTC.</summary>
     private const int HoraTransacao = 12;
 
+    /// <summary>O <c>operationType</c> com que a Pluggy marca o pagamento da fatura anterior.</summary>
+    private const string OperacaoPagamentoFatura = "PAGAMENTO_FATURA";
+
     /// <summary>Um conector de banco que o app não conhece.</summary>
     private const long ConectorDesconhecido = 1;
 
@@ -47,6 +54,9 @@ internal static class SincronizacaoExtensions
     private const int PrioridadeSegundaPagina = 1;
 
     private const int PrioridadePrimeiraPagina = 2;
+
+    /// <summary>A prioridade das faturas do cartão, abaixo da falha da mesma rota.</summary>
+    private const int PrioridadeFaturas = 2;
 
     private static readonly Dictionary<Banco, long> _conectores = new()
     {
@@ -107,9 +117,84 @@ internal static class SincronizacaoExtensions
             return (contaPrimeira.Single(), contaSegunda.Single());
         }
 
+        /// <summary>
+        /// A segunda conexão, atualizada, no banco do <paramref name="cartao"/>, com ele como conta-cartão: o principal no
+        /// <c>number</c>, os adicionais no <c>creditData</c>, as <paramref name="faturas"/> no <c>/bills</c> e os
+        /// lançamentos e pagamentos delas na <c>/v2/transactions</c>. A resposta substitui a da segunda conexão sem contas
+        /// do <see cref="ResponderConexaoAsync(ApiComPostgresFixture, ExtratoDeTeste[])"/>, e a primeira conexão fica como
+        /// estava. O relógio da API avança até o último vencimento, como se a sincronização acontecesse depois de as
+        /// faturas fecharem.
+        /// </summary>
+        /// <param name="cartao">Com a referência no formato da Pluggy, o id da conta-cartão.</param>
+        /// <param name="faturas">Do banco do cartão.</param>
+        public Task ResponderCartaoAsync(CartaoOpenFinance cartao, params Fatura[] faturas) =>
+            api.ResponderCartaoAsync(cartao, EstadoConexaoDeTeste.Atualizada, faturas);
+
+        /// <summary>Como o outro, com a segunda conexão no <paramref name="estado"/>.</summary>
+        public Task ResponderCartaoAsync(CartaoOpenFinance cartao, EstadoConexaoDeTeste estado, params Fatura[] faturas) =>
+            api.ResponderCartoesAsync(estado, (cartao, faturas));
+
+        /// <summary>
+        /// As duas conexões sem contas, e o cartão das <paramref name="faturas"/> na segunda, como o
+        /// <see cref="ResponderCartaoAsync(ApiComPostgresFixture, CartaoOpenFinance, Fatura[])"/>, com a conta-cartão do
+        /// <see cref="CriarCartaoOpenFinance"/>.
+        /// </summary>
+        /// <param name="faturas">Do <paramref name="banco"/>; a primeira dá os finais do cartão.</param>
+        public async Task ResponderApenasCartaoAsync(Guid idCartaoPluggy, Banco banco, params Fatura[] faturas)
+        {
+            await api.ResponderConexoesSemContasAsync(banco);
+            await api.ResponderCartaoAsync(CriarCartaoOpenFinance(idCartaoPluggy, banco, faturas[0]), faturas);
+        }
+
+        /// <summary>
+        /// Como o <see cref="ResponderCartaoAsync(ApiComPostgresFixture, CartaoOpenFinance, Fatura[])"/>, com uma
+        /// conta-cartão para cada um dos <paramref name="cartoes"/>, na ordem, todos do mesmo banco.
+        /// </summary>
+        public Task ResponderCartoesAsync(params (CartaoOpenFinance Cartao, Fatura[] Faturas)[] cartoes) =>
+            api.ResponderCartoesAsync(EstadoConexaoDeTeste.Atualizada, cartoes);
+
+        private async Task ResponderCartoesAsync(EstadoConexaoDeTeste estado, params (CartaoOpenFinance Cartao, Fatura[] Faturas)[] cartoes)
+        {
+            Guid idItem = Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao);
+
+            api.AvancarRelogioAte(cartoes.SelectMany(c => c.Faturas).Max(f => f.Vencimento)!);
+            await api.ResponderItemAsync(
+                idItem,
+                _conectores[cartoes[0].Cartao.Banco],
+                cartoes.Select(c => CriarContaCartao(idItem, c.Cartao)).ToArray(),
+                estado);
+
+            foreach ((CartaoOpenFinance cartao, Fatura[] faturas) in cartoes)
+                await api.ResponderFaturasAsync(Guid.Parse(cartao.Referencia), faturas);
+        }
+
+        /// <summary>As <paramref name="faturas"/> no <c>/bills</c> do cartão e os lançamentos e pagamentos delas na <c>/v2/transactions</c>.</summary>
+        private async Task ResponderFaturasAsync(Guid idCartao, Fatura[] faturas)
+        {
+            Bill[] faturasPluggy = faturas.Select(CriarFatura).ToArray();
+            Transaction[] transacoes = faturas
+                .Zip(faturasPluggy)
+                .SelectMany(par => CriarTransacoes(idCartao, par.Second, par.First))
+                .ToArray();
+
+            await api.ResponderAsync(
+                new RequestModel { Path = RotaFaturas, Methods = ["GET"], Params = [Parametro(ParametroConta, idCartao.ToString())] },
+                new PageResults<Bill> { Results = faturasPluggy.ToList() },
+                PrioridadeFaturas);
+            await api.ResponderTransacoesAsync(idCartao, transacoes);
+        }
+
         /// <summary>A <c>/v2/transactions</c> da conta passa a responder <paramref name="status"/>.</summary>
         public Task ResponderTransacoesComFalhaAsync(Guid idConta, HttpStatusCode status) =>
             api.ResponderFalhaAsync(PedirTransacoes(idConta), status);
+
+        /// <summary>O <c>/bills</c> do cartão passa a responder <paramref name="status"/>.</summary>
+        public Task ResponderFaturasComFalhaAsync(Guid idCartao, HttpStatusCode status)
+        {
+            RequestModel pedido = new() { Path = RotaFaturas, Methods = ["GET"], Params = [Parametro(ParametroConta, idCartao.ToString())] };
+
+            return api.ResponderFalhaAsync(pedido, status);
+        }
 
         /// <summary>As duas conexões, atualizadas e sem contas, no banco <paramref name="banco"/>.</summary>
         public async Task ResponderConexoesSemContasAsync(Banco banco)
@@ -150,6 +235,16 @@ internal static class SincronizacaoExtensions
                     DateOnly.Parse(r.Query![ParametroInicio].Single(), CultureInfo.InvariantCulture),
                     DateOnly.Parse(r.Query[ParametroFim].Single(), CultureInfo.InvariantCulture)).Value)
                 .ToArray();
+        }
+
+        /// <summary>Quantos pedidos de faturas do cartão a Pluggy simulada recebeu.</summary>
+        public async Task<int> ContarPedidosFaturasAsync(Guid idCartao)
+        {
+            IList<LogEntryModel> requisicoes = await api.PluggySimulada.Administracao.GetRequestsAsync();
+
+            return requisicoes
+                .Select(r => r.Request!)
+                .Count(r => r.Path == RotaFaturas && r.Query![ParametroConta].Single() == idCartao.ToString());
         }
 
         /// <summary>A sincronização no período padrão de cada conta, com o corpo sem o período.</summary>
@@ -218,19 +313,24 @@ internal static class SincronizacaoExtensions
                     : null,
             };
 
-            await api.ResponderAsync(new RequestModel { Path = $"/items/{idItem}", Methods = ["GET"] }, item);
+            string rotaItem = $"/items/{idItem}";
+            string rotaContas = "/accounts";
+            await api.ResponderAsync(new RequestModel { Path = rotaItem, Methods = ["GET"] }, item, idMapeamento: ObterIdMapeamento(rotaItem));
             await api.ResponderAsync(
-                new RequestModel { Path = "/accounts", Methods = ["GET"], Params = [Parametro("itemId", idItem.ToString())] },
-                new PageResults<Account> { Results = contas.ToList() });
+                new RequestModel { Path = rotaContas, Methods = ["GET"], Params = [Parametro("itemId", idItem.ToString())] },
+                new PageResults<Account> { Results = contas.ToList() },
+                idMapeamento: ObterIdMapeamento($"{rotaContas}?itemId={idItem}"));
         }
 
+        /// <summary>Os lançamentos como transações efetivadas da conta.</summary>
+        private Task ResponderTransacoesAsync(Guid idConta, IReadOnlyList<LancamentoConta> lancamentos) =>
+            api.ResponderTransacoesAsync(idConta, lancamentos.Select(l => CriarTransacao(idConta, l)).ToArray());
+
         /// <summary>
-        /// Os lançamentos como transações efetivadas, em duas páginas pelo cursor quando há mais de um, para todo teste
-        /// passar pela paginação.
+        /// As transações em duas páginas pelo cursor quando há mais de uma, para todo teste passar pela paginação.
         /// </summary>
-        private async Task ResponderTransacoesAsync(Guid idConta, IReadOnlyList<LancamentoConta> lancamentos)
+        private async Task ResponderTransacoesAsync(Guid idConta, Transaction[] transacoes)
         {
-            Transaction[] transacoes = lancamentos.Select(l => CriarTransacao(idConta, l)).ToArray();
             Transaction[] primeiraPagina = transacoes.Take(1).ToArray();
             Transaction[] segundaPagina = transacoes.Skip(1).ToArray();
 
@@ -254,6 +354,15 @@ internal static class SincronizacaoExtensions
                 PrioridadeSegundaPagina);
         }
 
+        /// <summary>Avança o relógio da API até o <paramref name="dia"/>, se ele for depois de hoje.</summary>
+        private void AvancarRelogioAte(DateOnly dia)
+        {
+            DateOnly hoje = DateOnly.FromDateTime(api.Relogio.GetLocalNow().DateTime);
+
+            if (dia > hoje)
+                api.Relogio.Advance(TimeSpan.FromDays(dia.DayNumber - hoje.DayNumber));
+        }
+
         private Task ResponderFalhaAsync(RequestModel pedido, HttpStatusCode status)
         {
             return api.PluggySimulada.Administracao.PostMappingAsync(new MappingModel
@@ -264,10 +373,15 @@ internal static class SincronizacaoExtensions
             });
         }
 
-        private Task ResponderAsync(RequestModel pedido, object corpo, int? prioridade = null)
+        /// <param name="idMapeamento">
+        /// O id do mapeamento no WireMock: a resposta com o mesmo id substitui a anterior. Sem ele, cada resposta é um
+        /// mapeamento novo.
+        /// </param>
+        private Task ResponderAsync(RequestModel pedido, object corpo, int? prioridade = null, Guid? idMapeamento = null)
         {
             return api.PluggySimulada.Administracao.PostMappingAsync(new MappingModel
             {
+                Guid = idMapeamento,
                 Priority = prioridade,
                 Request = pedido,
                 Response = new ResponseModel
@@ -278,6 +392,19 @@ internal static class SincronizacaoExtensions
                 },
             });
         }
+    }
+
+    /// <summary>
+    /// A conta-cartão da <paramref name="fatura"/>, com o primeiro final dela como principal e os demais como adicionais:
+    /// na <see cref="FaturaDeTeste"/>, o físico e o virtual.
+    /// </summary>
+    public static CartaoOpenFinance CriarCartaoOpenFinance(Guid idCartaoPluggy, Banco banco, Fatura fatura)
+    {
+        return CartaoOpenFinance.Criar(
+            banco,
+            (ReferenciaOpenFinance)idCartaoPluggy.ToString(),
+            sufixoPrincipal: fatura.Sufixos[0],
+            sufixosAdicionais: fatura.Sufixos.Skip(1));
     }
 
     private static RequestModel PedirTransacoes(Guid idConta)
@@ -293,6 +420,93 @@ internal static class SincronizacaoExtensions
     private static ParamModel Parametro(string nome, string valor)
     {
         return new ParamModel { Name = nome, Matchers = [new MatcherModel { Name = "ExactMatcher", Pattern = valor }] };
+    }
+
+    /// <summary>O id fixo do mapeamento da <paramref name="rota"/>, para a resposta seguinte da mesma rota a substituir.</summary>
+    private static Guid ObterIdMapeamento(string rota) => new(MD5.HashData(Encoding.UTF8.GetBytes(rota)));
+
+    /// <summary>A conta-cartão, com o principal no <c>number</c> e os adicionais no <c>creditData</c>.</summary>
+    private static Account CriarContaCartao(Guid idItem, CartaoOpenFinance cartao)
+    {
+        return new Account
+        {
+            Id = Guid.Parse(cartao.Referencia),
+            ItemId = idItem,
+            Type = AccountType.CREDIT,
+            Subtype = AccountSubtype.CREDIT_CARD,
+            Number = cartao.SufixoPrincipal?.ToString(),
+            CreditData = new CreditAccount
+            {
+                AdditionalCards = cartao.SufixosAdicionais.Select(s => new AdditionalCard { Number = s.ToString() }).ToList(),
+            },
+        };
+    }
+
+    /// <summary>A fatura fechada, com o vencimento e o fechamento como as datas puras da Pluggy.</summary>
+    private static Bill CriarFatura(Fatura fatura)
+    {
+        return new Bill
+        {
+            Id = Guid.NewGuid().ToString(),
+            DueDate = InstantesPluggy.ObterMeiaNoiteUtc(fatura.Vencimento),
+            BillClosingDate = fatura.Fechamento is DateOnly fechamento ? InstantesPluggy.ObterMeiaNoiteUtc(fechamento) : null,
+        };
+    }
+
+    /// <summary>Os lançamentos e os pagamentos da fatura anterior da <paramref name="fatura"/>, na fatura fechada da Pluggy.</summary>
+    private static IEnumerable<Transaction> CriarTransacoes(Guid idCartao, Bill faturaPluggy, Fatura fatura)
+    {
+        IEnumerable<Transaction> lancamentos = fatura.Lancamentos.Select(l => CriarTransacaoCartao(idCartao, faturaPluggy, fatura, l));
+        IEnumerable<Transaction> pagamentos = fatura.PagamentosAnteriores.Select(p => CriarPagamentoFaturaAnterior(idCartao, faturaPluggy, p));
+
+        return lancamentos.Concat(pagamentos);
+    }
+
+    /// <summary>
+    /// A transação efetivada do cartão, com o valor com o sinal invertido, como a Pluggy manda o cartão. A compra à vista
+    /// é lançada no dia dela; a parcela, no fechamento da fatura, com o dia da compra original no <c>purchaseDate</c>.
+    /// </summary>
+    private static Transaction CriarTransacaoCartao(Guid idCartao, Bill faturaPluggy, Fatura fatura, LancamentoFatura lancamentoFatura)
+    {
+        LancamentoCartao lancamento = lancamentoFatura.Lancamento;
+        TransactionCreditCardMetadata metadados = new() { BillId = faturaPluggy.Id, CardNumber = lancamentoFatura.SufixoCartao.ToString() };
+        DateOnly lancadaEm = lancamento.Data;
+
+        if (lancamento.Parcela is Parcela parcela)
+        {
+            metadados.InstallmentNumber = parcela.Numero;
+            metadados.TotalInstallments = parcela.Total;
+            metadados.PurchaseDate = InstantesPluggy.ObterEmBrasilia(lancamento.Data, HoraTransacao, minuto: 0);
+            lancadaEm = fatura.Fechamento!.Value;
+        }
+
+        return new Transaction
+        {
+            Id = Guid.NewGuid(),
+            AccountId = idCartao,
+            Amount = -(double)lancamento.Valor.Value,
+            Description = lancamento.Descricao,
+            DescriptionRaw = lancamento.Descricao,
+            Date = InstantesPluggy.ObterEmBrasilia(lancadaEm, HoraTransacao, minuto: 0),
+            Status = TransactionStatus.POSTED,
+            CreditCardMetadata = metadados,
+        };
+    }
+
+    private static Transaction CriarPagamentoFaturaAnterior(Guid idCartao, Bill faturaPluggy, PagamentoFaturaAnterior pagamento)
+    {
+        return new Transaction
+        {
+            Id = Guid.NewGuid(),
+            AccountId = idCartao,
+            Amount = -(double)pagamento.Valor.Value,
+            Description = pagamento.Descricao,
+            DescriptionRaw = pagamento.Descricao,
+            Date = InstantesPluggy.ObterEmBrasilia(pagamento.Data, HoraTransacao, minuto: 0),
+            Status = TransactionStatus.POSTED,
+            OperationType = OperacaoPagamentoFatura,
+            CreditCardMetadata = new TransactionCreditCardMetadata { BillId = faturaPluggy.Id, CardNumber = pagamento.Sufixo.ToString() },
+        };
     }
 
     /// <summary>A conta do banco, com o subtipo do tipo e o número terminado no final do extrato.</summary>

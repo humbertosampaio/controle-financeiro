@@ -168,7 +168,7 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     public async Task Post_Quando_ParcelaDaFaturaSeguinte_Deve_CobrarAParcelaSeguinteNaMesmaDespesa(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte());
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         TransacaoCartao seguinte = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Single(t => t.Parcela == fatura.ParcelaSeguinte);
 
@@ -178,21 +178,6 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         (await _api.ObterParceladasAsync()).Single().Parcelas
             .Single(p => p.TemCobranca)
             .NumeroParcela.Should().Be(fatura.ParcelaSeguinte.Numero);
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_FaturaReimportadaDepoisDoVinculo_Deve_ManterOVinculo(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
-    {
-        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
-        DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
-        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
-        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
-
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.Completa());
-
-        (await _api.ObterParceladasAsync()).Single().Parcelas
-            .Single(p => p.NumeroParcela == fatura.Parcela.Numero)
-            .Cobranca!.IdTransacao.Should().Be(transacao.Id);
     }
 
     [Theory, ApiAutoData]

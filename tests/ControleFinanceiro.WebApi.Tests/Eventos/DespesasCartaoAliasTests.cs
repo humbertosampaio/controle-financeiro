@@ -84,7 +84,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
         await _api.ProcessarOutboxAsync();
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte(outroTexto));
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte(outroTexto));
         await _api.ProcessarOutboxAsync();
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, outroTexto);
@@ -111,7 +111,6 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         Fatura completa = fatura.Completa();
         await _api.ResolverCartoesFaturaAsync(idUsuario, completa);
-        await _api.ResolverCategoriasFaturaAsync(idUsuario, completa);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, fatura.CompraAVista);
         await _api.ImportarFaturaComSucessoAsync(idUsuario, completa);
         await _api.ProcessarOutboxAsync();
@@ -127,40 +126,6 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         pagamento.IdTransacao.Should().Be(saida.Id);
         pagamento.DataEfetiva.Should().Be(saida.Data);
         pagamento.ValorEfetivo.Should().Be(fatura.CompraAVista.ValorAbsoluto);
-    }
-
-    // Cada final da fatura é importado à parte e pago por uma saída: só quem liga sabe qual delas paga a compra nova.
-    [Theory, ApiAutoData]
-    public async Task ProcessarOutbox_Quando_FaturaPagaPorDuasSaidas_Deve_DeixarADespesaNovaPendente(
-        CadastrarUsuarioRequest cadastro,
-        ExtratoDeTeste extrato,
-        FaturaDeTeste fatura,
-        PagarFaturaRequest requisicao)
-    {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
-        Fatura completa = fatura.Completa();
-        await _api.ResolverCartoesFaturaAsync(idUsuario, completa);
-        await _api.ResolverCategoriasFaturaAsync(idUsuario, completa);
-        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, fatura.CompraAVista);
-        List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
-        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        Transacao outraSaida = await _api.ObterTransacaoAsync(idUsuario, extrato.OutraSaida);
-        await ImportarEPagarFinalAsync(idUsuario, fatura, cartoes.Single(c => c.Sufixo == fatura.SufixoFisico), saida, requisicao);
-        await ImportarEPagarFinalAsync(idUsuario, fatura, cartoes.Single(c => c.Sufixo == fatura.SufixoVirtual), outraSaida, requisicao);
-        await CadastrarAliasAsync(idUsuario, fatura.CompraAVista);
-
-        await _api.ProcessarOutboxAsync();
-
-        (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).Pagamento.Status.Should().Be(StatusPagamento.Pendente);
-    }
-
-    /// <summary>Os lançamentos do final importados à parte, e a fatura paga pela saída.</summary>
-    private async Task ImportarEPagarFinalAsync(Guid idUsuario, FaturaDeTeste fatura, Cartao cartao, Transacao saida, PagarFaturaRequest requisicao)
-    {
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ApenasLancamentosFinal(cartao.Sufixo));
-        await _api.ProcessarOutboxAsync();
-        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, cartao.Id, fatura.MesVencimento));
     }
 
     private async Task CadastrarAliasAsync(Guid idUsuario, LancamentoCartao compra)

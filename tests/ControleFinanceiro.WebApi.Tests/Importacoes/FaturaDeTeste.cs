@@ -10,12 +10,13 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 /// Uma fatura de dois cartões, montada pelo AutoFixture a partir de lançamentos gerados, com um papel para cada um. O
 /// cartão físico, o principal, traz duas compras à vista e uma compra parcelada; o virtual, uma compra à vista, uma compra
 /// que se repete e um estorno. À parte, o pagamento da fatura anterior, no final do físico. O construtor só ajusta o que a fatura exige: o sinal de cada papel e as
-/// datas, para que o vencimento feche com as compras (<see cref="Fatura.ConferirVencimento"/>).
+/// datas, para que o vencimento feche com as compras (<see cref="Fatura.ConferirVencimento"/>), e tira a categoria do banco,
+/// que a Pluggy não traz.
 /// </summary>
 /// <remarks>
 /// A compra à vista cai no mês anterior ao do vencimento, no dia da compra gerada, e a parcelada, na data de uma compra
 /// tantos meses antes quantas forem as parcelas até a da fatura: a primeira fatura possível dela é a do mês anterior, e a
-/// da <see cref="ComParcelaSeguinte()"/> é a do próprio vencimento. A parcela nunca é a primeira, para haver parcelas
+/// da <see cref="NaFaturaSeguinte()"/>, a do próprio vencimento. A parcela nunca é a primeira, para haver parcelas
 /// anteriores, já pagas, nem a última, para a seguinte existir. A
 /// identidade de cada lançamento é remontada dos campos ajustados, como num layout sem identificador próprio.
 /// </remarks>
@@ -70,15 +71,19 @@ public sealed class FaturaDeTeste
     /// <summary>A parcela da <see cref="CompraParcelada"/> que a fatura traz.</summary>
     public Parcela Parcela => CompraParcelada.Parcela!;
 
-    /// <summary>A parcela seguinte à da <see cref="CompraParcelada"/>, que a <see cref="ComParcelaSeguinte()"/> traz.</summary>
+    /// <summary>A parcela seguinte à da <see cref="CompraParcelada"/>, que a <see cref="NaFaturaSeguinte()"/> traz.</summary>
     public Parcela ParcelaSeguinte => (Parcela)(Parcela.Numero + 1, Parcela.Total);
 
     /// <summary>As compras à vista, uma por linha: a <see cref="CompraRepetida"/> aparece duas vezes.</summary>
     public IReadOnlyList<LancamentoCartao> ComprasAVista => [CompraAVista, OutraCompraAVista, CompraAVistaVirtual, CompraRepetida, CompraRepetida];
 
+    /// <param name="hoje">
+    /// O dia do relógio da API (<see cref="Infraestrutura.ApiComPostgresFixture.Relogio"/>): a fatura vence no mês dele,
+    /// como a última fatura fechada que a sincronização lê.
+    /// </param>
     public FaturaDeTeste(
         Banco banco,
-        MesReferencia mesVencimento,
+        DateOnly hoje,
         DiaVencimentoCartao diaVencimento,
         SufixoCartao sufixoFisico,
         SufixoCartao sufixoVirtual,
@@ -90,6 +95,7 @@ public sealed class FaturaDeTeste
         LancamentoCartao estorno,
         PagamentoFaturaAnterior pagamentoFaturaAnterior)
     {
+        MesReferencia mesVencimento = hoje;
         MesReferencia mesCompras = mesVencimento.Anterior();
 
         Banco = banco;
@@ -111,26 +117,22 @@ public sealed class FaturaDeTeste
 
     public Fatura Completa() => Montar(Lancamentos(CompraParcelada));
 
-    /// <summary>A fatura seguinte da compra parcelada: a mesma compra, na <see cref="ParcelaSeguinte"/>.</summary>
-    public Fatura ComParcelaSeguinte() => Montar(Lancamentos(NaParcelaSeguinte(CompraParcelada)));
-
-    /// <summary>
-    /// A fatura seguinte da compra parcelada, com o texto dela trocado pelo <paramref name="outroTexto"/>, como o banco que
-    /// troca o texto da mesma compra entre faturas.
-    /// </summary>
-    public Fatura ComParcelaSeguinte(TextoObrigatorio outroTexto)
-    {
-        LancamentoCartao comOutroTexto = CompraParcelada.ComTextos(outroTexto, CompraParcelada.Contraparte);
-
-        return Montar(Lancamentos(NaParcelaSeguinte(comOutroTexto)));
-    }
-
     /// <summary>
     /// A fatura do mês seguinte ao do <see cref="Vencimento"/>, no mesmo dia, com os lançamentos da completa e a compra
     /// parcelada na <see cref="ParcelaSeguinte"/>, como o banco que repete na fatura seguinte o que a anterior já trazia.
     /// </summary>
-    public Fatura NaFaturaSeguinte() =>
-        Fatura.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Fechamento.AddMonths(1), Lancamentos(NaParcelaSeguinte(CompraParcelada)), [PagamentoFaturaAnterior]).Value;
+    public Fatura NaFaturaSeguinte() => MontarSeguinte(Lancamentos(NaParcelaSeguinte(CompraParcelada)));
+
+    /// <summary>
+    /// Como a outra, com o texto da compra parcelada trocado pelo <paramref name="outroTexto"/>, como o banco que troca o
+    /// texto da mesma compra entre faturas.
+    /// </summary>
+    public Fatura NaFaturaSeguinte(TextoObrigatorio outroTexto)
+    {
+        LancamentoCartao comOutroTexto = CompraParcelada.ComTextos(outroTexto, CompraParcelada.Contraparte);
+
+        return MontarSeguinte(Lancamentos(NaParcelaSeguinte(comOutroTexto)));
+    }
 
     /// <summary>A fatura completa sem o <see cref="PagamentoFaturaAnterior"/>, como a primeira fatura do cartão.</summary>
     public Fatura SemPagamentoFaturaAnterior() => Fatura.Criar(Banco, Vencimento, Fechamento, Lancamentos(CompraParcelada), pagamentosAnteriores: []).Value;
@@ -168,6 +170,9 @@ public sealed class FaturaDeTeste
 
     private Fatura Montar(IEnumerable<LancamentoFatura> lancamentos) => Fatura.Criar(Banco, Vencimento, Fechamento, lancamentos, [PagamentoFaturaAnterior]).Value;
 
+    private Fatura MontarSeguinte(IEnumerable<LancamentoFatura> lancamentos) =>
+        Fatura.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Fechamento.AddMonths(1), lancamentos, [PagamentoFaturaAnterior]).Value;
+
     private LancamentoCartao NaParcelaSeguinte(LancamentoCartao parcelada) =>
         Remontar(parcelada.NaFatura(parcelada.Data, ParcelaSeguinte));
 
@@ -188,12 +193,15 @@ public sealed class FaturaDeTeste
         return Remontar(NoMes(compra, mesCompraOriginal, parcela).ComoSaida());
     }
 
-    /// <summary>O lançamento no <paramref name="mes"/>, no dia em que foi gerado, ou no último dia válido em todo mês.</summary>
+    /// <summary>
+    /// O lançamento no <paramref name="mes"/>, no dia em que foi gerado, ou no último dia válido em todo mês, sem a
+    /// categoria do banco.
+    /// </summary>
     private static LancamentoCartao NoMes(LancamentoCartao lancamento, MesReferencia mes, Parcela? parcela)
     {
         DateOnly data = mes.Inicio.AddDays(Math.Min(lancamento.Data.Day, DiaValidoEmTodoMes.Maximo) - 1);
 
-        return lancamento.NaFatura(data, parcela);
+        return lancamento.NaFatura(data, parcela).SemCategoria();
     }
 
     /// <summary>O lançamento com a identidade dos campos dele: a data, o valor, o texto e a parcela.</summary>

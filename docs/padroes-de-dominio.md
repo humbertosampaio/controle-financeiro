@@ -4,6 +4,8 @@ Como modelar no `src/ControleFinanceiro.Domain`. Vale para toda feature nova e p
 
 Discordar de um padrão é motivo para conversar, não para contorná-lo no código. Cada regra cita um exemplo do repositório: leia o exemplo antes de seguir a regra.
 
+**Invariante vale sempre.** Uma invariante do domínio é verdadeira o tempo todo, e o domínio a mantém: o código não a supõe na leitura, e a operação que a quebraria é recusada. Quem a mantém é o objeto que ela envolve: o value object ou o agregado, quando ela depende só dele ([§1](#1-fronteiras-do-agregado), [§7](#7-value-objects-e-ids)); a factory ou o serviço de domínio, quando ela cruza agregados ([§3](#3-regras-que-cruzam-agregados)).
+
 ## 1. Fronteiras do agregado
 
 - A raiz é a única entrada do agregado. Entidade interna (`DescontoSalarial` no `Usuario`, `ParcelaDespesa` na `DespesaParcelada`) só é criada, alterada e lida pela raiz.

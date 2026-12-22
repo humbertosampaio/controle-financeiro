@@ -1,7 +1,7 @@
-using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
+using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
@@ -29,7 +29,7 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
     public async Task Get_Quando_FaturaImportadaSemAliases_Deve_ListarCadaTextoComAsSaidas(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        FaturaImportadaDto importada = await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, fatura);
+        SincronizarResponse.ImportacaoFatura importada = await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, fatura);
 
         ListarPendenciasBeneficiarioResponse corpo = await ListarComSucessoAsync(idUsuario);
 

@@ -44,6 +44,8 @@ public static class ErrosParaModelo
     {
         public static readonly ErroParaModelo TransacaoPagaOutraFatura = Fixo("A saída já pagou a fatura de outro cartão ou de outro mês de vencimento, e cada saída paga uma fatura só.");
 
+        public static readonly ErroParaModelo FaturaPagaPorOutraSaida = Fixo("A fatura já foi paga por outra saída, e cada fatura é paga por uma saída só: desfaça esse pagamento antes de trocar a saída.");
+
         public static readonly ErroParaModelo FaturaSemCobrancaPendente = Fixo("A fatura não tem cobrança pendente nesse mês de vencimento: confira o cartão e o mês em que a fatura vence, e se a fatura já foi importada.");
 
         public static readonly ErroParaModelo ResumoDivergente = Fixo($"O resumo não corresponde ao pagamento da fatura com essa saída, esse cartão e esse mês, e nada foi gravado: chame {Tools.PreverPagamentoFatura} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
@@ -64,6 +66,7 @@ public static class ErrosParaModelo
             ErroOrigemIncompativelComDespesa => Vinculo.OrigemIncompativel,
             ErroParcelaIncompativelComDespesa => Vinculo.ParcelaIncompativel,
             ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
+            ErroFaturaPagaPorOutraSaida => PagamentoFatura.FaturaPagaPorOutraSaida,
             ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,
             _ => throw new InvalidOperationException($"Erro sem mensagem mapeada: {erro}"),
         };

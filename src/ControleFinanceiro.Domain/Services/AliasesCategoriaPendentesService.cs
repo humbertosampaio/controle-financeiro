@@ -9,7 +9,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// <summary>
 /// As categorias do banco de um extrato ou de uma fatura que ainda não são alias de nenhuma categoria do usuário: o que
 /// ele precisa resolver antes de importar. Vale para todo lançamento, inclusive a entrada e o estorno, que abate o gasto
-/// da categoria no balanço. A prévia as lista, e a importação recusa os lançamentos enquanto houver alguma.
+/// da categoria no balanço. A importação recusa os lançamentos enquanto houver alguma.
 /// </summary>
 public static class AliasesCategoriaPendentesService
 {

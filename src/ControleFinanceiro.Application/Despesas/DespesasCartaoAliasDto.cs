@@ -17,5 +17,5 @@ public sealed record DespesasCartaoAliasDto(
         DespesasAdiadas: 0,
         DespesasParceladas: 0,
         ParcelasLigadas: 0,
-        new RepeticaoPagamentoFaturaDto(DespesasPagas: 0, FaturasPagasPorVariasSaidas: 0));
+        new RepeticaoPagamentoFaturaDto(DespesasPagas: 0));
 }

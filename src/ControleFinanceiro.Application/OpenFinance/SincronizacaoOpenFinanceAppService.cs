@@ -9,29 +9,32 @@ namespace ControleFinanceiro.Application.OpenFinance;
 /// <summary>
 /// A sincronização com o Open Finance. Monta a <see cref="JanelaSincronizacao"/>, que confere o período escolhido quando
 /// há um, lista as conexões configuradas, confere a autorização, o consentimento e a atualização de cada uma e
-/// sincroniza cada conta delas pelo <see cref="SincronizacaoContaAppService"/>, todas com a mesma janela. As contas da
-/// conexão com a autorização expirada não são lidas. Cada conta é gravada no seu commit, e a recusa de uma não impede as
-/// outras. Falha, sem gravar nada, quando o período escolhido não cabe no histórico ou a listagem das conexões falha. Os
-/// cartões das conexões ficam de fora.
+/// sincroniza as contas delas pelo <see cref="SincronizacaoContaAppService"/> e depois os cartões pelo
+/// <see cref="SincronizacaoCartaoAppService"/>, todos com a mesma janela. As contas e os cartões da conexão com a
+/// autorização expirada não são lidos. Cada conta e cada fatura é gravada no seu commit, e a recusa de uma não impede as
+/// outras. Falha, sem gravar nada, quando o período escolhido não cabe no histórico ou a listagem das conexões falha.
 /// </summary>
 public sealed class SincronizacaoOpenFinanceAppService
 {
     private readonly IFonteOpenFinance _fonteOpenFinance;
     private readonly SincronizacaoContaAppService _sincronizacaoContaAppService;
+    private readonly SincronizacaoCartaoAppService _sincronizacaoCartaoAppService;
     private readonly TimeProvider _timeProvider;
 
     public SincronizacaoOpenFinanceAppService(
         IFonteOpenFinance fonteOpenFinance,
         SincronizacaoContaAppService sincronizacaoContaAppService,
+        SincronizacaoCartaoAppService sincronizacaoCartaoAppService,
         TimeProvider timeProvider)
     {
         _fonteOpenFinance = fonteOpenFinance;
         _sincronizacaoContaAppService = sincronizacaoContaAppService;
+        _sincronizacaoCartaoAppService = sincronizacaoCartaoAppService;
         _timeProvider = timeProvider;
     }
 
     /// <param name="idUsuario">Um usuário que existe.</param>
-    /// <param name="periodoEscolhido">O período de todas as contas, no lugar do padrão de cada uma; nada para o padrão.</param>
+    /// <param name="periodoEscolhido">O período de todas as contas e cartões, no lugar do padrão de cada um; nada para o padrão.</param>
     public async Task<Result<SincronizacaoDto, FalhaSincronizacao>> SincronizarAsync(
         IdUsuario idUsuario,
         Maybe<Periodo> periodoEscolhido,
@@ -70,12 +73,16 @@ public sealed class SincronizacaoOpenFinanceAppService
             IReadOnlyList<ContaSincronizadaDto> contas = autorizacao.IsSuccess
                 ? await SincronizarContasAsync(idUsuario, janela, conexao, ct)
                 : [];
+            IReadOnlyList<CartaoSincronizadoDto> cartoes = autorizacao.IsSuccess
+                ? await SincronizarCartoesAsync(idUsuario, janela, conexao, ct)
+                : [];
             sincronizadas.Add(new ConexaoSincronizadaDto(
                 conexao,
                 autorizacao,
                 conexao.ConferirConsentimento(janela.Hoje),
                 conexao.ConferirAtualizacao(),
-                contas));
+                contas,
+                cartoes));
         }
 
         return new SincronizacaoDto(sincronizadas);
@@ -96,5 +103,22 @@ public sealed class SincronizacaoOpenFinanceAppService
         }
 
         return sincronizadas;
+    }
+
+    private async Task<IReadOnlyList<CartaoSincronizadoDto>> SincronizarCartoesAsync(
+        IdUsuario idUsuario,
+        JanelaSincronizacao janela,
+        ConexaoOpenFinance conexao,
+        CancellationToken ct)
+    {
+        List<CartaoSincronizadoDto> sincronizados = [];
+
+        foreach (CartaoOpenFinance cartao in conexao.Cartoes)
+        {
+            Result<FaturasCartaoDto, RecusaOrigemDto> leitura = await _sincronizacaoCartaoAppService.ImportarAsync(idUsuario, janela, cartao, ct);
+            sincronizados.Add(new CartaoSincronizadoDto(cartao, leitura));
+        }
+
+        return sincronizados;
     }
 }
