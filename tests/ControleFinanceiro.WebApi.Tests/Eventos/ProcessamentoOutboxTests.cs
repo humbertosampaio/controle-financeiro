@@ -304,7 +304,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         FaturaDeTeste fatura)
     {
         await ImportarFaturaAsync(cadastro, fatura);
-        IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().Single();
+        IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().OfType<ProcessamentoOutboxWorker>().Single();
 
         await worker.StartAsync(CancellationToken.None);
         List<MensagemOutbox> mensagens = await EsperarProcessadasAsync();
@@ -318,7 +318,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     public async Task ProcessamentoOutboxWorker_Quando_Iniciado_Deve_CobrarAParcela(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         await ImportarFaturaAsync(cadastro, fatura);
-        IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().Single();
+        IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().OfType<ProcessamentoOutboxWorker>().Single();
 
         await worker.StartAsync(CancellationToken.None);
         await EsperarProcessadasAsync();
