@@ -79,7 +79,7 @@ Antes de criar um tipo no Domain, confira a forma dele com as perguntas de [a fo
 
 Num passo que escreve lógica, de qualquer camada, depois de os testes passarem e antes de mostrar o passo, releia-a com os critérios da [seção 3 dos padrões de domínio](../../../docs/padroes-de-dominio.md#3-regras-que-cruzam-agregados):
 
-- confira o lugar de cada lógica pela ordem de lá (value object, entidade ou raiz de agregado, serviço de domínio e só então app service), sem forçar: leve-a ao lugar mais fundo em que ela cabe de fato. No serviço de domínio, releia cada método que o passo escreveu, público ou privado, contra os sinais listados lá. Um membro que o plano não previa entra na lista de desvios;
+- confira o lugar de cada lógica pela ordem de lá (value object, entidade, agregado, serviço de domínio e só então app service), considerando em cada degrau um tipo existente e um conceito novo, sem forçar: leve-a ao lugar mais fundo em que ela cabe de fato. No serviço de domínio, releia cada método que o passo escreveu, público ou privado, contra os sinais listados lá. Um membro que o plano não previa entra na lista de desvios;
 - num serviço criado ou alterado, de qualquer camada, conte as responsabilidades dele: com mais de uma, proponha ao dono um serviço por responsabilidade, mesmo que o plano tenha previsto um só, como na seção 4.
 
 ## 4. Quando o plano não fecha com o código
