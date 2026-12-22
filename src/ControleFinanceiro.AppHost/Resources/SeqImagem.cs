@@ -8,7 +8,7 @@ internal static class SeqImagem
 {
     internal const string Registro = "docker.io";
     internal const string Imagem = "datalust/seq";
-    internal const string Tag = "2026.2.17886";
+    internal const string Tag = "2026.2.17959";
 
     internal const string Completa = $"{Registro}/{Imagem}:{Tag}";
 }
