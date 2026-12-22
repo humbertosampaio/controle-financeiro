@@ -29,7 +29,7 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Worker
    ```
 
-5. **Credenciais e itens da Pluggy** nos User Secrets da API e do worker, que sincronizam pelo Open Finance. Sem eles, nem a API nem o worker sobem: a seção `Pluggy` é conferida na partida. O `ClientId` e o `ClientSecret` vêm do Dashboard da Pluggy, e cada `Itens:<n>` é o itemId de uma conexão do MeuPluggy, a partir de `0`:
+5. **Credenciais e itens da Pluggy** nos User Secrets da API, do worker e do servidor MCP, que sincronizam pelo Open Finance. Sem eles, nenhum dos três sobe: a seção `Pluggy` é conferida na partida. O `ClientId` e o `ClientSecret` vêm do Dashboard da Pluggy, e cada `Itens:<n>` é o itemId de uma conexão do MeuPluggy, a partir de `0`:
 
    ```powershell
    dotnet user-secrets set "Pluggy:ClientId" "<client-id>" --project src/ControleFinanceiro.WebApi
@@ -42,6 +42,10 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    ```powershell
    dotnet user-secrets list --project src/ControleFinanceiro.WebApi | Select-String '^Pluggy:' | ForEach-Object { $chave, $valor = $_.Line -split ' = ', 2; dotnet user-secrets set $chave $valor --project src/ControleFinanceiro.Worker }
    ```
+
+   E para o servidor MCP, como nos [pré-requisitos dele](../docs/servidor-mcp.md#pré-requisitos).
+
+   Ao renovar uma autorização no MeuPluggy, o itemId da conexão muda: atualize o `Itens:<n>` na API, no worker e no servidor MCP, e reinicie os três. O host que ficar com o item antigo recebe a conexão expirada.
 
 6. **Usuário da sincronização diária** nos User Secrets do worker, o mesmo `Mcp:IdUsuario` do servidor MCP. Sem ele, o worker não sobe: a seção `SincronizacaoDiaria` é conferida na partida. O worker sincroniza na subida e depois a cada 24 h:
 

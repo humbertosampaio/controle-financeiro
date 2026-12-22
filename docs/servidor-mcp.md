@@ -19,6 +19,14 @@ Como registrar o servidor MCP (`src/ControleFinanceiro.Mcp`) no Claude Code e no
 
    Variável de ambiente vence o secret, mas a conexão com senha fica só no User Secret, nunca no `env` de um `.mcp.json` ou do `claude_desktop_config.json`. O guardrail e o `pre-commit` barram senha no `.mcp.json`. Sem o `Mcp:IdUsuario`, só o `verificar_servidor` responde.
 
+   O servidor também sincroniza pelo Open Finance e precisa da seção `Pluggy`, a mesma da API ([passo 5 do ambiente local](../desenvolvimento-local/ambiente-local.md)). Copie para ele todos os secrets `Pluggy:` da API:
+
+   ```powershell
+   dotnet user-secrets list --project src/ControleFinanceiro.WebApi | Select-String '^Pluggy:' | ForEach-Object { $chave, $valor = $_.Line -split ' = ', 2; dotnet user-secrets set $chave $valor --project src/ControleFinanceiro.Mcp }
+   ```
+
+   Sem a seção `Pluggy`, o servidor não sobe, e o motivo sai no stderr.
+
 3. **Servidor publicado** em `artifacts/mcp/` (ignorada pelo git):
 
    ```powershell
