@@ -212,15 +212,6 @@ internal static class ImportacaoExtensions
             (await api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "fatura-cartao-importada"))).Should().BeEmpty();
         }
 
-        /// <summary>Avança o relógio da API até o <paramref name="dia"/>, se ele for depois de hoje.</summary>
-        public void AvancarRelogioAte(DateOnly dia)
-        {
-            DateOnly hoje = DateOnly.FromDateTime(api.Relogio.GetLocalNow().DateTime);
-
-            if (dia > hoje)
-                api.Relogio.Advance(TimeSpan.FromDays(dia.DayNumber - hoje.DayNumber));
-        }
-
         private async Task CadastrarBeneficiariosPendentesAsync(Guid idUsuario, IReadOnlyList<Alias> pendentes)
         {
             if (pendentes.Count == 0)
