@@ -1,4 +1,5 @@
 using ArchUnitNET.xUnit;
+using Ardalis.SmartEnum.EFCore;
 using ControleFinanceiro.Infrastructure.Persistence;
 using System.Reflection;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
@@ -16,8 +17,9 @@ public sealed class ConversaoSmartEnumTests
 {
     private static readonly Assembly _persistence = typeof(PersistenceAssemblyMarker).Assembly;
 
+    /// <summary>A regra só olha a Persistence e o conversor: o EF e o Npgsql, que ela não cita, ficam de fora.</summary>
     private static readonly Architecture _arquitetura = new ArchLoader()
-        .LoadAssembliesIncludingDependencies(_persistence)
+        .LoadAssemblies(_persistence, typeof(SmartEnumConverter<,>).Assembly)
         .Build();
 
     /// <summary>
