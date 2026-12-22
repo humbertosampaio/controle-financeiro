@@ -31,16 +31,11 @@ public sealed class SincronizarEndpoint : Endpoint<SincronizarRequest, Sincroniz
 
     public override async Task HandleAsync(SincronizarRequest req, CancellationToken ct)
     {
-        Result<SincronizacaoDto, FalhaSincronizacao> sincronizacao =
-            await _sincronizacaoOpenFinanceAppService.SincronizarAsync(IdUsuario.From(req.IdUsuario), LerPeriodoEscolhido(req), ct);
-
-        if (!sincronizacao.TryGetValue(out SincronizacaoDto? sincronizada, out FalhaSincronizacao? falha))
-        {
-            await EnviarFalhaAsync(falha, ct);
-            return;
-        }
-
-        await Send.OkAsync(SincronizarResponse.Ler(sincronizada), ct);
+        await _sincronizacaoOpenFinanceAppService
+            .SincronizarAsync(IdUsuario.From(req.IdUsuario), LerPeriodoEscolhido(req), ct)
+            .Match(
+                sincronizada => Send.OkAsync(SincronizarResponse.Ler(sincronizada), ct),
+                falha => EnviarFalhaAsync(falha, ct));
     }
 
     /// <summary>O período do pedido, que o validator já conferiu: os dois campos ou nenhum, o início até o fim.</summary>
