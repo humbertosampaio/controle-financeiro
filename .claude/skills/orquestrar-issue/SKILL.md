@@ -108,7 +108,15 @@ A Execução (respostas e desvios) descreve só estrutura e regra: nunca valores
 
 ## 8. Fechamento e PR
 
-Com o fechamento concluído (PR mesclado, que a sessão de fechamento relata), marque-o na Execução e siga para a próxima sub-issue.
+O relatório do fechamento fica em `.claude/relatorios/<m>-fechamento.md`. Com o fechamento concluído, confira o merge por saída curta:
+
+```bash
+gh pr view <p> --json state,mergeCommit --jq '.state, .mergeCommit.oid'
+```
+
+Com `MERGED` e o hash do relatório, marque o fechamento na Execução, troque os commits das etapas pelos que o relatório lista como entraram na `main` (casando pelo assunto), acrescente aos Desvios os que ele traz, registre os commits da seção Refino dele e siga para a próxima sub-issue.
+
+Com o fechamento `parado em <passo>`, confira em `list_sessions` (`linked: true`) que a sessão anterior parou (ela grava o relatório também enquanto espera o dono) e inicie outra sessão de fechamento como na seção 5, com o mesmo prompt: ela retoma pelo relatório, como no [Estado do fechamento](../revisar-mudanca/SKILL.md#estado-do-fechamento).
 
 ## 9. Passar a vez
 
