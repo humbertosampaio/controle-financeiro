@@ -101,11 +101,10 @@ Com os passos da etapa feitos, rode:
 ```bash
 dotnet build ControleFinanceiro.slnx
 dotnet test ControleFinanceiro.slnx --no-build --filter "FullyQualifiedName!~ControleFinanceiro.WebApi.Tests&FullyQualifiedName!~ControleFinanceiro.Mcp.Tests"
-filtro=$(git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-afetados.mjs); echo "integração: ${filtro:-nenhum}"
-filtro_mcp=$(git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-afetados.mjs --mcp); echo "servidor MCP: ${filtro_mcp:-nenhum}"
+git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-integracao.mjs
 ```
 
-e os testes de integração afetados, como no [passo 2 da `revisar-mudanca`](../revisar-mudanca/SKILL.md#2-gates-mecânicos). Se a etapa toca `scripts/harness/`, `.claude/`, `docs/` ou um `CLAUDE.md`, rode também os testes do harness da mesma lista. Etapa que só toca instruções e scripts do harness dispensa o build e os testes do .NET.
+A última linha roda os testes de integração afetados, como no [passo 2 da `revisar-mudanca`](../revisar-mudanca/SKILL.md#2-gates-mecânicos). Se a etapa toca `scripts/harness/`, `.claude/`, `docs/` ou um `CLAUDE.md`, rode também os testes do harness da mesma lista. Etapa que só toca instruções e scripts do harness dispensa o build e os testes do .NET.
 
 Algum vermelho: corrija antes de relatar. A revisão por agentes não roda aqui: ela é da sessão de fechamento, numa rodada só para o PR inteiro.
 

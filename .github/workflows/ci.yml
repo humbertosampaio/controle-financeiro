@@ -64,6 +64,9 @@ jobs:
       - name: Testes do script de testes afetados
         run: node --test scripts/harness/testes-afetados.test.mjs
 
+      - name: Testes do script de testes de integração
+        run: node --test scripts/harness/testes-integracao.test.mjs
+
       - name: Testes do script dos CLAUDE.md de pasta
         run: node --test scripts/harness/claude-md-aplicaveis.test.mjs
 
