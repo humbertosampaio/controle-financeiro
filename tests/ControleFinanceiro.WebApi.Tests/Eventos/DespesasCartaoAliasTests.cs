@@ -84,7 +84,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
         await _api.ProcessarOutboxAsync();
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte(outroTexto));
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte(outroTexto));
         await _api.ProcessarOutboxAsync();
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, outroTexto);

@@ -168,7 +168,7 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     public async Task Post_Quando_ParcelaDaFaturaSeguinte_Deve_CobrarAParcelaSeguinteNaMesmaDespesa(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte());
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         TransacaoCartao seguinte = (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Single(t => t.Parcela == fatura.ParcelaSeguinte);
 
