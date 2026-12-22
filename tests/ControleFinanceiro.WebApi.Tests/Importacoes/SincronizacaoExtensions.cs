@@ -135,6 +135,18 @@ internal static class SincronizacaoExtensions
             api.ResponderCartoesAsync(estado, (cartao, faturas));
 
         /// <summary>
+        /// As duas conexões sem contas, e o cartão das <paramref name="faturas"/> na segunda, como o
+        /// <see cref="ResponderCartaoAsync(ApiComPostgresFixture, CartaoOpenFinance, Fatura[])"/>, com a conta-cartão do
+        /// <see cref="CriarCartaoOpenFinance"/>.
+        /// </summary>
+        /// <param name="faturas">Do <paramref name="banco"/>; a primeira dá os finais do cartão.</param>
+        public async Task ResponderApenasCartaoAsync(Guid idCartaoPluggy, Banco banco, params Fatura[] faturas)
+        {
+            await api.ResponderConexoesSemContasAsync(banco);
+            await api.ResponderCartaoAsync(CriarCartaoOpenFinance(idCartaoPluggy, banco, faturas[0]), faturas);
+        }
+
+        /// <summary>
         /// Como o <see cref="ResponderCartaoAsync(ApiComPostgresFixture, CartaoOpenFinance, Fatura[])"/>, com uma
         /// conta-cartão para cada um dos <paramref name="cartoes"/>, na ordem, todos do mesmo banco.
         /// </summary>
@@ -342,6 +354,15 @@ internal static class SincronizacaoExtensions
                 PrioridadeSegundaPagina);
         }
 
+        /// <summary>Avança o relógio da API até o <paramref name="dia"/>, se ele for depois de hoje.</summary>
+        private void AvancarRelogioAte(DateOnly dia)
+        {
+            DateOnly hoje = DateOnly.FromDateTime(api.Relogio.GetLocalNow().DateTime);
+
+            if (dia > hoje)
+                api.Relogio.Advance(TimeSpan.FromDays(dia.DayNumber - hoje.DayNumber));
+        }
+
         private Task ResponderFalhaAsync(RequestModel pedido, HttpStatusCode status)
         {
             return api.PluggySimulada.Administracao.PostMappingAsync(new MappingModel
@@ -371,6 +392,19 @@ internal static class SincronizacaoExtensions
                 },
             });
         }
+    }
+
+    /// <summary>
+    /// A conta-cartão da <paramref name="fatura"/>, com o primeiro final dela como principal e os demais como adicionais:
+    /// na <see cref="FaturaDeTeste"/>, o físico e o virtual.
+    /// </summary>
+    public static CartaoOpenFinance CriarCartaoOpenFinance(Guid idCartaoPluggy, Banco banco, Fatura fatura)
+    {
+        return CartaoOpenFinance.Criar(
+            banco,
+            (ReferenciaOpenFinance)idCartaoPluggy.ToString(),
+            sufixoPrincipal: fatura.Sufixos[0],
+            sufixosAdicionais: fatura.Sufixos.Skip(1));
     }
 
     private static RequestModel PedirTransacoes(Guid idConta)

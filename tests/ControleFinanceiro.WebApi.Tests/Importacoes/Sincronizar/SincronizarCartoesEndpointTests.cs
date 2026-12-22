@@ -1,13 +1,18 @@
 using AutoFixture.Xunit2;
+using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
+using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using Pluggy.SDK.Model;
 using System.Net;
@@ -101,7 +106,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         await _api.SincronizarComSucessoAsync(idUsuario);
         Fatura seguinte = fatura.NaFaturaSeguinte();
         await _api.PluggySimulada.ResetarAsync();
-        await ResponderCartaoAsync(idCartaoPluggy, fatura.Banco, completa, seguinte);
+        await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, completa, seguinte);
 
         SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
 
@@ -138,7 +143,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         Fatura completa = fatura.Completa();
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extrato);
-        await _api.ResponderCartaoAsync(CriarCartaoOpenFinance(idCartaoPluggy, fatura.Banco, completa), completa);
+        await _api.ResponderCartaoAsync(SincronizacaoExtensions.CriarCartaoOpenFinance(idCartaoPluggy, fatura.Banco, completa), completa);
         await _api.ResponderFaturasComFalhaAsync(idCartaoPluggy, HttpStatusCode.InternalServerError);
 
         SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
@@ -253,7 +258,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         EstadoConexaoDeTeste autorizacaoExpirada = EstadoConexaoDeTeste.Atualizada with { Status = ItemStatus.LOGIN_ERROR };
         await _api.ResponderConexoesSemContasAsync(fatura.Banco);
-        await _api.ResponderCartaoAsync(CriarCartaoOpenFinance(idCartaoPluggy, fatura.Banco, completa), autorizacaoExpirada, completa);
+        await _api.ResponderCartaoAsync(SincronizacaoExtensions.CriarCartaoOpenFinance(idCartaoPluggy, fatura.Banco, completa), autorizacaoExpirada, completa);
 
         SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
 
@@ -282,6 +287,269 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         (await _api.ListarPeriodosPedidosAsync(idCartaoPluggy)).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaACadaLado);
     }
 
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_PrincipalSemComprasNaFatura_Deve_GravarAImportacaoDeleApenasComOPagamentoAnterior(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura apenasVirtual = fatura.ApenasLancamentosFinal(fatura.SufixoVirtual);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, apenasVirtual);
+        await _api.ResponderConexoesSemContasAsync(fatura.Banco);
+        await _api.ResponderCartaoAsync(SincronizacaoExtensions.CriarCartaoOpenFinance(idCartaoPluggy, fatura.Banco, fatura.Completa()), apenasVirtual);
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        Cartao principal = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.EhPrincipal);
+        principal.Sufixo.Should().Be(fatura.SufixoFisico);
+        ImportacaoFatura importacaoPrincipal = (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>()))
+            .Should().ContainSingle(i => i.IdCartao == principal.Id).Subject;
+        importacaoPrincipal.Lidas.Should().Be(0);
+        importacaoPrincipal.PagamentosAnteriores.Should().Equal(fatura.PagamentoFaturaAnterior);
+        (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Should().NotContain(t => t.IdCartao == principal.Id);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaSemPagamentoAnterior_Deve_AvisarEGravar(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura semPagamento = fatura.SemPagamentoFaturaAnterior();
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, semPagamento);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        ObterImportacaoUnica(corpo).AvisoPagamentoFaturaAnterior.Should().Be(
+            "A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se a fonte mudou a forma do lançamento.");
+        (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(semPagamento.Lancamentos);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_CartaoCadastradoComOutroDiaVencimento_Deve_AvisarDoCicloSemMudarOVencimentoCadastrado(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        AdicionarCartaoRequest cartao,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.Completa());
+        // O dia seguinte ao do vencimento da fatura, ou o primeiro quando ela vence no último dia cadastrável: nos dois, o
+        // vencimento fica fora da tolerância do ciclo do cartão, que só aceita a fatura que vence no dia dele ou depois.
+        DiaVencimentoCartao diaForaCiclo = (DiaVencimentoCartao)(fatura.Vencimento.Value.Day % DiaVencimentoCartao.Maximo + 1);
+        Guid idCartao = await _api.AdicionarCartaoAsync(
+            idUsuario,
+            cartao with { Banco = fatura.Banco, Sufixo = fatura.SufixoFisico, DiaVencimento = diaForaCiclo, Papel = PapelCartao.Principal });
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        ObterImportacaoUnica(corpo).AvisoVencimentoCicloCartoes.Should().Be(
+            "O vencimento da fatura não fecha com o dia de vencimento cadastrado no cartão: confira a data do vencimento e o ciclo do cartão.");
+        (await _api.ObterTodosAsync(db => db.Cartoes))
+            .Single(c => c.Id == IdCartao.From(idCartao))
+            .CicloFatura.DiaVencimento.Should().Be(diaForaCiclo);
+    }
+
+    // A troca passa pela EX_cartoes_principal_banco, verificada no fim da transação: o novo principal e o anterior são
+    // gravados no mesmo commit da importação. A fatura já importada é pulada, então a troca vem com a fatura seguinte.
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_PrincipalDaFonteMuda_Deve_GravarOAnteriorComoSubstituido(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura completa = fatura.Completa();
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        CartaoOpenFinance comVirtualPrincipal = CartaoOpenFinance.Criar(
+            fatura.Banco,
+            (ReferenciaOpenFinance)idCartaoPluggy.ToString(),
+            fatura.SufixoVirtual,
+            sufixosAdicionais: []);
+        await _api.PluggySimulada.ResetarAsync();
+        await _api.ResponderConexoesSemContasAsync(fatura.Banco);
+        await _api.ResponderCartaoAsync(comVirtualPrincipal, completa, fatura.NaFaturaSeguinte());
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        corpo.Conexoes[1].Cartoes.Single().Faturas!.Novas.Should().ContainSingle().Which.Importacao.Should().NotBeNull();
+        List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
+        cartoes.Single(c => c.Sufixo == fatura.SufixoFisico).Papel.Should().Be(PapelCartao.Substituido);
+        cartoes.Single(c => c.Sufixo == fatura.SufixoVirtual).Papel.Should().Be(PapelCartao.Principal);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_BeneficiariosSemAlias_Deve_GravarAsTransacoesSemDespesaEContarOsTextosPendentes(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura completa = fatura.Completa();
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, completa);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(completa.Lancamentos);
+        (await _api.ObterTodosAsync(db => db.Despesas)).Should().BeEmpty();
+        ListarPendenciasBeneficiarioResponse pendencias = await _api.ListarPendenciasBeneficiarioAsync(idUsuario);
+        ObterImportacaoUnica(corpo).BeneficiariosSemAlias.Should().Be(pendencias.Pendencias.Count);
+    }
+
+    // A fatura seguinte, com o vencimento em outro mês, não muda o que já foi gravado: só a transação nova pega o mês dela.
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaSeguinteComOutroVencimento_Deve_ManterOMesDasTransacoesJaGravadas(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.Completa(), fatura.NaFaturaSeguinte());
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        List<TransacaoCartao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>());
+        transacoes.Should().ContainSingle(t => t.Parcela == fatura.ParcelaSeguinte)
+            .Which.MesVencimentoFatura.Should().Be(fatura.MesVencimento.Posterior());
+        transacoes.Where(t => t.Parcela != fatura.ParcelaSeguinte).Should()
+            .HaveSameCount(fatura.Completa().Lancamentos)
+            .And.OnlyContain(t => t.MesVencimentoFatura == fatura.MesVencimento);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ParcelaSeguinteNaFaturaSeguinte_Deve_GravarUmaTransacaoNovaSemMudarADespesaParcelada(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura completa = fatura.Completa();
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        Pagamento[] pagamentosAntes = ObterPagamentos((await _api.ObterParceladasAsync()).Single());
+        await _api.PluggySimulada.ResetarAsync();
+        await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, completa, fatura.NaFaturaSeguinte());
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        List<TransacaoCartao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>());
+        transacoes.Should().HaveCount(completa.Lancamentos.Count + 1);
+        transacoes.Where(t => t.EhParcelada).Select(t => t.Parcela).Should().BeEquivalentTo([fatura.Parcela, fatura.ParcelaSeguinte]);
+        DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Should().ContainSingle().Subject;
+        ObterPagamentos(despesa).Should().Equal(pagamentosAntes);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_CompraParcelada_Deve_CriarADespesaParceladaNoCartaoEBeneficiarioDelaComAsAnterioresPagas(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.Completa());
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Should().ContainSingle().Subject;
+        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
+        Beneficiario beneficiario = (await _api.ObterTodosAsync(db => db.Beneficiarios))
+            .Single(b => b.PossuiAlias(fatura.CompraParcelada.AliasTextoBeneficiario!));
+        despesa.IdCartao.Should().Be(fisico.Id);
+        despesa.IdBeneficiario.Should().Be(beneficiario.Id);
+        despesa.DataOcorrencia.Should().Be(fatura.CompraParcelada.Data);
+        despesa.Parcelas
+            .Where(p => p.Pagamento.EstaPago)
+            .Select(p => p.NumeroParcela)
+            .Should()
+            .BeEquivalentTo(Enumerable.Range(start: 1, count: fatura.Parcela.QuantidadeParcelasAnteriores));
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ComprasParceladasGemeas_Deve_CriarUmaDespesaParaCada(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura comGemea = fatura.ComCompraParceladaGemea();
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, comGemea);
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        (await _api.ObterParceladasAsync()).Should()
+            .HaveSameCount(comGemea.LancamentosCartao(fatura.SufixoFisico).Where(l => l == fatura.CompraParcelada));
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_DoisUsuariosComAMesmaFatura_Deve_CriarUmaDespesaParaCada(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarUsuarioRequest cadastroOutroUsuario,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura completa = fatura.Completa();
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
+        Guid idOutroUsuario = await _api.CadastrarUsuarioAsync(cadastroOutroUsuario);
+        await _api.ResolverBeneficiariosFaturaAsync(idOutroUsuario, completa);
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        await _api.SincronizarComSucessoAsync(idOutroUsuario);
+
+        (await _api.ObterParceladasAsync()).Select(d => d.IdUsuario).Should()
+            .BeEquivalentTo([IdUsuario.From(idUsuario), IdUsuario.From(idOutroUsuario)]);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Deve_CriarUmaAdiadaCobradaEPendenteParaCadaCompraAVista(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.Completa());
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        List<TransacaoCartao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>());
+        List<DespesaAdiada> adiadas = await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>());
+        adiadas
+            .Select(d => transacoes.Single(t => t.Id == d.Cobranca!.IdTransacao).Descricao)
+            .Should()
+            .BeEquivalentTo(fatura.ComprasAVista.Select(c => c.Descricao));
+        adiadas.Should().AllSatisfy(adiada =>
+        {
+            TransacaoCartao compra = transacoes.Single(t => t.Id == adiada.Cobranca!.IdTransacao);
+            adiada.Cobranca.Should().Be(new Cobranca(compra.Id, compra.ValorAbsoluto));
+            adiada.Pagamento.Status.Should().Be(StatusPagamento.Pendente);
+            adiada.Pagamento.DataProjetada.Should().Be(fatura.Vencimento);
+        });
+    }
+
+    // Os cartões vencem no dia do vencimento da fatura, e o banco o empurrou alguns dias: a adiada e a parcela da fatura
+    // vencem na data exata, e as parcelas que não estão nela, no dia do cartão.
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_VencimentoEmpurradoPeloBanco_Deve_CriarAsDespesasDaFaturaNaDataExata(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.ComVencimentoEmpurrado());
+        await _api.ResolverCartoesFaturaAsync(idUsuario, fatura.Completa());
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        DespesaAdiada adiada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        adiada.Pagamento.DataProjetada.Should().Be(fatura.VencimentoEmpurrado);
+        ParcelaDespesa[] parcelas = (await _api.ObterParceladasAsync()).Single().Parcelas.ToArray();
+        parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).Pagamento.DataProjetada.Should().Be(fatura.VencimentoEmpurrado);
+        parcelas
+            .Where(p => p.NumeroParcela != fatura.Parcela.Numero)
+            .Should()
+            .OnlyContain(p => p.Pagamento.DataProjetada.Day == fatura.Vencimento.Value.Day);
+    }
+
+    /// <summary>A importação da única fatura do único cartão da segunda conexão.</summary>
+    private static SincronizarResponse.ImportacaoFatura ObterImportacaoUnica(SincronizarResponse corpo) =>
+        corpo.Conexoes[1].Cartoes.Single().Faturas!.Novas.Single().Importacao!;
+
+    private static Pagamento[] ObterPagamentos(DespesaParcelada despesa) =>
+        despesa.Parcelas.OrderBy(p => p.NumeroParcela).Select(p => p.Pagamento).ToArray();
+
     /// <summary>
     /// O usuário cadastrado, com os beneficiários das <paramref name="faturas"/> e a Pluggy simulada trazendo o cartão
     /// delas, o físico como principal e o virtual como adicional.
@@ -292,25 +560,9 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         foreach (Fatura fatura in faturas)
             await _api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura);
 
-        await ResponderCartaoAsync(idCartaoPluggy, faturas[0].Banco, faturas);
+        await _api.ResponderApenasCartaoAsync(idCartaoPluggy, faturas[0].Banco, faturas);
 
         return idUsuario;
-    }
-
-    private async Task ResponderCartaoAsync(Guid idCartaoPluggy, Banco banco, params Fatura[] faturas)
-    {
-        await _api.ResponderConexoesSemContasAsync(banco);
-        await _api.ResponderCartaoAsync(CriarCartaoOpenFinance(idCartaoPluggy, banco, faturas[0]), faturas);
-    }
-
-    /// <summary>A conta-cartão da <paramref name="fatura"/>, com o físico como principal e o virtual como adicional.</summary>
-    private static CartaoOpenFinance CriarCartaoOpenFinance(Guid idCartaoPluggy, Banco banco, Fatura fatura)
-    {
-        return CartaoOpenFinance.Criar(
-            banco,
-            (ReferenciaOpenFinance)idCartaoPluggy.ToString(),
-            sufixoPrincipal: fatura.Sufixos[0],
-            sufixosAdicionais: fatura.Sufixos.Skip(1));
     }
 
     private DateOnly Hoje() => DateOnly.FromDateTime(_api.Relogio.GetLocalNow().DateTime);

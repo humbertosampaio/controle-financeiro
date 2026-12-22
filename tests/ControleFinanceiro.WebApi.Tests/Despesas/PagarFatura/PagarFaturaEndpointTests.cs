@@ -182,6 +182,26 @@ public sealed class PagarFaturaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Post_Quando_OutraSaidaJaPagouAFatura_Deve_RetornarConflito(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
+        DespesaAdiada fisico = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        Transacao outraSaida = await _api.ObterTransacaoAsync(idUsuario, extrato.OutraSaida);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.IdCartao, fisico.MesReferencia));
+
+        using HttpResponseMessage resposta = await _api.PagarFaturaAsync(idUsuario, requisicao.Pagando(outraSaida, fisico.IdCartao, fisico.MesReferencia));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("idCartao");
+        (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).Pagamento.IdTransacao.Should().Be(saida.Id);
+    }
+
+    [Theory, ApiAutoData]
     public async Task Post_Quando_TransacaoNaoExiste_Deve_RetornarNaoEncontrado(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,

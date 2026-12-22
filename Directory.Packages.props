@@ -63,5 +63,7 @@
     <PackageVersion Include="TngTech.ArchUnitNET.xUnit" Version="0.13.5" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <!-- Dependência transitiva (NSwag na WebApi, Aspire no AppHost) forçada à versão que corrige a GHSA-r5w3-c3gf-w53h; sai quando os pacotes que a trazem já a exigirem. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>

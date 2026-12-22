@@ -51,7 +51,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         await _api.ConciliarComSucessoAsync(idUsuario);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte());
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte());
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
@@ -75,7 +75,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
         await _api.ConciliarComSucessoAsync(idUsuario);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         await _api.AtribuirAliasAsync(idUsuario, despesa.IdBeneficiario, outroTexto);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.ComParcelaSeguinte(outroTexto));
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte(outroTexto));
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 
