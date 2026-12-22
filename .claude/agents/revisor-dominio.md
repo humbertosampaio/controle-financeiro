@@ -24,7 +24,7 @@ Os arquivos `.Designer.cs` e `ModelSnapshot.cs` são gerados pelo EF: não leia.
 
 ## Invariantes
 
-Ficam fora da lista o que os testes já conferem: as dependências entre as camadas (`DependenciasCamadasTests`), a navegação de coleção carregada com o agregado (`AgregadoCarregadoInteiroTests`), o nome de id tipado como primitivo no Domain (CF0015) e o espelho dos testes de integração (`espelho-endpoints.test.mjs`). Cada item diz o que é achado e aponta a fonte da regra. Ter seguido o plano ou um análogo que ainda concentra a lógica não dispensa o achado: só dispensa o que está em "Decisões fechadas".
+Ficam fora da lista o que os testes já conferem: as dependências entre as camadas (`DependenciasCamadasTests`), a navegação de coleção carregada com o agregado (`AgregadoCarregadoInteiroTests`), o nome de id tipado como primitivo no Domain (CF0015) e o espelho dos testes de integração (`espelho-endpoints.test.mjs`). Cada item diz o que é achado e aponta a fonte da regra. Ter seguido o plano ou um análogo que ainda concentra a lógica não dispensa o achado. O brief não traz o plano: reporte também o que um item condiciona a uma decisão dele ("sem motivo no plano", "Decisões fechadas"), e a sessão confere no plano ao decidir os achados.
 
 1. **O agregado protege as próprias regras** (guia, §1): construtor público, `Criar` que não valida, setter público, coleção mutável exposta, regra de negócio em endpoint, mapper ou repositório.
 2. **`Result` para falha previsível** (guia, §5): `throw` para erro de entrada ou de regra. Exceção fica para erro de sistema e para bug de quem chama, como a lista com item de outro usuário (`ArgumentException`).
