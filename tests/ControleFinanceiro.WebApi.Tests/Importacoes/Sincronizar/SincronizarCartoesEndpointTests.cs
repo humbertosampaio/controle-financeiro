@@ -225,6 +225,24 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         (await _api.ContarPedidosFaturasAsync(idCartaoPluggy)).Should().Be(0);
     }
 
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_PeriodoEscolhido_Deve_PedirOPeriodoEscolhidoEGravarAFaturaDele(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.Completa());
+        Periodo escolhido = Periodo.Criar(fatura.MesVencimento.Anterior().Inicio, fatura.Vencimento).Value;
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario, escolhido);
+
+        SincronizarResponse.FaturasCartao faturas = corpo.Conexoes[1].Cartoes.Single().Faturas!;
+        faturas.Periodo.Should().Be(new SincronizarResponse.Periodo(escolhido.Inicio, escolhido.Fim));
+        faturas.Novas.Should().ContainSingle().Which.Importacao.Should().NotBeNull();
+        Periodo escolhidoComUmDiaACadaLado = escolhido.Ampliado(diasAntes: 1, diasDepois: 1);
+        (await _api.ListarPeriodosPedidosAsync(idCartaoPluggy)).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaACadaLado);
+    }
+
     /// <summary>
     /// O usuário cadastrado, com os beneficiários das <paramref name="faturas"/> e a Pluggy simulada trazendo o cartão
     /// delas, o físico como principal e o virtual como adicional.
