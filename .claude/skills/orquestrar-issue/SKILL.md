@@ -79,7 +79,7 @@ dotnet build ControleFinanceiro.slnx -v q 2>&1 | tail -n 3
 dotnet test ControleFinanceiro.slnx --no-build --filter "FullyQualifiedName!~ControleFinanceiro.WebApi.Tests&FullyQualifiedName!~ControleFinanceiro.Mcp.Tests" 2>&1 | grep -iE "passed!|failed!|aprovado!|com falha!"
 ```
 
-- os commits batem com os passos da etapa, um por passo;
+- os commits batem com os passos da etapa, um por passo, mais os de refino que o relatório lista;
 - `git status --short` vazio;
 - build sem erro e testes passando (só a contagem).
 

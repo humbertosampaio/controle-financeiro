@@ -143,6 +143,9 @@ Grave o relatório em `.claude/relatorios/<n>-etapa-<k>.md` (a pasta está no `.
 ## Perguntas ao dono
 <cada pergunta e a resposta dele; "nenhuma">
 
+## Refino
+<cada commit docs(harness) da etapa e a regra que ele passa a exigir; "nenhum">
+
 ## Em aberto
 <o que ficou para depois e para quem; "nada">
 ```
