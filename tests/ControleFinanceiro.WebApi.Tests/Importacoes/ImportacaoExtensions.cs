@@ -95,7 +95,7 @@ internal static class ImportacaoExtensions
             await api.CadastrarBeneficiariosPendentesAsync(idUsuario, pendencias.Pendencias.Select(p => (Alias)p.Texto).ToArray());
         }
 
-        /// <summary>A fatura completa importada depois de cadastrados os cartões, os beneficiários e as categorias dela.</summary>
+        /// <summary>A fatura completa importada depois de cadastrados os cartões e os beneficiários dela.</summary>
         public async Task<SincronizarResponse.ImportacaoFatura> ResolverEImportarFaturaAsync(Guid idUsuario, FaturaDeTeste cenario)
         {
             Fatura fatura = cenario.Completa();
