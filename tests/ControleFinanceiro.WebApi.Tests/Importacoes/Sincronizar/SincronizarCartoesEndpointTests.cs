@@ -1,3 +1,4 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
@@ -175,6 +176,44 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>())).Should()
             .HaveCount(FaturaDeTeste.QuantidadeCartoes)
             .And.OnlyContain(i => i.Vencimento == fatura.Vencimento);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaRecusadaTrocaOPrincipalPorUmCartaoNovo_Deve_ManterOPrincipalAoGravarOutroCartao(
+        CadastrarUsuarioRequest cadastro,
+        [Frozen] Banco banco,
+        FaturaDeTeste fatura,
+        FaturaDeTeste faturaOutroCartao,
+        SufixoCartao sufixoPrincipalNovo,
+        Guid idCartaoPluggy,
+        Guid idOutroCartaoPluggy)
+    {
+        Fatura completa = fatura.Completa();
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        CartaoOpenFinance comPrincipalNovo = CartaoOpenFinance.Criar(
+            banco,
+            (ReferenciaOpenFinance)idCartaoPluggy.ToString(),
+            sufixoPrincipalNovo,
+            sufixosAdicionais: [fatura.SufixoVirtual]);
+        Fatura outroCartao = faturaOutroCartao.SemPagamentoFaturaAnterior();
+        CartaoOpenFinance outroCartaoSemPrincipal = CartaoOpenFinance.Criar(
+            banco,
+            (ReferenciaOpenFinance)idOutroCartaoPluggy.ToString(),
+            sufixoPrincipal: null,
+            sufixosAdicionais: outroCartao.Sufixos);
+        await _api.PluggySimulada.ResetarAsync();
+        await _api.ResponderConexoesSemContasAsync(banco);
+        await _api.ResponderCartoesAsync((comPrincipalNovo, [completa, fatura.ComVencimentoEmpurrado()]), (outroCartaoSemPrincipal, [outroCartao]));
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        IReadOnlyList<SincronizarResponse.Cartao> cartoesSincronizados = corpo.Conexoes[1].Cartoes;
+        cartoesSincronizados[0].Faturas!.Novas.Should().ContainSingle().Which.Recusa!.Codigo.Should().Be("Importacoes.FaturaJaImportadaComOutroVencimento");
+        cartoesSincronizados[1].Faturas!.Novas.Should().ContainSingle().Which.Importacao.Should().NotBeNull();
+        List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
+        cartoes.Should().ContainSingle(c => c.Papel == PapelCartao.Principal).Which.Sufixo.Should().Be(fatura.SufixoFisico);
+        cartoes.Should().NotContain(c => c.Sufixo == sufixoPrincipalNovo);
     }
 
     [Theory, ApiAutoData]

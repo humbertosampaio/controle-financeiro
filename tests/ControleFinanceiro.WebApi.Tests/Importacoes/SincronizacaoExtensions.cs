@@ -131,18 +131,40 @@ internal static class SincronizacaoExtensions
             api.ResponderCartaoAsync(cartao, EstadoConexaoDeTeste.Atualizada, faturas);
 
         /// <summary>Como o outro, com a segunda conexão no <paramref name="estado"/>.</summary>
-        public async Task ResponderCartaoAsync(CartaoOpenFinance cartao, EstadoConexaoDeTeste estado, params Fatura[] faturas)
+        public Task ResponderCartaoAsync(CartaoOpenFinance cartao, EstadoConexaoDeTeste estado, params Fatura[] faturas) =>
+            api.ResponderCartoesAsync(estado, (cartao, faturas));
+
+        /// <summary>
+        /// Como o <see cref="ResponderCartaoAsync(ApiComPostgresFixture, CartaoOpenFinance, Fatura[])"/>, com uma
+        /// conta-cartão para cada um dos <paramref name="cartoes"/>, na ordem, todos do mesmo banco.
+        /// </summary>
+        public Task ResponderCartoesAsync(params (CartaoOpenFinance Cartao, Fatura[] Faturas)[] cartoes) =>
+            api.ResponderCartoesAsync(EstadoConexaoDeTeste.Atualizada, cartoes);
+
+        private async Task ResponderCartoesAsync(EstadoConexaoDeTeste estado, params (CartaoOpenFinance Cartao, Fatura[] Faturas)[] cartoes)
         {
             Guid idItem = Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao);
-            Guid idCartao = Guid.Parse(cartao.Referencia);
+
+            api.AvancarRelogioAte(cartoes.SelectMany(c => c.Faturas).Max(f => f.Vencimento)!);
+            await api.ResponderItemAsync(
+                idItem,
+                _conectores[cartoes[0].Cartao.Banco],
+                cartoes.Select(c => CriarContaCartao(idItem, c.Cartao)).ToArray(),
+                estado);
+
+            foreach ((CartaoOpenFinance cartao, Fatura[] faturas) in cartoes)
+                await api.ResponderFaturasAsync(Guid.Parse(cartao.Referencia), faturas);
+        }
+
+        /// <summary>As <paramref name="faturas"/> no <c>/bills</c> do cartão e os lançamentos e pagamentos delas na <c>/v2/transactions</c>.</summary>
+        private async Task ResponderFaturasAsync(Guid idCartao, Fatura[] faturas)
+        {
             Bill[] faturasPluggy = faturas.Select(CriarFatura).ToArray();
             Transaction[] transacoes = faturas
                 .Zip(faturasPluggy)
                 .SelectMany(par => CriarTransacoes(idCartao, par.Second, par.First))
                 .ToArray();
 
-            api.AvancarRelogioAte(faturas.Max(f => f.Vencimento)!);
-            await api.ResponderItemAsync(idItem, _conectores[cartao.Banco], [CriarContaCartao(idItem, cartao)], estado);
             await api.ResponderAsync(
                 new RequestModel { Path = RotaFaturas, Methods = ["GET"], Params = [Parametro(ParametroConta, idCartao.ToString())] },
                 new PageResults<Bill> { Results = faturasPluggy.ToList() },
