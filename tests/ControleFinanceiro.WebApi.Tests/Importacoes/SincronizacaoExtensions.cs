@@ -55,6 +55,9 @@ internal static class SincronizacaoExtensions
 
     private const int PrioridadePrimeiraPagina = 2;
 
+    /// <summary>A prioridade das faturas do cartão, abaixo da falha da mesma rota.</summary>
+    private const int PrioridadeFaturas = 2;
+
     private static readonly Dictionary<Banco, long> _conectores = new()
     {
         [Banco.C6] = ConectoresPluggy.C6,
@@ -124,7 +127,11 @@ internal static class SincronizacaoExtensions
         /// </summary>
         /// <param name="cartao">Com a referência no formato da Pluggy, o id da conta-cartão.</param>
         /// <param name="faturas">Do banco do cartão.</param>
-        public async Task ResponderCartaoAsync(CartaoOpenFinance cartao, params Fatura[] faturas)
+        public Task ResponderCartaoAsync(CartaoOpenFinance cartao, params Fatura[] faturas) =>
+            api.ResponderCartaoAsync(cartao, EstadoConexaoDeTeste.Atualizada, faturas);
+
+        /// <summary>Como o outro, com a segunda conexão no <paramref name="estado"/>.</summary>
+        public async Task ResponderCartaoAsync(CartaoOpenFinance cartao, EstadoConexaoDeTeste estado, params Fatura[] faturas)
         {
             Guid idItem = Guid.Parse(ApiComPostgresFixture.ItemSegundaConexao);
             Guid idCartao = Guid.Parse(cartao.Referencia);
@@ -135,16 +142,25 @@ internal static class SincronizacaoExtensions
                 .ToArray();
 
             api.AvancarRelogioAte(faturas.Max(f => f.Vencimento)!);
-            await api.ResponderItemAsync(idItem, _conectores[cartao.Banco], [CriarContaCartao(idItem, cartao)], EstadoConexaoDeTeste.Atualizada);
+            await api.ResponderItemAsync(idItem, _conectores[cartao.Banco], [CriarContaCartao(idItem, cartao)], estado);
             await api.ResponderAsync(
                 new RequestModel { Path = RotaFaturas, Methods = ["GET"], Params = [Parametro(ParametroConta, idCartao.ToString())] },
-                new PageResults<Bill> { Results = faturasPluggy.ToList() });
+                new PageResults<Bill> { Results = faturasPluggy.ToList() },
+                PrioridadeFaturas);
             await api.ResponderTransacoesAsync(idCartao, transacoes);
         }
 
         /// <summary>A <c>/v2/transactions</c> da conta passa a responder <paramref name="status"/>.</summary>
         public Task ResponderTransacoesComFalhaAsync(Guid idConta, HttpStatusCode status) =>
             api.ResponderFalhaAsync(PedirTransacoes(idConta), status);
+
+        /// <summary>O <c>/bills</c> do cartão passa a responder <paramref name="status"/>.</summary>
+        public Task ResponderFaturasComFalhaAsync(Guid idCartao, HttpStatusCode status)
+        {
+            RequestModel pedido = new() { Path = RotaFaturas, Methods = ["GET"], Params = [Parametro(ParametroConta, idCartao.ToString())] };
+
+            return api.ResponderFalhaAsync(pedido, status);
+        }
 
         /// <summary>As duas conexões, atualizadas e sem contas, no banco <paramref name="banco"/>.</summary>
         public async Task ResponderConexoesSemContasAsync(Banco banco)

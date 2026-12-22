@@ -1,4 +1,3 @@
-using AutoFixture.Kernel;
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
@@ -478,26 +477,4 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
     }
 
     private DateOnly Hoje() => DateOnly.FromDateTime(_api.Relogio.GetLocalNow().DateTime);
-
-    /// <summary>Só os tipos de conta que a Pluggy informa: corrente e poupança.</summary>
-    private sealed class SincronizacaoAutoDataAttribute : AutoDataAttribute
-    {
-        public SincronizacaoAutoDataAttribute()
-            : base(() =>
-            {
-                ApiFixture fixture = ApiFixture.Create();
-                fixture.Customizations.Insert(index: 0, new ElementsBuilder<TipoConta>(TipoConta.ContaCorrente, TipoConta.ContaPoupanca));
-                return fixture;
-            })
-        {
-        }
-    }
-
-    private sealed class InlineSincronizacaoAutoDataAttribute : InlineAutoDataAttribute
-    {
-        public InlineSincronizacaoAutoDataAttribute(params object[] valores)
-            : base(new SincronizacaoAutoDataAttribute(), valores)
-        {
-        }
-    }
 }

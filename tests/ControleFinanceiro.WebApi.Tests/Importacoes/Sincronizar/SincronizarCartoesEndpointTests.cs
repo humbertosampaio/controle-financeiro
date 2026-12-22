@@ -8,6 +8,7 @@ using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.Sincronizar;
 
@@ -125,6 +126,83 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         mensagens.Should().HaveCount(FaturaDeTeste.QuantidadeCartoes);
     }
 
+    [Theory, SincronizacaoAutoData]
+    public async Task Post_Quando_FaturasDoCartaoFalham_Deve_RecusarApenasOCartaoComoIndisponivelEGravarAConta(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura completa = fatura.Completa();
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extrato);
+        await _api.ResponderCartaoAsync(CriarCartaoOpenFinance(idCartaoPluggy, fatura.Banco, completa), completa);
+        await _api.ResponderFaturasComFalhaAsync(idCartaoPluggy, HttpStatusCode.InternalServerError);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        corpo.Conexoes[1].Cartoes.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Faturas = (object?)null,
+            Recusa = new
+            {
+                Codigo = "Indisponivel",
+                Mensagem = "A Pluggy está indisponível ou recusou o pedido por excesso de chamadas: tente de novo mais tarde.",
+            },
+        });
+        int primeiraEAsTresRepeticoes = 4;
+        (await _api.ContarPedidosFaturasAsync(idCartaoPluggy)).Should().Be(primeiraEAsTresRepeticoes);
+        corpo.Conexoes[0].Contas.Should().ContainSingle().Which.Importacao.Should().NotBeNull();
+        (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>())).Should().HaveSameCount(extrato.Completo().Lancamentos);
+        (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>())).Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_DuasFaturasNoMesmoMesComVencimentosDiferentes_Deve_RecusarASegundaEGravarAPrimeira(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.Completa(), fatura.ComVencimentoEmpurrado());
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        IReadOnlyList<SincronizarResponse.Fatura> novas = corpo.Conexoes[1].Cartoes.Single().Faturas!.Novas;
+        novas.Select(f => f.Vencimento).Should().Equal(fatura.Vencimento, fatura.VencimentoEmpurrado);
+        novas[0].Importacao.Should().NotBeNull();
+        novas[1].Should().BeEquivalentTo(new { Importacao = (object?)null, Recusa = new { Codigo = "Importacoes.FaturaJaImportadaComOutroVencimento" } });
+        (await _api.ObterTodosAsync(db => db.Importacoes.OfType<ImportacaoFatura>())).Should()
+            .HaveCount(FaturaDeTeste.QuantidadeCartoes)
+            .And.OnlyContain(i => i.Vencimento == fatura.Vencimento);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaComPagamentoAnteriorSemPrincipalNaFonteNemNoCadastro_Deve_RecusarAFatura(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura completa = fatura.Completa();
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa);
+        CartaoOpenFinance semPrincipal = CartaoOpenFinance.Criar(
+            fatura.Banco,
+            (ReferenciaOpenFinance)idCartaoPluggy.ToString(),
+            sufixoPrincipal: null,
+            sufixosAdicionais: completa.Sufixos);
+        await _api.ResponderConexoesSemContasAsync(fatura.Banco);
+        await _api.ResponderCartaoAsync(semPrincipal, completa);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        corpo.Conexoes[1].Cartoes.Single().Faturas!.Novas.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Importacao = (object?)null,
+            Recusa = new { Codigo = "Cartoes.PrincipalNaoDefinido" },
+        });
+        (await _api.ObterTodosAsync(db => db.Importacoes)).Should().BeEmpty();
+    }
+
     /// <summary>
     /// O usuário cadastrado, com os beneficiários das <paramref name="faturas"/> e a Pluggy simulada trazendo o cartão
     /// delas, o físico como principal e o virtual como adicional.
@@ -142,15 +220,18 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
 
     private async Task ResponderCartaoAsync(Guid idCartaoPluggy, Banco banco, params Fatura[] faturas)
     {
-        Fatura completa = faturas[0];
-        CartaoOpenFinance cartao = CartaoOpenFinance.Criar(
+        await _api.ResponderConexoesSemContasAsync(banco);
+        await _api.ResponderCartaoAsync(CriarCartaoOpenFinance(idCartaoPluggy, banco, faturas[0]), faturas);
+    }
+
+    /// <summary>A conta-cartão da <paramref name="fatura"/>, com o físico como principal e o virtual como adicional.</summary>
+    private static CartaoOpenFinance CriarCartaoOpenFinance(Guid idCartaoPluggy, Banco banco, Fatura fatura)
+    {
+        return CartaoOpenFinance.Criar(
             banco,
             (ReferenciaOpenFinance)idCartaoPluggy.ToString(),
-            sufixoPrincipal: completa.Sufixos[0],
-            sufixosAdicionais: completa.Sufixos.Skip(1));
-
-        await _api.ResponderConexoesSemContasAsync(banco);
-        await _api.ResponderCartaoAsync(cartao, faturas);
+            sufixoPrincipal: fatura.Sufixos[0],
+            sufixosAdicionais: fatura.Sufixos.Skip(1));
     }
 
     private DateOnly Hoje() => DateOnly.FromDateTime(_api.Relogio.GetLocalNow().DateTime);
