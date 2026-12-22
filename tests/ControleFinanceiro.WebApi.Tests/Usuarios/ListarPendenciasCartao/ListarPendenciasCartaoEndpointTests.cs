@@ -82,7 +82,6 @@ public sealed class ListarPendenciasCartaoEndpointTests : IAsyncLifetime
     {
         Fatura completa = fatura.Completa();
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa);
-        await _api.ResolverCategoriasFaturaAsync(idUsuario, completa);
         CartaoOpenFinance cartaoOpenFinance = CartaoOpenFinance.Criar(completa.Banco, referencia, completa.Sufixos[0], completa.Sufixos.Skip(1));
 
         (await _api.ImportarFaturaAsync(idUsuario, cartaoOpenFinance, faturasCartao: [], completa)).Should().Succeed();

@@ -9,7 +9,6 @@ using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Autenticacao;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
-using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -26,7 +25,7 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 /// ponte: chama o <see cref="ImportacaoFaturaAppService"/> e o <see cref="PendenciasImportacaoAppService"/> num escopo
 /// da API, com o usuário na rota de uma requisição montada à mão. Não passa pelo <see cref="UsuarioRotaPreProcessor"/>:
 /// o usuário precisa existir. As pendências se resolvem pelas rotas de cadastro: cada final sem cartão vira um cartão e
-/// cada texto pendente vira um beneficiário ou uma categoria nova, com o próprio texto como nome e alias. Sem pendentes,
+/// cada texto pendente vira um beneficiário novo, com o próprio texto como nome e alias. Sem pendentes,
 /// o lote não é enviado, porque o validator recusa a lista vazia.
 /// </summary>
 internal static class ImportacaoExtensions
@@ -123,25 +122,20 @@ internal static class ImportacaoExtensions
             return idUsuario;
         }
 
-        /// <summary>
-        /// A fatura completa importada com os cartões e as categorias cadastrados e nenhum beneficiário: as compras ficam
-        /// sem despesa.
-        /// </summary>
+        /// <summary>A fatura completa importada com os cartões cadastrados e nenhum beneficiário: as compras ficam sem despesa.</summary>
         public async Task<FaturaImportadaDto> ImportarFaturaSemBeneficiariosAsync(Guid idUsuario, FaturaDeTeste cenario)
         {
             Fatura fatura = cenario.Completa();
             await api.ResolverCartoesFaturaAsync(idUsuario, fatura);
-            await api.ResolverCategoriasFaturaAsync(idUsuario, fatura);
 
             return await api.ImportarFaturaComSucessoAsync(idUsuario, fatura);
         }
 
-        /// <summary>Os cartões, os beneficiários e as categorias da fatura, cadastrados pela API.</summary>
+        /// <summary>Os cartões e os beneficiários da fatura, cadastrados pela API.</summary>
         public async Task ResolverPendenciasFaturaAsync(Guid idUsuario, Fatura fatura)
         {
             await api.ResolverCartoesFaturaAsync(idUsuario, fatura);
             await api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura);
-            await api.ResolverCategoriasFaturaAsync(idUsuario, fatura);
         }
 
         /// <summary>
@@ -180,20 +174,6 @@ internal static class ImportacaoExtensions
             await api.CadastrarBeneficiariosPendentesAsync(
                 idUsuario,
                 pendencias.Beneficiarios.Where(alias => alias != compraSemAlias.AliasTextoBeneficiario).ToArray());
-        }
-
-        public async Task ResolverCategoriasFaturaAsync(Guid idUsuario, Fatura fatura)
-        {
-            PendenciasFaturaDto pendencias = await api.ListarPendenciasFaturaAsync(idUsuario, fatura);
-            if (pendencias.CategoriasBanco.Count == 0)
-                return;
-
-            await api.CadastrarCategoriasAsync(idUsuario, new CadastrarLoteCategoriasRequest
-            {
-                Itens = pendencias.CategoriasBanco
-                    .Select(alias => new ItemCategoriaDto { Alias = alias.ToString(), Nome = alias.ToString() })
-                    .ToArray(),
-            });
         }
 
         /// <summary>

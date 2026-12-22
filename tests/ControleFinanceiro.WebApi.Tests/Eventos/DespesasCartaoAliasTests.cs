@@ -111,7 +111,6 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         Fatura completa = fatura.Completa();
         await _api.ResolverCartoesFaturaAsync(idUsuario, completa);
-        await _api.ResolverCategoriasFaturaAsync(idUsuario, completa);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, fatura.CompraAVista);
         await _api.ImportarFaturaComSucessoAsync(idUsuario, completa);
         await _api.ProcessarOutboxAsync();
@@ -141,7 +140,6 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         Fatura completa = fatura.Completa();
         await _api.ResolverCartoesFaturaAsync(idUsuario, completa);
-        await _api.ResolverCategoriasFaturaAsync(idUsuario, completa);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, fatura.CompraAVista);
         List<Cartao> cartoes = await _api.ObterTodosAsync(db => db.Cartoes);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);

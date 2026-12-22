@@ -24,7 +24,7 @@ public sealed class PendenciasImportacaoAppServiceTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     // O usuário resolveu o cartão físico e os textos dos lançamentos dele, e outro usuário, os do virtual: ficam
-    // pendentes, para o usuário, o final virtual e os textos e as categorias das linhas dele.
+    // pendentes, para o usuário, o final virtual e os textos das linhas dele.
     [Theory, ApiAutoData]
     public async Task ListarDaFatura_Quando_ParteResolvidaApenasPorOutroUsuario_Deve_ListarOQueFaltaAoUsuario(
         CadastrarUsuarioRequest cadastro,
@@ -42,9 +42,5 @@ public sealed class PendenciasImportacaoAppServiceTests : IAsyncLifetime
         pendencias.Beneficiarios.Should().Equal(
             fatura.CompraAVistaVirtual.AliasTextoBeneficiario!,
             fatura.CompraRepetida.AliasTextoBeneficiario!);
-        pendencias.CategoriasBanco.Should().Equal(
-            fatura.CompraAVistaVirtual.AliasCategoriaBanco!,
-            fatura.Estorno.AliasCategoriaBanco!,
-            fatura.CompraRepetida.AliasCategoriaBanco!);
     }
 }

@@ -10,7 +10,8 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 /// Uma fatura de dois cartões, montada pelo AutoFixture a partir de lançamentos gerados, com um papel para cada um. O
 /// cartão físico, o principal, traz duas compras à vista e uma compra parcelada; o virtual, uma compra à vista, uma compra
 /// que se repete e um estorno. À parte, o pagamento da fatura anterior, no final do físico. O construtor só ajusta o que a fatura exige: o sinal de cada papel e as
-/// datas, para que o vencimento feche com as compras (<see cref="Fatura.ConferirVencimento"/>).
+/// datas, para que o vencimento feche com as compras (<see cref="Fatura.ConferirVencimento"/>), e tira a categoria do banco,
+/// que a Pluggy não traz.
 /// </summary>
 /// <remarks>
 /// A compra à vista cai no mês anterior ao do vencimento, no dia da compra gerada, e a parcelada, na data de uma compra
@@ -192,12 +193,15 @@ public sealed class FaturaDeTeste
         return Remontar(NoMes(compra, mesCompraOriginal, parcela).ComoSaida());
     }
 
-    /// <summary>O lançamento no <paramref name="mes"/>, no dia em que foi gerado, ou no último dia válido em todo mês.</summary>
+    /// <summary>
+    /// O lançamento no <paramref name="mes"/>, no dia em que foi gerado, ou no último dia válido em todo mês, sem a
+    /// categoria do banco.
+    /// </summary>
     private static LancamentoCartao NoMes(LancamentoCartao lancamento, MesReferencia mes, Parcela? parcela)
     {
         DateOnly data = mes.Inicio.AddDays(Math.Min(lancamento.Data.Day, DiaValidoEmTodoMes.Maximo) - 1);
 
-        return lancamento.NaFatura(data, parcela);
+        return lancamento.NaFatura(data, parcela).SemCategoria();
     }
 
     /// <summary>O lançamento com a identidade dos campos dele: a data, o valor, o texto e a parcela.</summary>
