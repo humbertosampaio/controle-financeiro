@@ -53,6 +53,7 @@ Prefira uma cadeia plana de métodos ao encadear etapas que devolvem `Result` ou
 - quando a etapa seguinte precisa de mais de um valor, a anterior devolve uma tupla nomeada com alias no topo do arquivo, com namespace completo (`using Resolvido = (System.Collections.Generic.IReadOnlyList<...> Novas, ...);`), em vez de closure. Campos que formam um conceito com nome (o que a etapa cria, grava ou resume), ou sobre os quais decide uma regra do domínio, viram tipo na camada da regra (`LoteImportacaoCartao`);
 - o método que monta a tupla pode aninhar um nível, um `Bind` com o `Map` que junta os dois valores (`ConexaoPluggy.CriarConta`);
 - resultados já calculados e independentes entre si se juntam com `Result.Combine`, e não com um `if` por resultado; o tipo de erro próprio implementa `ICombine` para entrar nele;
-- laço sobre I/O pode ser imperativo, dentro de um método que devolve `Result`.
+- laço sobre I/O pode ser imperativo, dentro de um método que devolve `Result`;
+- o `Result` consumido nas duas pontas termina num `Match`, e não em `TryGetValue` com `if` nem em `Tap` e `TapError`.
 
 Exemplo: `CadastrarLoteCategoriasEndpoint.HandleAsync`.
