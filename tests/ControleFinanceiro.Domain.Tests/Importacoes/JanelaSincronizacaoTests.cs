@@ -113,4 +113,25 @@ public sealed class JanelaSincronizacaoTests
 
         result.Should().Be(escolhido);
     }
+
+    [Theory, DomainAutoData]
+    public void ObterPeriodoCartao_Quando_SemPeriodoEscolhido_Deve_LerOsDozeMesesAteHoje(DateOnly hoje)
+    {
+        DateOnly inicioHistorico = hoje.AddMonths(-12);
+
+        Periodo result = JanelaSincronizacao.Criar(hoje, Maybe.None).Value.ObterPeriodoCartao();
+
+        result.Should().Be(Periodo.Criar(inicioHistorico, hoje).Value);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterPeriodoCartao_Quando_PeriodoEscolhido_Deve_DarOEscolhido(DateOnly hoje)
+    {
+        Periodo escolhido = Periodo.Criar(hoje.AddMonths(-6), hoje.AddDays(-10)).Value;
+        JanelaSincronizacao sut = JanelaSincronizacao.Criar(hoje, escolhido).Value;
+
+        Periodo result = sut.ObterPeriodoCartao();
+
+        result.Should().Be(escolhido);
+    }
 }

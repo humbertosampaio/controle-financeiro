@@ -115,4 +115,4 @@ Com o fechamento concluído (PR mesclado, que a sessão de fechamento relata), m
 
 ## 9. Passar a vez
 
-Ao fim de cada PR, ou antes, quando chegar o [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness, inicie uma `/orquestrar-issue <n>` nova, como na seção 5, e pare: o estado está todo no plano. Antes, confira que a Execução está em dia.
+Ao fim de cada PR, passe a vez só se a conversa já estiver longa ou se a próxima etapa puder começar agora; com a próxima etapa bloqueada (por outra issue fora da `main`), continue nesta sessão e espere. Ao chegar o [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness, passe a vez sempre. Para passar a vez, inicie uma `/orquestrar-issue <n>` nova, como na seção 5, e pare: o estado está todo no plano. Antes, confira que a Execução está em dia.

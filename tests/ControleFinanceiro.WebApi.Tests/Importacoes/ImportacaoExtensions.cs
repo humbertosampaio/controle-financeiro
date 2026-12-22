@@ -52,12 +52,18 @@ internal static class ImportacaoExtensions
             return api.ImportarFaturaAsync(idUsuario, semFinais, faturasCartao: [], fatura);
         }
 
+        /// <summary>
+        /// A fatura importada pela ponte. Quando ela vence depois de hoje, o relógio da API avança até o vencimento, como
+        /// se a importação acontecesse depois de a fatura fechar; nunca volta.
+        /// </summary>
         public Task<Result<FaturaImportadaDto, Erro>> ImportarFaturaAsync(
             Guid idUsuario,
             CartaoOpenFinance cartaoOpenFinance,
             IReadOnlyCollection<Fatura> faturasCartao,
             Fatura fatura)
         {
+            api.AvancarRelogioAte(fatura.Vencimento);
+
             return api.ExecutarComoUsuarioAsync(
                 idUsuario,
                 (ImportacaoFaturaAppService importacao, IdUsuario id) =>
@@ -224,6 +230,15 @@ internal static class ImportacaoExtensions
             (await api.ObterTodosAsync(db => db.Importacoes)).Should().BeEmpty();
             (await api.ObterTodosAsync(db => db.Despesas)).Should().BeEmpty();
             (await api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "fatura-cartao-importada"))).Should().BeEmpty();
+        }
+
+        /// <summary>Avança o relógio da API até o <paramref name="dia"/>, se ele for depois de hoje.</summary>
+        public void AvancarRelogioAte(DateOnly dia)
+        {
+            DateOnly hoje = DateOnly.FromDateTime(api.Relogio.GetLocalNow().DateTime);
+
+            if (dia > hoje)
+                api.Relogio.Advance(TimeSpan.FromDays(dia.DayNumber - hoje.DayNumber));
         }
 
         private async Task CadastrarBeneficiariosPendentesAsync(Guid idUsuario, IReadOnlyList<Alias> pendentes)

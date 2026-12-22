@@ -7,11 +7,12 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 
 /// <summary>
-/// Sincroniza com o Open Finance o extrato de cada conta das conexões configuradas, pelo
-/// <see cref="SincronizacaoOpenFinanceAppService"/>, cada conta no seu commit, no período escolhido ou no padrão de cada
-/// uma. A conta recusada vai no corpo do 200, com o código e a mensagem, e as outras são gravadas. Quando a sincronização
-/// inteira falha, nada é gravado: 422 se o período escolhido não cabe no histórico do Open Finance; e, na listagem das
-/// conexões, 503 se a fonte está fora do ar, 502 se ela recusou o pedido ou respondeu algo que a leitura não entende.
+/// Sincroniza com o Open Finance o extrato de cada conta e as faturas fechadas de cada cartão das conexões configuradas,
+/// pelo <see cref="SincronizacaoOpenFinanceAppService"/>, cada conta e cada fatura no seu commit, no período escolhido ou
+/// no padrão de cada origem. A conta, o cartão ou a fatura recusados vão no corpo do 200, com o código e a mensagem, e os
+/// outros são gravados. Quando a sincronização inteira falha, nada é gravado: 422 se o período escolhido não cabe no
+/// histórico do Open Finance; e, na listagem das conexões, 503 se a fonte está fora do ar, 502 se ela recusou o pedido ou
+/// respondeu algo que a leitura não entende.
 /// </summary>
 public sealed class SincronizarEndpoint : Endpoint<SincronizarRequest, SincronizarResponse>
 {
