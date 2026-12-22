@@ -51,6 +51,16 @@ public static class ErrosParaModelo
         public static readonly ErroParaModelo ResumoDivergente = Fixo($"O resumo não corresponde ao pagamento da fatura com essa saída, esse cartão e esse mês, e nada foi gravado: chame {Tools.PreverPagamentoFatura} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
     }
 
+    /// <summary>A sincronização com o Open Finance: o período pedido pelo modelo e a falha da sincronização inteira.</summary>
+    public static class Sincronizacao
+    {
+        public static readonly ErroParaModelo PeriodoIncompleto = Fixo("Informe o início e o fim do período juntos, ou nenhum dos dois para o período padrão de cada conta e cartão.");
+
+        public static readonly ErroParaModelo DataInvalida = Fixo("Data inválida: o início e o fim do período vão no formato AAAA-MM-DD.");
+
+        public static readonly ErroParaModelo PeriodoInvalido = Fixo("O início do período vem depois do fim: informe o início até o fim.");
+    }
+
     /// <summary>
     /// A mensagem fixa de um erro do domínio, sem a descrição dele nem a despesa que já usa a transação.
     /// </summary>

@@ -29,7 +29,10 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida,
         ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente,
         ErrosParaModelo.Vinculo.ResumoDivergente,
-        ErrosParaModelo.PagamentoFatura.ResumoDivergente);
+        ErrosParaModelo.PagamentoFatura.ResumoDivergente,
+        ErrosParaModelo.Sincronizacao.PeriodoIncompleto,
+        ErrosParaModelo.Sincronizacao.DataInvalida,
+        ErrosParaModelo.Sincronizacao.PeriodoInvalido);
 
     public static readonly TheoryData<Erro, ErroParaModelo> ErrosDoDominio = new()
     {
