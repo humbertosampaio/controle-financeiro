@@ -62,6 +62,14 @@ internal static class ClienteMcpExtensions
 
             return clienteMcp.CallToolAsync(Tools.ConfirmarPagamentoFatura, argumentos);
         }
+
+        /// <summary>Chama a sincronização como o cliente a envia depois que o usuário aprova a chamada.</summary>
+        public ValueTask<CallToolResult> SincronizarOpenFinanceAsync(string inicio = "", string fim = "")
+        {
+            return clienteMcp.CallToolAsync(
+                Tools.SincronizarOpenFinance,
+                new Dictionary<string, object?> { ["inicio"] = inicio, ["fim"] = fim });
+        }
     }
 
     private static Dictionary<string, object?> ArgumentosDoPagamento(Guid idTransacao, Guid idCartao, MesReferencia mesVencimento)
