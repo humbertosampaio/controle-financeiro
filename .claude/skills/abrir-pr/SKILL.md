@@ -11,7 +11,7 @@ Leva a branch revisada até o PR aberto e vinculado.
 
 - Está numa branch `<tipo>/<n>-<slug>`, não na `main`.
 - `revisar-mudanca` rodou depois do último commit, e todo achado, de qualquer severidade, foi corrigido ou o dono decidiu ignorá-lo depois de ouvir o achado e o motivo.
-- O dono viu o resultado da revisão e deu o ok explícito para abrir o PR. Sem esse ok, pare e peça: o merge depois do CI é automático, e este é o último ponto em que ele decide.
+- O dono viu o resultado da revisão e deu o ok explícito para abrir o PR, que a `revisar-mudanca` pede no passo 11. Sem esse ok, pare e peça: o merge depois do CI é automático, e este é o último ponto em que ele decide.
 - Working tree limpo (`git status --short` vazio). Se houver mudança solta, pergunte se ela entra (num commit semântico próprio) ou fica de fora.
 
 Extraia o número da issue do nome da branch. Se a branch não tiver número, **pergunte** qual issue o PR fecha.
