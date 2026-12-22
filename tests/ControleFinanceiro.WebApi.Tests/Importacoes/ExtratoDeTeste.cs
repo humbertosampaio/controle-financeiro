@@ -9,7 +9,7 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 /// <summary>
 /// O extrato de uma conta, montado pelo AutoFixture a partir de lançamentos gerados, com um papel para cada um: duas
 /// saídas, uma entrada e uma tarifa que vem duas vezes, idêntica. O construtor só ajusta o sinal de cada papel e tira a
-/// categoria do banco, que a importação exige resolvida e as pendências do extrato não listam. O período vai da menor à
+/// categoria do banco, que a importação exige resolvida e que o extrato de teste não resolveria. O período vai da menor à
 /// maior data dos lançamentos.
 /// </summary>
 public sealed class ExtratoDeTeste
@@ -67,6 +67,15 @@ public sealed class ExtratoDeTeste
 
         return Montar(Lancamentos().Select(l => Deslocado(l, dias)));
     }
+
+    /// <summary>
+    /// O <see cref="Completo"/> e o <see cref="Seguinte"/> num extrato só, como a releitura que traz de novo o que já foi
+    /// importado junto com o que é novo.
+    /// </summary>
+    public Extrato ComSeguinte(int diasSemImportacao) => Montar(Lancamentos().Concat(Seguinte(diasSemImportacao).Lancamentos));
+
+    /// <summary>O extrato da conta sem nenhum lançamento, no período do <see cref="Completo"/>.</summary>
+    public Extrato Vazio() => Montar(lancamentos: [], Completo().Periodo);
 
     private LancamentoConta[] Lancamentos() => [Saida, Entrada, OutraSaida, TarifaRepetida, TarifaRepetida];
 

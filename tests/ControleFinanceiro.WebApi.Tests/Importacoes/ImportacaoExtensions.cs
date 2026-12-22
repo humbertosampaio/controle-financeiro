@@ -8,6 +8,7 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Autenticacao;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
@@ -15,17 +16,18 @@ using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 
 /// <summary>
-/// A ponte da importação nos testes, até a sincronização do Open Finance ter endpoint: chama o
-/// <see cref="ImportacaoExtratoAppService"/>, o <see cref="ImportacaoFaturaAppService"/> e o
-/// <see cref="PendenciasImportacaoAppService"/> num escopo da API, com o usuário na rota de uma requisição montada
-/// à mão. Não passa pelo <see cref="UsuarioRotaPreProcessor"/>: o usuário precisa existir. As pendências se resolvem
-/// pelas rotas de cadastro: cada final sem cartão vira um cartão e cada texto pendente vira um beneficiário ou uma
-/// categoria nova, com o próprio texto como nome e alias. Sem pendentes, o lote não é enviado, porque o validator recusa
-/// a lista vazia. A conta do extrato não é pendência: a importação a cria.
+/// A importação nos testes. O extrato entra pela API: a <see cref="PluggySimulada"/> o traz numa conta da primeira
+/// conexão, e a sincronização o grava e cria a conta. A fatura, até a sincronização dos cartões ter endpoint, entra pela
+/// ponte: chama o <see cref="ImportacaoFaturaAppService"/> e o <see cref="PendenciasImportacaoAppService"/> num escopo
+/// da API, com o usuário na rota de uma requisição montada à mão. Não passa pelo <see cref="UsuarioRotaPreProcessor"/>:
+/// o usuário precisa existir. As pendências se resolvem pelas rotas de cadastro: cada final sem cartão vira um cartão e
+/// cada texto pendente vira um beneficiário ou uma categoria nova, com o próprio texto como nome e alias. Sem pendentes,
+/// o lote não é enviado, porque o validator recusa a lista vazia.
 /// </summary>
 internal static class ImportacaoExtensions
 {
@@ -39,20 +41,6 @@ internal static class ImportacaoExtensions
 
     extension(ApiComPostgresFixture api)
     {
-        public Task<Result<ExtratoImportadoDto, Erro>> ImportarExtratoAsync(Guid idUsuario, Extrato extrato)
-        {
-            return api.ExecutarComoUsuarioAsync(
-                idUsuario,
-                (ImportacaoExtratoAppService importacao, IdUsuario id) => importacao.ImportarAsync(id, extrato, CancellationToken.None));
-        }
-
-        public async Task<ExtratoImportadoDto> ImportarExtratoComSucessoAsync(Guid idUsuario, Extrato extrato)
-        {
-            Result<ExtratoImportadoDto, Erro> importacao = await api.ImportarExtratoAsync(idUsuario, extrato);
-            importacao.Should().Succeed();
-            return importacao.Value;
-        }
-
         /// <summary>
         /// A fatura importada como se viesse de uma conta-cartão que não diz o papel de nenhum final: o papel fica o que
         /// a ponte cadastrou.
@@ -83,13 +71,19 @@ internal static class ImportacaoExtensions
             return importacao.Value;
         }
 
-        /// <summary>O extrato completo importado depois de cadastrados os beneficiários dele; a importação cria a conta.</summary>
-        public async Task<ExtratoImportadoDto> ResolverEImportarExtratoAsync(Guid idUsuario, ExtratoDeTeste cenario)
+        /// <summary>
+        /// O extrato completo sincronizado pela API, com a Pluggy simulada respondendo só ele, e depois os textos de
+        /// beneficiário da fila cadastrados. O beneficiário é resolvido na leitura, então cadastrá-los depois não muda o
+        /// resultado.
+        /// </summary>
+        public async Task ResolverEImportarExtratoAsync(Guid idUsuario, ExtratoDeTeste cenario)
         {
-            Extrato extrato = cenario.Completo();
-            await api.ResolverBeneficiariosExtratoAsync(idUsuario, extrato);
+            await api.PluggySimulada.ResetarAsync();
+            await api.ResponderConexaoAsync(cenario);
+            await api.SincronizarComSucessoAsync(idUsuario);
+            ListarPendenciasBeneficiarioResponse pendencias = await api.ListarPendenciasBeneficiarioAsync(idUsuario);
 
-            return await api.ImportarExtratoComSucessoAsync(idUsuario, extrato);
+            await api.CadastrarBeneficiariosPendentesAsync(idUsuario, pendencias.Pendencias.Select(p => (Alias)p.Texto).ToArray());
         }
 
         /// <summary>A fatura completa importada depois de cadastrados os cartões, os beneficiários e as categorias dela.</summary>
@@ -142,13 +136,6 @@ internal static class ImportacaoExtensions
             await api.ResolverCartoesFaturaAsync(idUsuario, fatura);
             await api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura);
             await api.ResolverCategoriasFaturaAsync(idUsuario, fatura);
-        }
-
-        public async Task ResolverBeneficiariosExtratoAsync(Guid idUsuario, Extrato extrato)
-        {
-            PendenciasExtratoDto pendencias = await api.ListarPendenciasExtratoAsync(idUsuario, extrato);
-
-            await api.CadastrarBeneficiariosPendentesAsync(idUsuario, pendencias.Beneficiarios);
         }
 
         /// <summary>
@@ -214,13 +201,13 @@ internal static class ImportacaoExtensions
             });
         }
 
-        public async Task<PendenciasExtratoDto> ListarPendenciasExtratoAsync(Guid idUsuario, Extrato extrato)
+        /// <summary>A fila dos textos de beneficiário sem alias do usuário, pela API, conferindo o 200.</summary>
+        public async Task<ListarPendenciasBeneficiarioResponse> ListarPendenciasBeneficiarioAsync(Guid idUsuario)
         {
-            Result<PendenciasExtratoDto, Erro> pendencias = await api.ExecutarComoUsuarioAsync(
-                idUsuario,
-                (PendenciasImportacaoAppService pendenciasImportacao, IdUsuario id) => pendenciasImportacao.ListarDoExtratoAsync(id, extrato, CancellationToken.None));
-            pendencias.Should().Succeed();
-            return pendencias.Value;
+            using HttpResponseMessage resposta = await api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios/pendencias", UriKind.Relative));
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+
+            return (await resposta.Content.ReadFromJsonAsync<ListarPendenciasBeneficiarioResponse>())!;
         }
 
         public Task<PendenciasFaturaDto> ListarPendenciasFaturaAsync(Guid idUsuario, Fatura fatura)

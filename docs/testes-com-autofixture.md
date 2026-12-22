@@ -156,7 +156,7 @@ Registro no container (DI, fonte do OpenTelemetry) não ganha teste próprio: é
 - **Integração.** Vai para lá o que orquestra (AppService, o laço do worker ou da conversa, o handler de ferramenta, o serviço que só encadeia chamadas) e o que fala com o mundo externo (API HTTP, SDK, servidor MCP, banco). Com dublê, o teste de unidade só confirma o roteiro que o próprio dublê escreveu. Os testes do adaptador da Pluggy com um `HttpMessageHandler` dublê (#255) não pegavam erro nenhum, e a cobertura foi para a integração da sincronização (#256).
 - **Classe mista.** A parte pura sai para um tipo próprio, testado na unidade, e o encadeamento fica na integração, como a conferência dos argumentos da `registrar_sugestao`, que saiu para o `ConferenciaSugestao`.
 - **Dublê inerte.** Um dublê que só preenche o construtor de um tipo puro e nunca é chamado não faz do teste um teste de orquestração, como o `McpClient` no `FerramentasPermitidasTests`.
-- **Dublê na integração.** Só na fronteira que o teste não pode chamar: a Claude API, pelo `IChatClient` roteirizado, e o destino das sugestões do host (`IDestinoSugestoes`).
+- **Dublê na integração.** O banco e a API externa entram de verdade, num container do Testcontainers: o banco é o Postgres, e a API externa, um servidor que a simula (WireMock), chamado pelo adaptador, pelo `HttpClient` e pela configuração de produção, só com o endereço trocado pela configuração do teste (a regra está em "Integração sem dublê", abaixo), como é feito para a Pluggy. Dublê na porta só onde até o simulado não serve: a Claude API, cuja chamada real custaria dinheiro e cujas respostas o teste roteiriza a cada passo, pelo `IChatClient` roteirizado, a porta que não sai do processo, como o destino das sugestões do host (`IDestinoSugestoes`), e o relógio da API, trocado pelo `FakeTimeProvider` da fixture no mesmo instante do AutoFixture, para as janelas que dependem de hoje cobrirem as datas dos dados de teste.
 
 **Cada teste de integração se pondera pelo custo-benefício.**
 
@@ -213,7 +213,9 @@ Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada
 
 Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio.
 
-**Exceção temporária: a importação pelo app service.** Enquanto a sincronização com a Pluggy não tiver endpoint, a importação de extrato e fatura fica sem rota, e o teste que parte de transações importa pela ponte `ImportacaoExtensions`. Ela chama o `ImportacaoExtratoAppService` e o `ImportacaoFaturaAppService` num escopo da API, como o usuário da rota e sem o `UsuarioRotaPreProcessor`, a partir do `ExtratoDeTeste` ou da `FaturaDeTeste` que o AutoFixture monta; os cartões, os beneficiários e as categorias entram pela API, e a conta nasce na própria importação do extrato. Quando a sincronização ganhar endpoint, a ponte sai e o teste volta a importar pela API.
+**O extrato entra pela API.** O teste que parte de transações da conta sincroniza pelo `POST usuarios/{idUsuario}/sincronizacoes`, com a Pluggy simulada no container trazendo o `ExtratoDeTeste` que o AutoFixture monta e o relógio da API trocado, para a janela da sincronização cair nas datas do AutoFixture; os beneficiários entram depois, pela fila de pendências e pelo cadastro em lote. O `ResolverEImportarExtratoAsync` da `ImportacaoExtensions` faz isso.
+
+**Exceção temporária: a fatura pelo app service.** Enquanto a sincronização dos cartões não tiver endpoint (#257), a importação da fatura fica sem rota, e o teste importa pela ponte `ImportacaoExtensions`. Ela chama o `ImportacaoFaturaAppService` num escopo da API, como o usuário da rota e sem o `UsuarioRotaPreProcessor`, a partir da `FaturaDeTeste` que o AutoFixture monta; os cartões, os beneficiários e as categorias entram pela API. Quando a sincronização dos cartões ganhar endpoint, a ponte sai e a fatura também entra pela API.
 
 **Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca fica sem teste, a não ser que a parte que decide seja pura e possa ir para um tipo testado na unidade. Antes de concluir que só um dublê provoca uma falha, procure a entrada real que a provoca: na #290, um argumento que não converte, mandado pelo modelo, faz a ferramenta local do agente lançar. O `src` não ganha interface, opção nem parâmetro que só o teste usa: o teste troca o que a aplicação leria pela configuração dele, como um `appsettings` próprio, valores acrescentados ao `IConfiguration` ou variáveis de ambiente que um processo filho herda.
 
@@ -229,7 +231,7 @@ O resto vai para a unidade:
 
 O `AdicionarCartao` é o modelo: cinco casos de integração no `AdicionarCartaoEndpointTests` e as regras do banco e do id no `AdicionarCartaoValidatorTests`.
 
-```bash
+```powershell
 dotnet test tests/ControleFinanceiro.WebApi.Tests
 dotnet test tests/ControleFinanceiro.WebApi.Tests --filter "FullyQualifiedName~ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar."
 ```

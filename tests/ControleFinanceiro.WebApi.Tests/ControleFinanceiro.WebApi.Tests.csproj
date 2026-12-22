@@ -15,6 +15,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Respawn" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="WireMock.Net.Testcontainers" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -36,6 +37,11 @@
     <Compile Include="..\..\src\ControleFinanceiro.AppHost\Resources\SeqImagem.cs" Link="Infraestrutura\SeqImagem.cs" />
     <None Include="..\..\src\ControleFinanceiro.AppHost\Resources\seq.Dockerfile" Link="Infraestrutura\seq.Dockerfile" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\.github\dependabot.yml" Link="Infraestrutura\dependabot.yml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- A tag da imagem da Pluggy simulada acompanha a versão do WireMock.Net.Testcontainers, conferida pelo PluggySimuladaImagemTests. -->
+  <ItemGroup>
+    <None Include="..\..\Directory.Packages.props" Link="Infraestrutura\Directory.Packages.props" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

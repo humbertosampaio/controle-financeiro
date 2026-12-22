@@ -29,6 +29,7 @@ const afetamTodos = [
   "src/ControleFinanceiro.Infrastructure.Persistence/", // inclui as migrations
   "src/ControleFinanceiro.WebApi/", // Program.cs e o que não é de um endpoint só
   "src/ControleFinanceiro.Worker/", // processamento do outbox, testado na WebApi.Tests
+  "src/ControleFinanceiro.Infrastructure.Pluggy/", // adaptador, testado pela sincronização contra a Pluggy simulada
   "src/ControleFinanceiro.AppHost/Resources/", // imagem do Postgres
   "tests/ControleFinanceiro.WebApi.Tests/", // fixture, AutoFixture, csproj
   "tests/ControleFinanceiro.Tests.Shared/",

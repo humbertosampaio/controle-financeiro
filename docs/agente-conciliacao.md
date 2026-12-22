@@ -17,7 +17,7 @@ A ferramenta local aceita só transações e despesas das listagens da conversa,
 2. **Despesas do mês geradas**: o agente casa as saídas com as despesas pendentes, que nascem das despesas fixas pelo `POST /api/usuarios/{idUsuario}/despesas/geracoes`. Sem elas, toda transação sai sem sugestão.
 3. **Chave da Claude API nos User Secrets do host**, criada no Console em API keys ("Use an API key"). O login do `ant auth login` não serve: o host exige a chave.
 
-   ```bash
+   ```powershell
    dotnet user-secrets set "Anthropic:ApiKey" "<chave>" --project src/ControleFinanceiro.Agente.Cli
    ```
 
@@ -25,7 +25,7 @@ A ferramenta local aceita só transações e despesas das listagens da conversa,
 
 A partir da raiz do repositório, de onde parte o `Agente:Servidor:CaminhoDll` do `appsettings.Development.json`:
 
-```bash
+```powershell
 dotnet run --project src/ControleFinanceiro.Agente.Cli -- <mes> <ano>
 ```
 
@@ -52,7 +52,7 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 
 O subcomando `avaliar` mede o agente num mês já conciliado, comparando cada decisão dele com os vínculos que você confirmou:
 
-```bash
+```powershell
 dotnet run --project src/ControleFinanceiro.Agente.Cli -- avaliar <mes> <ano>
 ```
 

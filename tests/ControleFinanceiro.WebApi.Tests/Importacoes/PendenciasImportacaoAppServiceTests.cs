@@ -6,7 +6,7 @@ using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 
 /// <summary>
-/// As pendências da fatura e do extrato pelo <see cref="PendenciasImportacaoAppService"/>, pela ponte <see cref="ImportacaoExtensions"/>,
+/// As pendências da fatura pelo <see cref="PendenciasImportacaoAppService"/>, pela ponte <see cref="ImportacaoExtensions"/>,
 /// com o que já foi resolvido cadastrado pela API.
 /// </summary>
 [Collection(ApiCollection.Nome)]
@@ -46,19 +46,5 @@ public sealed class PendenciasImportacaoAppServiceTests : IAsyncLifetime
             fatura.CompraAVistaVirtual.AliasCategoriaBanco!,
             fatura.Estorno.AliasCategoriaBanco!,
             fatura.CompraRepetida.AliasCategoriaBanco!);
-    }
-
-    [Theory, ApiAutoData]
-    public async Task ListarDoExtrato_Quando_NadaResolvido_Deve_ListarAContaEOsTextosDasSaidas(CadastrarUsuarioRequest cadastro, ExtratoDeTeste extrato)
-    {
-        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-
-        PendenciasExtratoDto pendencias = await _api.ListarPendenciasExtratoAsync(idUsuario, extrato.Completo());
-
-        pendencias.Conta.Should().HaveNoValue();
-        pendencias.Beneficiarios.Should().Equal(
-            extrato.Saida.AliasTextoBeneficiario!,
-            extrato.OutraSaida.AliasTextoBeneficiario!,
-            extrato.TarifaRepetida.AliasTextoBeneficiario!);
     }
 }

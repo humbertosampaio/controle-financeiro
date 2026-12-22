@@ -59,6 +59,7 @@
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="Vogen" Version="8.0.7" />
+    <PackageVersion Include="WireMock.Net.Testcontainers" Version="2.37.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnit" Version="0.13.5" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />

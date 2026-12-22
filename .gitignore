@@ -426,7 +426,9 @@ FodyWeavers.xsd
 *.sqlite
 *.dump
 *.backup
+# Os scripts de manutenção do banco local são versionados; o .sql em qualquer outra pasta pode ser um dump em texto.
 *.sql
+!/desenvolvimento-local/*.sql
 
 # Relatórios das sessões de implementação para a orquestradora (orquestrar-issue)
 .claude/relatorios/

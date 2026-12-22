@@ -17,9 +17,8 @@ namespace ControleFinanceiro.Application.Importacoes;
 /// do extrato quando o usuário não a tem, o que é a primeira conferência, porque a conta de outro tipo é recusada e sem
 /// ela não há lote; registra a importação, monta o lote, confere que
 /// toda categoria do banco do extrato já é alias, conta os textos de beneficiário sem alias e
-/// acrescenta só as transações novas, junto com a importação e a conta criada. O <see cref="AplicarAsync"/> deixa tudo no escopo sem
-/// gravar, para a prévia que descarta o escopo; o <see cref="ImportarAsync"/> grava num commit só. Nada é gravado quando
-/// o resultado é de erro.
+/// acrescenta só as transações novas, junto com a importação e a conta criada, e grava num commit só. Nada é gravado
+/// quando o resultado é de erro.
 /// </summary>
 public sealed class ImportacaoExtratoAppService
 {
@@ -63,8 +62,7 @@ public sealed class ImportacaoExtratoAppService
     /// <summary>
     /// Obtém ou cria a conta, registra a importação e monta o lote; só acrescenta ao escopo se nenhum deles falhar. Não grava.
     /// </summary>
-    /// <param name="idUsuario">Um usuário que existe.</param>
-    public async Task<Result<ExtratoImportadoDto, Erro>> AplicarAsync(
+    private async Task<Result<ExtratoImportadoDto, Erro>> AplicarAsync(
         IdUsuario idUsuario,
         Extrato extrato,
         CancellationToken ct)

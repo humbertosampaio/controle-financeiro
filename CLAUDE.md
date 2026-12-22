@@ -14,7 +14,7 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 | `src/ControleFinanceiro.Application` | Portas (`IUnitOfWork`), validação de entrada, tipos de saída para o modelo (`IA/Saida/`, e as leituras que vão ao modelo em `IA/Leituras/`) | Domain |
 | `src/ControleFinanceiro.Infrastructure.Pluggy` | Adaptador do Open Finance pela Pluggy | Application |
 | `src/ControleFinanceiro.Infrastructure.Persistence` | EF Core + Postgres, repositórios, migrations | Domain, Application |
-| `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence |
+| `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence, Pluggy |
 | `src/ControleFinanceiro.Mcp` | Servidor MCP local por stdio, iniciado pelo cliente MCP | Application, Persistence, Observabilidade |
 | `src/ControleFinanceiro.Agente` | Agente de conciliação, cliente do servidor MCP publicado | Application |
 | `src/ControleFinanceiro.Agente.Cli` | Host de linha de comando do agente | Agente, Observabilidade |
@@ -25,7 +25,7 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 | `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Domínio | Domain |
 | `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests` | Tradução das respostas da Pluggy; sem Docker | Pluggy, Tests.Shared |
-| `tests/ControleFinanceiro.WebApi.Tests` | Endpoints e outbox: API em memória + Postgres do Testcontainers | WebApi, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.WebApi.Tests` | Endpoints e outbox: API em memória + Postgres e Pluggy simulada (WireMock) do Testcontainers | WebApi, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Mcp.Tests` | Servidor MCP e o agente contra ele: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Agente.Tests` | Regras puras do agente; sem Docker | Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Worker.Tests` | Validação das opções do worker; sem Docker | Worker, Tests.Shared |
@@ -38,7 +38,7 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 
 Discordar de uma regra é motivo para conversar, não para contorná-la no código.
 
-1. **Dados financeiros reais nunca entram no git.** Respostas da Pluggy, dumps e backups do banco e qualquer arquivo de banco ficam em `dados/` (ignorada), assim como `*.ofx`, `*.csv`, `*.xlsx`, `*.dump`, `*.backup`, `*.sql` e bancos locais. Teste usa dado fictício montado em memória, nunca copiado de `dados/` nem de uma resposta real. Não copie trechos de `dados/` para código, teste, issue, PR ou commit.
+1. **Dados financeiros reais nunca entram no git.** Respostas da Pluggy, dumps e backups do banco e qualquer arquivo de banco ficam em `dados/` (ignorada), assim como `*.ofx`, `*.csv`, `*.xlsx`, `*.dump`, `*.backup`, `*.sql` (fora os scripts de `desenvolvimento-local/`) e bancos locais. Teste usa dado fictício montado em memória, nunca copiado de `dados/` nem de uma resposta real. Não copie trechos de `dados/` para código, teste, issue, PR ou commit.
 2. **Secrets ficam em User Secrets**, nunca em `appsettings*.json`, código ou docs. Isso vale para a senha do Postgres, a chave da Anthropic e as credenciais da Pluggy.
 3. **O modelo recebe o mínimo.** Das transações vão ao Claude só descrição, valor e data (e o indispensável, justificado no PR), sempre por um tipo de `Application/IA/Saida` (`ISaidaModelo`), que mascara os documentos; número de conta e agência nunca saem. O detalhe, a exceção e o risco aceito estão em `src/ControleFinanceiro.Application/IA/CLAUDE.md`.
 4. **O domínio não conhece infraestrutura.** `ControleFinanceiro.Domain` não referencia EF Core, ASP.NET nem Npgsql (o `DependenciasCamadasTests` confere). Mapeamento fica em `IEntityTypeConfiguration` na Persistence.
@@ -80,12 +80,13 @@ Valem no repositório inteiro:
 
 - **PT-BR em tudo**: domínio, identificadores (`Usuario`, `Despesa`, `MesReferencia`), mensagens, commits, issues, PRs e comentários. Termos técnicos consagrados ficam em inglês (`Result`, `Repository`, `Endpoint`, `AggregateRoot`, `DomainEvent`, `EventHandler`, `Dispatcher`).
 - **Linha de comando ou MCP antes do navegador** para ver estado, logs ou dados (`gh`; `aspire describe` e `aspire logs`, no Git Bash por `cmd //c`).
-- **Comando para o dono rodar vai pronto**, sem marcador a preencher: o script descobre sozinho o que puder (a pasta mais recente, a data), e o que só o dono sabe vem antes do bloco, numa linha que diz de onde tirar o valor.
+- **Comando para o dono rodar vai pronto e em PowerShell**, sem marcador a preencher, e testado antes quando dá para testar sem gravar nada (uma leitura, um arquivo temporário no container): o script descobre sozinho o que puder (a pasta mais recente, a data), e o que só o dono sabe vem antes do bloco, numa linha que diz de onde tirar o valor.
+- **O que só serve ao ambiente local** (preparação da máquina, manutenção do banco local) fica versionado em `desenvolvimento-local/` e serve para qualquer vez, sem citar uma ocasião só.
 - **Siga o exemplo existente**: antes de criar algo, inclusive helper de teste, procure o análogo mais próximo e cite-o no plano. Não invente API nem pacote. Dependência nova que simplifique uma operação: sugira, justifique e peça confirmação.
 
 ## Comandos
 
-```bash
+```powershell
 dotnet build ControleFinanceiro.slnx
 dotnet test ControleFinanceiro.slnx                   # unidade + integração
 dotnet test tests/ControleFinanceiro.WebApi.Tests --filter "FullyQualifiedName~ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar."   # um endpoint
@@ -99,7 +100,7 @@ dotnet ef migrations has-pending-model-changes --project src/ControleFinanceiro.
 
 Os testes de integração, o `pre-push` e a cobertura precisam do **Docker** rodando: sem ele, a suíte de integração falha (não é pulada).
 
-Antes de rodar o AppHost pela primeira vez: [docs/ambiente-local.md](docs/ambiente-local.md).
+Antes de rodar o AppHost pela primeira vez: [desenvolvimento-local/ambiente-local.md](desenvolvimento-local/ambiente-local.md).
 
 ## Harness
 
