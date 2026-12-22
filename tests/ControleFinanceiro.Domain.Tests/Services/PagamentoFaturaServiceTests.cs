@@ -188,22 +188,26 @@ public sealed class PagamentoFaturaServiceTests
     }
 
     [Theory, PagamentoFaturaAutoData]
-    public void Pagar_Quando_DespesaJaPagaPorOutraSaida_Deve_RetornarSemCobrancaPendenteEManterOPagamento(
+    public void Pagar_Quando_OutraSaidaJaPagouAFatura_Deve_RetornarPagaPorOutraSaidaSemPagarNemTrocarOPagamento(
         [Frozen] Cartao cartao,
-        DespesaAdiada despesa,
+        DespesaAdiada paga,
+        DespesaAdiada nova,
         TransacoesDeTeste transacoes,
         SaidaDeTeste compra,
         SaidaDeTeste pagamento,
         SaidaDeTeste outroPagamento)
     {
-        Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
-        PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
-        Pagamento pago = despesa.Pagamento;
+        Cobrar(paga, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+        PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, paga.MesReferencia, cartao.MontarCartoesUsuario(), [paga, nova], despesasPagasPelaSaida: []).Should().Succeed();
+        Cobrar(nova, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+        Pagamento pago = paga.Pagamento;
+        Pagamento pendente = nova.Pagamento;
 
-        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(outroPagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(outroPagamento.AVista()), cartao, paga.MesReferencia, cartao.MontarCartoesUsuario(), [paga, nova], despesasPagasPelaSaida: []);
 
-        result.Should().Fail().Which.Should().Be(ErroFaturaSemCobrancaPendente.Instancia);
-        despesa.Pagamento.Should().Be(pago);
+        result.Should().Fail().Which.Should().Be(ErroFaturaPagaPorOutraSaida.Instancia);
+        paga.Pagamento.Should().Be(pago);
+        nova.Pagamento.Should().Be(pendente);
     }
 
     [Theory, PagamentoFaturaAutoData]

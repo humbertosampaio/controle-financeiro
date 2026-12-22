@@ -11,8 +11,8 @@ namespace ControleFinanceiro.Domain.Services;
 /// Paga a fatura do cartão com uma saída da conta: as despesas cobradas e pendentes dos cartões da mesma fatura, no mês
 /// de vencimento, ficam pagas pela saída, com a data dela e o valor cobrado. Cada despesa muda sozinha, e a transação e
 /// os cartões são apenas lidos. Só a ligação é explícita: se a saída é mesmo o pagamento da fatura cabe a quem liga, então
-/// valor e data não bloqueiam. Repetir com a mesma saída e a mesma fatura paga as cobranças que chegaram depois. O
-/// pagamento se desfaz pela saída, e a cobrança fica.
+/// valor e data não bloqueiam. Uma saída paga a fatura inteira: repetir com a mesma saída e a mesma fatura paga as
+/// cobranças que chegaram depois, e outra saída é recusada. O pagamento se desfaz pela saída, e a cobrança fica.
 /// </summary>
 public static class PagamentoFaturaService
 {
@@ -46,6 +46,9 @@ public static class PagamentoFaturaService
 
         if (despesasPagasPelaSaida.Any(d => d is not IDespesaDoCartao doCartao || !doCartao.FoiPagaApenasPelaFatura(fatura, saida.Id)))
             return ErroTransacaoPagaOutraFatura.Instancia;
+
+        if (SaidasPagamentoFatura(fatura, despesasDoMes).Any(id => id != saida.Id))
+            return ErroFaturaPagaPorOutraSaida.Instancia;
 
         List<Despesa> pagas = [];
         foreach (Despesa despesa in despesasDoMes)
