@@ -48,10 +48,7 @@ public sealed class ServiceDefaultsLoggingTests : IDisposable
             _dashboard.Texto.Should().Contain(marcador);
             _dashboard.RecebeuAtributo("service.name", NomeServico).Should().BeTrue();
             byte[] traceId = Convert.FromHexString(atividade.TraceId.ToHexString());
-            _dashboard.Requisicoes
-                .Single()
-                .Corpo.Should()
-                .ContainInConsecutiveOrder(traceId);
+            _dashboard.RecebeuBytes(traceId).Should().BeTrue();
         }
     }
 }

@@ -37,7 +37,8 @@ public sealed class SeqOtlpExtensionsTests : IDisposable
             .And.Contain(nameof(LogEventLevel.Warning))
             .And.Contain(typeof(FormatException).FullName)
             .And.Contain(mensagem);
-        Corpo().Should().ContainInConsecutiveOrder(Bytes(trace.ToHexString())).And.ContainInConsecutiveOrder(Bytes(span.ToHexString()));
+        _seq.RecebeuBytes(Bytes(trace.ToHexString())).Should().BeTrue();
+        _seq.RecebeuBytes(Bytes(span.ToHexString())).Should().BeTrue();
     }
 
     [Theory, AutoData]
@@ -116,8 +117,6 @@ public sealed class SeqOtlpExtensionsTests : IDisposable
 
         registrar(logger);
     }
-
-    private byte[] Corpo() => _seq.Requisicoes.Single().Corpo;
 
     private static byte[] Bytes(string hexadecimal) => Convert.FromHexString(hexadecimal);
 }
