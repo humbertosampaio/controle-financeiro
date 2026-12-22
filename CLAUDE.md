@@ -83,6 +83,7 @@ Valem no repositório inteiro:
 - **Linha de comando ou MCP antes do navegador** para ver estado, logs ou dados (`gh`; `aspire describe` e `aspire logs`, no Git Bash por `cmd //c`).
 - **Comando para o dono rodar vai pronto e em PowerShell**, sem marcador a preencher, e testado antes quando dá para testar sem gravar nada (uma leitura, um arquivo temporário no container): o script descobre sozinho o que puder (a pasta mais recente, a data), e o que só o dono sabe vem antes do bloco, numa linha que diz de onde tirar o valor.
 - **O que só serve ao ambiente local** (preparação da máquina, manutenção do banco local) fica versionado em `desenvolvimento-local/` e serve para qualquer vez, sem citar uma ocasião só.
+- **O texto descreve o presente**: documentação, instruções e comentários dizem como as coisas são hoje; o que mudou e por quê fica no commit e no PR.
 - **Siga o exemplo existente**: antes de criar algo, inclusive helper de teste, procure o análogo mais próximo e cite-o no plano. Não invente API nem pacote. Dependência nova que simplifique uma operação: sugira, justifique e peça confirmação.
 
 ## Comandos

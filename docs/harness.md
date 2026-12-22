@@ -236,6 +236,6 @@ Exemplo: no desfazer do pagamento da fatura (#149), a entidade devolvia `bool` e
 
 ### Revisão das instruções
 
-As regras crescem uma de cada vez, e cada uma cabe sozinha; juntas, repetem-se, envelhecem e deixam de caber. O `instrucoes.test.mjs` põe teto no tamanho dos `CLAUDE.md` (12 KB na raiz, 9 KB no `src/CLAUDE.md`, 4 KB nos outros, 25 KB na cadeia que uma pasta carrega) e confere que links, âncoras, `@imports` e caminhos citados existem.
+As regras crescem uma de cada vez, e cada uma cabe sozinha; juntas, repetem-se, envelhecem e deixam de caber. O `instrucoes.test.mjs` põe teto no tamanho dos `CLAUDE.md` (12,5 KB na raiz, 9 KB no `src/CLAUDE.md`, 4 KB nos outros, 25,5 KB na cadeia que uma pasta carrega) e confere que links, âncoras, `@imports` e caminhos citados existem.
 
 Por isso, no fechamento de cada PR, antes da rodada de revisores, a `revisar-mudanca` revisa as instruções que valem para o diff, e não todas: limitada ao diff, a revisão fica barata e acompanha cada regra nova. O escopo, o caso do teto estourado e o que conferir estão no [passo dela](../.claude/skills/revisar-mudanca/SKILL.md#4-revisão-das-instruções). O que mudar vira um commit `docs(harness)` na branch da issue, sem issue própria.

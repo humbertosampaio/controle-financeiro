@@ -124,7 +124,7 @@ Mesmo com tudo verde, ler o diff.
 
 | Camada | Onde | O que guarda | Quando muda |
 |---|---|---|---|
-| Regras do repositório | `CLAUDE.md` da raiz | Regras invioláveis, fluxo, o mapa de onde estão as outras regras. Curto, porque é carregado sempre (teto de 12 KB) | Quando uma regra muda |
+| Regras do repositório | `CLAUDE.md` da raiz | Regras invioláveis, fluxo, o mapa de onde estão as outras regras. Curto, porque é carregado sempre (teto de 12,5 KB) | Quando uma regra muda |
 | Regras de pasta | `src/CLAUDE.md`, `tests/CLAUDE.md` e um por projeto que tenha regra própria | Convenções de C#, testes, domínio, saída para o modelo, MCP, endpoints, Pluggy, persistência. Carregados quando a sessão lê um arquivo da pasta, e lidos pelos agentes pelo `claude-md-aplicaveis.mjs` | Quando uma regra da pasta muda |
 | Guias | `docs/padroes-de-dominio.md`, `docs/testes-com-autofixture.md` | Como modelar e como testar, com os exemplos do repositório | Quando um padrão muda |
 | Manual | `docs/trabalhando-com-ia.md`, `docs/harness.md` | Como conduzir o trabalho e como o harness funciona | Quando uma prática evolui |
