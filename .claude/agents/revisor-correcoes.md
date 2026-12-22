@@ -28,7 +28,7 @@ Leia o diff entre as pontas inteiro, e não o diff da branch contra a `main`: o 
 1. **A correção faz o decidido.** Para cada achado com decisão de corrigir: a mudança resolve o problema descrito, do jeito decidido, em todas as ocorrências que o achado lista. Parcial ou diferente do decidido é "parcial" ou "não" na Conferência, com o motivo.
 2. **Achado que não era para corrigir ficou como estava.** Mudança nas linhas de um achado com decisão de não corrigir é achado novo.
 3. **A correção não introduziu problema nas linhas que tocou**: comportamento que mudou além do achado, teste que deixou de provar a regra, referência quebrada, nome ou contrato alterado de passagem.
-4. **Privacidade da correção.** Se a correção toca dados de teste, `Application/IA/`, ferramentas MCP, o agente, a importação, chamadas à API da Anthropic ou da Pluggy, log e telemetria, repositórios, consultas, endpoints, validators, configuração, `launchSettings.json`, `.gitignore`, `.githooks/`, `scripts/harness/`, `.claude/settings.json` ou CI, aplique a ela os itens 1 a 7 do [`revisor-privacidade`](revisor-privacidade.md).
+4. **Privacidade da correção.** Aplique a toda correção os itens 1 a 7 do [`revisor-privacidade`](revisor-privacidade.md).
 5. **Alteração sem achado é achado.** Todo trecho do diff entre as pontas precisa corresponder a um achado decidido; o que não corresponde entra nos Achados, com o trecho.
 
 ## Severidade
