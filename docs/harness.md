@@ -53,7 +53,7 @@ Nenhum `allow` do projeto pode cobrir essas ferramentas, nem pelo servidor intei
 
 **Falha aberta, de propósito:** erro inesperado no guardrail não bloqueia nada. Um bug nele não pode travar a sessão. Em troca, ele tem testes que cobrem os dois lados: o que tem que ser barrado e o fluxo normal que **não** pode ser barrado. O segundo é o que faz alguém desligar o harness.
 
-```bash
+```powershell
 node scripts/harness/guardrail.test.mjs
 ```
 
@@ -81,7 +81,7 @@ As skills `planejar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` 
 
 Ative uma vez por clone:
 
-```bash
+```powershell
 git config core.hooksPath .githooks
 ```
 
@@ -101,7 +101,7 @@ O `pre-push` não imprime nada quando passa. A saída de cada etapa vai para um 
 
 Mudar um value object, uma configuração do EF ou uma convenção pode alterar o modelo sem que ninguém gere a migration. Os testes de integração só pegam isso de forma indireta: o EF 10 falha no `MigrateAsync` com uma mensagem que não aponta a causa. Por isso a conferência é um gate próprio:
 
-```bash
+```powershell
 dotnet tool restore
 dotnet ef migrations has-pending-model-changes --project src/ControleFinanceiro.Infrastructure.Persistence
 ```
@@ -118,7 +118,7 @@ O CI falha quando a cobertura do `ControleFinanceiro.Domain`, medida só por `te
 
 Quem confere é o `coverlet.msbuild`, configurado em `ControleFinanceiro.Domain.Tests.csproj` e ligado pelo CI com `-p:CollectCoverage=true`. A saída mostra os valores medidos e o mínimo descumprido. Se o Domain ficar fora da medição, a cobertura sai 0% e o gate reprova. Ele roda só no CI, fora do `pre-push`, onde `Domain.Tests` segue sem cobertura. O `coverlet.collector` continua no projeto para o relatório local do `CoverageReport.ps1`.
 
-```bash
+```powershell
 dotnet test tests/ControleFinanceiro.Domain.Tests -p:CollectCoverage=true -p:CoverletOutput=<diretório temporário>/
 ```
 
@@ -131,14 +131,14 @@ A suíte de integração sobe um Postgres no Docker, então o `pre-push` não a 
 | Arquivo alterado | Testes de integração |
 |---|---|
 | `src/ControleFinanceiro.WebApi/Endpoints/<Area>/<Acao>/` ou `tests/ControleFinanceiro.WebApi.Tests/<Area>/<Acao>/` | só os de `ControleFinanceiro.WebApi.Tests.<Area>.<Acao>` |
-| Domain e Application (regras de value object e validators compartilhados mudam a resposta dos endpoints), Persistence (migrations incluídas), o resto da WebApi, a imagem do Postgres, a infraestrutura dos testes, `Directory.Packages.props` | todos |
+| Domain e Application (regras de value object e validators compartilhados mudam a resposta dos endpoints), Persistence (migrations incluídas), o adaptador da Pluggy (testado pela sincronização contra a Pluggy simulada), o resto da WebApi, a imagem do Postgres, a infraestrutura dos testes, `Directory.Packages.props` | todos |
 | qualquer outro (testes de unidade, servidor MCP, docs, harness, o `CLAUDE.md` de qualquer pasta) | nenhum |
 
 A suíte do servidor MCP não tem espelho e roda inteira ou não roda. Com `--mcp`, o script imprime `todos` quando o diff toca o próprio servidor ou os testes dele, Domain, Application, Persistence, a imagem do Postgres, `tests/ControleFinanceiro.Tests.Shared`, `tests/Directory.Build.props` ou `Directory.Packages.props`, e nada nos demais casos. O `CLAUDE.md` de uma pasta não aciona nenhuma das duas, mesmo numa pasta que aciona tudo: é instrução, não código.
 
 O `pre-push` compara com o que o remoto já tem ou, numa branch nova, com a `origin/main`. A lista vem com `--no-renames`, para um arquivo renomeado aparecer também pelo caminho antigo: um `.cs` do Domain renomeado para fora das pastas que acionam testes continua acionando a suíte. Sem base para comparar, roda todos, nas duas suítes. Se for preciso rodar uma delas e o Docker estiver parado, o push falha avisando. O CI roda as duas suítes inteiras em todo PR.
 
-```bash
+```powershell
 git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-afetados.mjs
 node scripts/harness/testes-afetados.test.mjs
 ```

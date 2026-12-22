@@ -27,6 +27,7 @@ const casos = [
   [["src/ControleFinanceiro.Infrastructure.Persistence/Usuarios/UsuarioConfiguration.cs"], "todos"],
   [["src/ControleFinanceiro.WebApi/Program.cs"], "todos"],
   [["src/ControleFinanceiro.Worker/Eventos/EventDispatcher.cs"], "todos"],
+  [["src/ControleFinanceiro.Infrastructure.Pluggy/FontePluggy.cs"], "todos"],
   [["src/ControleFinanceiro.AppHost/Resources/postgres.Dockerfile"], "todos"],
   [["tests/ControleFinanceiro.WebApi.Tests/Infraestrutura/ApiComPostgresFixture.cs"], "todos"],
   [["tests/ControleFinanceiro.Tests.Shared/AutoFixture/DomainFixture.cs"], "todos"],

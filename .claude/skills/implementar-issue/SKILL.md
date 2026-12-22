@@ -29,6 +29,8 @@ gh api repos/{owner}/{repo}/issues/<pai-ou-n>/comments --paginate --jq '.[] | se
 
 Na seção **Execução** do plano, as **Respostas por etapa** valem como decisões do dono para esta etapa.
 
+Na retomada, o que a sessão anterior deixou (o relatório do passo 7, um patch ou uma nota na pasta das sessões) é anterior às decisões que a orquestradora registrou depois dele: leia o plano antes desse material, e a Execução vence onde os dois divergem.
+
 Não leia os demais comentários: a discussão do planejamento já está consolidada no plano, e lê-la de novo traz de volta as opções descartadas. Só abra um comentário que o plano ou a sub-issue citem.
 
 Sem comentário de plano e com tarefa não trivial (mais de 2 arquivos, classe, endpoint ou migration nova, integração externa), pare e sugira a `planejar-issue`.
@@ -75,9 +77,10 @@ Ao criar uma classe de testes com muitos casos, escreva dois ou três, releia-os
 
 Antes de criar um tipo no Domain, confira a forma dele com as perguntas de [a forma do tipo vem do conceito](../../../docs/padroes-de-dominio.md#7-value-objects-e-ids) (entidade, SmartEnum, value object ou `record`), mesmo que o plano já a tenha definido: a forma que o plano escolheu é desenho a conferir, e não decisão fechada, a não ser que esteja em "Decisões fechadas". Se o critério der outra forma, pergunte ao dono como na seção 4 e registre o desvio.
 
-Num passo que cria serviço de domínio, depois de os testes passarem e antes de mostrar o passo, releia cada método privado do serviço com o critério de [o serviço de domínio só orquestra](../../../docs/padroes-de-dominio.md#3-regras-que-cruzam-agregados): se ele lê dados de um agregado só ou mostra um dos sinais listados lá, leve a lógica para o agregado, a entidade, o value object ou um tipo próprio. Um membro que o plano não previa entra na lista de desvios.
+Num passo que escreve lógica, de qualquer camada, depois de os testes passarem e antes de mostrar o passo, releia-a com os critérios da [seção 3 dos padrões de domínio](../../../docs/padroes-de-dominio.md#3-regras-que-cruzam-agregados):
 
-Num passo que cria um serviço, de qualquer camada, ou que acrescenta algo a ele, releia-o antes de mostrar o passo e conte as responsabilidades dele com o critério de [cada serviço tem uma responsabilidade só](../../../docs/padroes-de-dominio.md#3-regras-que-cruzam-agregados). Com mais de uma, proponha ao dono um serviço por responsabilidade, mesmo que o plano tenha previsto um só, como na seção 4.
+- confira o lugar de cada lógica pela ordem de lá (value object, entidade, agregado, serviço de domínio e só então app service), considerando em cada degrau um tipo existente e um conceito novo, sem forçar: leve-a ao lugar mais fundo em que ela cabe de fato. No serviço de domínio, releia cada método que o passo escreveu, público ou privado, contra os sinais listados lá. Um membro que o plano não previa entra na lista de desvios;
+- num serviço criado ou alterado, de qualquer camada, conte as responsabilidades dele: com mais de uma, proponha ao dono um serviço por responsabilidade, mesmo que o plano tenha previsto um só, como na seção 4.
 
 ## 4. Quando o plano não fecha com o código
 

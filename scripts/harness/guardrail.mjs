@@ -19,6 +19,8 @@ const SECRET_PATTERNS = [
 ];
 
 const DATA_EXTENSIONS = /\.(ofx|csv|xlsx|db|sqlite|dump|backup|sql)$/i;
+// Os scripts de manutenção do banco local são versionados; o .sql em qualquer outra pasta pode ser um dump em texto.
+const SQL_VERSIONADO = /(^|\/)desenvolvimento-local\/[^/]+\.sql$/i;
 const DADOS_DIR = /(^|[\\/])dados([\\/]|$)/i;
 
 const deny = (motivo) => ({ decision: "deny", motivo });
@@ -31,7 +33,11 @@ function normalizePath(p) {
 function isRealDataPath(p) {
   const path = normalizePath(p);
   if (DADOS_DIR.test(path)) return true;
-  return DATA_EXTENSIONS.test(path);
+  return isDataExtension(path);
+}
+
+function isDataExtension(path) {
+  return DATA_EXTENSIONS.test(path) && !SQL_VERSIONADO.test(path);
 }
 
 function findSecret(text) {
@@ -178,7 +184,7 @@ export function checkWrite(filePath, content) {
     return deny("dados/ guarda os arquivos reais do dono do repositório. O agente lê para entender o layout, mas não escreve ali.");
   }
 
-  if (DATA_EXTENSIONS.test(path)) {
+  if (isDataExtension(path)) {
     return ask("Arquivo de extrato ou dump do banco. Teste usa dado fictício montado em memória, e dado real não deve ser criado pelo agente.");
   }
 

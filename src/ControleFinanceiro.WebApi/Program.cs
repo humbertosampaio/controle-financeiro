@@ -1,6 +1,7 @@
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Infrastructure.Persistence;
+using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.WebApi;
 using ControleFinanceiro.WebApi.Autenticacao;
 using CSharpFunctionalExtensions;
@@ -24,6 +25,7 @@ try
     builder.Services
         .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
+        .AddInfrastructurePluggy()
         .AddWebApi();
 
     WebApplication app = builder.Build();

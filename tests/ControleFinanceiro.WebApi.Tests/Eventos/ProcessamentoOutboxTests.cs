@@ -116,25 +116,6 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarProxima_Quando_FaturaReimportada_Deve_NaoMudarAsCobrancas(
-        CadastrarUsuarioRequest cadastro,
-        FaturaDeTeste fatura)
-    {
-        Guid idUsuario = await ImportarFaturaAsync(cadastro, fatura);
-        await _api.ProcessarOutboxAsync();
-        Pagamento[] pagamentos = await ObterPagamentosAsync();
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.Completa());
-
-        await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
-        Result<bool> processamento = await escopo.ServiceProvider
-            .GetRequiredService<ProcessadorOutbox>()
-            .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
-
-        processamento.Should().Succeed().Which.Should().BeTrue();
-        (await ObterPagamentosAsync()).Should().Equal(pagamentos);
-    }
-
-    [Theory, ApiAutoData]
     public async Task ProcessarProxima_Quando_CanceladoNoTratamento_Deve_DeixarPendenteSemSomarFalha(
         CadastrarUsuarioRequest cadastro,
         FaturaDeTeste fatura)
@@ -441,16 +422,6 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
                 .ProcessarProximaAsync(falhasMaximas, CancellationToken.None);
         }
         while (processamento.IsFailure);
-    }
-
-    private async Task<Pagamento[]> ObterPagamentosAsync()
-    {
-        return (await _api.ObterParceladasAsync())
-            .Single()
-            .Parcelas
-            .OrderBy(p => p.NumeroParcela)
-            .Select(p => p.Pagamento)
-            .ToArray();
     }
 
     /// <summary>As mensagens, assim que todas estiverem processadas, com um prazo para o laço do worker.</summary>

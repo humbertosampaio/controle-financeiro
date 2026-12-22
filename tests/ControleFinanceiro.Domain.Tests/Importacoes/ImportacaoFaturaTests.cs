@@ -54,6 +54,35 @@ public sealed class ImportacaoFaturaTests
         sut.TemOutroVencimentoNoMesmoMes(fatura).Should().BeFalse();
     }
 
+    [Theory, VencimentoCicloCartaoAutoData]
+    public void TrouxeFatura_Quando_CartaoDaFaturaNoMesmoVencimento_Deve_SerVerdadeiro([Frozen] Cartao cartao, ImportacaoFatura sut)
+    {
+        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), sut.Vencimento);
+
+        sut.TrouxeFatura(fatura).Should().BeTrue();
+    }
+
+    [Theory, VencimentoCicloCartaoAutoData]
+    public void TrouxeFatura_Quando_OutraDataNoMesmoMes_Deve_SerFalso(
+        [Frozen] MesReferencia mes,
+        [Frozen] Cartao cartao,
+        ImportacaoFatura sut,
+        DiaVencimentoCartao outroDia)
+    {
+        FaturaCartao fatura = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), VencimentoFatura.Projetado(mes, outroDia));
+
+        sut.TrouxeFatura(fatura).Should().BeFalse();
+    }
+
+    [Theory, VencimentoCicloCartaoAutoData]
+    public void TrouxeFatura_Quando_CartaoForaDaFatura_Deve_SerFalso([Frozen] Cartao cartao, ImportacaoFatura sut)
+    {
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+        FaturaCartao fatura = FaturaCartao.Importada(cartaoOutroBanco.Banco, [cartaoOutroBanco], cartoesUsuario: new CartoesUsuario(cartaoOutroBanco.IdUsuario, cartoes: []), sut.Vencimento);
+
+        sut.TrouxeFatura(fatura).Should().BeFalse();
+    }
+
     // A fatura do cartão é montada com o vencimento projetado, e a importação devolve o real, numa data do mesmo mês.
     [Theory, VencimentoCicloCartaoAutoData]
     public void VencimentoImportado_Quando_ImportacaoDaFatura_Deve_DevolverOVencimentoReal(

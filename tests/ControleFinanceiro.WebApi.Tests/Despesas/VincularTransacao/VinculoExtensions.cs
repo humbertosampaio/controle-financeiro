@@ -97,15 +97,15 @@ internal static class VinculoExtensions
                 .Single(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.Sufixo == fatura.SufixoFisico);
             Beneficiario beneficiario = (await api.ObterTodosAsync(db => db.Beneficiarios))
                 .Single(b => b.IdUsuario == IdUsuario.From(idUsuario) && b.PossuiAlias(compraPrevista.AliasTextoBeneficiario!));
-            Guid idCategoria = (await api.ObterTodosAsync(db => db.Categorias))
-                .First(c => c.IdUsuario == IdUsuario.From(idUsuario))
+            Guid idOutros = (await api.ObterTodosAsync(db => db.Categorias))
+                .Single(c => c.IdUsuario == IdUsuario.From(idUsuario))
                 .Id.Value;
             await api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with
             {
                 FormaPagamento = FormaPagamento.Credito,
                 IdCartao = fisico.Id.Value,
                 IdBeneficiario = beneficiario.Id.Value,
-                IdCategoria = idCategoria,
+                IdCategoria = idOutros,
             });
             MesReferencia vencimento = fatura.MesVencimento;
             await api.GerarDoMesAsync(idUsuario, geracao with { Ano = vencimento.Ano, Mes = vencimento.Mes });

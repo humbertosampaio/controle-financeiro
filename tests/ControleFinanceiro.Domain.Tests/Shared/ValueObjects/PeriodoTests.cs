@@ -42,6 +42,20 @@ public sealed class PeriodoTests
         sut.Contem(sut.Fim.AddDays(1)).Should().BeFalse();
     }
 
+    [Theory, DomainAutoData]
+    public void Contem_Quando_OutroPeriodoDentroOuNasBordas_Deve_RetornarTrue(Periodo sut)
+    {
+        sut.Contem(sut).Should().BeTrue();
+        sut.Contem(Periodo.Criar(sut.Fim, sut.Fim).Value).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void Contem_Quando_OutroPeriodoPassaDeUmaPonta_Deve_RetornarFalse(Periodo sut)
+    {
+        sut.Contem(Periodo.Criar(sut.Inicio.AddDays(-1), sut.Fim).Value).Should().BeFalse();
+        sut.Contem(Periodo.Criar(sut.Inicio, sut.Fim.AddDays(1)).Value).Should().BeFalse();
+    }
+
     // As datas são o assunto: 5 dias antes de 10/03 e 3 depois de 20/03.
     [Fact]
     public void Ampliado_Deve_ComecarAntesETerminarDepois()

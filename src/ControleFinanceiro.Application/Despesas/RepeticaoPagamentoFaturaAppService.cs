@@ -11,8 +11,8 @@ namespace ControleFinanceiro.Application.Despesas;
 /// <summary>
 /// Repete, sem gravar, o pagamento das faturas que trouxeram as compras, para a despesa que nasceu depois de a fatura ser
 /// paga sair paga pela mesma saída. Paga tudo o que estiver cobrado e pendente na fatura, como o
-/// <see cref="PagamentoFaturaService.Pagar"/> repetido. A fatura que nenhuma saída pagou fica como está, e a que mais de
-/// uma pagou também: só quem liga sabe qual saída usar.
+/// <see cref="PagamentoFaturaService.Pagar"/> repetido com a saída que a pagou. A fatura que nenhuma saída pagou fica
+/// como está.
 /// </summary>
 public sealed class RepeticaoPagamentoFaturaAppService
 {
@@ -38,7 +38,6 @@ public sealed class RepeticaoPagamentoFaturaAppService
         CancellationToken ct)
     {
         int despesasPagas = 0;
-        int faturasPagasPorVariasSaidas = 0;
 
         foreach ((Cartao cartao, FaturaCartao fatura) in FaturasCompras(cartoes, compras))
         {
@@ -48,14 +47,12 @@ public sealed class RepeticaoPagamentoFaturaAppService
                 .Distinct()
                 .ToArray();
 
-            IReadOnlyList<IdTransacao> saidas = PagamentoFaturaService.SaidasPagamentoFatura(fatura, despesasMes);
-            if (saidas.Count > 1)
-                faturasPagasPorVariasSaidas++;
-            else if (saidas.Count == 1)
-                despesasPagas += await PagarAsync(saidas[0], cartao, mesVencimento, cartoes, despesasMes, ct);
+            Maybe<IdTransacao> saida = PagamentoFaturaService.SaidaPagamentoFatura(fatura, despesasMes);
+            if (saida.HasValue)
+                despesasPagas += await PagarAsync(saida.Value, cartao, mesVencimento, cartoes, despesasMes, ct);
         }
 
-        return new RepeticaoPagamentoFaturaDto(despesasPagas, faturasPagasPorVariasSaidas);
+        return new RepeticaoPagamentoFaturaDto(despesasPagas);
     }
 
     /// <summary>Uma por fatura, com um dos cartões dela, que o pagamento recebe.</summary>

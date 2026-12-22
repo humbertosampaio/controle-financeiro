@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
 using Pluggy.SDK.Model;
@@ -282,7 +283,41 @@ public sealed class FaturasPluggyTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_FaturaFechouNoInicioPeriodo_Deve_Incluir(CartaoOpenFinance cartao, Periodo periodo)
+    public void Criar_Quando_FaturaAnteriorFechouAntesVesperaInicioPeriodo_Deve_DeixarDeFora(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        Bill anterior = CriarFatura(periodo);
+        anterior.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Inicio.AddDays(-2));
+
+        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(
+            cartao,
+            periodo,
+            [CriarCompra(fatura, periodo.Inicio)],
+            [fatura, anterior]);
+
+        result.Should().Succeed().Which.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_FaturaAnteriorFechouNaVesperaInicioPeriodo_Deve_Incluir(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        Bill anterior = CriarFatura(periodo);
+        anterior.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Inicio.AddDays(-1));
+        Bill antesAnterior = CriarFatura(periodo);
+        antesAnterior.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Inicio.AddMonths(-1));
+
+        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(
+            cartao,
+            periodo,
+            [CriarCompra(fatura, periodo.Inicio)],
+            [antesAnterior, fatura, anterior]);
+
+        result.Should().Succeed().Which.Should().ContainSingle();
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_FaturaFechouNoInicioPeriodoSemAnteriorNaLista_Deve_Incluir(CartaoOpenFinance cartao, Periodo periodo)
     {
         Bill fatura = CriarFatura(periodo);
         fatura.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Inicio);

@@ -6,13 +6,13 @@ Como registrar o servidor MCP (`src/ControleFinanceiro.Mcp`) no Claude Code e no
 
 1. **Postgres de pé**, pelo AppHost:
 
-   ```bash
+   ```powershell
    dotnet run --project src/ControleFinanceiro.AppHost
    ```
 
 2. **User Secrets do servidor**: a conexão e o usuário cujos dados as ferramentas leem. O servidor os carrega mesmo fora de Development.
 
-   ```bash
+   ```powershell
    dotnet user-secrets set "ConnectionStrings:controlefinanceiro" "<conexão>" --project src/ControleFinanceiro.Mcp
    dotnet user-secrets set "Mcp:IdUsuario" "<id do usuário>" --project src/ControleFinanceiro.Mcp
    ```
@@ -21,7 +21,7 @@ Como registrar o servidor MCP (`src/ControleFinanceiro.Mcp`) no Claude Code e no
 
 3. **Servidor publicado** em `artifacts/mcp/` (ignorada pelo git):
 
-   ```bash
+   ```powershell
    pwsh scripts/PublicarMcp.ps1
    ```
 
@@ -34,7 +34,7 @@ O servidor está registrado no projeto, em [`.mcp.json`](../.mcp.json), com o no
 1. Na primeira sessão, o Claude Code pergunta se aprova os servidores do `.mcp.json` do projeto. Aprove o `controle-financeiro`.
 2. Um registro antigo de escopo local com o mesmo nome vence o do projeto e o esconde. Confira com `claude mcp get controle-financeiro`: o escopo tem de ser `Project config`. Se aparecer `Local config`, remova o registro local:
 
-   ```bash
+   ```powershell
    claude mcp remove controle-financeiro -s local
    ```
 
@@ -94,11 +94,11 @@ O arquivo pode trazer dados de uma transação na mensagem de uma exceção, al�
 
 ### Seq
 
-O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e do [agente](agente-conciliacao.md#saída), que não aparecem no dashboard do Aspire, e o da [API e do worker](ambiente-local.md#log-da-api-e-do-worker), além dos [traces deles](ambiente-local.md#traces-e-métricas-da-api-e-do-worker).
+O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e do [agente](agente-conciliacao.md#saída), que não aparecem no dashboard do Aspire, e o da [API e do worker](../desenvolvimento-local/ambiente-local.md#log-da-api-e-do-worker), além dos [traces deles](../desenvolvimento-local/ambiente-local.md#traces-e-métricas-da-api-e-do-worker).
 
 - **Subir:** o AppHost (`dotnet run --project src/ControleFinanceiro.AppHost`) sobe o container `seq`, persistente como o Postgres: ele continua no ar com o AppHost parado, e os dados ficam no volume `seq-volume`. Com o Seq fora do ar, o servidor roda e encerra como antes, e o arquivo continua sendo gravado.
 - **Onde ver:** http://localhost:5341, presa em `127.0.0.1`, com o usuário `admin`. Filtre pelo `service.name` e separe os processos pelo `IdProcesso`.
-- **Senha de admin:** escolhida por você e gravada nos User Secrets do AppHost (`Parameters:SeqAdminPassword`, em [ambiente local](ambiente-local.md)). Ela só vale na primeira subida: depois fica no volume, e a troca é pela interface do Seq.
+- **Senha de admin:** escolhida por você e gravada nos User Secrets do AppHost (`Parameters:SeqAdminPassword`, em [ambiente local](../desenvolvimento-local/ambiente-local.md)). Ela só vale na primeira subida: depois fica no volume, e a troca é pela interface do Seq.
 - **Chave de ingestão:** o login da interface não protege a ingestão. Uma vez, ligue em Settings → API Keys a exigência de chave na ingestão, para o Seq recusar evento sem chave, e crie uma chave só de ingestão. Grave-a nos User Secrets do servidor, do agente, da API e do worker, nunca em `appsettings*.json` (o `pre-commit` barra):
 
   ```powershell
@@ -141,7 +141,7 @@ A saída da conta que pagou a fatura do cartão paga, de uma vez, as despesas j�
 
 **Candidatos.** A **`listar_candidatos_pagamento_fatura`** recebe o mês e o ano do vencimento e devolve, sem gravar, as saídas da conta que provavelmente pagaram as faturas que vencem nesse mês e que ainda não foram ligadas: a saída tem exatamente o valor do total da fatura e a data de 7 dias antes a 7 dias depois do vencimento que a importação da fatura gravou, e só vale o par sem empate. Cada candidato traz a saída (a transação, como no `listar_transacoes`), o `idCartao` de um cartão da fatura, o banco, o mês, o vencimento e o total, sem o final do cartão nem dados da conta; o modelo segue com o `prever_pagamento_fatura` usando o id da saída, o `idCartao` e o mês e o ano do vencimento. A fatura sem importação no mês, a já paga por uma saída e a saída que já pagou alguma despesa ficam de fora.
 
-Uma cobrança que chegou entre as duas etapas muda o total, e a confirmação devolve `ResumoDivergente` sem gravar. Sem nada cobrado e pendente no mês, inclusive ao confirmar duas vezes, o erro é `FaturaSemCobrancaPendente`, que costuma indicar o mês ou o cartão errado; a saída que já pagou outra fatura devolve `TransacaoPagaOutraFatura`. O pagamento gravado se desfaz pelo endpoint de desfazer o pagamento da fatura da API.
+Uma cobrança que chegou entre as duas etapas muda o total, e a confirmação devolve `ResumoDivergente` sem gravar. Sem nada cobrado e pendente no mês, inclusive ao confirmar duas vezes, o erro é `FaturaSemCobrancaPendente`, que costuma indicar o mês ou o cartão errado; a saída que já pagou outra fatura devolve `TransacaoPagaOutraFatura`, e a fatura que outra saída já pagou, `FaturaPagaPorOutraSaida`. O pagamento gravado se desfaz pelo endpoint de desfazer o pagamento da fatura da API.
 
 **Cliente novo.** A trava humana é do host, não do servidor: o servidor só declara a meta e confere o resumo. Antes de registrar o servidor num cliente novo (um bot de WhatsApp, Telegram ou Discord, por exemplo), confira como ele confirma: ele precisa honrar a meta com uma confirmação que não passe pelo modelo, como um botão do chat tratado pelo próprio bot, e não o modelo interpretando a resposta do usuário.
 

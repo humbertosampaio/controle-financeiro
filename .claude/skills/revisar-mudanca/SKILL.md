@@ -65,7 +65,7 @@ Algum vermelho: **pare e corrija antes de seguir.**
 
 ```bash
 git diff origin/main...HEAD | grep -nE '^\+.*(TODO|FIXME|Console\.Write)'
-git diff origin/main...HEAD --name-only --diff-filter=d | grep -iE '\.(ofx|csv|xlsx|dump|backup|sql)$'
+git diff origin/main...HEAD --name-only --diff-filter=d | grep -iE '\.(ofx|csv|xlsx|dump|backup|sql)$' | grep -viE '^desenvolvimento-local/[^/]+\.sql$'
 ```
 
 Qualquer saída é achado.
@@ -96,3 +96,9 @@ build ✅ | unidade ✅ (N) | integração ✅ (N, filtro) | modelo do EF ✅ (o
 ```
 
 Todo achado, de qualquer severidade, é corrigido antes do `abrir-pr`, e a revisão roda de novo. Corrija você mesmo, antes do relatório, todo achado objetivo: o que tem uma correção só e não muda comportamento nem decisão do plano (doc, comentário ou `<remarks>` desatualizado, nome com substituto óbvio, teste que falta num lugar óbvio), e rode o passo 2 de novo. Vale também quando a sessão foi aberta só para revisar. Ao dono vão só os achados que pedem escolha (exceção a regra, mudança de comportamento, nome com mais de uma boa opção, decisão do plano), cada um com a sua recomendação. Achado que você não pretende atender (mesmo BAIXO, MÉDIO ou contrário a uma decisão fechada no plano): pare, explique ao dono o que o revisor apontou e por que você o ignoraria, e espere a decisão dele. Só ele decide ignorar; não basta citar o achado no PR ou no relato final.
+
+## 6. Na sessão de fechamento
+
+Chamada pela `orquestrar-issue` como `/revisar-mudanca <m> orquestradora <id>`, esta sessão leva a sub-issue `<m>` até o merge. `<id>` é o id `local_…` da orquestradora; a palavra `startedBy` no lugar dele quer dizer a sessão que iniciou esta (o campo `startedBy` desta sessão em `mcp__ccd_session_mgmt__list_sessions` com `linked: true`).
+
+O relatório da seção 5 termina perguntando ao dono se pode abrir o PR. Com o ok, siga a `abrir-pr` nesta mesma sessão, até o CI verde e o merge. No fim, mande à orquestradora, por `SendMessage`, uma mensagem curta cuja primeira linha é `Fechamento de #<m> concluído: PR #<p>, merge <hash>`. Inclua os hashes novos das etapas, se o autosquash os mudou, e os achados que o dono decidiu, para a Execução.

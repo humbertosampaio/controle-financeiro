@@ -41,6 +41,7 @@ updates:
           - "Respawn"
           - "Bogus"
           - "NSubstitute"
+          - "WireMock*"
     ignore:
       # A partir da 8, o FluentAssertions tem licença paga para uso comercial.
       - dependency-name: "FluentAssertions"

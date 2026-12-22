@@ -47,7 +47,14 @@ for f in $files; do
       continue ;;
   esac
 
-  case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in
+  minusculo=$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')
+  # Os scripts de manutenção do banco local são versionados; o .sql em qualquer outra pasta pode ser um dump em texto.
+  case "$minusculo" in
+    desenvolvimento-local/*/*) ;;
+    desenvolvimento-local/*.sql) minusculo="" ;;
+  esac
+
+  case "$minusculo" in
     *.ofx|*.csv|*.xlsx|*.db|*.sqlite|*.dump|*.backup|*.sql)
       erro "$f: extrato, banco ou dump do banco"
       continue ;;

@@ -44,7 +44,7 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
     public Task InitializeAsync()
     {
         _factory = new WebApplicationFactory<webapi::Program>()
-            .WithWebHostBuilder(builder => builder
+            .WithWebHostBuilder(builder => ApiComPostgresFixture.UsarPluggyFicticia(builder)
                 // Fora de Development, a API não lê o appsettings.Development.json nem os User Secrets: o Seq só recebe
                 // os traces pelo endpoint abaixo. As migrations já vieram da ApiComPostgresFixture.
                 .UseEnvironment(ApiComPostgresFixture.AmbienteTestes)

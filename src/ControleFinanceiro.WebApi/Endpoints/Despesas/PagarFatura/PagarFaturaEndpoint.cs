@@ -112,6 +112,11 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
                 break;
 
+            case ErroFaturaPagaPorOutraSaida:
+                AddError(r => r.IdCartao, erro.Descricao);
+                await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
+                break;
+
             case ErroFaturaSemCobrancaPendente:
                 AddError(r => r.IdCartao, erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);

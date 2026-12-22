@@ -6,7 +6,7 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// O banco de cada conector da Pluggy. O item do MeuPluggy traz o conector do banco de origem, e não o do MeuPluggy:
 /// é por ele que a fonte sabe o banco de uma conexão.
 /// </summary>
-internal static class ConectoresPluggy
+public static class ConectoresPluggy
 {
     public const long C6 = 626;
     public const long MercadoPago = 606;
