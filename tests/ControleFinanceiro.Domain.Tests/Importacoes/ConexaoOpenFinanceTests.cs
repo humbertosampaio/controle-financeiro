@@ -133,33 +133,33 @@ public sealed class ConexaoOpenFinanceTests
     }
 
     [Fact]
-    public void ConferirAtualizacao_Quando_Atualizando_Deve_AvisarQueOExtratoPodeVirIncompleto()
+    public void ConferirAtualizacao_Quando_Atualizando_Deve_AvisarQueOExtratoEAsFaturasPodemVirIncompletos()
     {
         ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Atualizando);
 
         Result result = sut.ConferirAtualizacao();
 
-        result.Should().FailWith("A conexão com o C6 Bank está sendo atualizada: o extrato pode vir incompleto.");
+        result.Should().FailWith("A conexão com o C6 Bank está sendo atualizada: o extrato e as faturas podem vir incompletos.");
     }
 
     [Fact]
-    public void ConferirAtualizacao_Quando_Desatualizada_Deve_AvisarQueOExtratoEDaAtualizacaoAnterior()
+    public void ConferirAtualizacao_Quando_Desatualizada_Deve_AvisarQueOExtratoEAsFaturasSaoDaAtualizacaoAnterior()
     {
         ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.Desatualizada);
 
         Result result = sut.ConferirAtualizacao();
 
-        result.Should().FailWith("A última atualização da conexão com o C6 Bank falhou: o extrato é o da atualização anterior.");
+        result.Should().FailWith("A última atualização da conexão com o C6 Bank falhou: o extrato e as faturas são os da atualização anterior.");
     }
 
     [Fact]
-    public void ConferirAtualizacao_Quando_AtualizadaParcialmente_Deve_AvisarQueOExtratoPodeVirIncompleto()
+    public void ConferirAtualizacao_Quando_AtualizadaParcialmente_Deve_AvisarQueOExtratoEAsFaturasPodemVirIncompletos()
     {
         ConexaoOpenFinance sut = CriarSemOrigens(SituacaoConexaoOpenFinance.AtualizadaParcialmente);
 
         Result result = sut.ConferirAtualizacao();
 
-        result.Should().FailWith("A última atualização da conexão com o C6 Bank terminou sem alguns dados: o extrato pode vir incompleto.");
+        result.Should().FailWith("A última atualização da conexão com o C6 Bank terminou sem alguns dados: o extrato e as faturas podem vir incompletos.");
     }
 
     [Theory]

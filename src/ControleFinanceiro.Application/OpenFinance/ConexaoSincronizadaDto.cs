@@ -9,7 +9,7 @@ namespace ControleFinanceiro.Application.OpenFinance;
 /// </summary>
 /// <param name="Autorizacao">Falha, com a mensagem, quando a autorização da conexão expirou.</param>
 /// <param name="Consentimento">Falha, com o aviso em texto, quando o consentimento vence em breve ou já venceu.</param>
-/// <param name="Atualizacao">Falha, com o aviso em texto, quando a última atualização da conexão pode ter deixado o extrato incompleto.</param>
+/// <param name="Atualizacao">Falha, com o aviso em texto, quando a última atualização da conexão pode ter deixado o extrato ou as faturas incompletos.</param>
 public sealed record class ConexaoSincronizadaDto(
     ConexaoOpenFinance Conexao,
     Result Autorizacao,
