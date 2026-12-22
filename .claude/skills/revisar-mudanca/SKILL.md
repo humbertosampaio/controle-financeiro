@@ -30,23 +30,17 @@ Rode todos, inclusive os que "com certeza passam":
 ```bash
 dotnet build ControleFinanceiro.slnx
 dotnet test ControleFinanceiro.slnx --no-build --filter "FullyQualifiedName!~ControleFinanceiro.WebApi.Tests&FullyQualifiedName!~ControleFinanceiro.Mcp.Tests"
-filtro=$(git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-afetados.mjs); echo "integração: ${filtro:-nenhum}"
-filtro_mcp=$(git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-afetados.mjs --mcp); echo "servidor MCP: ${filtro_mcp:-nenhum}"
+git diff --name-only --no-renames origin/main...HEAD | node scripts/harness/testes-integracao.mjs
 node scripts/harness/guardrail.test.mjs
 node scripts/harness/testes-afetados.test.mjs
+node scripts/harness/testes-integracao.test.mjs
 node scripts/harness/claude-md-aplicaveis.test.mjs
 node scripts/harness/espelho-endpoints.test.mjs
 node scripts/harness/instrucoes.test.mjs
 sh .githooks/scan-staged.sh --branch origin/main
 ```
 
-Depois, os testes de integração afetados (precisam do Docker), conforme o `filtro`:
-
-- vazio: nenhum;
-- `todos`: `dotnet test tests/ControleFinanceiro.WebApi.Tests --no-build`;
-- outro valor: `dotnet test tests/ControleFinanceiro.WebApi.Tests --no-build --filter "$filtro"`.
-
-Se o `filtro_mcp` não estiver vazio, rode também `dotnet test tests/ControleFinanceiro.Mcp.Tests --no-build`.
+A terceira linha roda em paralelo as suítes de integração afetadas pelo diff (a `WebApi.Tests`, com o filtro dos endpoints, e a `Mcp.Tests`), que precisam do Docker, e termina com um resumo de cada suíte e o tempo dela.
 
 O último comando da lista varre os arquivos alterados na branch em busca de secret e de dado financeiro.
 
@@ -86,7 +80,7 @@ Rode os revisores escolhidos no passo 1, em paralelo. Se o `autor-de-testes` esc
 
 ```
 ## Gates
-build ✅ | unidade ✅ (N) | integração ✅ (N, filtro) | modelo do EF ✅ (ou "não se aplica") | guardrail ✅ | varredura ✅
+build ✅ | unidade ✅ (N) | integração: WebApi ✅ (N, filtro, tempo), Mcp ✅ (N, tempo) | modelo do EF ✅ (ou "não se aplica") | guardrail ✅ | varredura ✅
 
 ## Revisores
 <achados agrupados por severidade, com arquivo:linha>

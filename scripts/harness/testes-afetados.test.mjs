@@ -69,6 +69,8 @@ test("arquivos alterados → suíte do servidor MCP", () => {
     "src/ControleFinanceiro.Mcp/Program.cs",
     "src\\ControleFinanceiro.Mcp\\Ferramentas\\VerificarServidorFerramenta.cs",
     "tests/ControleFinanceiro.Mcp.Tests/Servidor/ServidorMcpTests.cs",
+    "src/ControleFinanceiro.Agente/AgenteConciliacao.cs",
+    "src/ControleFinanceiro.Observabilidade/LogSerilog.cs",
     "src/ControleFinanceiro.Domain/Shared/ValueObjects/SufixoCartao.cs",
     "src/ControleFinanceiro.Application/Abstractions/IUsuarioAtual.cs",
     "src/ControleFinanceiro.Infrastructure.Persistence/Migrations/20260323041817_Initial.cs",
@@ -82,6 +84,7 @@ test("arquivos alterados → suíte do servidor MCP", () => {
   const naoAcionam = [
     "src/ControleFinanceiro.WebApi/Program.cs",
     "tests/ControleFinanceiro.WebApi.Tests/Infraestrutura/ApiComPostgresFixture.cs",
+    "src/ControleFinanceiro.Agente.Cli/Program.cs",
     "docs/harness.md",
     "src/ControleFinanceiro.Mcp/CLAUDE.md",
     "src/ControleFinanceiro.Application/IA/CLAUDE.md",

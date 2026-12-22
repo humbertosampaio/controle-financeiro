@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build-e-testes:
+  unidade:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -39,13 +39,27 @@ jobs:
       - name: Testes do domínio com cobertura mínima
         run: dotnet test tests/ControleFinanceiro.Domain.Tests --no-build --nologo -p:CollectCoverage=true -p:CoverletOutput="${{ runner.temp }}/cobertura-dominio/"
 
-      # Suíte completa, com Postgres do Testcontainers: o ubuntu-latest já tem Docker.
-      - name: Testes de integração
-        run: dotnet test tests/ControleFinanceiro.WebApi.Tests --no-build --nologo
+  # Cada suíte inteira num job próprio, com Postgres do Testcontainers (o ubuntu-latest já tem
+  # Docker): a WebApi.Tests sobe a API em memória e a Pluggy simulada, e a Mcp.Tests, o processo real
+  # do servidor. Cada perna compila só o grafo do projeto de teste dela.
+  integracao:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [WebApi, Mcp]
+    steps:
+      - uses: actions/checkout@v7
 
-      # Sobe o processo real do servidor, com Postgres do Testcontainers.
-      - name: Testes do servidor MCP
-        run: dotnet test tests/ControleFinanceiro.Mcp.Tests --no-build --nologo
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build tests/ControleFinanceiro.${{ matrix.suite }}.Tests --nologo
+
+      - name: Testes
+        run: dotnet test tests/ControleFinanceiro.${{ matrix.suite }}.Tests --no-build --nologo
 
   harness:
     runs-on: ubuntu-latest
@@ -63,6 +77,9 @@ jobs:
 
       - name: Testes do script de testes afetados
         run: node --test scripts/harness/testes-afetados.test.mjs
+
+      - name: Testes do script de testes de integração
+        run: node --test scripts/harness/testes-integracao.test.mjs
 
       - name: Testes do script dos CLAUDE.md de pasta
         run: node --test scripts/harness/claude-md-aplicaveis.test.mjs

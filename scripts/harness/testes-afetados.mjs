@@ -37,10 +37,13 @@ const afetamTodos = [
   "Directory.Packages.props",
 ];
 
-// Mudança aqui pode quebrar o servidor MCP, que usa o domínio e a persistência, mas não a WebApi.
+// Mudança aqui pode quebrar o servidor MCP, que usa o domínio e a persistência, mas não a WebApi. O
+// agente e a observabilidade entram porque a Mcp.Tests testa o agente contra o servidor e o log dele.
 const afetamMcp = [
   "src/ControleFinanceiro.Mcp/",
   "tests/ControleFinanceiro.Mcp.Tests/",
+  "src/ControleFinanceiro.Agente/",
+  "src/ControleFinanceiro.Observabilidade/",
   "src/ControleFinanceiro.Domain/",
   "src/ControleFinanceiro.Application/",
   "src/ControleFinanceiro.Infrastructure.Persistence/",
