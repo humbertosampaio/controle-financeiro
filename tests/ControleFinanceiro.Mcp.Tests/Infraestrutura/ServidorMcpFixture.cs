@@ -49,6 +49,11 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
     private static readonly TimeSpan _tempoMaximoExecucao = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// As fixtures vivas, uma por coleção: a <see cref="PastaTemporaria"/> é de todas e só é apagada quando a última termina.
+    /// </summary>
+    private static int _quantidadeFixturesVivas;
+
     /// <summary>A pasta temporária dos testes, apagada no fim: recebe os logs e os diretórios de trabalho dos processos.</summary>
     public static string PastaTemporaria { get; } = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
 
@@ -75,6 +80,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        Interlocked.Increment(ref _quantidadeFixturesVivas);
         await _postgres.StartAsync();
 
         await using (ControleFinanceiroDbContext dbContext = CriarDbContext(Usuario.Id))
@@ -173,13 +179,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
         return await Cli.Wrap("dotnet")
             .WithArguments([DllServidor])
-            .WithEnvironmentVariables(new Dictionary<string, string?>
-            {
-                ["DOTNET_ENVIRONMENT"] = "Production",
-                [VariavelConexao] = conexao,
-                [VariavelCaminhoLog] = caminhoLog ?? NovoCaminhoLog(),
-                [VariavelEndpointSeq] = endpointSeq ?? SemSeq,
-            })
+            .WithEnvironmentVariables(AmbienteServidor(conexao, idUsuario: null, caminhoLog, endpointSeq))
             .WithWorkingDirectory(diretorioTrabalho ?? Directory.GetCurrentDirectory())
             .WithStandardInputPipe(PipeSource.Null)
             .WithValidation(CommandResultValidation.None)
@@ -192,7 +192,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
             await ClienteMcp.DisposeAsync();
         await _postgres.DisposeAsync();
 
-        if (Directory.Exists(PastaTemporaria))
+        if (Interlocked.Decrement(ref _quantidadeFixturesVivas) == 0 && Directory.Exists(PastaTemporaria))
             Directory.Delete(PastaTemporaria, recursive: true);
     }
 
