@@ -133,6 +133,8 @@ Cada etapa roda numa sessão de implementação própria. Uma sessão faz só a 
 <sub-issues que precisam estar na `main` antes, ou "nada">
 ```
 
+Em "Depende de" entra só dependência de código: a sub-issue usa o que a outra cria ou muda. Arquivo em comum com outra issue em andamento não é dependência: registre-o à parte, com o tamanho do conflito esperado, e não condicione o início ao merge da outra quando a issue puder correr num worktree e o conflito esperado for pequeno (trechos diferentes do mesmo arquivo, um rebase simples).
+
 A `implementar-issue` acha a etapa pelo título `#### <k>. <título>`: mantenha esse formato.
 
 Sem sub-issues (o plano cabe num PR só), o próprio comentário do plano é o briefing e precisa ter as mesmas seções.
@@ -154,7 +156,7 @@ Proponha uma **sessão nova** com a orquestradora da issue, como um cartão que 
 
 - **Contexto limpo**: a sessão não herda esta conversa (no app desktop, `start_session` com `context: "fresh"`).
 - **Prompt mínimo**: `/orquestrar-issue <n>`, com o número da issue-pai. Sem resumo da conversa nem do plano: tudo o que a sessão precisa está publicado, e repetir aqui é justamente o ruído que se quer evitar.
-- **Checkout original por padrão** (`use_worktree: false`): o dono acompanha as alterações no Visual Studio, na branch da issue, e as sessões que a orquestradora inicia herdam a pasta dela. Worktree só quando ele pedir. Como as sessões dividem o checkout, esta não edita arquivos nem troca de branch depois de propor a outra.
+- **Checkout original por padrão** (`use_worktree: false`): o dono acompanha as alterações no Visual Studio, na branch da issue, e as sessões que a orquestradora inicia herdam a pasta dela. Worktree quando ele pedir, ou quando o checkout original estiver ocupado por outra issue em andamento: aí a orquestradora nasce num worktree próprio (`use_worktree: true`), em vez de esperar a outra terminar. Como as sessões dividem o checkout, esta não edita arquivos nem troca de branch depois de propor a outra.
 
 Fora do app desktop, mostre o comando para abrir a sessão:
 
