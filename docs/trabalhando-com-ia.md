@@ -12,28 +12,54 @@ O [CLAUDE.md](../CLAUDE.md) é carregado sempre e traz só as regras. Este docum
 
 ## Ciclo de uma issue
 
-| Passo | O quê | Ferramenta |
-|---|---|---|
-| 1 | Descrever o problema numa issue, com critério de pronto | template da issue |
-| 2 | Plano revisado (se não trivial) e publicado na issue, com uma sub-issue por etapa grande | `planejar-issue` |
-| 3 | Numa sessão nova: partir da `main` atualizada, criar `<tipo>/<n>-<slug>` e implementar com commits semânticos | `implementar-issue` |
-| 4 | Gates mecânicos + revisores conforme o diff | `revisar-mudanca` |
-| 5 | Push, PR com `Closes #n` e, com o CI verde, merge com merge commit, sem esperar revisão do PR | `abrir-pr` |
+Cada sessão do ciclo faz uma coisa só e começa com o contexto limpo. O que passa de uma para a outra está publicado no GitHub (o plano e as sub-issues) ou num relatório curto, nunca na conversa.
 
-**Quando a tarefa é não trivial:** toca mais de 2 arquivos, ou cria classe, endpoint ou migration, ou integra algo externo. Abaixo disso, não há plano: basta criar a branch e seguir as convenções dos `CLAUDE.md`, na mesma sessão.
+| Sessão | Quantas | O quê | Ferramenta |
+|---|---|---|---|
+| — | — | Descrever o problema numa issue, com critério de pronto | template da issue |
+| planejamento | uma por issue | Plano revisado e publicado na issue, com uma sub-issue por PR, dividida em etapas; propõe a orquestradora | `planejar-issue` |
+| orquestradora | uma por issue-pai, renovada quando cresce | Inicia uma sessão por etapa e uma de fechamento por PR, confere cada relatório por saída curta e mantém a seção Execução do plano em dia; não escreve código | `orquestrar-issue` |
+| implementação | uma por etapa | Os commits semânticos da etapa, os gates dela, os testes que faltam (`autor-de-testes`), o refino das instruções e o relatório | `implementar-issue` |
+| fechamento | uma por PR | Gates, revisão das instruções, rodada única de revisores, decisão dos achados, conferência das correções; com o ok do dono, push, PR com `Closes #n` e, com o CI verde, merge com merge commit | `revisar-mudanca` → `abrir-pr` |
+
+**Quando a tarefa é não trivial:** toca mais de 2 arquivos, ou cria classe, endpoint ou migration, ou integra algo externo. Abaixo disso, não há plano nem orquestradora: basta criar a branch e seguir as convenções dos `CLAUDE.md`, na mesma sessão, e fechar com a `revisar-mudanca`.
 
 ### Do plano à implementação
 
-A implementação de um plano nunca roda na sessão que planejou. A conversa de planejamento acumula opções descartadas, versões do plano e decisões que mudaram no caminho; uma sessão que herda tudo isso pode seguir uma versão velha. A sessão de implementação começa com o contexto limpo e lê só o que está publicado:
+A implementação de um plano nunca roda na sessão que planejou. A conversa de planejamento acumula opções descartadas, versões do plano e decisões que mudaram no caminho; uma sessão que herda tudo isso pode seguir uma versão velha. Cada sessão de implementação começa com o contexto limpo e lê só o que está publicado:
 
-- **Um plano por issue**, num único comentário que começa com `<!-- plano -->`. Revisar o plano edita esse comentário; não se cria um segundo. As decisões tomadas na conversa entram nele, em "Decisões fechadas".
-- **A sub-issue é o briefing**: objetivo, arquivos, decisões fechadas, passos, critério de pronto, o que perguntar em vez de improvisar e de que outras sub-issues depende.
-- **A sessão nova é proposta, não iniciada**: a `planejar-issue` termina com um cartão para a primeira sub-issue, com o prompt `/implementar-issue <n>` e nada mais. Por padrão ela trabalha no checkout original, para as alterações aparecerem no Visual Studio; worktree só quando pedido.
-- **Dúvida se resolve na sessão de implementação**: quando o plano não fecha com o código, ela pergunta no chat e segue a decisão do dono. O comentário do plano não muda depois que a implementação começa.
-- **Desvios ficam registrados**: no fim, um comentário `<!-- desvios -->` na issue lista o que ficou diferente do plano, por quê e quem decidiu, e o PR aponta para ele.
-- **Uma sub-issue de cada vez**: ao abrir o PR, a sessão de implementação propõe a próxima.
+- **Um plano por issue**, num único comentário que começa com `<!-- plano -->`. Revisar o plano edita esse comentário; não se cria um segundo. As decisões tomadas na conversa entram nele, em "Decisões fechadas". Depois de aprovado, o desenho não muda mais.
+- **A sub-issue é o briefing**: objetivo, decisões fechadas, o que perguntar em vez de improvisar, de que outras sub-issues depende e, para cada etapa, arquivos, passos e critério de pronto.
+- **O estado mora na seção Execução** do comentário do plano, que só a orquestradora escreve: a situação de cada etapa, com commits e sessão, as respostas do dono por etapa e a tabela de Desvios (o que o plano previa, o que ficou, por quê e quem decidiu). O PR aponta para ela. Uma orquestradora nova retoma a issue só por ela.
+- **A orquestradora inicia, uma de cada vez**, as sessões de etapa e de fechamento, na pasta e na branch da issue, com o prompt `/<skill> <argumentos>` e nada mais. Antes de cada etapa, leva ao dono o que o plano deixa em aberto para ela e grava a resposta na Execução.
+- **Dúvida se resolve na sessão de implementação**: quando o plano não fecha com o código, ela pergunta no chat e segue a decisão do dono, e o desvio vai para o relatório.
+- **Relatório curto**: a sessão filha grava o relatório em `.claude/relatorios/<issue>-etapa-<k>.md` (no fechamento, `<issue>-fechamento.md`) e manda à orquestradora uma mensagem cuja primeira linha é a conclusão. A orquestradora confere por saída curta (log, status, contagem de testes) e devolve à mesma sessão o que não bateu; nunca lê o diff.
 
 **Dividir antes de começar** quando o enunciado tem "e também", mistura mudança de comportamento com refatoração, toca mais de uma área (domínio + importação + MCP) ou não cabe num critério de pronto de até dois itens. PR grande vira revisão rasa.
+
+### Teto de contexto
+
+Uma sessão que chega à compactação automática perde o que sabia do passo em andamento. Quatro coisas a mantêm abaixo dela:
+
+- **Etapa dimensionada no plano**: até 5 passos (commits) numa área principal; mais de ~10 arquivos ou ~600 linhas de diff esperadas pede justificativa ou divisão. O critério e a base da medição estão na [`planejar-issue`](../.claude/skills/planejar-issue/SKILL.md#etapas). É a garantia.
+- **Fechamento separado da implementação**: a revisão começa numa sessão nova, sem o contexto das etapas.
+- **Orquestradora enxuta**: recebe relatórios, nunca diffs nem saída longa, e passa a vez a uma orquestradora nova quando a conversa cresce.
+- **[Aviso de contexto](harness.md#aviso-de-contexto)**: um hook avisa a sessão em 280K e em 330K; a implementação e o fechamento terminam o passo, relatam em que passo pararam, e a orquestradora inicia outra sessão para o resto. Ajuda, mas depende de um formato interno do Claude Code.
+
+Leitura ampla (procurar em muitos arquivos, entender uma área) vai para um subagente `Explore`: entra na conversa a conclusão, não os arquivos.
+
+### Revisão de rodada única
+
+O fechamento revisa o PR inteiro uma vez, com os revisores divididos por foco ([`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md)):
+
+1. **Rebase sobre a `main` e gates antes de qualquer revisor**, para a rodada revisar a versão que vai entrar: build, testes, integração afetada, modelo do EF, harness, varredura e checagens rápidas no diff.
+2. **Revisão das instruções** que valem para o diff, para o que mudar nelas entrar na rodada.
+3. **Uma rodada, em paralelo**: comportamento, testes, domínio, convenções e privacidade, conforme o diff; o comportamento cobre também o fluxo das instruções e dos scripts do harness. Cada revisor recebe só o repositório, a branch, o foco e o **Entendimento** (o que a mudança deve fazer, tirado do Objetivo e dos critérios de pronto), sabe que é a única revisão do foco e presta contas do que leu na **Cobertura**.
+4. **Consolidação**: repetidos viram um achado; arquivo não lido sem motivo ganha um revisor extra na mesma rodada; a suspeita não confirmada fica, com confiança baixa.
+5. **Decisão**: a sessão corrige direto só o trivial e de total certeza; o resto vai ao dono, numerado e com a opinião da sessão, e ele decide em bloco ou item a item. Achado sem decisão não se corrige nem se ignora.
+6. **Correção e conferência**: as correções entram como fixup no commit de origem, e o `revisor-correcoes` lê só o diff entre a ponta revisada e a nova. Não há segunda rodada, fora os casos do [Estado do fechamento](../.claude/skills/revisar-mudanca/SKILL.md#estado-do-fechamento), que traz o caminho de cada mudança depois da rodada.
+7. **Refino**: o que só a conferência, o dono ou o CI pegou vira proposta de critério para o revisor do foco.
+8. **Ok do dono antes do PR**; depois dele, push, CI e merge seguem sozinhos.
 
 ## Como pedir uma tarefa
 
@@ -70,7 +96,7 @@ O guardrail (`scripts/harness/guardrail.mjs`) transforma a maior parte dessa tab
 
 ## Privacidade dos dados financeiros
 
-As regras são as invioláveis 1 e 3 do [CLAUDE.md](../CLAUDE.md), com o detalhe da saída para o modelo no `src/ControleFinanceiro.Application/IA/CLAUDE.md`. Na prática: a IA pode ler `dados/` para entender uma resposta, mas, ao reportar, descreve **estrutura** (campos, formatos, contagens), nunca valores, nomes ou números de conta; e campo novo na saída para o modelo é decisão de PR, revisada pelo `revisor-privacidade`.
+As regras são as invioláveis 1 e 3 do [CLAUDE.md](../CLAUDE.md), com o detalhe da saída para o modelo no `src/ControleFinanceiro.Application/IA/CLAUDE.md`. Na prática: a IA pode ler `dados/` para entender uma resposta, mas, ao reportar, descreve **estrutura** (campos, formatos, contagens), nunca valores, nomes ou números de conta; e campo novo na saída para o modelo pede a justificativa que o `IA/CLAUDE.md` define, revisada pelo `revisor-privacidade`.
 
 ## Checklist depois da IA
 

@@ -16,7 +16,7 @@ Regra que vive só em documento não resiste ao volume de código que um agente 
 | Camada | Quando roda | Bloqueia? | Onde |
 |---|---|---|---|
 | **Guardrail** | a cada comando ou escrita do agente | sim | `.claude/settings.json` → `scripts/harness/guardrail.mjs` |
-| **Agentes** | sob demanda, antes do PR | não, reportam | `.claude/agents/` |
+| **Agentes** | no planejamento, nas etapas e no fechamento | não, reportam | `.claude/agents/` |
 | **Gates** | pre-commit, commit-msg, pre-push, CI | sim | `.githooks/`, `.github/workflows/ci.yml` |
 
 O guardrail evita o erro, os agentes acham o que passou, e os gates garantem que nada chegue à `main` sem passar pelos dois.
@@ -62,20 +62,33 @@ node scripts/harness/guardrail.test.mjs
 Hook `PostToolUse` e `UserPromptSubmit` (`scripts/harness/contexto.mjs`) que avisa o modelo quando a sessão chega perto do teto de contexto, antes de a compactação automática (~367K, com a janela de 400K) apagar o que ela sabia do passo em andamento.
 
 - **O que mede:** o último `usage` do assistente na conversa principal, lido do fim da transcrição (`transcript_path`): `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`, o contexto que o modelo recebeu na última chamada. Mensagem de subagente e uso zerado não contam; num subagente (`agent_id` na entrada) o hook não faz nada.
-- **Limiares:** em **280K**, "conclua o passo atual e passe adiante"; em **330K**, "pare depois deste commit". Cada um avisa uma vez por sessão, por `additionalContext`; o estado fica num arquivo por `session_id` no diretório temporário. O que a sessão faz ao ser avisada está na [`implementar-issue`](../.claude/skills/implementar-issue/SKILL.md#7-relatar), na [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#retomar-um-fechamento-parado) e na [`orquestrar-issue`](../.claude/skills/orquestrar-issue/SKILL.md#3-descobrir-a-próxima-etapa).
+- **Limiares:** em **280K**, "conclua o passo atual e passe adiante"; em **330K**, "pare depois deste commit". Cada um avisa uma vez por sessão, por `additionalContext`; o estado fica num arquivo por `session_id` no diretório temporário. O que a sessão faz ao ser avisada está na [`implementar-issue`](../.claude/skills/implementar-issue/SKILL.md#7-relatar), na [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#estado-do-fechamento) e na [`orquestrar-issue`](../.claude/skills/orquestrar-issue/SKILL.md#9-passar-a-vez).
 - **Ressalva:** o formato da transcrição é interno do Claude Code e pode mudar numa versão nova, calando o aviso. Por isso o hook falha aberto (qualquer erro, ou nenhum `usage` achado, sai sem saída), e a garantia de caber no contexto é o tamanho das etapas no plano, não este aviso. Também por isso ele não tem teste nem gate: quebrado, só deixa de avisar.
 
 ## Camada 2: agentes
 
-Todos respondem em PT-BR e citam `arquivo:linha`. Os revisores só leem. O `planejador` roda antes do código, em tarefa não trivial; o `autor-de-testes` escreve os testes que faltam; quando cada revisor roda está na tabela da [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#1-o-que-mudou-e-o-entendimento).
+Todos respondem em PT-BR e citam `arquivo:linha`. Os revisores só leem e reportam.
 
-As regras que os agentes cobram moram nos `CLAUDE.md` de pasta e nos guias, não no texto deles. Como não se sabe se o carregamento automático dos `CLAUDE.md` de pasta vale para um subagente, o `revisor-convencoes`, o `revisor-dominio`, o `autor-de-testes`, o `planejador` e a `implementar-issue` passam os arquivos do diff (ou da tabela de Arquivos do plano) ao `scripts/harness/claude-md-aplicaveis.mjs` e leem os que ele lista.
+| Agente | Foco | Quando roda |
+|---|---|---|
+| `planejador` | o plano de uma tarefa não trivial | no planejamento, antes do código |
+| `autor-de-testes` | os testes que faltam para o código novo | na etapa de implementação, antes do último gate |
+| `revisor-comportamento` | faz o que o Entendimento diz, e só isso, no código e no fluxo do harness | na rodada única do fechamento |
+| `revisor-testes` | os testes provam o comportamento | na rodada única do fechamento |
+| `revisor-dominio` | arquitetura e modelo de domínio | na rodada única do fechamento |
+| `revisor-convencoes` | convenções de código e de teste | na rodada única do fechamento |
+| `revisor-privacidade` | privacidade, secrets, isolamento por usuário, entrada na borda | na rodada única do fechamento, sempre |
+| `revisor-correcoes` | as correções feitas depois da rodada | no fechamento, no lugar de uma rodada nova |
+
+Na rodada, qual revisor roda para qual diff está na tabela da [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#1-o-que-mudou-e-o-entendimento). Os focos se dividem para que cada um leia o diff inteiro do seu ponto de vista, e a rodada é uma só para o PR inteiro porque uma rodada por etapa repetiria a leitura sem ver as junções: o dono já aprova cada commit.
+
+As regras que os agentes cobram moram nos `CLAUDE.md` de pasta e nos guias, não no texto deles. Como não se sabe se o carregamento automático dos `CLAUDE.md` de pasta vale para um subagente, os revisores de comportamento, testes, domínio, convenções e privacidade, o `autor-de-testes`, o `planejador`, a `implementar-issue` e a `revisar-mudanca` passam os arquivos do diff (ou da tabela de Arquivos do plano) ao `scripts/harness/claude-md-aplicaveis.mjs` e leem os que ele lista.
 
 Cada revisor diz até quanto do diff lê inteiro e em que ordem vai acima disso, e presta contas do que leu na **Cobertura** do [relatório](#relatório-do-revisor): revisão que para no meio sem avisar passa a impressão de que tudo foi revisado.
 
 Cada revisor carrega uma lista de **dívidas conhecidas** que não deve reportar. Revisor que repete os mesmos achados a cada PR passa a ser ignorado.
 
-As skills `planejar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam agentes e gates ao longo do ciclo de uma issue. A `planejar-issue` e a `implementar-issue` rodam em sessões diferentes, e a passagem entre elas é só o que está publicado no GitHub (ver [trabalhando-com-ia.md](trabalhando-com-ia.md#do-plano-à-implementação)).
+As skills `planejar-issue`, `orquestrar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam agentes e gates ao longo do ciclo de uma issue, cada uma na sua sessão, e a passagem entre elas é só o que está publicado no GitHub e o relatório curto de cada sessão (ver [trabalhando-com-ia.md](trabalhando-com-ia.md#ciclo-de-uma-issue)).
 
 ### Relatório do revisor
 
@@ -212,7 +225,7 @@ Cada correção do dono é uma chance de o harness ensinar o que faltou, para a 
 2. **A pergunta**: *algo nas instruções que eu segui poderia ser diferente para eu ter acertado logo de cara?* Procure a regra que faltou, a que existia mas não dava o critério, ou a que estava num lugar que a tarefa não leva a ler.
    - **Generalize a situação, e não só o caso.** Parta do cenário em que o erro aconteceu e diga o que a sessão deixou de fazer, e não só o que saiu errado. Procure as outras situações em que a mesma falha aconteceria, e escreva a regra para todas elas. Quando a sessão repetiu um atributo de teste que já existia, a falha foi não procurar o que já existia, e a regra vale para todo atributo, customização e helper de cenário dos testes, e não só para aquele atributo.
    - **Pese a chance de repetir.** Cada linha de instrução entra no contexto de toda sessão que a carrega. Correção de um caso que dificilmente volta, como um nome confuso ou um campo isolado, não vira regra: diga em uma linha por que não propõe nada.
-   - **Teste a regra contra o passado.** Procure no histórico (`git log`, comentários `<!-- desvios -->`, correções anteriores do dono) os erros que ela teria evitado. Se ela só cobre o caso de hoje, ainda está específica demais.
+   - **Teste a regra contra o passado.** Procure no histórico (`git log`, a tabela Desvios da Execução dos planos, correções anteriores do dono) os erros que ela teria evitado. Se ela só cobre o caso de hoje, ainda está específica demais.
    - **A regra já existia?** Se existia e a sessão não a aplicou, texto novo não resolve: deixe a regra mais clara onde foi ignorada, ou leve-a ao passo em que a decisão é tomada. A regra de procurar o análogo existia no `CLAUDE.md` da raiz, e a sessão não a aplicou aos atributos de teste. O conserto foi deixar explícito que ela vale para os testes.
    - **Um gate pegaria?** Diga se um analisador, um teste de arquitetura ou um script detectaria a falha, e quanto custaria, para o dono decidir.
 3. **Se sim**: antes de propor texto novo, procure a regra existente que cobre o caso: prefira deixá-la mais geral, ou trocá-la, a acrescentar outra. Uma regra que virou gate sai do texto. Depois, avise no chat, diga a causa e proponha o texto e o lugar. Prefira, nesta ordem: um gate (verificável mecanicamente); o `CLAUDE.md` da pasta a que a regra se aplica; o guia que a tarefa já manda ler (`padroes-de-dominio.md`, `testes-com-autofixture.md`); o passo da skill em que a decisão é tomada; o item do revisor que cobra. O `CLAUDE.md` da raiz só recebe regra que vale no repositório inteiro. A regra fica num lugar só, e os outros ficam com o ponteiro. O passo de uma skill é a fonte do que a sessão faz naquele passo: o `docs/harness.md` diz o porquê e aponta para ele, sem repetir o escopo nem a lista. **O texto diz o princípio**, em termos que valem fora do caso que o originou, porque a sessão que o lê terá outro contexto. O exemplo real do repositório vem depois, para ilustrar, e nunca define o alcance da regra. Antes de propor, releia o texto sem o exemplo: se ele não se sustenta sozinho, ainda está preso ao caso.
