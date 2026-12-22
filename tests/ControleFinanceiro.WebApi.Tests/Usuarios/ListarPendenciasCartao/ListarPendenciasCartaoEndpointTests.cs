@@ -31,11 +31,11 @@ public sealed class ListarPendenciasCartaoEndpointTests : IAsyncLifetime
         CadastrarUsuarioRequest cadastro,
         AdicionarCartaoRequest cartao,
         FaturaDeTeste fatura,
-        ReferenciaOpenFinance referencia)
+        Guid idCartaoPluggy)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Guid idCartaoUsuario = await _api.AdicionarCartaoAsync(idUsuario, cartao);
-        Fatura completa = await ImportarCriandoCartoesAsync(idUsuario, fatura, referencia);
+        Fatura completa = await ImportarCriandoCartoesAsync(idUsuario, fatura, idCartaoPluggy);
 
         ListarPendenciasCartaoResponse corpo = await ListarComSucessoAsync(idUsuario);
 
@@ -52,11 +52,11 @@ public sealed class ListarPendenciasCartaoEndpointTests : IAsyncLifetime
     public async Task Get_Quando_CicloCorrigido_Deve_TirarOsFinaisDaMesmaFaturaDaFila(
         CadastrarUsuarioRequest cadastro,
         FaturaDeTeste fatura,
-        ReferenciaOpenFinance referencia,
+        Guid idCartaoPluggy,
         AlterarCicloFaturaCartaoRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await ImportarCriandoCartoesAsync(idUsuario, fatura, referencia);
+        await ImportarCriandoCartoesAsync(idUsuario, fatura, idCartaoPluggy);
         Guid idCartao = (await ListarComSucessoAsync(idUsuario)).Pendencias[0].Id;
         await _api.AlterarCicloFaturaCartaoComSucessoAsync(idUsuario, idCartao, requisicao);
 
@@ -78,13 +78,13 @@ public sealed class ListarPendenciasCartaoEndpointTests : IAsyncLifetime
     /// A fatura completa importada sem cartões cadastrados: a importação cria um cartão por final, com o ciclo estimado da
     /// fatura e a origem Open Finance. O primeiro final é o principal da fonte, que recebe o pagamento da fatura anterior.
     /// </summary>
-    private async Task<Fatura> ImportarCriandoCartoesAsync(Guid idUsuario, FaturaDeTeste fatura, ReferenciaOpenFinance referencia)
+    private async Task<Fatura> ImportarCriandoCartoesAsync(Guid idUsuario, FaturaDeTeste fatura, Guid idCartaoPluggy)
     {
         Fatura completa = fatura.Completa();
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa);
-        CartaoOpenFinance cartaoOpenFinance = CartaoOpenFinance.Criar(completa.Banco, referencia, completa.Sufixos[0], completa.Sufixos.Skip(1));
+        CartaoOpenFinance cartaoOpenFinance = SincronizacaoExtensions.CriarCartaoOpenFinance(idCartaoPluggy, completa.Banco, completa);
 
-        (await _api.ImportarFaturaAsync(idUsuario, cartaoOpenFinance, faturasCartao: [], completa)).Should().Succeed();
+        (await _api.ImportarFaturaAsync(idUsuario, cartaoOpenFinance, completa)).Importacao.Should().NotBeNull();
 
         return completa;
     }

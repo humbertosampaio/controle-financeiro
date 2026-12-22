@@ -355,7 +355,7 @@ internal static class SincronizacaoExtensions
         }
 
         /// <summary>Avança o relógio da API até o <paramref name="dia"/>, se ele for depois de hoje.</summary>
-        public void AvancarRelogioAte(DateOnly dia)
+        private void AvancarRelogioAte(DateOnly dia)
         {
             DateOnly hoje = DateOnly.FromDateTime(api.Relogio.GetLocalNow().DateTime);
 

@@ -1,79 +1,83 @@
-using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Shared;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
-using ControleFinanceiro.WebApi.Autenticacao;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
+using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
-using CSharpFunctionalExtensions;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 
 /// <summary>
-/// A importação nos testes. O extrato entra pela API: a <see cref="PluggySimulada"/> o traz numa conta da primeira
-/// conexão, e a sincronização o grava e cria a conta. A fatura, até a sincronização dos cartões ter endpoint, entra pela
-/// ponte: chama o <see cref="ImportacaoFaturaAppService"/> e o <see cref="PendenciasImportacaoAppService"/> num escopo
-/// da API, com o usuário na rota de uma requisição montada à mão. Não passa pelo <see cref="UsuarioRotaPreProcessor"/>:
-/// o usuário precisa existir. As pendências se resolvem pelas rotas de cadastro: cada final sem cartão vira um cartão e
-/// cada texto pendente vira um beneficiário novo, com o próprio texto como nome e alias. Sem pendentes,
-/// o lote não é enviado, porque o validator recusa a lista vazia.
+/// A importação nos testes, pela API: a <see cref="PluggySimulada"/> traz o extrato numa conta da primeira conexão, ou a
+/// fatura no cartão da segunda, e a sincronização os grava. As pendências se resolvem pelas rotas de cadastro: cada final
+/// sem cartão vira um cartão e cada texto sem alias vira um beneficiário novo, com o próprio texto como nome e alias. Os
+/// da fatura entram antes de sincronizar, para as despesas nascerem na importação. Sem pendentes, o lote não é enviado,
+/// porque o validator recusa a lista vazia.
 /// </summary>
 internal static class ImportacaoExtensions
 {
     /// <summary>
-    /// O fechamento dos cartões que a ponte cadastra. Ele só decide a data das compras que a recorrente prevê, e não a
+    /// O fechamento dos cartões que os testes cadastram. Ele só decide a data das compras que a recorrente prevê, e não a
     /// fatura em que a compra importada entra.
     /// </summary>
     private const int DiaFechamentoCartao = 3;
 
-    private static readonly ReferenciaOpenFinance ReferenciaCartao = (ReferenciaOpenFinance)"cartao-de-teste";
+    /// <summary>
+    /// O id da conta-cartão na Pluggy simulada, o mesmo em todas as importações, para a fatura seguinte cair na mesma
+    /// conta-cartão.
+    /// </summary>
+    private static readonly Guid _idCartaoPluggy = new("0b6f3c2e-5d1a-4f7e-9c84-2a1d6e3b7f90");
 
     extension(ApiComPostgresFixture api)
     {
         /// <summary>
-        /// A fatura importada como se viesse de uma conta-cartão que não diz o papel de nenhum final: o papel fica o que
-        /// a ponte cadastrou.
+        /// A fatura sincronizada como se viesse de uma conta-cartão que não diz o papel de nenhum final: o papel fica o
+        /// que o teste cadastrou.
         /// </summary>
-        public Task<Result<FaturaImportadaDto, Erro>> ImportarFaturaAsync(Guid idUsuario, Fatura fatura)
+        public Task<SincronizarResponse.Fatura> ImportarFaturaAsync(Guid idUsuario, Fatura fatura)
         {
-            CartaoOpenFinance semFinais = CartaoOpenFinance.Criar(fatura.Banco, ReferenciaCartao, sufixoPrincipal: null, sufixosAdicionais: []);
+            CartaoOpenFinance semFinais = CartaoOpenFinance.Criar(
+                fatura.Banco,
+                (ReferenciaOpenFinance)_idCartaoPluggy.ToString(),
+                sufixoPrincipal: null,
+                sufixosAdicionais: []);
 
-            return api.ImportarFaturaAsync(idUsuario, semFinais, faturasCartao: [], fatura);
+            return api.ImportarFaturaAsync(idUsuario, semFinais, fatura);
         }
 
         /// <summary>
-        /// A fatura importada pela ponte. Quando ela vence depois de hoje, o relógio da API avança até o vencimento, como
-        /// se a importação acontecesse depois de a fatura fechar; nunca volta.
+        /// As faturas sincronizadas pela API, com a Pluggy simulada recomeçada e respondendo só o cartão, na segunda
+        /// conexão: a sincronização traz uma fatura nova, cujo relato é devolvido. O relógio avança como na
+        /// <see cref="SincronizacaoExtensions.ResponderCartaoAsync(ApiComPostgresFixture, CartaoOpenFinance, Fatura[])"/>.
         /// </summary>
-        public Task<Result<FaturaImportadaDto, Erro>> ImportarFaturaAsync(
+        /// <param name="cartaoOpenFinance">Com a referência no formato da Pluggy, o id da conta-cartão.</param>
+        public async Task<SincronizarResponse.Fatura> ImportarFaturaAsync(
             Guid idUsuario,
             CartaoOpenFinance cartaoOpenFinance,
-            IReadOnlyCollection<Fatura> faturasCartao,
-            Fatura fatura)
+            params Fatura[] faturas)
         {
-            api.AvancarRelogioAte(fatura.Vencimento);
+            await api.PluggySimulada.ResetarAsync();
+            await api.ResponderConexoesSemContasAsync(cartaoOpenFinance.Banco);
+            await api.ResponderCartaoAsync(cartaoOpenFinance, faturas);
 
-            return api.ExecutarComoUsuarioAsync(
-                idUsuario,
-                (ImportacaoFaturaAppService importacao, IdUsuario id) =>
-                    importacao.ImportarAsync(id, cartaoOpenFinance, faturasCartao, fatura, CancellationToken.None));
+            SincronizarResponse corpo = await api.SincronizarComSucessoAsync(idUsuario);
+
+            return corpo.Conexoes[1].Cartoes.Should().ContainSingle().Subject.Faturas!.Novas.Should().ContainSingle().Subject;
         }
 
-        public async Task<FaturaImportadaDto> ImportarFaturaComSucessoAsync(Guid idUsuario, Fatura fatura)
+        public async Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaComSucessoAsync(Guid idUsuario, Fatura fatura)
         {
-            Result<FaturaImportadaDto, Erro> importacao = await api.ImportarFaturaAsync(idUsuario, fatura);
-            importacao.Should().Succeed();
-            return importacao.Value;
+            SincronizarResponse.Fatura sincronizada = await api.ImportarFaturaAsync(idUsuario, fatura);
+            sincronizada.Recusa.Should().BeNull();
+            return sincronizada.Importacao!;
         }
 
         /// <summary>
@@ -92,7 +96,7 @@ internal static class ImportacaoExtensions
         }
 
         /// <summary>A fatura completa importada depois de cadastrados os cartões, os beneficiários e as categorias dela.</summary>
-        public async Task<FaturaImportadaDto> ResolverEImportarFaturaAsync(Guid idUsuario, FaturaDeTeste cenario)
+        public async Task<SincronizarResponse.ImportacaoFatura> ResolverEImportarFaturaAsync(Guid idUsuario, FaturaDeTeste cenario)
         {
             Fatura fatura = cenario.Completa();
             await api.ResolverPendenciasFaturaAsync(idUsuario, fatura);
@@ -123,7 +127,7 @@ internal static class ImportacaoExtensions
         }
 
         /// <summary>A fatura completa importada com os cartões cadastrados e nenhum beneficiário: as compras ficam sem despesa.</summary>
-        public async Task<FaturaImportadaDto> ImportarFaturaSemBeneficiariosAsync(Guid idUsuario, FaturaDeTeste cenario)
+        public async Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaSemBeneficiariosAsync(Guid idUsuario, FaturaDeTeste cenario)
         {
             Fatura fatura = cenario.Completa();
             await api.ResolverCartoesFaturaAsync(idUsuario, fatura);
@@ -144,36 +148,40 @@ internal static class ImportacaoExtensions
         /// </summary>
         public async Task ResolverCartoesFaturaAsync(Guid idUsuario, Fatura fatura)
         {
-            PendenciasFaturaDto pendencias = await api.ListarPendenciasFaturaAsync(idUsuario, fatura);
+            SufixoCartao[] cadastrados = (await api.ObterTodosAsync(db => db.Cartoes))
+                .Where(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.Banco == fatura.Banco)
+                .Select(c => c.Sufixo)
+                .ToArray();
 
-            foreach (PendenciasFaturaDto.FinalCartao final in pendencias.Finais.Where(f => f.Cartao.HasNoValue))
+            foreach (SufixoCartao sufixo in fatura.Sufixos.Except(cadastrados))
             {
                 await api.AdicionarCartaoAsync(idUsuario, new AdicionarCartaoRequest
                 {
                     Banco = fatura.Banco,
-                    Sufixo = final.Sufixo.ToString(),
+                    Sufixo = sufixo.ToString(),
                     DiaVencimento = fatura.Vencimento.Value.Day,
                     DiaFechamento = DiaFechamentoCartao,
-                    Papel = final == pendencias.Finais[0] ? PapelCartao.Principal : PapelCartao.Adicional,
+                    Papel = sufixo == fatura.Sufixos[0] ? PapelCartao.Principal : PapelCartao.Adicional,
                 });
             }
         }
 
+        /// <summary>Cada texto de beneficiário das saídas da fatura que ainda não é alias vira um beneficiário.</summary>
         public async Task ResolverBeneficiariosFaturaAsync(Guid idUsuario, Fatura fatura)
         {
-            PendenciasFaturaDto pendencias = await api.ListarPendenciasFaturaAsync(idUsuario, fatura);
+            IReadOnlyList<Alias> pendentes = await api.ListarAliasesBeneficiarioPendentesAsync(idUsuario, fatura);
 
-            await api.CadastrarBeneficiariosPendentesAsync(idUsuario, pendencias.Beneficiarios);
+            await api.CadastrarBeneficiariosPendentesAsync(idUsuario, pendentes);
         }
 
         /// <summary>Como o outro, menos o texto da <paramref name="compraSemAlias"/>, que fica pendente.</summary>
         public async Task ResolverBeneficiariosFaturaAsync(Guid idUsuario, Fatura fatura, LancamentoCartao compraSemAlias)
         {
-            PendenciasFaturaDto pendencias = await api.ListarPendenciasFaturaAsync(idUsuario, fatura);
+            IReadOnlyList<Alias> pendentes = await api.ListarAliasesBeneficiarioPendentesAsync(idUsuario, fatura);
 
             await api.CadastrarBeneficiariosPendentesAsync(
                 idUsuario,
-                pendencias.Beneficiarios.Where(alias => alias != compraSemAlias.AliasTextoBeneficiario).ToArray());
+                pendentes.Where(alias => alias != compraSemAlias.AliasTextoBeneficiario).ToArray());
         }
 
         /// <summary>
@@ -196,13 +204,6 @@ internal static class ImportacaoExtensions
             return (await resposta.Content.ReadFromJsonAsync<ListarPendenciasBeneficiarioResponse>())!;
         }
 
-        public Task<PendenciasFaturaDto> ListarPendenciasFaturaAsync(Guid idUsuario, Fatura fatura)
-        {
-            return api.ExecutarComoUsuarioAsync(
-                idUsuario,
-                (PendenciasImportacaoAppService pendenciasImportacao, IdUsuario id) => pendenciasImportacao.ListarDaFaturaAsync(id, fatura, CancellationToken.None));
-        }
-
         /// <summary>A importação recusada não grava transação, importação, despesa nem a mensagem da fatura importada.</summary>
         public async Task DeveEstarSemImportacaoAsync()
         {
@@ -210,6 +211,20 @@ internal static class ImportacaoExtensions
             (await api.ObterTodosAsync(db => db.Importacoes)).Should().BeEmpty();
             (await api.ObterTodosAsync(db => db.Despesas)).Should().BeEmpty();
             (await api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "fatura-cartao-importada"))).Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// Os textos de beneficiário das saídas da fatura que ainda não são alias de nenhum beneficiário do usuário, lidos
+        /// pela fixture.
+        /// </summary>
+        private async Task<IReadOnlyList<Alias>> ListarAliasesBeneficiarioPendentesAsync(Guid idUsuario, Fatura fatura)
+        {
+            IdUsuario id = IdUsuario.From(idUsuario);
+            Beneficiario[] beneficiarios = (await api.ObterTodosAsync(db => db.Beneficiarios))
+                .Where(b => b.IdUsuario == id)
+                .ToArray();
+
+            return AliasesBeneficiarioPendentesService.Listar(id, beneficiarios, fatura.Lancamentos.Select(l => l.Lancamento));
         }
 
         private async Task CadastrarBeneficiariosPendentesAsync(Guid idUsuario, IReadOnlyList<Alias> pendentes)
@@ -223,31 +238,6 @@ internal static class ImportacaoExtensions
                     .Select(alias => new ItemBeneficiarioDto { Alias = alias.ToString(), Nome = alias.ToString() })
                     .ToArray(),
             });
-        }
-
-        /// <summary>
-        /// Executa o app service num escopo da API com o <paramref name="idUsuario"/> na rota, como numa requisição: os
-        /// repositórios filtram pelo usuário atual.
-        /// </summary>
-        private async Task<TResultado> ExecutarComoUsuarioAsync<TAppService, TResultado>(
-            Guid idUsuario,
-            Func<TAppService, IdUsuario, Task<TResultado>> executar)
-            where TAppService : notnull
-        {
-            await using AsyncServiceScope escopo = api.ServiceProvider.CreateAsyncScope();
-            IHttpContextAccessor httpContextAccessor = escopo.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
-            DefaultHttpContext requisicao = new();
-            requisicao.Request.RouteValues[UsuarioAtualRota.ParametroRota] = idUsuario.ToString();
-            httpContextAccessor.HttpContext = requisicao;
-
-            try
-            {
-                return await executar(escopo.ServiceProvider.GetRequiredService<TAppService>(), IdUsuario.From(idUsuario));
-            }
-            finally
-            {
-                httpContextAccessor.HttpContext = null;
-            }
         }
     }
 }
