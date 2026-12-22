@@ -85,7 +85,7 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
         using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios?filtro={marcador}", UriKind.Relative));
 
         await EsperarSpanRequisicaoAsync(RotaBeneficiarios);
-        _seq.RecebeuAtributo("url.query", "?filtro=Redacted").Should().BeTrue();
+        _seq.RecebeuAtributo("url.query", "filtro=Redacted").Should().BeTrue();
         _seq.Texto.Should().NotContain(marcador);
     }
 
