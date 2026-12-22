@@ -47,7 +47,7 @@ public static class PagamentoFaturaService
         if (despesasPagasPelaSaida.Any(d => d is not IDespesaDoCartao doCartao || !doCartao.FoiPagaApenasPelaFatura(fatura, saida.Id)))
             return ErroTransacaoPagaOutraFatura.Instancia;
 
-        if (SaidasPagamentoFatura(fatura, despesasDoMes).Any(id => id != saida.Id))
+        if (SaidaPagamentoFatura(fatura, despesasDoMes).Where(id => id != saida.Id).HasValue)
             return ErroFaturaPagaPorOutraSaida.Instancia;
 
         List<Despesa> pagas = [];
@@ -63,18 +63,17 @@ public static class PagamentoFaturaService
     }
 
     /// <summary>
-    /// As saídas que pagaram despesas da <paramref name="fatura"/>, cada uma uma vez. Com uma só, repetir o
-    /// <see cref="Pagar"/> com ela paga as cobranças que chegaram depois; com mais de uma, só quem liga sabe qual usar.
+    /// A saída que pagou despesas da <paramref name="fatura"/>, a única, porque o <see cref="Pagar"/> recusa outra.
+    /// Repetir o <see cref="Pagar"/> com ela paga as cobranças que chegaram depois.
     /// </summary>
     /// <param name="despesasMes">As despesas com pagamento no mês de vencimento da fatura.</param>
-    public static IReadOnlyList<IdTransacao> SaidasPagamentoFatura(FaturaCartao fatura, IEnumerable<Despesa> despesasMes)
+    public static Maybe<IdTransacao> SaidaPagamentoFatura(FaturaCartao fatura, IEnumerable<Despesa> despesasMes)
     {
         return despesasMes
             .OfType<IDespesaDoCartao>()
             .Select(d => d.SaidaPagamentoFatura(fatura))
             .Choose()
-            .Distinct()
-            .ToArray();
+            .TryFirst();
     }
 
     /// <summary>

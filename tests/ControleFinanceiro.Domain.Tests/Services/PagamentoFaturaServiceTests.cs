@@ -629,7 +629,7 @@ public sealed class PagamentoFaturaServiceTests
     }
 
     [Theory, PagamentoFaturaAutoData]
-    public void SaidasPagamentoFatura_Quando_DuasDespesasPagasPelaMesmaSaida_Deve_DevolverASaidaUmaVez(
+    public void SaidaPagamentoFatura_Quando_DuasDespesasPagasPelaSaida_Deve_DevolverASaida(
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
         DespesaAdiada outra,
@@ -643,32 +643,13 @@ public sealed class PagamentoFaturaServiceTests
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         PagamentoFaturaService.Pagar(saida, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa, outra], despesasPagasPelaSaida: []).Should().Succeed();
 
-        IReadOnlyList<IdTransacao> result = PagamentoFaturaService.SaidasPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa, outra]);
+        Maybe<IdTransacao> result = PagamentoFaturaService.SaidaPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa, outra]);
 
-        result.Should().Equal(saida.Id);
+        result.Should().HaveValue(saida.Id);
     }
 
     [Theory, PagamentoFaturaAutoData]
-    public void SaidasPagamentoFatura_Quando_DespesasPagasPorSaidasDiferentes_Deve_DevolverAsDuas(
-        [Frozen] Cartao cartao,
-        DespesaAdiada despesa,
-        DespesaAdiada outra,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste outraCompra,
-        SaidaDeTeste pagamento,
-        SaidaDeTeste outroPagamento)
-    {
-        Transacao saida = PagarAdiada(despesa, cartao, transacoes, compra, pagamento);
-        Transacao outraSaida = PagarAdiada(outra, cartao, transacoes, outraCompra, outroPagamento);
-
-        IReadOnlyList<IdTransacao> result = PagamentoFaturaService.SaidasPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa, outra]);
-
-        result.Should().BeEquivalentTo([saida.Id, outraSaida.Id]);
-    }
-
-    [Theory, PagamentoFaturaAutoData]
-    public void SaidasPagamentoFatura_Quando_NenhumaDespesaPaga_Deve_SerVazia(
+    public void SaidaPagamentoFatura_Quando_NenhumaDespesaPaga_Deve_SerVazia(
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
         TransacoesDeTeste transacoes,
@@ -676,7 +657,7 @@ public sealed class PagamentoFaturaServiceTests
     {
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
-        PagamentoFaturaService.SaidasPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa]).Should().BeEmpty();
+        PagamentoFaturaService.SaidaPagamentoFatura(FaturaDe(cartao, despesa.MesReferencia), [despesa]).Should().HaveNoValue();
     }
 
     /// <summary>Cobra a adiada pela compra e paga a fatura dela pelo pagamento, que é a saída devolvida.</summary>
