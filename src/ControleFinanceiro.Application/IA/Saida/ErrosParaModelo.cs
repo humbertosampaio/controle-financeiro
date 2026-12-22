@@ -1,4 +1,6 @@
+using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 
@@ -59,6 +61,16 @@ public static class ErrosParaModelo
         public static readonly ErroParaModelo DataInvalida = Fixo("Data inválida: o início e o fim do período vão no formato AAAA-MM-DD.");
 
         public static readonly ErroParaModelo PeriodoInvalido = Fixo("O início do período vem depois do fim: informe o início até o fim.");
+
+        public static readonly ErroParaModelo PeriodoForaHistorico = Fixo("O período precisa terminar até hoje e caber no histórico do Open Finance, e nada foi sincronizado: peça um período mais recente, ou deixe o início e o fim vazios para o período padrão.");
+
+        public static readonly ErroParaModelo Autenticacao = Fixo("A Pluggy recusou as credenciais do servidor MCP, e nada foi sincronizado: confira as credenciais da Pluggy nos User Secrets do servidor.");
+
+        public static readonly ErroParaModelo ConexaoExpirada = Fixo("Uma conexão configurada no servidor MCP não existe mais na Pluggy, porque a autorização foi renovada ou revogada, e nada foi sincronizado: atualize os itens da Pluggy nos User Secrets do servidor.");
+
+        public static readonly ErroParaModelo Indisponivel = Fixo("A Pluggy está fora do ar, demorou demais ou recusou o pedido por excesso de chamadas, e nada foi sincronizado: tente de novo mais tarde.");
+
+        public static readonly ErroParaModelo RespostaInvalida = Fixo("A Pluggy respondeu algo que a sincronização não entende, e nada foi sincronizado: sincronize pela API para ver o detalhe.");
     }
 
     /// <summary>
@@ -78,7 +90,35 @@ public static class ErrosParaModelo
             ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
             ErroFaturaPagaPorOutraSaida => PagamentoFatura.FaturaPagaPorOutraSaida,
             ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,
+            ErroPeriodoForaHistorico => Sincronizacao.PeriodoForaHistorico,
             _ => throw new InvalidOperationException($"Erro sem mensagem mapeada: {erro}"),
+        };
+    }
+
+    /// <summary>
+    /// A mensagem fixa de por que a sincronização inteira não aconteceu: a do período recusado ou a do tipo da falha da
+    /// listagem das conexões, sem a mensagem da fonte.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Quando a falha não tem mensagem mapeada.</exception>
+    public static ErroParaModelo De(FalhaSincronizacao falha)
+    {
+        return falha switch
+        {
+            FalhaSincronizacao.PeriodoRecusado recusado => De(recusado.Erro),
+            FalhaSincronizacao.ListagemConexoesFalhou listagem => De(listagem.Falha.Tipo),
+            _ => throw new InvalidOperationException($"Falha da sincronização sem mensagem mapeada: {falha.GetType().Name}"),
+        };
+    }
+
+    private static ErroParaModelo De(TipoFalhaOpenFinance tipo)
+    {
+        return tipo switch
+        {
+            _ when tipo == TipoFalhaOpenFinance.Autenticacao => Sincronizacao.Autenticacao,
+            _ when tipo == TipoFalhaOpenFinance.ConexaoExpirada => Sincronizacao.ConexaoExpirada,
+            _ when tipo == TipoFalhaOpenFinance.Indisponivel => Sincronizacao.Indisponivel,
+            _ when tipo == TipoFalhaOpenFinance.RespostaInvalida => Sincronizacao.RespostaInvalida,
+            _ => throw new InvalidOperationException($"Falha do Open Finance sem mensagem mapeada: {tipo}"),
         };
     }
 
