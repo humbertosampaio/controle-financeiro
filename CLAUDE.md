@@ -73,7 +73,7 @@ Os agentes e a `implementar-issue` leem os que valem pelo `scripts/harness/claud
 | Servidor MCP | `src/ControleFinanceiro.Mcp/CLAUDE.md` e [docs/servidor-mcp.md](docs/servidor-mcp.md) |
 | Agente de conciliação | `src/ControleFinanceiro.Agente/CLAUDE.md` e [docs/agente-conciliacao.md](docs/agente-conciliacao.md) |
 | Endpoints | `src/ControleFinanceiro.WebApi/CLAUDE.md` |
-| Adaptador da Pluggy | `src/ControleFinanceiro.Infrastructure.Pluggy/CLAUDE.md` |
+| Adaptador da Pluggy | `src/ControleFinanceiro.Infrastructure.Pluggy/CLAUDE.md` e [docs/pluggy.md](docs/pluggy.md) |
 | EF Core e migrations | `src/ControleFinanceiro.Infrastructure.Persistence/CLAUDE.md` |
 
 Valem no repositório inteiro:

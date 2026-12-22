@@ -6,4 +6,5 @@
 - **A importação é idempotente.** Sincronizar de novo o mesmo período não duplica transação. A chave de deduplicação é estável e documentada: sai da identidade composta do lançamento, com a posição entre lançamentos idênticos.
 - Para conhecer uma resposta, leia em `dados/` só os campos e os formatos, e descreva a estrutura, nunca valores.
 - **Falha sem dado.** A `FalhaOpenFinance` tem mensagem fixa, sem o corpo da resposta nem o número de conta. Do `number`, só o final sai do projeto.
+- **Chamada nova ou repetida à Pluggy:** antes, consulte o [consumo e as cotas](../../docs/pluggy.md) e atualize a lista de chamadas de lá.
 - **A seção `Pluggy` é obrigatória** no host que chama o `AddInfrastructurePluggy`, e é conferida na partida.
