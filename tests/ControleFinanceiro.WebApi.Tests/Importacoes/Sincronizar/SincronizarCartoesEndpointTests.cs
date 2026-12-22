@@ -8,6 +8,7 @@ using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using Pluggy.SDK.Model;
 using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.Sincronizar;
@@ -201,6 +202,27 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
             Recusa = new { Codigo = "Cartoes.PrincipalNaoDefinido" },
         });
         (await _api.ObterTodosAsync(db => db.Importacoes)).Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_AutorizacaoExpirada_Deve_ResponderAFalhaSemLerOsCartoesDela(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Fatura completa = fatura.Completa();
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        EstadoConexaoDeTeste autorizacaoExpirada = EstadoConexaoDeTeste.Atualizada with { Status = ItemStatus.LOGIN_ERROR };
+        await _api.ResponderConexoesSemContasAsync(fatura.Banco);
+        await _api.ResponderCartaoAsync(CriarCartaoOpenFinance(idCartaoPluggy, fatura.Banco, completa), autorizacaoExpirada, completa);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.Conexao conexaoExpirada = corpo.Conexoes[1];
+        conexaoExpirada.Falha.Should().StartWith("A autorização da conexão");
+        conexaoExpirada.Cartoes.Should().BeEmpty();
+        (await _api.ListarPeriodosPedidosAsync(idCartaoPluggy)).Should().BeEmpty();
+        (await _api.ContarPedidosFaturasAsync(idCartaoPluggy)).Should().Be(0);
     }
 
     /// <summary>
