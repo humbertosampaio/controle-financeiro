@@ -36,8 +36,9 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 public static class FaturasPluggy
 {
     /// <summary>
-    /// Verdadeiro quando alguma transação efetivada do período é de fatura fechada: só então vale pedir as faturas, que
-    /// contam na cota mensal da Pluggy.
+    /// Verdadeiro quando alguma transação efetivada do período é de fatura fechada: só então vale pedir as faturas. É
+    /// economia: a cota mensal das faturas é da rede Open Finance e conta as buscas da Pluggy na instituição, e não o nosso
+    /// pedido (veja o <c>docs/pluggy.md</c>).
     /// </summary>
     public static bool TemFaturaFechada(Periodo periodo, IEnumerable<Transaction> transacoes) =>
         TransacoesFaturasFechadas(periodo, transacoes).Any();

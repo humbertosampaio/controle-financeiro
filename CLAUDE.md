@@ -18,7 +18,7 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 | `src/ControleFinanceiro.Mcp` | Servidor MCP local por stdio, iniciado pelo cliente MCP | Application, Persistence, Observabilidade |
 | `src/ControleFinanceiro.Agente` | Agente de conciliação, cliente do servidor MCP publicado | Application |
 | `src/ControleFinanceiro.Agente.Cli` | Host de linha de comando do agente | Agente, Observabilidade |
-| `src/ControleFinanceiro.Worker` | Processo que trata as mensagens do outbox pelos tratadores dos eventos | Application, Persistence |
+| `src/ControleFinanceiro.Worker` | Processo que trata as mensagens do outbox pelos tratadores dos eventos | Application, Persistence, Pluggy |
 | `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres, o Seq, a API e o worker localmente | — |
 | `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | Observabilidade |
 | `src/ControleFinanceiro.Observabilidade` | Serilog dos hosts e envio do log ao Seq | — |
@@ -73,7 +73,7 @@ Os agentes e a `implementar-issue` leem os que valem pelo `scripts/harness/claud
 | Servidor MCP | `src/ControleFinanceiro.Mcp/CLAUDE.md` e [docs/servidor-mcp.md](docs/servidor-mcp.md) |
 | Agente de conciliação | `src/ControleFinanceiro.Agente/CLAUDE.md` e [docs/agente-conciliacao.md](docs/agente-conciliacao.md) |
 | Endpoints | `src/ControleFinanceiro.WebApi/CLAUDE.md` |
-| Adaptador da Pluggy | `src/ControleFinanceiro.Infrastructure.Pluggy/CLAUDE.md` |
+| Adaptador da Pluggy | `src/ControleFinanceiro.Infrastructure.Pluggy/CLAUDE.md` e [docs/pluggy.md](docs/pluggy.md) |
 | EF Core e migrations | `src/ControleFinanceiro.Infrastructure.Persistence/CLAUDE.md` |
 
 Valem no repositório inteiro:

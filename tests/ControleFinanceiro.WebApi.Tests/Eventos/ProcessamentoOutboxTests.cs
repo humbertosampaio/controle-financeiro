@@ -7,6 +7,7 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
+using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
@@ -303,7 +304,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         FaturaDeTeste fatura)
     {
         await ImportarFaturaAsync(cadastro, fatura);
-        IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().Single();
+        IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().OfType<ProcessamentoOutboxWorker>().Single();
 
         await worker.StartAsync(CancellationToken.None);
         List<MensagemOutbox> mensagens = await EsperarProcessadasAsync();
@@ -317,7 +318,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     public async Task ProcessamentoOutboxWorker_Quando_Iniciado_Deve_CobrarAParcela(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         await ImportarFaturaAsync(cadastro, fatura);
-        IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().Single();
+        IHostedService worker = _api.ServicosWorker.GetServices<IHostedService>().OfType<ProcessamentoOutboxWorker>().Single();
 
         await worker.StartAsync(CancellationToken.None);
         await EsperarProcessadasAsync();
@@ -366,6 +367,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         {
             EnvironmentName = "Testes",
         });
+        ApiComPostgresFixture.UsarPluggyFicticia(builder.Configuration, _api.PluggySimulada.Url);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:controlefinanceiro"] = _api.ConexaoDoContainer,
@@ -377,6 +379,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
         builder.Services
             .AddApplication()
             .AddInfrastructurePersistence(builder.Configuration)
+            .AddInfrastructurePluggy()
             .AddWorker();
 
         return builder.Build();

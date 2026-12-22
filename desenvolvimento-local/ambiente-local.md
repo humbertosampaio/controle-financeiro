@@ -29,12 +29,25 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Worker
    ```
 
-5. **Credenciais e itens da Pluggy** nos User Secrets da API, que sincroniza pelo Open Finance. Sem eles, a API não sobe: a seção `Pluggy` é conferida na partida. O `ClientId` e o `ClientSecret` vêm do Dashboard da Pluggy, e cada `Itens:<n>` é o itemId de uma conexão do MeuPluggy, a partir de `0`:
+5. **Credenciais e itens da Pluggy** nos User Secrets da API e do worker, que sincronizam pelo Open Finance. Sem eles, nem a API nem o worker sobem: a seção `Pluggy` é conferida na partida. O `ClientId` e o `ClientSecret` vêm do Dashboard da Pluggy, e cada `Itens:<n>` é o itemId de uma conexão do MeuPluggy, a partir de `0`:
 
    ```powershell
    dotnet user-secrets set "Pluggy:ClientId" "<client-id>" --project src/ControleFinanceiro.WebApi
    dotnet user-secrets set "Pluggy:ClientSecret" "<client-secret>" --project src/ControleFinanceiro.WebApi
    dotnet user-secrets set "Pluggy:Itens:0" "<item-id>" --project src/ControleFinanceiro.WebApi
+   ```
+
+   Depois, copie para o worker todos os da API:
+
+   ```powershell
+   dotnet user-secrets list --project src/ControleFinanceiro.WebApi | Select-String '^Pluggy:' | ForEach-Object { $chave, $valor = $_.Line -split ' = ', 2; dotnet user-secrets set $chave $valor --project src/ControleFinanceiro.Worker }
+   ```
+
+6. **Usuário da sincronização diária** nos User Secrets do worker, o mesmo `Mcp:IdUsuario` do servidor MCP. Sem ele, o worker não sobe: a seção `SincronizacaoDiaria` é conferida na partida. O worker sincroniza na subida e depois a cada 24 h:
+
+   ```powershell
+   $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
+   dotnet user-secrets set "SincronizacaoDiaria:IdUsuario" $idUsuario --project src/ControleFinanceiro.Worker
    ```
 
 ## Recomeçar do zero
@@ -105,7 +118,7 @@ O que cada span leva:
 
 - **requisição da API:** método, rota, `url.path` (com os ids da rota), status e duração. A query string chega redigida (`?filtro=Redacted`), e o corpo, os headers e a exceção não vão;
 - **consulta da API ao banco** (`AddConsultasBanco` da Persistence, pelo `Npgsql.OpenTelemetry`, registrado só na API), filha da requisição que a fez: o SQL parametrizado (tabelas, colunas e `$1`, `$2`), o banco, o host e o usuário do Postgres, nunca os valores dos parâmetros. Na falha do comando, o Npgsql grava no span a exceção, com a mensagem e a pilha, e a mensagem do Postgres pode repetir um valor; é o mesmo risco aceito do log de erro do EF, que já vai ao Seq, e as opções de rastreio do Npgsql não permitem desligá-lo. O worker não registra essa fonte: a consulta ao outbox a cada volta do laço viraria um trace raiz;
-- **chamada da API à Pluggy** (instrumentação de `HttpClient` do ServiceDefaults), filha da requisição que a fez: método, host, caminho (com o itemId da conexão), status e duração. A query chega redigida, e o corpo e os headers, com o token da Pluggy, não vão. O log `System.Net.Http.HttpClient` da API registra a mesma URL;
+- **chamada da API à Pluggy** (instrumentação de `HttpClient` do ServiceDefaults), filha da requisição que a fez: método, host, caminho (com o itemId da conexão), status e duração. A query chega redigida, e o corpo e os headers, com o token da Pluggy, não vão. O log `System.Net.Http.HttpClient` da API registra a mesma URL. No worker, a chamada da sincronização diária aparece como trace raiz, sem requisição acima dela;
 - **mensagem do outbox no worker** (`ControleFinanceiro.Outbox`, span `ProcessarMensagem`), aberto só quando há mensagem pendente: o `IdMensagem` e o `TipoEvento`, e, na falha, o status de erro com o tipo da exceção. O `Conteudo` da mensagem nunca vai, porque traz dados das transações importadas.
 
 O servidor MCP e o agente de conciliação não sobem pelo AppHost: os pré-requisitos deles estão no [docs/servidor-mcp.md](../docs/servidor-mcp.md) e no [docs/agente-conciliacao.md](../docs/agente-conciliacao.md).

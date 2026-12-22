@@ -5,6 +5,7 @@ using ControleFinanceiro.AppHost.Resources;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Infrastructure.Persistence;
+using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Infrastructure.Pluggy.Options;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
@@ -26,6 +27,7 @@ using Respawn;
 using System.Net;
 using Testcontainers.PostgreSql;
 using worker::ControleFinanceiro.Worker;
+using worker::ControleFinanceiro.Worker.OpenFinance;
 
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
@@ -87,17 +89,35 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         _servicosWorker ?? throw new InvalidOperationException("O worker ainda não foi montado.");
 
     /// <summary>
-    /// Põe na API dos testes uma seção da Pluggy fictícia, que passa na conferência da partida, com as duas conexões
-    /// <see cref="ItemPrimeiraConexao"/> e <see cref="ItemSegundaConexao"/>. Vale para toda API montada nos testes, também
-    /// fora da fixture; sem o <see cref="PluggyOptions.Url"/>, que só a fixture aponta para a <see cref="PluggySimulada"/>.
+    /// A seção da Pluggy fictícia, que passa na conferência da partida, com as duas conexões
+    /// <see cref="ItemPrimeiraConexao"/> e <see cref="ItemSegundaConexao"/>; sem o <see cref="PluggyOptions.Url"/>.
+    /// </summary>
+    private static readonly Dictionary<string, string?> _secaoPluggyFicticia = new()
+    {
+        [$"{PluggyOptions.Secao}:{nameof(PluggyOptions.ClientId)}"] = "client-id-testes",
+        [$"{PluggyOptions.Secao}:{nameof(PluggyOptions.ClientSecret)}"] = "client-secret-testes",
+        [$"{PluggyOptions.Secao}:{nameof(PluggyOptions.Itens)}:0"] = ItemPrimeiraConexao,
+        [$"{PluggyOptions.Secao}:{nameof(PluggyOptions.Itens)}:1"] = ItemSegundaConexao,
+    };
+
+    /// <summary>
+    /// Põe na API dos testes a seção da Pluggy fictícia. Vale para toda API montada nos testes, também fora da fixture;
+    /// sem o <see cref="PluggyOptions.Url"/>, que só a fixture aponta para a <see cref="PluggySimulada"/>.
     /// </summary>
     public static IWebHostBuilder UsarPluggyFicticia(IWebHostBuilder builder)
     {
+        return _secaoPluggyFicticia.Aggregate(builder, (montagem, chave) => montagem.UseSetting(chave.Key, chave.Value));
+    }
+
+    /// <summary>
+    /// Põe na configuração de um worker dos testes a seção da Pluggy fictícia, apontada para a <paramref name="url"/> da
+    /// <see cref="PluggySimulada"/>.
+    /// </summary>
+    public static IConfigurationBuilder UsarPluggyFicticia(IConfigurationBuilder builder, Uri url)
+    {
         return builder
-            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.ClientId)}", "client-id-testes")
-            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.ClientSecret)}", "client-secret-testes")
-            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Itens)}:0", ItemPrimeiraConexao)
-            .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Itens)}:1", ItemSegundaConexao);
+            .AddInMemoryCollection(_secaoPluggyFicticia)
+            .AddInMemoryCollection([new($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Url)}", url.ToString())]);
     }
 
     public async Task InitializeAsync()
@@ -303,11 +323,13 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
     private ServiceProvider MontarServicosWorker()
     {
-        IConfiguration configuracao = new ConfigurationBuilder()
+        IConfiguration configuracao = UsarPluggyFicticia(new ConfigurationBuilder(), PluggySimulada.Url)
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:controlefinanceiro"] = ConexaoDoContainer,
                 [$"{ProcessamentoOutboxOptions.Secao}:{nameof(ProcessamentoOutboxOptions.Intervalo)}"] = IntervaloWorkerCurto,
+                // O laço da sincronização não roda aqui, mas as opções dele são conferidas na partida.
+                [$"{SincronizacaoDiariaOptions.Secao}:{nameof(SincronizacaoDiariaOptions.IdUsuario)}"] = Guid.NewGuid().ToString(),
             })
             .Build();
 
@@ -317,7 +339,10 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
             .AddLogging()
             .AddApplication()
             .AddInfrastructurePersistence(configuracao)
-            .AddWorker();
+            .AddInfrastructurePluggy()
+            .AddWorker()
+            // Como na API dos testes: as repetições dos 5xx continuam, sem a espera entre elas.
+            .ConfigureAll<HttpStandardResilienceOptions>(opcoes => opcoes.Retry.Delay = TimeSpan.Zero);
 
         return servicos.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

@@ -13,18 +13,18 @@ namespace ControleFinanceiro.Worker.Eventos;
 internal sealed class EventDispatcher : IEventDispatcher
 {
     private readonly IServiceProvider _serviceProvider;
-    private readonly UsuarioAtualEvento _usuarioAtualEvento;
+    private readonly UsuarioAtualEscopo _usuarioAtualEscopo;
 
-    public EventDispatcher(IServiceProvider serviceProvider, UsuarioAtualEvento usuarioAtualEvento)
+    public EventDispatcher(IServiceProvider serviceProvider, UsuarioAtualEscopo usuarioAtualEscopo)
     {
         _serviceProvider = serviceProvider;
-        _usuarioAtualEvento = usuarioAtualEvento;
+        _usuarioAtualEscopo = usuarioAtualEscopo;
     }
 
     public async Task DispatchAsync(IDomainEvent evento, CancellationToken ct)
     {
         if (evento is IPertenceAoUsuario eventoUsuario)
-            _usuarioAtualEvento.Definir(eventoUsuario.IdUsuario);
+            _usuarioAtualEscopo.Definir(eventoUsuario.IdUsuario);
 
         Type tipoTratador = typeof(IEventHandler<>).MakeGenericType(evento.GetType());
         MethodInfo handleAsync = tipoTratador.GetMethod(nameof(IEventHandler<IDomainEvent>.HandleAsync))!;

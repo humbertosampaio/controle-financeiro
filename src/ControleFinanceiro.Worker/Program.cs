@@ -1,5 +1,6 @@
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Infrastructure.Persistence;
+using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Worker;
 using Serilog;
 
@@ -12,6 +13,7 @@ try
     builder.Services
         .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
+        .AddInfrastructurePluggy()
         .AddWorker();
 
     await builder.Build().RunAsync();

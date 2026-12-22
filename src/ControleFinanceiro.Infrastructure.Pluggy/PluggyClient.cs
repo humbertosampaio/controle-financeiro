@@ -70,8 +70,9 @@ internal sealed class PluggyClient
     }
 
     /// <summary>
-    /// As faturas fechadas do cartão. A Pluggy conta cada pedido numa cota de 30 consultas de faturas por mês: quem
-    /// chama pede uma vez por leitura, e só quando alguma transação aponta uma fatura.
+    /// As faturas fechadas do cartão, que a Pluggy já guardou. A cota de 30 faturas por mês é da rede Open Finance, por
+    /// CPF, instituição e produto, e conta as buscas da Pluggy na instituição (veja o <c>docs/pluggy.md</c>). Quem chama
+    /// pede uma vez por leitura, e só quando alguma transação aponta uma fatura.
     /// </summary>
     public Task<Result<IReadOnlyList<Bill>, FalhaOpenFinance>> ListarFaturasAsync(Guid idCartao, CancellationToken cancellationToken) =>
         ChamarAsync(BuscarFaturasAsync(idCartao), cancellationToken);
