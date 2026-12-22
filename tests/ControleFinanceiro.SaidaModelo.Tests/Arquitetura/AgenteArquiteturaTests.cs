@@ -15,8 +15,6 @@ using Microsoft.Extensions.AI;
 using ModelContextProtocol.Server;
 using System.Reflection;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
-using Architecture = ArchUnitNET.Domain.Architecture;
-using ArchLoader = ArchUnitNET.Loader.ArchLoader;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
 
@@ -31,12 +29,7 @@ public sealed class AgenteArquiteturaTests
     private static readonly Assembly _application = typeof(ApplicationAssemblyMarker).Assembly;
     private static readonly Assembly _domain = typeof(DomainAssemblyMarker).Assembly;
     private static readonly Assembly _mcp = typeof(McpAssemblyMarker).Assembly;
-    private static readonly Assembly _abstracoesIA = typeof(IChatClient).Assembly;
     private static readonly Assembly _sdkAnthropic = typeof(AnthropicClient).Assembly;
-
-    private static readonly Architecture _arquitetura = new ArchLoader()
-        .LoadAssemblies(_agente, _application, _domain, _abstracoesIA, _sdkAnthropic)
-        .Build();
 
     /// <summary>O único tipo que monta a conversa e chama o modelo.</summary>
     private const string NomeConversa = "ControleFinanceiro.Agente.Conversa.ConversaConciliacao";
@@ -61,7 +54,7 @@ public sealed class AgenteArquiteturaTests
                 && tipo.Namespace != typeof(ServiceCollectionExtensions).Namespace)
             .ToArray();
 
-        TiposDoAgente().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+        TiposDoAgente().Should().NotDependOnAny(proibidos).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     [Theory]
@@ -77,7 +70,7 @@ public sealed class AgenteArquiteturaTests
     {
         TiposDoAgenteMenos(NomeConversa)
             .Should().NotDependOnAny(typeof(ChatMessage), typeof(FunctionResultContent))
-            .Check(_arquitetura);
+            .Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     /// <summary>O registro monta o <see cref="IChatClient"/> da Claude API, e só a conversa o chama.</summary>
@@ -86,7 +79,7 @@ public sealed class AgenteArquiteturaTests
     {
         TiposDoAgenteMenos(NomeConversa, NomeRegistro)
             .Should().NotDependOnAny(typeof(IChatClient))
-            .Check(_arquitetura);
+            .Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     /// <summary>
@@ -98,7 +91,7 @@ public sealed class AgenteArquiteturaTests
     {
         TiposDoAgenteMenos(NomeConversa, typeof(ResultadoFerramentaServidor).FullName!)
             .Should().NotDependOnAny(typeof(TextContent))
-            .Check(_arquitetura);
+            .Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     [Fact]
@@ -106,7 +99,7 @@ public sealed class AgenteArquiteturaTests
     {
         Type[] sdk = TiposDe(_sdkAnthropic).ToArray();
 
-        TiposDoAgenteMenos(NomeRegistro).Should().NotDependOnAny(sdk).Check(_arquitetura);
+        TiposDoAgenteMenos(NomeRegistro).Should().NotDependOnAny(sdk).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     /// <summary>
@@ -159,7 +152,7 @@ public sealed class AgenteArquiteturaTests
 
         Types().That().ImplementInterface(typeof(ISaidaModelo))
             .Should().NotDependOnAny(sugestao)
-            .Check(_arquitetura);
+            .Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     private static GivenTypesConjunction TiposDoAgente() => Types().That().ResideInAssembly(_agente);

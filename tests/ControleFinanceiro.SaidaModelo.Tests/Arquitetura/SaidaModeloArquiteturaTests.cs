@@ -1,4 +1,3 @@
-using Anthropic;
 using ArchUnitNET.xUnit;
 using Ardalis.SmartEnum;
 using ControleFinanceiro.Agente;
@@ -11,14 +10,11 @@ using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Mcp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.AI;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.Reflection;
 using System.Xml.Linq;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
-using Architecture = ArchUnitNET.Domain.Architecture;
-using ArchLoader = ArchUnitNET.Loader.ArchLoader;
 using DependencyInjectionPersistence = ControleFinanceiro.Infrastructure.Persistence.DependencyInjection;
 using DiaFechamentoCartao = ControleFinanceiro.Domain.Cartoes.DiaFechamentoCartao;
 using DiaOcorrenciaRecorrente = ControleFinanceiro.Domain.Despesas.DiaOcorrenciaRecorrente;
@@ -46,23 +42,6 @@ public sealed class SaidaModeloArquiteturaTests
     private static readonly Assembly _efCore = typeof(DbContext).Assembly;
     private static readonly Assembly _efRelational = typeof(RelationalDatabaseFacadeExtensions).Assembly;
     private static readonly Assembly _sdkMcp = typeof(McpServer).Assembly;
-    private static readonly Assembly _abstracoesIA = typeof(IChatClient).Assembly;
-    private static readonly Assembly _sdkAnthropic = typeof(AnthropicClient).Assembly;
-
-    private static readonly Architecture _arquitetura = new ArchLoader()
-        .LoadAssemblies(
-            _mcp,
-            _agente,
-            _agenteCli,
-            _application,
-            _domain,
-            _persistence,
-            _efCore,
-            _efRelational,
-            _sdkMcp,
-            _abstracoesIA,
-            _sdkAnthropic)
-        .Build();
 
     private const string NomeVerificacaoServidor = "ControleFinanceiro.Mcp.Ferramentas.VerificacaoServidor";
 
@@ -124,13 +103,15 @@ public sealed class SaidaModeloArquiteturaTests
             .Where(tipo => tipo.Namespace != typeof(SugestaoVinculo).Namespace)
             .ToArray();
 
-        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     [Fact]
     public void ServidorMcp_Deve_UsarDoDomainApenasIdsVogen()
     {
-        TiposDoServidor().Should().NotDependOnAny(TiposDomainMenos().ToArray()).Check(_arquitetura);
+        TiposDoServidor()
+            .Should().NotDependOnAny(TiposDomainMenos().ToArray())
+            .Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     [Fact]
@@ -140,7 +121,7 @@ public sealed class SaidaModeloArquiteturaTests
             .Where(tipo => tipo != typeof(ControleFinanceiroDbContext) && tipo != typeof(DependencyInjectionPersistence))
             .ToArray();
 
-        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     /// <summary>Bloqueia consulta direta ao banco, como <c>ExecuteSql</c> e <c>SqlQuery</c>, que devolveria dado sem passar pelos tipos de saída.</summary>
@@ -152,7 +133,7 @@ public sealed class SaidaModeloArquiteturaTests
             .Where(tipo => tipo != typeof(DbContext) && tipo != typeof(DatabaseFacade))
             .ToArray();
 
-        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     /// <summary>A verificação do servidor só pergunta se o banco responde; as demais ferramentas passam pelos tipos de saída.</summary>
@@ -163,7 +144,7 @@ public sealed class SaidaModeloArquiteturaTests
             .And().DoNotHaveFullName("ControleFinanceiro.Mcp.Ferramentas.VerificarServidorTool")
             .And().DoNotHaveFullName("ControleFinanceiro.Mcp.Ferramentas.VerificarServidorTool+<Verificar>d__0")
             .Should().NotDependOnAny(typeof(ControleFinanceiroDbContext))
-            .Check(_arquitetura);
+            .Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     [Fact]
@@ -250,7 +231,7 @@ public sealed class SaidaModeloArquiteturaTests
                 || tipo == typeof(ProgressNotificationValue))
             .ToArray();
 
-        TiposDoServidor().Should().NotDependOnAny(proibidos).Check(_arquitetura);
+        TiposDoServidor().Should().NotDependOnAny(proibidos).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     /// <summary>Prompts e resources também mandam conteúdo ao modelo, e o retorno deles não passa pela fronteira.</summary>
