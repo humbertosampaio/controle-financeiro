@@ -83,6 +83,8 @@ dotnet test ControleFinanceiro.slnx --no-build --filter "FullyQualifiedName!~Con
 - `git status --short` vazio;
 - build sem erro e testes passando (só a contagem).
 
+Etapa que só toca instruções e scripts do harness dispensa o build e os testes do .NET, como na [`implementar-issue`](../implementar-issue/SKILL.md#5-gates-da-etapa): confira os commits, o `git status` e a linha de gates do relatório.
+
 Do relatório, leia a conclusão, os gates, os desvios, as perguntas ao dono e o que ficou em aberto. Não abra o diff nem peça a saída inteira de um comando: o que a conferência não explica volta para a sessão.
 
 Algo errado volta **para a mesma sessão**, por `SendMessage` com o id `local_…` dela, dizendo o que não bateu. A orquestradora não corrige: a sessão corrige, atualiza o relatório e manda outra mensagem curta.
