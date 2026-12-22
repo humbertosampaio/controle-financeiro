@@ -5,7 +5,8 @@ namespace ControleFinanceiro.Worker.Autenticacao;
 
 /// <summary>
 /// O usuário do escopo de DI em andamento. Scoped, porque guarda o estado do escopo: quem abre o escopo define o usuário
-/// antes de resolver os serviços que o leem. Hoje é o <see cref="Eventos.EventDispatcher"/>, uma vez por mensagem do outbox.
+/// antes de resolver os serviços que o leem. São o <see cref="Eventos.EventDispatcher"/>, uma vez por mensagem do outbox, e o
+/// <see cref="OpenFinance.SincronizacaoDiariaWorker"/>, uma vez por sincronização.
 /// </summary>
 internal sealed class UsuarioAtualEscopo : IUsuarioAtual
 {

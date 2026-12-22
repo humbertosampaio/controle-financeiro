@@ -27,6 +27,7 @@ using Respawn;
 using System.Net;
 using Testcontainers.PostgreSql;
 using worker::ControleFinanceiro.Worker;
+using worker::ControleFinanceiro.Worker.OpenFinance;
 
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
@@ -327,6 +328,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
             {
                 ["ConnectionStrings:controlefinanceiro"] = ConexaoDoContainer,
                 [$"{ProcessamentoOutboxOptions.Secao}:{nameof(ProcessamentoOutboxOptions.Intervalo)}"] = IntervaloWorkerCurto,
+                // O laço da sincronização não roda aqui, mas as opções dele são conferidas na partida.
+                [$"{SincronizacaoDiariaOptions.Secao}:{nameof(SincronizacaoDiariaOptions.IdUsuario)}"] = Guid.NewGuid().ToString(),
             })
             .Build();
 
