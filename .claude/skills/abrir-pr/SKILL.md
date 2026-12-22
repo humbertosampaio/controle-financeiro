@@ -10,7 +10,7 @@ Leva a branch revisada até o PR aberto e vinculado.
 ## 1. Pré-condições
 
 - Está numa branch `<tipo>/<n>-<slug>`, não na `main`.
-- `revisar-mudanca` rodou depois do último commit, e todo achado, de qualquer severidade, foi corrigido ou o dono decidiu ignorá-lo depois de ouvir o achado e o motivo.
+- `revisar-mudanca` rodou sobre a branch, todo commit depois da rodada passou pela conferência do `revisor-correcoes`, e todo achado, de qualquer severidade, foi corrigido ou o dono decidiu ignorá-lo depois de ouvir o achado e o motivo.
 - O dono viu o resultado da revisão e deu o ok explícito para abrir o PR, que a `revisar-mudanca` pede no passo 11. Sem esse ok, pare e peça: o merge depois do CI é automático, e este é o último ponto em que ele decide.
 - Working tree limpo (`git status --short` vazio). Se houver mudança solta, pergunte se ela entra (num commit semântico próprio) ou fica de fora.
 
@@ -31,7 +31,7 @@ git commit --fixup <sha-do-commit-original>
 GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash origin/main
 ```
 
-O rebase pede confirmação ao guardrail. Se a branch já foi publicada, o push depois disso precisa de `--force-with-lease`, que também pede confirmação. Correções que respondem à revisão de um PR já aberto entram como commits normais.
+O rebase pede confirmação ao guardrail. Se a branch já foi publicada, o push depois disso precisa de `--force-with-lease`, que também pede confirmação. Com o PR já aberto, a correção também vai como fixup. Todo conteúdo novo ou mudado depois da rodada (fixup, mudança solta que entra, correção pedida num comentário do PR) segue o ciclo do [passo 9 da `revisar-mudanca`](../revisar-mudanca/SKILL.md#9-conferir-as-correções): gates e `revisor-correcoes`, com a ponta conferida como revisada e, no lugar dos achados, `<mudança> — Decisão: <o que o dono aprovou>`, e a ponta nova gravada no relatório. A divisão de commits, que não muda o conteúdo, só grava a ponta nova. O `--keep-base` dobra sem trocar a base, que só a §3 atualiza.
 
 ## 3. Atualizar com a `main`
 
@@ -48,7 +48,7 @@ Lista vazia: siga. Com commits, rebaseie a branch ainda não publicada (os commi
 git rebase origin/main
 ```
 
-Conflito trivial (os dois lados se juntam sem escolha, como imports ou linhas vizinhas), resolva e siga; com qualquer dúvida sobre o resultado, pare e mostre ao dono. Depois do rebase, rode de novo os gates mecânicos e as checagens rápidas da `revisar-mudanca` (passos 2 e 3) e, se os commits novos da `main` tocam o que o diff toca, os revisores; achado novo volta ao passo 1 desta skill.
+Conflito trivial (os dois lados se juntam sem escolha, como imports ou linhas vizinhas), resolva e siga; com qualquer dúvida sobre o resultado, pare e mostre ao dono. Depois do rebase, rode de novo os gates mecânicos e as checagens rápidas da `revisar-mudanca` (passos 2 e 3). Se os commits novos da `main` tocam os arquivos do diff, a versão revisada não vale mais: volte ao passo 1 da `revisar-mudanca`, com a rodada sobre a branch rebaseada. Se não tocam, grave no relatório do fechamento a ponta rebaseada como conferida.
 
 ## 4. Push
 
@@ -106,7 +106,7 @@ gh pr checks <numero> --watch --interval 30
   git branch --merged origin/main         # deve listar só a main
   ```
   Se a última lista trouxer outras branches, são sobras de PRs anteriores: mostre-as ao dono e apague com `git branch -d` só depois do ok dele. Nunca use `-D`.
-- **CI vermelho:** corrija na branch, com commit normal (o PR já está aberto), faça o push e espere de novo.
+- **CI vermelho:** corrija como fixup no commit de origem e passe a correção pelo `revisor-correcoes` como no [passo 9 da `revisar-mudanca`](../revisar-mudanca/SKILL.md#9-conferir-as-correções), com a ponta conferida como revisada e, no lugar dos achados, `CI: <falha> — Decisão: <correção>` (correção não trivial vai ao dono, como no passo 7). Grave a ponta conferida no relatório, faça a análise do refino (passo 10), dobre com o autosquash (§2), grave a ponta dobrada como conferida, faça o push com `--force-with-lease` e espere de novo.
 - **Conflito com a `main`, ou um comentário de revisão no PR:** pare e pergunte ao dono antes do merge.
 
 Ao fim, confira que a issue foi fechada (`gh issue view <n> --json state`).
