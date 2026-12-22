@@ -65,6 +65,13 @@ git fetch origin main --quiet
 git switch --no-track -c <tipo>/<n>-<slug> origin/main
 ```
 
+Ao criar a branch, a issue começou: mude o Status dela para **In Progress** no Project do GitHub, e o da issue pai também, quando houver (`Plano: #<pai>`). O `item-add` devolve o item que já existe, ou inclui a issue que ainda não está no Project:
+
+```bash
+item=$(gh project item-add 1 --owner humbertosampaio --url "https://github.com/humbertosampaio/controle-financeiro/issues/<n-ou-pai>" --format json --jq .id)
+gh project item-edit --id "$item" --project-id PVT_kwHOAFD6vc4Bnohi --field-id PVTSSF_lAHOAFD6vc4BnohizhmML-s --single-select-option-id 47fc9ee4
+```
+
 ## 3. Implementar
 
 Siga os passos da etapa na ordem do plano. Cada passo vira um commit semântico em Conventional Commits PT-BR, com `Refs #<n>` no corpo.

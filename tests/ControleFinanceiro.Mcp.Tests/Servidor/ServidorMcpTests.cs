@@ -25,7 +25,7 @@ public sealed class ServidorMcpTests
     }
 
     [Fact]
-    public async Task ListarFerramentas_Deve_TerAVerificacaoAsLeiturasEAsDuasEtapasDoVinculoEDoPagamentoDaFatura()
+    public async Task ListarFerramentas_Deve_TerAVerificacaoAsLeiturasAsDuasEtapasDoVinculoEDoPagamentoDaFaturaEASincronizacao()
     {
         IList<McpClientTool> ferramentas = await _fixture.ClienteMcp.ListToolsAsync();
 
@@ -47,7 +47,9 @@ public sealed class ServidorMcpTests
                 "listar_cartoes",
                 "listar_candidatos_pagamento_fatura",
                 "prever_pagamento_fatura",
-                "confirmar_pagamento_fatura");
+                "confirmar_pagamento_fatura",
+
+                "sincronizar_open_finance");
     }
 
     // O cliente descarta o tipo em lista, como o ["string", "null"] do parâmetro anulável, e sem o tipo o modelo

@@ -1,6 +1,8 @@
 using ControleFinanceiro.Application.IA.Saida;
+using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
@@ -13,6 +15,8 @@ namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
 
 public sealed class ErrosParaModeloTests
 {
+    private const string MensagemFonte = "A fonte do Open Finance respondeu com um texto próprio.";
+
     public static readonly TheoryData<ErroParaModelo> Erros = new(
         ErrosParaModelo.Consulta.MesInvalido,
         ErrosParaModelo.Consulta.UsuarioNaoEncontrado,
@@ -29,7 +33,15 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida,
         ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente,
         ErrosParaModelo.Vinculo.ResumoDivergente,
-        ErrosParaModelo.PagamentoFatura.ResumoDivergente);
+        ErrosParaModelo.PagamentoFatura.ResumoDivergente,
+        ErrosParaModelo.Sincronizacao.PeriodoIncompleto,
+        ErrosParaModelo.Sincronizacao.DataInvalida,
+        ErrosParaModelo.Sincronizacao.PeriodoInvalido,
+        ErrosParaModelo.Sincronizacao.PeriodoForaHistorico,
+        ErrosParaModelo.Sincronizacao.Autenticacao,
+        ErrosParaModelo.Sincronizacao.ConexaoExpirada,
+        ErrosParaModelo.Sincronizacao.Indisponivel,
+        ErrosParaModelo.Sincronizacao.RespostaInvalida);
 
     public static readonly TheoryData<Erro, ErroParaModelo> ErrosDoDominio = new()
     {
@@ -41,6 +53,15 @@ public sealed class ErrosParaModeloTests
         { ErroTransacaoPagaOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura },
         { ErroFaturaPagaPorOutraSaida.Instancia, ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida },
         { ErroFaturaSemCobrancaPendente.Instancia, ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente },
+        { ErroPeriodoForaHistorico.Instancia, ErrosParaModelo.Sincronizacao.PeriodoForaHistorico },
+    };
+
+    public static readonly TheoryData<TipoFalhaOpenFinance, ErroParaModelo> FalhasListagemConexoes = new()
+    {
+        { TipoFalhaOpenFinance.Autenticacao, ErrosParaModelo.Sincronizacao.Autenticacao },
+        { TipoFalhaOpenFinance.ConexaoExpirada, ErrosParaModelo.Sincronizacao.ConexaoExpirada },
+        { TipoFalhaOpenFinance.Indisponivel, ErrosParaModelo.Sincronizacao.Indisponivel },
+        { TipoFalhaOpenFinance.RespostaInvalida, ErrosParaModelo.Sincronizacao.RespostaInvalida },
     };
 
     [Theory, MemberData(nameof(Erros))]
@@ -70,6 +91,25 @@ public sealed class ErrosParaModeloTests
         Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Error;
 
         ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Vinculo.TransacaoJaVinculada);
+    }
+
+    [Theory, MemberData(nameof(FalhasListagemConexoes))]
+    public void De_Quando_ListagemConexoesFalhou_Deve_RetornarAMensagemFixaSemAMensagemDaFonte(TipoFalhaOpenFinance tipo, ErroParaModelo esperado)
+    {
+        FalhaOpenFinance falhaFonte = new(tipo, MensagemFonte);
+
+        ErroParaModelo erro = ErrosParaModelo.De(FalhaSincronizacao.De(falhaFonte));
+
+        erro.Should().BeSameAs(esperado);
+        erro.Mensagem.Should().NotContain(MensagemFonte);
+    }
+
+    [Fact]
+    public void De_Quando_PeriodoRecusado_Deve_RetornarAMensagemFixa()
+    {
+        ErroParaModelo erro = ErrosParaModelo.De(FalhaSincronizacao.De(ErroPeriodoForaHistorico.Instancia));
+
+        erro.Should().BeSameAs(ErrosParaModelo.Sincronizacao.PeriodoForaHistorico);
     }
 
     [Fact]

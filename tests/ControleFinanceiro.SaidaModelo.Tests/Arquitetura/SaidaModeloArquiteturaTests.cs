@@ -7,6 +7,7 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Infrastructure.Persistence;
+using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Mcp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -16,6 +17,7 @@ using System.Reflection;
 using System.Xml.Linq;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using DependencyInjectionPersistence = ControleFinanceiro.Infrastructure.Persistence.DependencyInjection;
+using DependencyInjectionPluggy = ControleFinanceiro.Infrastructure.Pluggy.DependencyInjection;
 using DiaFechamentoCartao = ControleFinanceiro.Domain.Cartoes.DiaFechamentoCartao;
 using DiaOcorrenciaRecorrente = ControleFinanceiro.Domain.Despesas.DiaOcorrenciaRecorrente;
 using DiaVencimentoCartao = ControleFinanceiro.Domain.Cartoes.DiaVencimentoCartao;
@@ -39,6 +41,7 @@ public sealed class SaidaModeloArquiteturaTests
     private static readonly Assembly _application = typeof(ApplicationAssemblyMarker).Assembly;
     private static readonly Assembly _domain = typeof(DomainAssemblyMarker).Assembly;
     private static readonly Assembly _persistence = typeof(PersistenceAssemblyMarker).Assembly;
+    private static readonly Assembly _pluggy = typeof(PluggyAssemblyMarker).Assembly;
     private static readonly Assembly _efCore = typeof(DbContext).Assembly;
     private static readonly Assembly _efRelational = typeof(RelationalDatabaseFacadeExtensions).Assembly;
     private static readonly Assembly _sdkMcp = typeof(McpServer).Assembly;
@@ -82,7 +85,7 @@ public sealed class SaidaModeloArquiteturaTests
     [Theory]
     [InlineData("ControleFinanceiro.WebApi")]
     [InlineData("Npgsql")]
-    [InlineData("ControleFinanceiro.Infrastructure.Pluggy")]
+    [InlineData("Pluggy.SDK")]
     public void QuemFalaComOModelo_Deve_NaoReferenciarOAssembly(string assembly)
     {
         _falamComOModelo
@@ -120,6 +123,14 @@ public sealed class SaidaModeloArquiteturaTests
         Type[] proibidos = TiposDe(_persistence)
             .Where(tipo => tipo != typeof(ControleFinanceiroDbContext) && tipo != typeof(DependencyInjectionPersistence))
             .ToArray();
+
+        TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
+    }
+
+    [Fact]
+    public void QuemFalaComOModelo_Deve_UsarDaPluggyApenasORegistro()
+    {
+        Type[] proibidos = TiposDe(_pluggy).Where(tipo => tipo != typeof(DependencyInjectionPluggy)).ToArray();
 
         TiposDeQuemFala().Should().NotDependOnAny(proibidos).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }

@@ -34,7 +34,7 @@ public static class DependencyInjection
             if (modoAvaliacao)
                 servidor.ComFerramenta<ListarVinculosConciliadosTool>();
             else
-                servidor.ComFerramentasConfirmacao();
+                servidor.ComFerramentasQueGravam();
 
             return services
                 .AddTransient<IUsuarioAtual, UsuarioAtualConfigurado>()
@@ -58,12 +58,16 @@ public static class DependencyInjection
                 .ComFerramenta<PreverPagamentoFaturaTool>();
         }
 
-        /// <summary>As ferramentas que gravam, depois que o usuário aprova o resumo da prévia no cliente.</summary>
-        private IMcpServerBuilder ComFerramentasConfirmacao()
+        /// <summary>
+        /// As ferramentas que gravam, cada chamada aprovada pelo usuário no cliente: as confirmações, depois da prévia, e
+        /// a sincronização do Open Finance.
+        /// </summary>
+        private IMcpServerBuilder ComFerramentasQueGravam()
         {
             return servidor
                 .ComFerramenta<ConfirmarVinculoTool>()
-                .ComFerramenta<ConfirmarPagamentoFaturaTool>();
+                .ComFerramenta<ConfirmarPagamentoFaturaTool>()
+                .ComFerramenta<SincronizarOpenFinanceTool>();
         }
     }
 }

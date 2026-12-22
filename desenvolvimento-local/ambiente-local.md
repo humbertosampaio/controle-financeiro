@@ -29,7 +29,7 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Worker
    ```
 
-5. **Credenciais e itens da Pluggy** nos User Secrets da API e do worker, que sincronizam pelo Open Finance. Sem eles, nem a API nem o worker sobem: a seção `Pluggy` é conferida na partida. O `ClientId` e o `ClientSecret` vêm do Dashboard da Pluggy, e cada `Itens:<n>` é o itemId de uma conexão do MeuPluggy, a partir de `0`:
+5. **Credenciais e itens da Pluggy** nos User Secrets da API, do worker e do servidor MCP, que sincronizam pelo Open Finance. Sem eles, nenhum dos três sobe: a seção `Pluggy` é conferida na partida. O `ClientId` e o `ClientSecret` vêm do Dashboard da Pluggy, e cada `Itens:<n>` é o itemId de uma conexão do MeuPluggy, a partir de `0`:
 
    ```powershell
    dotnet user-secrets set "Pluggy:ClientId" "<client-id>" --project src/ControleFinanceiro.WebApi
@@ -42,6 +42,10 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
    ```powershell
    dotnet user-secrets list --project src/ControleFinanceiro.WebApi | Select-String '^Pluggy:' | ForEach-Object { $chave, $valor = $_.Line -split ' = ', 2; dotnet user-secrets set $chave $valor --project src/ControleFinanceiro.Worker }
    ```
+
+   E para o servidor MCP, como nos [pré-requisitos dele](../docs/servidor-mcp.md#pré-requisitos).
+
+   Ao renovar uma autorização no MeuPluggy, o itemId da conexão muda: atualize o `Itens:<n>` na API, no worker e no servidor MCP, e reinicie os três. O host que ficar com o item antigo recebe a conexão expirada.
 
 6. **Usuário da sincronização diária** nos User Secrets do worker, o mesmo `Mcp:IdUsuario` do servidor MCP. Sem ele, o worker não sobe: a seção `SincronizacaoDiaria` é conferida na partida. O worker sincroniza na subida e depois a cada 24 h:
 
@@ -80,7 +84,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    A resposta traz cada conexão com as contas e os cartões. Cada conta vem com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Cada cartão vem com as faturas fechadas dos últimos 12 meses ainda não importadas, cada uma gravada num commit próprio, com os cartões da fatura (obtidos ou criados pelo final, com o papel da fonte e o ciclo estimado pelas faturas) e as despesas adiadas e parceladas criadas, ou a recusa da fatura; ou a recusa do cartão inteiro. Uma segunda sincronização relê só os últimos dias de cada conta e pula as faturas já importadas.
 
-   Cada sincronização consulta o `/bills` da Pluggy uma vez por cartão, e a cota é de 30 consultas por mês: sincronize os cartões só quando precisar. Com a cota estourada, a leitura do cartão é recusada, e as contas gravam do mesmo jeito.
+   Cada sincronização consulta o `/bills` da Pluggy uma vez por cartão com fatura fechada no período. O que cada chamada consome das cotas e os sinais de cota esgotada estão no [docs/pluggy.md](../docs/pluggy.md#na-prática).
 
 4. **Conferência dos cartões**: os finais dos `Cartoes` de cada fatura gravada, ou a `listar_cartoes` do servidor MCP, com banco, final e dias, devem ser os dos cartões que você tem. Um final que você não reconhece, ou um cartão com o banco ou os dias errados, se resolve restaurando o backup do passo 1 e corrigindo a causa (o cadastro do cartão ou o código) antes de sincronizar de novo. A restauração usa o backup mais recente de `dados/` e roda numa transação só, que espera as transações abertas da API e do worker:
 

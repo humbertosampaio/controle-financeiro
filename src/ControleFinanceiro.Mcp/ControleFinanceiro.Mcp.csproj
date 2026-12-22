@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ControleFinanceiro.Application\ControleFinanceiro.Application.csproj" />
     <ProjectReference Include="..\ControleFinanceiro.Infrastructure.Persistence\ControleFinanceiro.Infrastructure.Persistence.csproj" />
+    <ProjectReference Include="..\ControleFinanceiro.Infrastructure.Pluggy\ControleFinanceiro.Infrastructure.Pluggy.csproj" />
     <ProjectReference Include="..\ControleFinanceiro.Observabilidade\ControleFinanceiro.Observabilidade.csproj" />
   </ItemGroup>
 

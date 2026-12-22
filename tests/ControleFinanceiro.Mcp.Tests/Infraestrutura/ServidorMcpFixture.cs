@@ -48,6 +48,19 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     /// </summary>
     private const string SemIdUsuario = "sem-usuario";
 
+    /// <summary>
+    /// Uma seção <c>Pluggy</c> fictícia, sem a qual o servidor não sobe. A <c>Url</c>, numa porta em que nada escuta, vence
+    /// a dos User Secrets da máquina, e nenhuma chamada chega à Pluggy. Os índices de <c>Itens</c> além do 0 que vierem
+    /// de lá continuam valendo, sem efeito pelo mesmo motivo.
+    /// </summary>
+    private static readonly Dictionary<string, string?> _pluggySemConexao = new()
+    {
+        ["Pluggy__ClientId"] = "client-id-teste",
+        ["Pluggy__ClientSecret"] = "client-secret-teste",
+        ["Pluggy__Itens__0"] = Guid.NewGuid().ToString(),
+        ["Pluggy__Url"] = "http://127.0.0.1:1/",
+    };
+
     private static readonly TimeSpan _tempoMaximoExecucao = TimeSpan.FromMinutes(1);
 
     /// <summary>
@@ -163,21 +176,21 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     public Task<McpClient> ObterClienteAvaliacaoAsync() => _clienteAvaliacao.Value;
 
     /// <summary>
-    /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, o log de teste e o Seq vencem o <c>appsettings.Development.json</c> e os User Secrets da máquina.
+    /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, o log de teste, o Seq e a Pluggy vencem o <c>appsettings.Development.json</c> e os User Secrets da máquina.
     /// </summary>
     /// <param name="idUsuario">O usuário do servidor, ou nulo para iniciá-lo sem um usuário válido.</param>
     /// <param name="caminhoLog">O caminho do arquivo de log, ou nulo para uma pasta nova em <see cref="PastaLogs"/>.</param>
     /// <param name="endpointSeq">O endpoint de logs do Seq, ou nulo para não mandar o log a Seq nenhum.</param>
     public static Dictionary<string, string?> AmbienteServidor(string conexao, IdUsuario? idUsuario, string? caminhoLog = null, string? endpointSeq = null)
     {
-        return new Dictionary<string, string?>
+        return ComPluggySemConexao(new Dictionary<string, string?>
         {
             ["DOTNET_ENVIRONMENT"] = "Production",
             [VariavelConexao] = conexao,
             [VariavelIdUsuario] = idUsuario?.ToString() ?? SemIdUsuario,
             [VariavelCaminhoLog] = caminhoLog ?? NovoCaminhoLog(),
             [VariavelEndpointSeq] = endpointSeq ?? SemSeq,
-        };
+        });
     }
 
     /// <summary>
@@ -230,6 +243,14 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
             Arguments = [DllServidor],
             EnvironmentVariables = ambiente,
         }));
+    }
+
+    private static Dictionary<string, string?> ComPluggySemConexao(Dictionary<string, string?> ambiente)
+    {
+        foreach ((string variavel, string? valor) in _pluggySemConexao)
+            ambiente[variavel] = valor;
+
+        return ambiente;
     }
 
     private async Task<NpgsqlConnection> AbrirConexaoAsync()

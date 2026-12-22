@@ -13,7 +13,7 @@ A ferramenta local aceita só transações e despesas das listagens da conversa,
 
 ## Pré-requisitos
 
-1. **Servidor MCP pronto**: Postgres de pé, User Secrets do servidor (conexão e `Mcp:IdUsuario`) e o servidor publicado em `artifacts/mcp/`, como no [docs/servidor-mcp.md](servidor-mcp.md#pré-requisitos). O agente usa os dados do usuário do servidor.
+1. **Servidor MCP pronto**: Postgres de pé, User Secrets do servidor (conexão, `Mcp:IdUsuario` e a Pluggy) e o servidor publicado em `artifacts/mcp/`, como no [docs/servidor-mcp.md](servidor-mcp.md#pré-requisitos). O agente usa os dados do usuário do servidor.
 2. **Despesas do mês geradas**: o agente casa as saídas com as despesas pendentes, que nascem das despesas fixas pelo `POST /api/usuarios/{idUsuario}/despesas/geracoes`. Sem elas, toda transação sai sem sugestão.
 3. **Chave da Claude API nos User Secrets do host**, criada no Console em API keys ("Use an API key"). O login do `ant auth login` não serve: o host exige a chave.
 

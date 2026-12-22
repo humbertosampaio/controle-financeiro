@@ -26,6 +26,8 @@ public static class Tools
     public const string PreverPagamentoFatura = "prever_pagamento_fatura";
     public const string ConfirmarPagamentoFatura = "confirmar_pagamento_fatura";
 
+    public const string SincronizarOpenFinance = "sincronizar_open_finance";
+
     /// <summary>
     /// Os nomes dos parâmetros que o agente manda às ferramentas do servidor. O servidor os declara nos parâmetros dos
     /// métodos das ferramentas, que não aceitam constante: um rename lá quebra o teste do agente com o servidor real.

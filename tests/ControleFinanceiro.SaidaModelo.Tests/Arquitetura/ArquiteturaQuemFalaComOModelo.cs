@@ -4,6 +4,7 @@ using ControleFinanceiro.Agente.Cli;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain;
 using ControleFinanceiro.Infrastructure.Persistence;
+using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Mcp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -28,6 +29,7 @@ internal static class ArquiteturaQuemFalaComOModelo
             typeof(ApplicationAssemblyMarker).Assembly,
             typeof(DomainAssemblyMarker).Assembly,
             typeof(PersistenceAssemblyMarker).Assembly,
+            typeof(PluggyAssemblyMarker).Assembly,
             typeof(DbContext).Assembly,
             typeof(RelationalDatabaseFacadeExtensions).Assembly,
             typeof(McpServer).Assembly,
