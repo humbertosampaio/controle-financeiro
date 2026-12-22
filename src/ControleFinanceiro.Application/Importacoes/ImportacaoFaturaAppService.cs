@@ -21,9 +21,8 @@ namespace ControleFinanceiro.Application.Importacoes;
 /// vencimento no mesmo mês (<see cref="ImportacaoFactory.ConferirVencimentoFatura"/>) e que toda categoria do banco
 /// já é alias, conta os textos de beneficiário sem alias e acrescenta, de cada cartão, a importação, só as transações
 /// novas e as despesas parceladas que faltam, e, das compras à vista novas sem despesa prevista, as despesas adiadas já
-/// cobradas. A compra cujo texto ainda não é alias fica sem despesa até o alias ser cadastrado. O <see cref="AplicarAsync"/> deixa tudo no escopo sem gravar, para a
-/// prévia que descarta o escopo; o <see cref="ImportarAsync"/> grava num commit só. Nada é gravado quando o resultado é
-/// de erro.
+/// cobradas. A compra cujo texto ainda não é alias fica sem despesa até o alias ser cadastrado. Grava num commit só, e
+/// nada quando o resultado é de erro.
 /// </summary>
 public sealed class ImportacaoFaturaAppService
 {
@@ -76,10 +75,7 @@ public sealed class ImportacaoFaturaAppService
     /// fechar com as compras, a fatura não tiver sido importada com outro vencimento no mesmo mês e nenhum lote falhar.
     /// Não grava.
     /// </summary>
-    /// <param name="idUsuario">Um usuário que existe.</param>
-    /// <param name="cartaoOpenFinance">A conta-cartão da fonte da fatura, que diz o papel de cada final.</param>
-    /// <param name="faturasCartao">As faturas do cartão que a fonte devolveu, de onde sai o ciclo dos cartões novos.</param>
-    public async Task<Result<FaturaImportadaDto, Erro>> AplicarAsync(
+    private async Task<Result<FaturaImportadaDto, Erro>> AplicarAsync(
         IdUsuario idUsuario,
         CartaoOpenFinance cartaoOpenFinance,
         IReadOnlyCollection<Fatura> faturasCartao,

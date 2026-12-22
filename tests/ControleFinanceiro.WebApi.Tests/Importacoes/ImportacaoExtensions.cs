@@ -233,7 +233,7 @@ internal static class ImportacaoExtensions
         }
 
         /// <summary>Avança o relógio da API até o <paramref name="dia"/>, se ele for depois de hoje.</summary>
-        private void AvancarRelogioAte(DateOnly dia)
+        public void AvancarRelogioAte(DateOnly dia)
         {
             DateOnly hoje = DateOnly.FromDateTime(api.Relogio.GetLocalNow().DateTime);
 
