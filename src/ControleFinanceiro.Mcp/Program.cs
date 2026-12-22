@@ -1,5 +1,6 @@
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Infrastructure.Persistence;
+using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Mcp;
 using ControleFinanceiro.Observabilidade;
 using Microsoft.Extensions.Configuration;
@@ -44,6 +45,7 @@ try
     builder.Services
         .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
+        .AddInfrastructurePluggy()
         .AddMcp(modoAvaliacao);
 
     await builder.Build().RunAsync();
