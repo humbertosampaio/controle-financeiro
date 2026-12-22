@@ -77,6 +77,47 @@ Cada revisor carrega uma lista de **dívidas conhecidas** que não deve reportar
 
 As skills `planejar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam agentes e gates ao longo do ciclo de uma issue. A `planejar-issue` e a `implementar-issue` rodam em sessões diferentes, e a passagem entre elas é só o que está publicado no GitHub (ver [trabalhando-com-ia.md](trabalhando-com-ia.md#do-plano-à-implementação)).
 
+### Relatório do revisor
+
+Os revisores (`revisor-*`) rodam juntos, numa rodada só por PR, cada um num foco. O que vale para todos fica aqui, e cada agente aponta para esta seção e a lê antes de começar:
+
+- **Única revisão do foco.** Nenhum outro revisor olha o que é seu, e não há segunda rodada: o que você não ler nem reportar chega ao PR sem revisão.
+- **Brief mínimo.** O brief traz o repositório, a branch, a base, o foco e o **Entendimento**: o que a mudança deve fazer, em linguagem de negócio. Julgue o código contra ele e contra as regras escritas. O brief não traz decisões, desvios nem justificativas, e um resumo do que foi feito não substitui a leitura do diff. O que uma regra do seu foco condiciona a uma decisão do plano, reporte: a sessão confere no plano ao decidir os achados.
+- **Só lê e reporta.** Não edita, não corrige e não lança subagentes: a leitura é sua, para a Cobertura dizer a verdade.
+- **Cada ocorrência é um achado**, com o seu `arquivo:linha`, mesmo que repita a regra de outro.
+- **Confiança.** Achado confirmado no código tem confiança alta. A suspeita que você não confirmou entra também, com confiança baixa e o que faltou para confirmar: descartá-la em silêncio esconde o risco de quem decide.
+
+```
+## Resumo
+<uma linha: pode seguir / seguir após ajustes / bloquear>
+
+## Cobertura
+| Arquivo | Leitura | Detalhe |
+|---|---|---|
+| <cada arquivo do diff> | inteiro / parcial / não lido | parcial: as linhas lidas e por quê; não lido: por quê |
+
+## Achados
+### <n>. [CRÍTICO|ALTO|MÉDIO|BAIXO] <título> (confiança alta|baixa)
+- Onde: arquivo:linha
+- Problema: o que quebra e qual regra
+- Sugestão: o que fazer
+- Falta para confirmar: <só na confiança baixa>
+
+## Não verificado
+<o que o foco pede e você não conseguiu conferir (um teste que precisaria rodar, um caminho fora do diff) e por quê; ou "nada">
+```
+
+A Cobertura lista todos os arquivos do diff, inclusive os que o foco não pede: esses entram como não lidos, com o motivo ("fora do foco", "gerado pelo EF"). Sem achado, a seção Achados diz "nenhum". A severidade de cada foco está no agente. Não liste elogios nem resuma o diff.
+
+O `revisor-correcoes` usa o mesmo formato, com a seção **Conferência** entre a Cobertura e os Achados, e nos Achados só o que é novo: problema que uma correção introduziu e alteração que não corresponde a nenhum achado.
+
+```
+## Conferência
+| Achado | Decisão | Feita? | Problema nas linhas tocadas |
+|---|---|---|---|
+| <n> | <a decisão sobre o achado> | sim / parcial / não | <nenhum, ou o número do achado novo> |
+```
+
 ## Camada 3: gates
 
 Ative uma vez por clone:
