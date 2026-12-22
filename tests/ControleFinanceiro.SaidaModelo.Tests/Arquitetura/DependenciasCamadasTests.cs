@@ -3,6 +3,7 @@ using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using Architecture = ArchUnitNET.Domain.Architecture;
 using ArchLoader = ArchUnitNET.Loader.ArchLoader;
@@ -21,8 +22,17 @@ public sealed class DependenciasCamadasTests
     private static readonly Assembly _domain = typeof(DomainAssemblyMarker).Assembly;
     private static readonly Assembly _pluggy = typeof(PluggyAssemblyMarker).Assembly;
 
+    private static readonly Assembly[] _camadas = [_application, _domain, _pluggy];
+
+    /// <summary>
+    /// A BCL, que nenhuma regra cita: fica de fora entre as referências diretas. As demais entram pelo nome, qualquer que
+    /// seja, porque o nome do assembly nem sempre segue o namespace que as regras olham: o
+    /// <c>Microsoft.Extensions.Features</c> traz o <c>Microsoft.AspNetCore.Http.Features</c>.
+    /// </summary>
+    private const string ReferenciasBcl = @"^(System(\..*)?|netstandard|mscorlib)$";
+
     private static readonly Architecture _arquitetura = new ArchLoader()
-        .LoadAssembliesIncludingDependencies(_application, _domain, _pluggy)
+        .LoadAssemblies(_camadas.Concat(CarregarReferenciasDiretas()).ToArray())
         .Build();
 
     private const string NamespacesInfraestrutura = @"^(Microsoft\.EntityFrameworkCore|Microsoft\.AspNetCore|Npgsql)(\..*)?$";
@@ -79,5 +89,21 @@ public sealed class DependenciasCamadasTests
         Types().That().ResideInNamespaceMatching(@"^ControleFinanceiro\.").And().DoNotResideInAssembly(_pluggy)
             .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(@"^Pluggy\.SDK(\..*)?$"))
             .Check(_arquitetura);
+    }
+
+    /// <summary>
+    /// Falha fechado: uma camada que passe a usar um assembly proibido ganha a referência no metadado, e ele entra na
+    /// arquitetura para a regra o pegar, seja qual for o nome dele. O destino de um type forward não entra: o filtro supõe
+    /// que a infraestrutura chega às camadas pelo próprio assembly, e não por uma fachada fora da BCL.
+    /// </summary>
+    private static IEnumerable<Assembly> CarregarReferenciasDiretas()
+    {
+        string?[] camadas = _camadas.Select(camada => camada.GetName().Name).ToArray();
+
+        return _camadas
+            .SelectMany(camada => camada.GetReferencedAssemblies())
+            .Where(referencia => !Regex.IsMatch(referencia.Name!, ReferenciasBcl) && !camadas.Contains(referencia.Name))
+            .DistinctBy(referencia => referencia.Name)
+            .Select(Assembly.Load);
     }
 }

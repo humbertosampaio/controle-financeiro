@@ -33,13 +33,30 @@ GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash origin/main
 
 O rebase pede confirmação ao guardrail. Se a branch já foi publicada, o push depois disso precisa de `--force-with-lease`, que também pede confirmação. Correções que respondem à revisão de um PR já aberto entram como commits normais.
 
-## 3. Push
+## 3. Atualizar com a `main`
+
+Sempre, antes do push: outro PR pode ter entrado na `main` enquanto a branch era feita, e o PR tem de ser revisado e testado sobre a `main` que ele vai encontrar.
+
+```bash
+git fetch origin main --quiet
+git log --oneline HEAD..origin/main
+```
+
+Lista vazia: siga. Com commits, rebaseie a branch ainda não publicada (os commits entram na `main` como estão, então ficam sobre a ponta atual dela):
+
+```bash
+git rebase origin/main
+```
+
+Conflito trivial (os dois lados se juntam sem escolha, como imports ou linhas vizinhas), resolva e siga; com qualquer dúvida sobre o resultado, pare e mostre ao dono. Depois do rebase, rode de novo os gates mecânicos e as checagens rápidas da `revisar-mudanca` (passos 2 e 3) e, se os commits novos da `main` tocam o que o diff toca, os revisores; achado novo volta ao passo 1 desta skill.
+
+## 4. Push
 
 ```bash
 git push -u origin HEAD
 ```
 
-## 4. PR
+## 5. PR
 
 Título curto (até ~70 caracteres), no mesmo formato de commit. Corpo pelo template `.github/pull_request_template.md`:
 
@@ -59,7 +76,7 @@ Escreva o corpo no diretório temporário da sessão. Ele leva:
 - `Closes #<n>` numa linha própria.
 - Os itens do checklist do template ficam **desmarcados**: quem marca é o dono do repositório, depois de ler o diff.
 
-## 5. Encerrar
+## 6. Encerrar
 
 Mostre o link do PR e confira que a issue aparece vinculada:
 
@@ -69,7 +86,7 @@ gh pr view --json closingIssuesReferences --jq '.closingIssuesReferences[].numbe
 
 Se vier vazio, o `Closes #n` não foi reconhecido: corrija o corpo com `gh pr edit`.
 
-## 6. Esperar o CI e fazer o merge
+## 7. Esperar o CI e fazer o merge
 
 O dono do repositório é o único que trabalha nele e revisa cada commit antes de ele ser feito (a aprovação do comando de commit), então não revisa o PR: a própria sessão espera o CI e faz o merge, sem pedir ok. O auto-merge do GitHub está desligado no repositório; por isso a espera é feita pela sessão, em segundo plano:
 
