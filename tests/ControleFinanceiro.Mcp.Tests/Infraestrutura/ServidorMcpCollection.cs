@@ -1,6 +1,9 @@
 namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
 
-/// <summary>Toda classe de teste do servidor entra nesta collection e divide o mesmo container.</summary>
+/// <summary>
+/// As classes de teste do servidor e das ferramentas entram nesta collection e dividem o mesmo container; as do agente
+/// ficam na <see cref="AgenteCollection"/>.
+/// </summary>
 [CollectionDefinition(Nome)]
 public sealed class ServidorMcpCollection : ICollectionFixture<ServidorMcpFixture>
 {
