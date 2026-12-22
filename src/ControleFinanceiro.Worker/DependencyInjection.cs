@@ -27,8 +27,8 @@ public static class DependencyInjection
             return services
                 .AddValidatedOptions<ProcessamentoOutboxOptions>(ProcessamentoOutboxOptions.Secao)
                 .AddValidatorsFromAssembly(typeof(WorkerAssemblyMarker).Assembly, ServiceLifetime.Transient)
-                .AddScoped<UsuarioAtualEvento>()
-                .AddScoped<IUsuarioAtual>(provider => provider.GetRequiredService<UsuarioAtualEvento>())
+                .AddScoped<UsuarioAtualEscopo>()
+                .AddScoped<IUsuarioAtual>(provider => provider.GetRequiredService<UsuarioAtualEscopo>())
                 .AddTransient<IEventDispatcher, EventDispatcher>()
                 .AddTransient<IFonteOpenFinance, FonteOpenFinanceAusente>()
                 .AddProcessadorOutbox()
