@@ -76,9 +76,13 @@ public sealed class FaturaDeTeste
     /// <summary>As compras à vista, uma por linha: a <see cref="CompraRepetida"/> aparece duas vezes.</summary>
     public IReadOnlyList<LancamentoCartao> ComprasAVista => [CompraAVista, OutraCompraAVista, CompraAVistaVirtual, CompraRepetida, CompraRepetida];
 
+    /// <param name="hoje">
+    /// O dia do relógio da API (<see cref="Infraestrutura.ApiComPostgresFixture.Relogio"/>): a fatura vence no mês dele,
+    /// como a última fatura fechada que a sincronização lê.
+    /// </param>
     public FaturaDeTeste(
         Banco banco,
-        MesReferencia mesVencimento,
+        DateOnly hoje,
         DiaVencimentoCartao diaVencimento,
         SufixoCartao sufixoFisico,
         SufixoCartao sufixoVirtual,
@@ -90,6 +94,7 @@ public sealed class FaturaDeTeste
         LancamentoCartao estorno,
         PagamentoFaturaAnterior pagamentoFaturaAnterior)
     {
+        MesReferencia mesVencimento = hoje;
         MesReferencia mesCompras = mesVencimento.Anterior();
 
         Banco = banco;
