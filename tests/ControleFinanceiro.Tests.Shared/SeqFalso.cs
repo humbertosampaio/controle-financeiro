@@ -72,6 +72,13 @@ public sealed class SeqFalso : IDisposable
         return _requisicoes.Any(requisicao => requisicao.Corpo.AsSpan().IndexOf(keyValue) >= 0);
     }
 
+    /// <summary>
+    /// Se algum corpo traz os <paramref name="bytes"/> em sequência, como o trace id e o span id de um registro OTLP. Não
+    /// use o <c>ContainInConsecutiveOrder</c> do FluentAssertions 7 para isso: ele não acha a sequência quando o primeiro
+    /// byte dela também vem logo antes, como o tamanho 0x10 do trace id antes de um trace que começa com 0x10.
+    /// </summary>
+    public bool RecebeuBytes(byte[] bytes) => _requisicoes.Any(requisicao => requisicao.Corpo.AsSpan().IndexOf(bytes) >= 0);
+
     public void Dispose() => _listener.Close();
 
     private async Task ReceberAsync()
