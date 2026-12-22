@@ -21,7 +21,7 @@ Tiradas do `FontePluggy`, pelo `PluggyClient`:
 - **por conta e por cartão**: as transações do período (`GET /v2/transactions`, todas as páginas do cursor);
 - **por cartão**: as faturas (`GET /bills`), uma vez, e só quando alguma transação do período é de fatura fechada (`FaturasPluggy.TemFaturaFechada`).
 
-Quem dispara a sincronização: o `POST usuarios/{id}/sincronizacoes` da API e o worker.
+Quem dispara a sincronização: o `POST usuarios/{id}/sincronizacoes` da API, o worker e a ferramenta `sincronizar_open_finance` do servidor MCP.
 
 ## Cotas mensais da rede Open Finance
 
@@ -47,5 +47,5 @@ Por CPF + instituição + produto:
 ## Na prática
 
 - O dado novo chega no máximo uma vez por dia: o MeuPluggy atualiza o item uma vez por dia e não deixa forçar.
-- Ler mais vezes (o worker, o `POST` manual, os testes) devolve o mesmo dado e, pela leitura da documentação, não gasta cota.
+- Ler mais vezes (o worker, o `POST` manual, a ferramenta MCP, os testes) devolve o mesmo dado e, pela leitura da documentação, não gasta cota.
 - Ressalva: a documentação não diz com todas as letras que o `GET /bills` fica de fora. Ela só aponta como consumidor de cota o saldo em tempo real (`GET /accounts/{id}/balance`). Por isso o `TemFaturaFechada` continua evitando o `/bills` sem fatura no período, como economia.

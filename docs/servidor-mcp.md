@@ -76,7 +76,7 @@ Acrescente o servidor em `mcpServers`, com o caminho absoluto da DLL publicada e
 
 Feche o Claude Desktop pela bandeja (fechar a janela não encerra o app) e abra de novo. O servidor aparece no menu de ferramentas da conversa. O stderr do servidor vai para o `mcp-server-controle-financeiro.log`, na pasta de logs da tabela, e o servidor também grava o [log dele](#log-do-servidor).
 
-O Claude Desktop pede permissão a cada chamada de ferramenta, mostra os argumentos e permite aprovar só aquela chamada. Ele não lê a meta nem o `.claude/settings.json` do projeto e oferece "permitir sempre": **nunca dê "permitir sempre" à `confirmar_vinculo` nem à `confirmar_pagamento_fatura`**, ou o vínculo e o pagamento passam a ser gravados sem você ler o resumo. O risco é aceito por ser uma ferramenta de uso pessoal.
+O Claude Desktop pede permissão a cada chamada de ferramenta, mostra os argumentos e permite aprovar só aquela chamada. Ele não lê a meta nem o `.claude/settings.json` do projeto e oferece "permitir sempre": **nunca dê "permitir sempre" à `confirmar_vinculo`, à `confirmar_pagamento_fatura` nem à `sincronizar_open_finance`**, ou o vínculo e o pagamento passam a ser gravados sem você ler o resumo, e a sincronização, sem você pedir. O risco é aceito por ser uma ferramenta de uso pessoal.
 
 ## Log do servidor
 
@@ -127,17 +127,17 @@ O vínculo de uma saída a uma despesa é gravado em duas chamadas, e só a segu
 
 Recusar a aprovação não chama a ferramenta, e nada é gravado. Se algo mudou entre as duas etapas, a confirmação devolve o erro e não grava: a transação já paga outra despesa (`TransacaoJaVinculada`), a despesa já foi paga por outra saída (`DespesaJaPaga`) ou o resumo não confere (`ResumoDivergente`, que manda pedir a prévia de novo). Confirmar duas vezes devolve `TransacaoJaVinculada`. O vínculo gravado se desfaz pelo endpoint de desvínculo da API.
 
-Quem pede a aprovação é o cliente, por duas travas na `confirmar_vinculo` e na `confirmar_pagamento_fatura` (detalhes em [harness.md](harness.md#ferramentas-do-servidor-mcp-que-gravam)):
+Quem pede a aprovação é o cliente, por duas travas na `confirmar_vinculo`, na `confirmar_pagamento_fatura` e na `sincronizar_open_finance` (detalhes em [harness.md](harness.md#ferramentas-do-servidor-mcp-que-gravam)):
 
 | Cliente | O que faz ele perguntar |
 |---|---|
 | `claude` no terminal | a meta `anthropic/requiresUserInteraction` da ferramenta, em todos os modos, sem "não perguntar de novo" |
 | Claude Code do app desktop | a regra `ask` do `.claude/settings.json` do projeto: no modo auto, ele ignora a meta |
-| Claude Desktop | o pedido de permissão de toda chamada; nunca dê "permitir sempre" a uma ferramenta `confirmar_*` |
+| Claude Desktop | o pedido de permissão de toda chamada; nunca dê "permitir sempre" a uma ferramenta `confirmar_*` nem à `sincronizar_open_finance` |
 
 Em `dontAsk` e com `--permission-prompt-tool`, o Claude Code nega a chamada, e o vínculo não acontece.
 
-**Modo de avaliação.** Com a feature flag `FeatureManagement:ModoAvaliacao` ligada (do `Microsoft.FeatureManagement`, desligada no `appsettings.json`), o servidor sobe só de leitura, sem nenhuma ferramenta `confirmar_*`, lê a conciliação do mês como reaberta em memória e anuncia a `listar_vinculos_conciliados`, o gabarito. Só o agente o liga, pela variável de ambiente do processo que ele inicia, para [avaliar a taxa de acerto](agente-conciliacao.md#avaliar-a-taxa-de-acerto); nunca o ponha na configuração do servidor que o Claude Code usa.
+**Modo de avaliação.** Com a feature flag `FeatureManagement:ModoAvaliacao` ligada (do `Microsoft.FeatureManagement`, desligada no `appsettings.json`), o servidor sobe só de leitura, sem nenhuma ferramenta que grava (as `confirmar_*` e a `sincronizar_open_finance`), lê a conciliação do mês como reaberta em memória e anuncia a `listar_vinculos_conciliados`, o gabarito. Só o agente o liga, pela variável de ambiente do processo que ele inicia, para [avaliar a taxa de acerto](agente-conciliacao.md#avaliar-a-taxa-de-acerto); nunca o ponha na configuração do servidor que o Claude Code usa.
 
 ## Pagamento da fatura em duas etapas
 
@@ -152,6 +152,19 @@ A saída da conta que pagou a fatura do cartão paga, de uma vez, as despesas j�
 Uma cobrança que chegou entre as duas etapas muda o total, e a confirmação devolve `ResumoDivergente` sem gravar. Sem nada cobrado e pendente no mês, inclusive ao confirmar duas vezes, o erro é `FaturaSemCobrancaPendente`, que costuma indicar o mês ou o cartão errado; a saída que já pagou outra fatura devolve `TransacaoPagaOutraFatura`, e a fatura que outra saída já pagou, `FaturaPagaPorOutraSaida`. O pagamento gravado se desfaz pelo endpoint de desfazer o pagamento da fatura da API.
 
 **Cliente novo.** A trava humana é do host, não do servidor: o servidor só declara a meta e confere o resumo. Antes de registrar o servidor num cliente novo (um bot de WhatsApp, Telegram ou Discord, por exemplo), confira como ele confirma: ele precisa honrar a meta com uma confirmação que não passe pelo modelo, como um botão do chat tratado pelo próprio bot, e não o modelo interpretando a resposta do usuário.
+
+## Sincronização do Open Finance
+
+A **`sincronizar_open_finance`** traz do Open Finance, pela Pluggy, o que é novo nas conexões configuradas em `Pluggy:Itens` (veja os [pré-requisitos](#pré-requisitos)): grava o extrato de cada conta e as faturas fechadas novas de cada cartão. É a mesma sincronização do `POST usuarios/{id}/sincronizacoes` da API.
+
+- **Uma chamada só, com aprovação.** Não há prévia: o que faltar cadastrar (beneficiários sem alias, por exemplo) se resolve depois da importação. O cliente pede a sua aprovação antes de chamá-la, com as mesmas travas das confirmações, e o pedido mostra só o período. Recusado, nada é lido nem gravado.
+- **O período é opcional**, em `inicio` e `fim`, no formato AAAA-MM-DD, os dois juntos. Vazios, valem os períodos padrão de cada conta e cartão. Um período que não termina até hoje ou não cabe no histórico do Open Finance volta como erro, sem chamar a Pluggy. Serve para reler o trecho de uma conta que voltou com `periodoNaoImportado`.
+- **O que volta:** por conexão, o banco, a falha da autorização e os avisos de consentimento e de atualização; de cada conta, o tipo, o final, o período, as contagens, os beneficiários sem alias, o período não importado e o aviso da soma; de cada cartão, o final do principal, o período e as faturas novas, com o vencimento e as contagens de cada final. Conta ou fatura recusada traz só o código da recusa; o detalhe sai no `POST` da API.
+- **O que não volta:** nenhum campo de transação (descrição, valor, contraparte, data de lançamento), nenhum id interno, o itemId da Pluggy nem o número inteiro da conta ou do cartão.
+- **É idempotente.** O que já foi gravado não se repete, e cada conta e cada fatura grava no seu commit: se a chamada for interrompida, a próxima continua de onde parou.
+- **Cota.** Cada chamada consulta as faturas de cada cartão (`GET /bills`), que pode contar na cota mensal ([pluggy.md](pluggy.md#na-prática)), e soma-se ao `POST` da API e ao worker diário. Por isso a descrição da ferramenta pede que o modelo só a chame quando você pedir. Com a cota estourada, a leitura do cartão é recusada, e as contas gravam do mesmo jeito.
+
+Se a Pluggy recusar as credenciais, não achar uma conexão ou estiver fora do ar, a ferramenta devolve só o erro, com o que fazer: conferir ou atualizar a seção `Pluggy` dos User Secrets do servidor, ou tentar mais tarde.
 
 ## Roteiro de conferência
 
@@ -172,5 +185,7 @@ Faça as perguntas em ordem, numa conversa nova, em cada cliente. Troque `<mês>
 | "A saída `<saída>` pagou a fatura do `<banco>` que vence em `<mês>`", e recuse o pedido de aprovação | `listar_cartoes`, `prever_pagamento_fatura` e o pedido da `confirmar_pagamento_fatura` | o resumo com o banco, o final, a quantidade e o total nos argumentos do pedido; recusado, as despesas continuam pendentes |
 | A mesma pergunta, aceitando o pedido | `prever_pagamento_fatura` e `confirmar_pagamento_fatura` | o pedido aparece também no modo auto; aceito, as despesas cobradas da fatura ficam pagas pela saída, com o valor cobrado |
 | "Quais saídas pagaram as faturas que vencem em `<mês>`?" | `listar_candidatos_pagamento_fatura` | cada candidato com a saída, o banco, o vencimento e o total igual ao valor da saída, sem o final do cartão; a fatura já ligada não aparece |
+| "Sincronize o Open Finance", e recuse o pedido de aprovação | o pedido da `sincronizar_open_finance` | o período nos argumentos do pedido (vazio, sem período pedido); recusado, nada é gravado |
+| A mesma pergunta, aceitando o pedido | `sincronizar_open_finance` | o pedido aparece também no modo auto; aceito, o relato traz as conexões, as contas e os cartões, sem descrição, valor nem id |
 
 `banco indisponivel` no primeiro passo indica o Postgres parado ou a conexão errada no User Secret; uma ferramenta de leitura que falha com o banco disponível indica o `Mcp:IdUsuario` ausente.
