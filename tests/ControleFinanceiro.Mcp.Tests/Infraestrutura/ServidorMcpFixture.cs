@@ -2,6 +2,7 @@ using AutoFixture;
 using CliWrap;
 using CliWrap.Buffered;
 using ControleFinanceiro.AppHost.Resources;
+using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
@@ -49,6 +50,11 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
     private static readonly TimeSpan _tempoMaximoExecucao = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// As fixtures vivas, uma por coleção: a <see cref="PastaTemporaria"/> é de todas e só é apagada quando a última termina.
+    /// </summary>
+    private static int _quantidadeFixturesVivas;
+
     /// <summary>A pasta temporária dos testes, apagada no fim: recebe os logs e os diretórios de trabalho dos processos.</summary>
     public static string PastaTemporaria { get; } = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
 
@@ -58,6 +64,17 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImagem.Completa).Build();
 
     private Respawner? _respawner;
+
+    /// <summary>
+    /// O servidor em modo de avaliação, iniciado na primeira chamada e dividido pelos testes da coleção: o modo não guarda
+    /// estado entre chamadas, que abrem cada uma o seu escopo.
+    /// </summary>
+    private readonly Lazy<Task<McpClient>> _clienteAvaliacao;
+
+    public ServidorMcpFixture()
+    {
+        _clienteAvaliacao = new Lazy<Task<McpClient>>(IniciarClienteAvaliacaoAsync);
+    }
 
     public static string PastaServidor => AppContext.BaseDirectory;
 
@@ -75,6 +92,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        Interlocked.Increment(ref _quantidadeFixturesVivas);
         await _postgres.StartAsync();
 
         await using (ControleFinanceiroDbContext dbContext = CriarDbContext(Usuario.Id))
@@ -139,6 +157,12 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// O servidor em modo de avaliação (<see cref="Features.ModoAvaliacao"/>), com o usuário da fixture, contra o banco do
+    /// container.
+    /// </summary>
+    public Task<McpClient> ObterClienteAvaliacaoAsync() => _clienteAvaliacao.Value;
+
+    /// <summary>
     /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, o log de teste e o Seq vencem o <c>appsettings.Development.json</c> e os User Secrets da máquina.
     /// </summary>
     /// <param name="idUsuario">O usuário do servidor, ou nulo para iniciá-lo sem um usuário válido.</param>
@@ -173,13 +197,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
         return await Cli.Wrap("dotnet")
             .WithArguments([DllServidor])
-            .WithEnvironmentVariables(new Dictionary<string, string?>
-            {
-                ["DOTNET_ENVIRONMENT"] = "Production",
-                [VariavelConexao] = conexao,
-                [VariavelCaminhoLog] = caminhoLog ?? NovoCaminhoLog(),
-                [VariavelEndpointSeq] = endpointSeq ?? SemSeq,
-            })
+            .WithEnvironmentVariables(AmbienteServidor(conexao, idUsuario: null, caminhoLog, endpointSeq))
             .WithWorkingDirectory(diretorioTrabalho ?? Directory.GetCurrentDirectory())
             .WithStandardInputPipe(PipeSource.Null)
             .WithValidation(CommandResultValidation.None)
@@ -190,14 +208,29 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     {
         if (ClienteMcp is not null)
             await ClienteMcp.DisposeAsync();
+        if (_clienteAvaliacao.IsValueCreated && _clienteAvaliacao.Value.IsCompletedSuccessfully)
+            await _clienteAvaliacao.Value.Result.DisposeAsync();
         await _postgres.DisposeAsync();
 
-        if (Directory.Exists(PastaTemporaria))
+        if (Interlocked.Decrement(ref _quantidadeFixturesVivas) == 0 && Directory.Exists(PastaTemporaria))
             Directory.Delete(PastaTemporaria, recursive: true);
     }
 
     /// <summary>Um arquivo de log numa pasta nova: o servidor da fixture segue de pé enquanto outros testes sobem o seu.</summary>
     public static string NovoCaminhoLog() => Path.Combine(PastaLogs, Guid.NewGuid().ToString(), "mcp-.log");
+
+    private Task<McpClient> IniciarClienteAvaliacaoAsync()
+    {
+        Dictionary<string, string?> ambiente = AmbienteServidor(ConexaoDoContainer, Usuario.Id);
+        ambiente[Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString;
+
+        return McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
+        {
+            Command = "dotnet",
+            Arguments = [DllServidor],
+            EnvironmentVariables = ambiente,
+        }));
+    }
 
     private async Task<NpgsqlConnection> AbrirConexaoAsync()
     {

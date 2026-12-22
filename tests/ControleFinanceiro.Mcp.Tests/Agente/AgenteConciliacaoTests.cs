@@ -29,7 +29,7 @@ namespace ControleFinanceiro.Mcp.Tests.Agente;
 /// processo real do servidor, que herda do teste o ambiente apontado para o banco do container, com um modelo roteirizado
 /// no lugar da Claude API. Confere tudo o que o agente manda ao modelo.
 /// </summary>
-[Collection(ServidorMcpCollection.Nome)]
+[Collection(AgenteCollection.Nome)]
 public sealed class AgenteConciliacaoTests : IAsyncLifetime
 {
     private static readonly string[] _camposTransacao = ["id", "data", "valor", "descricao", "contraparte"];

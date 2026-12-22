@@ -26,7 +26,7 @@ namespace ControleFinanceiro.Mcp.Tests.Agente;
 /// contra um processo real do servidor em modo de avaliação, com um modelo roteirizado no lugar da Claude API. O mês
 /// avaliado foi conciliado antes pelo servidor da fixture, no modo normal, como a conciliação de verdade.
 /// </summary>
-[Collection(ServidorMcpCollection.Nome)]
+[Collection(AgenteCollection.Nome)]
 public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
 {
     /// <summary>A chave que o modelo roteirizado nunca manda a lugar nenhum.</summary>

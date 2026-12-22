@@ -15,8 +15,9 @@ using ModelContextProtocol.Protocol;
 namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
 
 /// <summary>
-/// O servidor em modo de avaliação, num processo próprio ligado pela flag <see cref="Features.ModoAvaliacao"/>, contra o banco
-/// da fixture. O vínculo do cenário é gravado pelo servidor da fixture, no modo normal, como a conciliação de verdade.
+/// O servidor em modo de avaliação, no processo que a fixture liga pela flag <see cref="Features.ModoAvaliacao"/> e divide
+/// entre os testes, contra o banco da fixture. O vínculo do cenário é gravado pelo servidor da fixture, no modo normal, como
+/// a conciliação de verdade.
 /// </summary>
 [Collection(ServidorMcpCollection.Nome)]
 public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
@@ -38,19 +39,10 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _servidor.ResetarBancoAsync();
-
-        Dictionary<string, string?> ambiente = ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id);
-        ambiente[Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString;
-
-        _clienteAvaliacao = await McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
-        {
-            Command = "dotnet",
-            Arguments = [ServidorMcpFixture.DllServidor],
-            EnvironmentVariables = ambiente,
-        }));
+        _clienteAvaliacao = await _servidor.ObterClienteAvaliacaoAsync();
     }
 
-    public async Task DisposeAsync() => await _clienteAvaliacao.DisposeAsync();
+    public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
     public async Task Ferramentas_Deve_SerApenasDeLeitura()

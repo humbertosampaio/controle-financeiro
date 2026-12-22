@@ -3,8 +3,9 @@ namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
 /// <summary>
 /// Define variáveis de ambiente no processo de teste e devolve os valores anteriores no <see cref="Dispose"/>. Um processo
 /// do servidor que o código testado sobe sozinho herda o ambiente, e as variáveis vencem os User Secrets da máquina: é
-/// assim que o agente sobe o servidor contra o banco do container. Seguro porque as classes da <c>Mcp.Tests</c> estão
-/// todas na <see cref="ServidorMcpCollection"/>, que não roda testes em paralelo.
+/// assim que o agente sobe o servidor contra o banco do container. Seguro porque só a <see cref="AgenteCollection"/> o usa,
+/// e ela não roda testes em paralelo; ela grava as chaves do <see cref="ServidorMcpFixture.AmbienteServidor"/>, que os
+/// processos das outras coleções recebem todas explicitamente, e o valor herdado não vence o deles.
 /// </summary>
 internal sealed class AmbienteProcesso : IDisposable
 {
