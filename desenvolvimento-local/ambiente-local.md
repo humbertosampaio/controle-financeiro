@@ -84,7 +84,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    A resposta traz cada conexão com as contas e os cartões. Cada conta vem com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Cada cartão vem com as faturas fechadas dos últimos 12 meses ainda não importadas, cada uma gravada num commit próprio, com os cartões da fatura (obtidos ou criados pelo final, com o papel da fonte e o ciclo estimado pelas faturas) e as despesas adiadas e parceladas criadas, ou a recusa da fatura; ou a recusa do cartão inteiro. Uma segunda sincronização relê só os últimos dias de cada conta e pula as faturas já importadas.
 
-   Cada sincronização consulta o `/bills` da Pluggy uma vez por cartão, e a cota é de 30 consultas por mês: sincronize os cartões só quando precisar. Com a cota estourada, a leitura do cartão é recusada, e as contas gravam do mesmo jeito.
+   Cada sincronização consulta o `/bills` da Pluggy uma vez por cartão com fatura fechada no período. O que cada chamada consome das cotas e os sinais de cota esgotada estão no [docs/pluggy.md](../docs/pluggy.md#na-prática).
 
 4. **Conferência dos cartões**: os finais dos `Cartoes` de cada fatura gravada, ou a `listar_cartoes` do servidor MCP, com banco, final e dias, devem ser os dos cartões que você tem. Um final que você não reconhece, ou um cartão com o banco ou os dias errados, se resolve restaurando o backup do passo 1 e corrigindo a causa (o cadastro do cartão ou o código) antes de sincronizar de novo. A restauração usa o backup mais recente de `dados/` e roda numa transação só, que espera as transações abertas da API e do worker:
 
