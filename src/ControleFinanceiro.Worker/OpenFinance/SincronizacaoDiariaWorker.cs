@@ -11,7 +11,7 @@ namespace ControleFinanceiro.Worker.OpenFinance;
 /// Sincroniza o Open Finance a cada <see cref="SincronizacaoDiariaOptions.Intervalo"/>, a primeira já na subida, pelo
 /// <see cref="SincronizacaoOpenFinanceAppService"/>, como o endpoint, no período padrão de cada origem e em nome do
 /// <see cref="SincronizacaoDiariaOptions.IdUsuario"/>. Não há aprovação: é código determinístico, e não o modelo, que
-/// decide gravar. O relato vai ao log pelo <see cref="RelatoSincronizacaoLog"/>.
+/// decide gravar. O relato vai ao log pelo próprio app service.
 /// </summary>
 public sealed class SincronizacaoDiariaWorker : BackgroundService
 {
@@ -65,10 +65,6 @@ public sealed class SincronizacaoDiariaWorker : BackgroundService
         SincronizacaoOpenFinanceAppService sincronizacaoOpenFinanceAppService =
             escopo.ServiceProvider.GetRequiredService<SincronizacaoOpenFinanceAppService>();
 
-        await sincronizacaoOpenFinanceAppService
-            .SincronizarAsync(idUsuario, Maybe<Periodo>.None, ct)
-            .Match(
-                sincronizacao => RelatoSincronizacaoLog.Registrar(_logger, sincronizacao),
-                falha => RelatoSincronizacaoLog.Registrar(_logger, falha));
+        await sincronizacaoOpenFinanceAppService.SincronizarAsync(idUsuario, Maybe<Periodo>.None, ct);
     }
 }

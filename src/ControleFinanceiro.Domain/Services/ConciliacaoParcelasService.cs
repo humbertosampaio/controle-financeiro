@@ -77,8 +77,8 @@ public static class ConciliacaoParcelasService
     {
         UnitResult<Erro> result = VinculoTransacaoService.VincularParcelada(vinculo.Transacao, vinculo.Despesa);
 
-        // O agrupamento já garante o usuário, a saída e a transação livre, que o Vincular conferiria antes do VincularParcelada. A mensagem leva só o código, sem dado da transação.
+        // O agrupamento já garante o usuário, a saída e a transação livre, que o Vincular conferiria antes do VincularParcelada.
         if (result.IsFailure)
-            throw new InvalidOperationException($"Vínculo recusado na conciliação das parcelas: {result.Error.Codigo}");
+            throw new InvalidOperationException($"Vínculo recusado na conciliação das parcelas: {result.Error}");
     }
 }

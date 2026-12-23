@@ -128,5 +128,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
             default:
                 throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
         }
+
+        Logger.RegistrarErro(erro);
     }
 }

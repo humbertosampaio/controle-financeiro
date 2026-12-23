@@ -71,6 +71,6 @@ public sealed class VisaoConciliacaoReaberta : IVisaoConciliacao
     {
         UnitResult<Erro> reaberta = ReaberturaConciliacaoService.Reabrir(despesa, transacaoConciliada);
         if (reaberta.IsFailure)
-            throw new InvalidOperationException($"A reabertura da conciliação falhou com {reaberta.Error.GetType().Name}.");
+            throw new InvalidOperationException($"A reabertura da conciliação falhou: {reaberta.Error}");
     }
 }

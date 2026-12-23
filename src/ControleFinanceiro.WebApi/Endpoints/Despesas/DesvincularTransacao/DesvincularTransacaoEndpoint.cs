@@ -71,5 +71,7 @@ public sealed class DesvincularTransacaoEndpoint : Endpoint<DesvincularTransacao
             default:
                 throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
         }
+
+        Logger.RegistrarErro(erro);
     }
 }

@@ -3,7 +3,6 @@ extern alias webapi;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Trace;
@@ -43,12 +42,10 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        _factory = new WebApplicationFactory<webapi::Program>()
-            .WithWebHostBuilder(builder => ApiComPostgresFixture.UsarPluggyFicticia(builder)
+        _factory = _api.CriarApi()
+            .WithWebHostBuilder(builder => builder
                 // Fora de Development, a API não lê o appsettings.Development.json nem os User Secrets: o Seq só recebe
                 // os traces pelo endpoint abaixo. As migrations já vieram da ApiComPostgresFixture.
-                .UseEnvironment(ApiComPostgresFixture.AmbienteTestes)
-                .UseSetting("ConnectionStrings:controlefinanceiro", _api.ConexaoDoContainer)
                 .UseSetting("OpenTelemetry:Traces:Seq:Endpoint", _seq.UrlTraces)
                 // Como no desenvolvimento, as métricas também vão ao Seq: um sinal não pode desviar o outro.
                 .UseSetting("OpenTelemetry:Metrics:Seq:Endpoint", _seq.UrlMetricas)

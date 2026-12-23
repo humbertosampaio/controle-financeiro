@@ -169,6 +169,8 @@ O resto vai ao dono numa mensagem só, numerado, cada um com severidade, `arquiv
 
 ## 8. Corrigir
 
+Antes de corrigir, procure no diff da branch as outras ocorrências do mesmo problema e corrija todas juntas, acrescentando ao achado o `arquivo:linha` de cada uma.
+
 Cada correção vai no commit de origem do trecho, como fixup (as linhas vêm de `git log --format='%h %s' -L <linha>,<linha>:<arquivo> origin/main..HEAD` ou do `git blame`):
 
 ```bash

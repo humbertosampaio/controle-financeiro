@@ -106,7 +106,7 @@ public static class ErrosParaModelo
         {
             FalhaSincronizacao.PeriodoRecusado recusado => De(recusado.Erro),
             FalhaSincronizacao.ListagemConexoesFalhou listagem => De(listagem.Falha.Tipo),
-            _ => throw new InvalidOperationException($"Falha da sincronização sem mensagem mapeada: {falha.GetType().Name}"),
+            _ => throw new InvalidOperationException($"Falha da sincronização sem mensagem mapeada: {falha}"),
         };
     }
 

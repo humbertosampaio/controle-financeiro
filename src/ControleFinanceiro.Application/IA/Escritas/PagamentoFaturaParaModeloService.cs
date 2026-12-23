@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
 
 namespace ControleFinanceiro.Application.IA.Escritas;
 
@@ -14,7 +15,8 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 /// <see cref="VinculoParaModeloService"/>. A regra é a do <see cref="PagamentoFaturaService.Pagar"/>, aplicada em memória
 /// nas duas: a prévia nunca grava, e a confirmação, chamada depois que o usuário aprova o resumo no cliente, refaz o
 /// pagamento do zero e só grava se o resumo recalculado for o que ele aprovou. Os repositórios enxergam só o usuário
-/// atual, então transação ou cartão de outro usuário é tratado como inexistente.
+/// atual, então transação ou cartão de outro usuário é tratado como inexistente. A confirmação recusada vai ao log, e a
+/// prévia recusada, não.
 /// </summary>
 public sealed class PagamentoFaturaParaModeloService
 {
@@ -22,17 +24,20 @@ public sealed class PagamentoFaturaParaModeloService
     private readonly IDespesaRepository _despesas;
     private readonly ICartaoRepository _cartoes;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<PagamentoFaturaParaModeloService> _logger;
 
     public PagamentoFaturaParaModeloService(
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ILogger<PagamentoFaturaParaModeloService> logger)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _cartoes = cartoes;
         _unitOfWork = unitOfWork;
+        _logger = logger;
     }
 
     /// <param name="idTransacao">Vem do modelo: um id que não é de transação vira erro, e não exceção.</param>
@@ -65,8 +70,17 @@ public sealed class PagamentoFaturaParaModeloService
     {
         return await AplicarAsync(idTransacao, idCartao, mes, ano, cancellationToken)
             .Ensure(pagamento => pagamento.ConfereResumo(resumo), ErrosParaModelo.PagamentoFatura.ResumoDivergente)
-            .Tap(() => _unitOfWork.CommitAsync(cancellationToken))
-            .Match(pagamento => pagamento, PagamentoFaturaParaModelo.Falha);
+            .Match(
+                async pagamento =>
+                {
+                    await _unitOfWork.CommitAsync(cancellationToken);
+                    return pagamento;
+                },
+                erro =>
+                {
+                    _logger.LogWarning("Confirmação do pagamento da fatura recusada: {Mensagem}", erro.Mensagem);
+                    return Task.FromResult(PagamentoFaturaParaModelo.Falha(erro));
+                });
     }
 
     private async Task<Result<PagamentoFaturaParaModelo, ErroParaModelo>> AplicarAsync(
