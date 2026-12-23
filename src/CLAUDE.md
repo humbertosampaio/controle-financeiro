@@ -27,7 +27,7 @@ O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (us
 ## Value objects, nulos e conversões
 
 - **Cast ou `Criar`.** O valor sabidamente válido (teste, generator, conversão EF, o que o código calculou) vem pelo `explicit operator` do primitivo ou, no value object de mais de um campo, por `Criar(...).Value` ([padrões de domínio, §7](../docs/padroes-de-dominio.md#7-value-objects-e-ids)); com entrada do usuário ou de uma fonte externa, use o `Criar` e trate o `Result`.
-- **Value object se compara, ordena, agrupa e interpola inteiro** (`OrderBy(p => p.Key)`, `$"o mês {mes}"`), sem abrir as propriedades: a comparação é do `GetEqualityComponents`, e o formato, do `ToString()` que o tipo tiver (sem ele, sai o nome do tipo). Contra um primitivo, converta o primitivo (`b.Id == IdBeneficiario.From(guid)`), nunca o value object. A entidade também, pelo `Equals` do `Entity<TId>`; o `.Id` só quando do outro lado há só o id.
+- **Value object e entidade se comparam, ordenam, agrupam e interpolam inteiros** (`OrderBy(p => p.Key)`, `.Order()`, `$"o mês {mes}"`), sem abrir as propriedades: a comparação é do `GetEqualityComponents` ou, na entidade, do `Id`, e o formato, do `ToString()` que o tipo tiver (sem ele, sai o nome do tipo). O `.Id` da entidade, só quando do outro lado há só o id.
 - **O `Maybe<T>` tem conversão implícita de `T?`**: devolva o valor direto, sem `Maybe.From`.
 
 ## Texto e SmartEnum
