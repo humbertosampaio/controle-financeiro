@@ -18,8 +18,8 @@ public sealed class EstadoConciliacaoTests
     {
         _sut.AnotarListagem(Tools.ListarTransacoesSemVinculo, ServidorDeTeste.TransacoesListadas(primeira, segunda));
 
-        _sut.TransacaoListada(IdTransacao.From(primeira)).Should().BeTrue();
-        _sut.TransacaoListada(IdTransacao.From(segunda)).Should().BeTrue();
+        _sut.ConferirTransacao(IdTransacao.From(primeira)).Should().Succeed();
+        _sut.ConferirTransacao(IdTransacao.From(segunda)).Should().Succeed();
     }
 
     [Theory, AutoData]
@@ -79,6 +79,16 @@ public sealed class EstadoConciliacaoTests
         _sut.RegistrarSemSugestao(semSugestao);
 
         _sut.Relatar(uso).SemSugestao.Should().Equal(semSugestao);
+    }
+
+    [Theory, AutoData]
+    public void Relatar_Quando_PreviaIndisponivel_Deve_FicarNaoAvaliada(Guid idTransacao, UsoTokens uso)
+    {
+        _sut.AnotarListagem(Tools.ListarTransacoesSemVinculo, ServidorDeTeste.TransacoesListadas(idTransacao));
+
+        _sut.RegistrarPreviaIndisponivel(IdTransacao.From(idTransacao));
+
+        _sut.Relatar(uso).NaoAvaliadas.Should().Equal(IdTransacao.From(idTransacao));
     }
 
     /// <summary>A mesma transação listada de novo, numa segunda chamada da listagem, não aparece duas vezes no relato.</summary>

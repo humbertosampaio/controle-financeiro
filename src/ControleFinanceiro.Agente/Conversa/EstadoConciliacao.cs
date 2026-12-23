@@ -11,13 +11,14 @@ namespace ControleFinanceiro.Agente.Conversa;
 
 /// <summary>
 /// O que uma conversa de conciliação já viu e decidiu: as transações e despesas que as listagens do servidor trouxeram,
-/// as transações avaliadas e as despesas já sugeridas. Vale para uma conversa só.
+/// as transações avaliadas, as que ficaram sem prévia e as despesas já sugeridas. Vale para uma conversa só.
 /// </summary>
 public sealed class EstadoConciliacao
 {
     private readonly List<IdTransacao> _transacoesListadas = [];
     private readonly HashSet<IdDespesa> _despesasListadas = [];
     private readonly HashSet<IdTransacao> _transacoesAvaliadas = [];
+    private readonly HashSet<IdTransacao> _transacoesComPreviaIndisponivel = [];
     private readonly HashSet<IdDespesa> _despesasSugeridas = [];
     private readonly List<TransacaoSemSugestao> _semSugestao = [];
     private int _quantidadeAceitas;
@@ -41,11 +42,20 @@ public sealed class EstadoConciliacao
         };
     }
 
-    public bool TransacaoListada(IdTransacao id) => _transacoesListadas.Contains(id);
+    /// <summary>A transação aceita um registro quando foi listada, ainda não foi avaliada e não ficou sem prévia.</summary>
+    public UnitResult<MotivoRecusaSugestao> ConferirTransacao(IdTransacao id)
+    {
+        if (!_transacoesListadas.Contains(id))
+            return MotivoRecusaSugestao.TransacaoDesconhecida;
+        if (_transacoesAvaliadas.Contains(id))
+            return MotivoRecusaSugestao.TransacaoJaAvaliada;
+        if (_transacoesComPreviaIndisponivel.Contains(id))
+            return MotivoRecusaSugestao.PreviaIndisponivel;
+
+        return UnitResult.Success<MotivoRecusaSugestao>();
+    }
 
     public bool DespesaListada(IdDespesa id) => _despesasListadas.Contains(id);
-
-    public bool TransacaoAvaliada(IdTransacao id) => _transacoesAvaliadas.Contains(id);
 
     public bool DespesaSugerida(IdDespesa id) => _despesasSugeridas.Contains(id);
 
@@ -61,6 +71,12 @@ public sealed class EstadoConciliacao
         _transacoesAvaliadas.Add(semSugestao.IdTransacao);
         _semSugestao.Add(semSugestao);
     }
+
+    /// <summary>
+    /// Guarda a transação cuja prévia o servidor não fez. Ela não foi avaliada, e não aceita outro registro: um "sem
+    /// sugestão" esconderia a falha. A despesa continua livre para outra transação.
+    /// </summary>
+    public void RegistrarPreviaIndisponivel(IdTransacao id) => _transacoesComPreviaIndisponivel.Add(id);
 
     /// <summary>O relato da conversa: as listadas sem registro ficam como não avaliadas, na ordem em que vieram.</summary>
     public RelatoConciliacao Relatar(UsoTokens uso)

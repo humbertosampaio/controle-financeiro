@@ -24,10 +24,9 @@ public static class ConferenciaSugestao
         IdTransacao transacao = IdTransacao.From(idTransacao);
         IdDespesa despesa = IdDespesa.From(idDespesa);
 
-        if (!estado.TransacaoListada(transacao))
-            return MotivoRecusaSugestao.TransacaoDesconhecida;
-        if (estado.TransacaoAvaliada(transacao))
-            return MotivoRecusaSugestao.TransacaoJaAvaliada;
+        UnitResult<MotivoRecusaSugestao> conferenciaTransacao = estado.ConferirTransacao(transacao);
+        if (conferenciaTransacao.IsFailure)
+            return conferenciaTransacao.Error;
         if (!estado.DespesaListada(despesa))
             return MotivoRecusaSugestao.DespesaDesconhecida;
         if (estado.DespesaSugerida(despesa))
@@ -53,10 +52,9 @@ public static class ConferenciaSugestao
     {
         IdTransacao transacao = IdTransacao.From(idTransacao);
 
-        if (!estado.TransacaoListada(transacao))
-            return MotivoRecusaSugestao.TransacaoDesconhecida;
-        if (estado.TransacaoAvaliada(transacao))
-            return MotivoRecusaSugestao.TransacaoJaAvaliada;
+        UnitResult<MotivoRecusaSugestao> conferenciaTransacao = estado.ConferirTransacao(transacao);
+        if (conferenciaTransacao.IsFailure)
+            return conferenciaTransacao.Error;
 
         return TextoObrigatorio.Criar(motivo)
             .Map(motivoLido => new TransacaoSemSugestao(transacao, motivoLido))

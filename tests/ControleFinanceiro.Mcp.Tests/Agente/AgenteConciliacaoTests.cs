@@ -99,8 +99,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa));
 
-        object? registro = ResultadosDevolvidos().Single(resultado => ResultadoFerramentaServidor.Ler(resultado) is null);
-        JsonNode.Parse(registro!.ToString()!)!.AsObject().Select(campo => campo.Key).Should().Equal("aceita");
+        LerRegistroDevolvido().AsObject().Select(campo => campo.Key).Should().Equal("aceita");
     }
 
     [Theory, DomainAutoData]
@@ -152,9 +151,57 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         await ConciliarAsync(compra.Data, MontarRoteiroSugestao(compra, despesa));
 
-        object? registro = ResultadosDevolvidos().Single(resultado => ResultadoFerramentaServidor.Ler(resultado) is null);
-        string json = registro!.ToString()!;
-        JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse("""{"aceita":false,"recusa":"VinculoIncompativel"}""")).Should().BeTrue(json);
+        JsonNode registro = LerRegistroDevolvido();
+        JsonNode.DeepEquals(registro, JsonNode.Parse("""{"aceita":false,"recusa":"VinculoIncompativel"}""")).Should().BeTrue(registro.ToJsonString());
+        await _destinoSugestoes.DidNotReceiveWithAnyArgs().EntregarAsync(default!, default);
+    }
+
+    /// <summary>
+    /// Só a prévia vai a um segundo servidor, sem usuário válido, em que ela lança: a falha não se passa por par incompatível
+    /// nem para a conversa, e a transação fica sem avaliação, mesmo que o modelo tente registrá-la sem sugestão.
+    /// </summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_PreviaLancaNoServidor_Deve_SeguirSemEntregar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        await using McpClient clienteSemUsuario = await ServidorMcpFixture.IniciarClienteMcpAsync(_servidor.ConexaoDoContainer, idUsuario: null);
+        FerramentasConciliacao ferramentasFixture = FerramentasPermitidas.Selecionar(await _servidor.ClienteMcp.ListToolsAsync()).Value;
+        FerramentasConciliacao ferramentasSemUsuario = FerramentasPermitidas.Selecionar(await clienteSemUsuario.ListToolsAsync()).Value;
+
+        Result<RelatoConciliacao> result = await ConciliarComFerramentasAsync(
+            saida.Data,
+            [
+                .. MontarRoteiroSugestao(saida, despesa)[..^1],
+                Chamando(new FunctionCallContent(
+                    "4",
+                    RegistrarSugestaoFerramenta.NomeRegistrarSemSugestao,
+                    MontarArgumentosSemSugestao(saida, "O servidor falhou."))),
+                Concluindo(),
+            ],
+            new FerramentasConciliacao(ferramentasFixture.Leitura, ferramentasSemUsuario.PreverVinculo));
+
+        RelatoConciliacao relato = result.Should().Succeed().Subject;
+        relato.NaoAvaliadas.Should().Equal(saida.Id);
+        relato.SemSugestao.Should().BeEmpty();
+        LerRegistrosDevolvidos().Should().HaveCount(2).And.AllSatisfy(DeveSerPreviaIndisponivel);
+        await _destinoSugestoes.DidNotReceiveWithAnyArgs().EntregarAsync(default!, default);
+    }
+
+    /// <summary>O servidor caiu depois das listagens: a exceção da prévia tem o mesmo destino da falha dentro do servidor.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorEncerradoNaPrevia_Deve_SeguirSemEntregar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        FerramentasConciliacao ferramentasFixture = FerramentasPermitidas.Selecionar(await _servidor.ClienteMcp.ListToolsAsync()).Value;
+        FerramentasConciliacao ferramentasEncerradas = await ObterFerramentasServidorEncerradoAsync();
+
+        Result<RelatoConciliacao> result = await ConciliarComFerramentasAsync(
+            saida.Data,
+            MontarRoteiroSugestao(saida, despesa),
+            new FerramentasConciliacao(ferramentasFixture.Leitura, ferramentasEncerradas.PreverVinculo));
+
+        result.Should().Succeed().Which.NaoAvaliadas.Should().Equal(saida.Id);
+        DeveSerPreviaIndisponivel(LerRegistroDevolvido());
         await _destinoSugestoes.DidNotReceiveWithAnyArgs().EntregarAsync(default!, default);
     }
 
@@ -163,17 +210,12 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     {
         const string Motivo = "Nenhuma despesa pendente serve.";
         (Transacao saida, _) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
-        Dictionary<string, object?> semSugestao = new()
-        {
-            [Tools.Parametros.IdTransacao] = saida.Id.Value,
-            ["motivo"] = Motivo,
-        };
 
         Result<RelatoConciliacao> result = await ConciliarAsync(
             saida.Data,
             [
                 ListandoOutroMes(saida.Data),
-                Chamando(new FunctionCallContent("3", RegistrarSugestaoFerramenta.NomeRegistrarSemSugestao, semSugestao)),
+                Chamando(new FunctionCallContent("3", RegistrarSugestaoFerramenta.NomeRegistrarSemSugestao, MontarArgumentosSemSugestao(saida, Motivo))),
                 Concluindo(),
             ]);
 
@@ -395,6 +437,22 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             .Select(resultado => resultado.Result);
     }
 
+    private JsonNode LerRegistroDevolvido() => LerRegistrosDevolvidos().Single();
+
+    /// <summary>As respostas das ferramentas locais de registro, as únicas que não vêm do servidor.</summary>
+    private JsonNode[] LerRegistrosDevolvidos()
+    {
+        return ResultadosDevolvidos()
+            .Where(resultado => ResultadoFerramentaServidor.Ler(resultado) is null)
+            .Select(registro => JsonNode.Parse(registro!.ToString()!)!)
+            .ToArray();
+    }
+
+    private static void DeveSerPreviaIndisponivel(JsonNode registro)
+    {
+        JsonNode.DeepEquals(registro, JsonNode.Parse("""{"aceita":false,"recusa":"PreviaIndisponivel"}""")).Should().BeTrue(registro.ToJsonString());
+    }
+
     private static ChatResponse Chamando(params FunctionCallContent[] chamadas) => new(new ChatMessage(ChatRole.Assistant, chamadas.ToList<AIContent>()));
 
     private static ChatResponse Concluindo() => new(new ChatMessage(ChatRole.Assistant, "Concluído"));
@@ -409,6 +467,15 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             ["confianca"] = NivelConfianca.Alta.Name,
             ["criterios"] = new[] { CriterioSugestao.Valor.Name },
             ["motivo"] = "O valor bate.",
+        };
+    }
+
+    private static Dictionary<string, object?> MontarArgumentosSemSugestao(Transacao transacao, string motivo)
+    {
+        return new Dictionary<string, object?>
+        {
+            [Tools.Parametros.IdTransacao] = transacao.Id.Value,
+            ["motivo"] = motivo,
         };
     }
 

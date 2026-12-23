@@ -156,6 +156,30 @@ public sealed class ConferenciaSugestaoTests
     }
 
     [Theory, AutoData]
+    public void ConferirSugestao_Quando_PreviaIndisponivel_Deve_RecusarComPreviaIndisponivel(Guid idTransacao, Guid idDespesa)
+    {
+        Listar(idTransacao, idDespesa);
+        _estado.RegistrarPreviaIndisponivel(IdTransacao.From(idTransacao));
+
+        Result<SugestaoVinculo, MotivoRecusaSugestao> resultado = Conferir(idTransacao, idDespesa);
+
+        resultado.Should().FailWith(MotivoRecusaSugestao.PreviaIndisponivel);
+    }
+
+    /// <summary>Só a transação ficou sem conferência: a despesa continua livre para outra.</summary>
+    [Theory, AutoData]
+    public void ConferirSugestao_Quando_PreviaIndisponivelDeOutraTransacao_Deve_AceitarADespesa(
+        Guid idTransacao,
+        Guid idDespesa,
+        Guid outraTransacao)
+    {
+        Listar(idTransacao, idDespesa);
+        _estado.RegistrarPreviaIndisponivel(IdTransacao.From(outraTransacao));
+
+        Conferir(idTransacao, idDespesa).Should().Succeed();
+    }
+
+    [Theory, AutoData]
     public void ConferirSemSugestao_Quando_TransacaoListada_Deve_MontarATransacaoSemSugestao(Guid idTransacao, Guid idDespesa)
     {
         Listar(idTransacao, idDespesa);
@@ -212,6 +236,18 @@ public sealed class ConferenciaSugestaoTests
         Result<TransacaoSemSugestao, MotivoRecusaSugestao> resultado = ConferenciaSugestao.ConferirSemSugestao(_estado, idTransacao, Motivo);
 
         resultado.Should().FailWith(MotivoRecusaSugestao.TransacaoJaAvaliada);
+    }
+
+    /// <summary>O registro sem sugestão esconderia que a transação não foi conferida.</summary>
+    [Theory, AutoData]
+    public void ConferirSemSugestao_Quando_PreviaIndisponivel_Deve_RecusarComPreviaIndisponivel(Guid idTransacao, Guid idDespesa)
+    {
+        Listar(idTransacao, idDespesa);
+        _estado.RegistrarPreviaIndisponivel(IdTransacao.From(idTransacao));
+
+        Result<TransacaoSemSugestao, MotivoRecusaSugestao> resultado = ConferenciaSugestao.ConferirSemSugestao(_estado, idTransacao, Motivo);
+
+        resultado.Should().FailWith(MotivoRecusaSugestao.PreviaIndisponivel);
     }
 
     /// <summary>A transação e a despesa já listadas na conversa.</summary>
