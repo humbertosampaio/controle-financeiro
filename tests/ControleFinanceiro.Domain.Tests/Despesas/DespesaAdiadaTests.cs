@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -320,6 +321,44 @@ public sealed class DespesaAdiadaTests
         Cobrar(sut, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
         sut.AguardaVinculoReaberto(sut.MesReferencia).Should().BeFalse();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void ReabrirConciliacao_Quando_Cobrada_Deve_TirarACobranca(
+        [Frozen] Cartao cartao,
+        DespesaAdiada modelo,
+        IdDespesaRecorrente idDespesaRecorrente,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra)
+    {
+        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        Cobrar(sut, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+
+        UnitResult<Erro> result = sut.ReabrirConciliacao();
+
+        result.Should().Succeed();
+        sut.Cobranca.Should().BeNull();
+        sut.AguardaVinculo(sut.MesReferencia).Should().BeTrue();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void ReabrirConciliacao_Quando_PagaPelaFatura_Deve_VoltarAPendenteSemCobranca(
+        [Frozen] Cartao cartao,
+        DespesaAdiada modelo,
+        IdDespesaRecorrente idDespesaRecorrente,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        Pagamento pendente = sut.Pagamento;
+        CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
+
+        UnitResult<Erro> result = sut.ReabrirConciliacao();
+
+        result.Should().Succeed();
+        sut.Cobranca.Should().BeNull();
+        sut.Pagamento.Should().Be(pendente);
     }
 
     /// <returns>A saída da conta que pagou a fatura.</returns>

@@ -131,8 +131,34 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
         AguardaVinculo(mesReferencia) || (TemPagamentoNoMes(mesReferencia) && FoiConciliada);
 
     /// <summary>
-    /// Desfaz o que impede o vínculo da despesa prevista de sair: por padrão, nada. Interno porque só o
-    /// <see cref="Services.ReaberturaConciliacaoService"/> reabre, e só em memória.
+    /// Desfaz o vínculo da transação com a despesa. Interno porque só o <see cref="Services.VinculoTransacaoService"/>
+    /// confere a origem da transação.
     /// </summary>
-    internal virtual UnitResult<Erro> PrepararReabertura() => UnitResult.Success<Erro>();
+    internal UnitResult<Erro> DesfazerVinculo(IdTransacao idTransacao) => DesfazerVinculoCore(idTransacao);
+
+    /// <summary>
+    /// Desfaz o que a transação fez nesta despesa: a simples perde o pagamento, e a do cartão, a cobrança. A despesa do
+    /// cartão já paga pela fatura falha com <see cref="ErroDespesaJaPaga"/>.
+    /// </summary>
+    protected abstract UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao);
+
+    /// <summary>
+    /// Desfaz o vínculo com a <see cref="TransacaoConciliada"/>, para a avaliação do agente ler o mês como se ele ainda
+    /// estivesse aberto. Só para uso em memória: quem chama nunca grava o resultado.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Quando a despesa não <see cref="FoiConciliada"/>: é bug de quem chama.</exception>
+    public UnitResult<Erro> ReabrirConciliacao()
+    {
+        if (!FoiConciliada)
+            throw new InvalidOperationException("A despesa não tem vínculo da conciliação para reabrir.");
+
+        IdTransacao idTransacaoConciliada = TransacaoConciliada.Value;
+        return DesfazerPagamentoFaturaCore().Bind(() => DesfazerVinculoCore(idTransacaoConciliada));
+    }
+
+    /// <summary>
+    /// Desfaz o pagamento da fatura, que impede o vínculo de sair. Por padrão, nada: a simples não é paga pela fatura, e a
+    /// parcelada nunca <see cref="FoiConciliada"/>, então não passa pela reabertura.
+    /// </summary>
+    protected virtual UnitResult<Erro> DesfazerPagamentoFaturaCore() => UnitResult.Success<Erro>();
 }

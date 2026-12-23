@@ -192,8 +192,8 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         return reprojetou;
     }
 
-    /// <summary>Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a origem da transação.</summary>
-    internal UnitResult<Erro> DesfazerCobranca(IdTransacao idTransacao)
+    /// <summary>Tira a cobrança da parcela que a transação cobrou.</summary>
+    protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao)
     {
         return ParcelaCobradaPor(idTransacao)
             .ToResult<ParcelaDespesa, Erro>(ErroTransacaoNaoCobrouADespesa.Instancia)

@@ -106,8 +106,8 @@ public sealed class DespesaSimples : DespesaInteira
         return UnitResult.Success<Erro>();
     }
 
-    /// <summary>Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a origem da transação.</summary>
-    internal UnitResult<Erro> DesfazerPagamento(IdTransacao idTransacao) => Pagamento.Reabrir(idTransacao).Map(p => Pagamento = p);
+    /// <summary>Volta o pagamento a pendente.</summary>
+    protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao) => Pagamento.Reabrir(idTransacao).Map(p => Pagamento = p);
 
     /// <summary>Sempre nada: a simples não é cobrada, e a saída a paga direto.</summary>
     public override Maybe<Pagamento> PagamentoCobradoPor(IdTransacao idTransacao) => Maybe<Pagamento>.None;

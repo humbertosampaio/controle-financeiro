@@ -88,11 +88,7 @@ public sealed class VinculoParaModeloService
             return ErrosParaModelo.Consulta.DespesaNaoEncontrada;
 
         Maybe<Despesa> despesaQueUsaGravada = await _despesas.ObterQueUsaAsync(transacao.Value, cancellationToken);
-        Maybe<Despesa> despesaQueUsaATransacao = await _visaoConciliacao.PrepararVinculoAsync(
-            transacao.Value,
-            despesa.Value,
-            despesaQueUsaGravada,
-            cancellationToken);
+        Maybe<Despesa> despesaQueUsaATransacao = _visaoConciliacao.PrepararVinculo(transacao.Value, despesa.Value, despesaQueUsaGravada);
         CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
 
         return VinculoTransacaoService

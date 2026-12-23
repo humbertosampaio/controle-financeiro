@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -374,6 +375,27 @@ public sealed class DespesaSimplesTests
         Pagar(sut, transacoes, saida);
 
         sut.AguardaVinculoReaberto(sut.MesReferencia).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void ReabrirConciliacao_Quando_PagaPelaSaida_Deve_VoltarAPendente(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        Pagamento pendente = sut.Pagamento;
+        Pagar(sut, transacoes, saida);
+
+        UnitResult<Erro> result = sut.ReabrirConciliacao();
+
+        result.Should().Succeed();
+        sut.Pagamento.Should().Be(pendente);
+        sut.FoiConciliada.Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void ReabrirConciliacao_Quando_NaoConciliada_Deve_LancarExcecao(DespesaSimples sut)
+    {
+        Action act = () => sut.ReabrirConciliacao();
+
+        act.Should().ThrowExactly<InvalidOperationException>();
     }
 
     private static TransacaoConta Pagar(DespesaSimples despesa, TransacoesDeTeste transacoes, SaidaDeTeste saida)

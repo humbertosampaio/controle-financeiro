@@ -22,9 +22,5 @@ public interface IVisaoConciliacao
     /// nela. Quem chama decide se grava.
     /// </summary>
     /// <param name="despesaQueUsaATransacao">A despesa que usa a transação no estado gravado, se houver.</param>
-    Task<Maybe<Despesa>> PrepararVinculoAsync(
-        Transacao transacao,
-        Despesa despesa,
-        Maybe<Despesa> despesaQueUsaATransacao,
-        CancellationToken cancellationToken);
+    Maybe<Despesa> PrepararVinculo(Transacao transacao, Despesa despesa, Maybe<Despesa> despesaQueUsaATransacao);
 }

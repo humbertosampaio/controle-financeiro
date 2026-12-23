@@ -127,6 +127,7 @@ public static class VinculoTransacaoService
     /// deixa de pagar. É a mesma regra das buscas <see cref="Despesa.PagamentoCobradoPor"/> e
     /// <see cref="Despesa.PagamentosRealizadosPor"/>.
     /// </summary>
+    /// <remarks>Por enquanto, só a simples é paga por uma saída da conta.</remarks>
     /// <exception cref="ArgumentException">Quando a transação é de outro usuário: é bug de quem chama.</exception>
     public static UnitResult<Erro> DesfazerVinculo(Transacao transacao, Despesa despesa)
     {
@@ -134,27 +135,10 @@ public static class VinculoTransacaoService
 
         return transacao switch
         {
-            TransacaoConta saidaConta => DesfazerPagamento(saidaConta.Id, despesa),
-            TransacaoCartao compra => DesfazerCobranca(compra.Id, despesa),
+            TransacaoConta when despesa is not DespesaSimples => ErroTransacaoNaoPagouADespesa.Instancia,
+            TransacaoCartao when despesa is DespesaSimples => ErroTransacaoNaoCobrouADespesa.Instancia,
+            TransacaoConta or TransacaoCartao => despesa.DesfazerVinculo(transacao.Id),
             _ => throw TransacaoSemRegra(transacao),
-        };
-    }
-
-    /// <remarks>Por enquanto, só a simples é paga por uma saída da conta.</remarks>
-    private static UnitResult<Erro> DesfazerPagamento(IdTransacao idTransacao, Despesa despesa)
-    {
-        return despesa is DespesaSimples simples
-            ? simples.DesfazerPagamento(idTransacao)
-            : ErroTransacaoNaoPagouADespesa.Instancia;
-    }
-
-    private static UnitResult<Erro> DesfazerCobranca(IdTransacao idTransacao, Despesa despesa)
-    {
-        return despesa switch
-        {
-            DespesaAdiada adiada => adiada.DesfazerCobranca(idTransacao),
-            DespesaParcelada parcelada => parcelada.DesfazerCobranca(idTransacao),
-            _ => ErroTransacaoNaoCobrouADespesa.Instancia,
         };
     }
 
