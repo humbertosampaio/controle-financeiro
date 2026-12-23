@@ -6,7 +6,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
-using ChaveLinha = (ControleFinanceiro.Domain.Despesas.ChaveCompraParcelada Chave, ControleFinanceiro.Domain.Transacoes.ICompraCartao Linha);
+using ChaveLinha = (ControleFinanceiro.Domain.Despesas.ChaveCompraParcelada Chave, ControleFinanceiro.Domain.Transacoes.CompraParceladaCartao Linha);
 
 namespace ControleFinanceiro.Domain.Services;
 
@@ -14,7 +14,8 @@ namespace ControleFinanceiro.Domain.Services;
 /// Cria as despesas parceladas que as compras de uma fatura revelam e que o usuário ainda não tem. Só cria, nunca altera
 /// uma despesa existente. A mesma compra é reconhecida pela <see cref="ChaveCompraParcelada"/>, que leva o beneficiário
 /// do alias, e não o texto: a compra cujo texto muda entre faturas continua a mesma. Compras gêmeas, com a mesma chave e o
-/// mesmo número na mesma fatura, viram uma despesa cada.
+/// mesmo número na mesma fatura, viram uma despesa cada, e a que falta é escolhida pelo
+/// <see cref="ComprasSemDespesaService"/>.
 /// </summary>
 public static class DespesaParceladaFactory
 {
@@ -126,11 +127,12 @@ public static class DespesaParceladaFactory
         IEnumerable<ICompraCartao> compras)
     {
         return compras
-            .Where(c => c.GeraDespesaParcelada)
+            .Select(c => c.ComoParcelada())
+            .Choose()
             .Select(c => ObterChaveCompra(beneficiariosDoUsuario, cartao, c))
             .Choose()
             .GroupBy(c => c.Chave, c => c.Linha)
-            .SelectMany(compra => LinhasSemDespesa(compra, compra.Key, parceladasDoUsuario)
+            .SelectMany(compra => ComprasSemDespesaService.Listar(compra, compra.Key, parceladasDoUsuario)
                 .Select(linha => Criar(idUsuario, compra.Key.IdBeneficiario, categoriasDoUsuario, cartao, vencimento, linha)))
             .ToArray();
     }
@@ -139,30 +141,11 @@ public static class DespesaParceladaFactory
     private static Maybe<ChaveLinha> ObterChaveCompra(
         IReadOnlyCollection<Beneficiario> beneficiarios,
         Cartao cartao,
-        ICompraCartao compra)
+        CompraParceladaCartao parcelada)
     {
         return AliasesResolvidosService
-            .IdBeneficiarioDo(compra.AliasTextoBeneficiario, beneficiarios)
-            .Map(idBeneficiario => (ChaveCompraParcelada.DaCompra(cartao.Id, compra, idBeneficiario), compra));
-    }
-
-    /// <summary>
-    /// As linhas do número que mais aparece na compra, descontadas as que já têm despesa. No empate fica o menor número,
-    /// porque ele só marca como pagas as parcelas que certamente vieram antes.
-    /// </summary>
-    private static IEnumerable<ICompraCartao> LinhasSemDespesa(
-        IEnumerable<ICompraCartao> compra,
-        ChaveCompraParcelada chave,
-        IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario)
-    {
-        int existentes = parceladasDoUsuario.Count(d => d.EhDaCompra(chave));
-
-        return compra
-            .GroupBy(l => l.Parcela!.Numero)
-            .OrderByDescending(numero => numero.Count())
-            .ThenBy(numero => numero.Key)
-            .First()
-            .Skip(existentes);
+            .IdBeneficiarioDo(parcelada.Compra.AliasTextoBeneficiario, beneficiarios)
+            .Map(idBeneficiario => (ChaveCompraParcelada.DaCompra(cartao.Id, parcelada, idBeneficiario), parcelada));
     }
 
     private static DespesaParcelada Criar(
@@ -171,8 +154,10 @@ public static class DespesaParceladaFactory
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
         Cartao cartao,
         VencimentoFatura vencimento,
-        ICompraCartao compra)
+        CompraParceladaCartao parcelada)
     {
+        ICompraCartao compra = parcelada.Compra;
+
         return DespesaParcelada.Criar(
             idUsuario,
             idBeneficiario,
@@ -183,6 +168,6 @@ public static class DespesaParceladaFactory
             cartao.Id,
             vencimento,
             cartao.CicloFatura.DiaVencimento,
-            compra.Parcela!);
+            parcelada.Parcela);
     }
 }

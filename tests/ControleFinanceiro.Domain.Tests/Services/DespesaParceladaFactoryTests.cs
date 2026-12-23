@@ -252,6 +252,38 @@ public sealed class DespesaParceladaFactoryTests
     }
 
     [Theory, CompraAutoData]
+    public void CriarDaFatura_Quando_PrimeiraGemeaJaTemDespesa_Deve_CriarADeOutroValor(
+        [Frozen] IdUsuario idUsuario,
+        Cartao cartao,
+        LancamentoCartao compra)
+    {
+        LancamentoCartao outraGemea = Compra(compra.Identidade, valor: -120m);
+        DespesaParcelada existente = CriarDaFatura(idUsuario, cartao, parceladas: [], compra).Single();
+
+        IReadOnlyList<DespesaParcelada> result = CriarDaFatura(idUsuario, cartao, [existente], compra, outraGemea);
+
+        result.Should()
+            .ContainSingle()
+            .Which.Parcelas.Should().OnlyContain(p => p.ValorProjetado == outraGemea.ValorAbsoluto);
+    }
+
+    [Theory, CompraAutoData]
+    public void CriarDaFatura_Quando_SegundaGemeaJaTemDespesa_Deve_CriarADeOutroValor(
+        [Frozen] IdUsuario idUsuario,
+        Cartao cartao,
+        LancamentoCartao compra)
+    {
+        LancamentoCartao outraGemea = Compra(compra.Identidade, valor: -120m);
+        DespesaParcelada existente = CriarDaFatura(idUsuario, cartao, parceladas: [], outraGemea).Single();
+
+        IReadOnlyList<DespesaParcelada> result = CriarDaFatura(idUsuario, cartao, [existente], compra, outraGemea);
+
+        result.Should()
+            .ContainSingle()
+            .Which.Parcelas.Should().OnlyContain(p => p.ValorProjetado == compra.ValorAbsoluto);
+    }
+
+    [Theory, CompraAutoData]
     public void CriarDaFatura_Quando_EmpateEntreNumeros_Deve_UsarOMenor([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
         IReadOnlyList<DespesaParcelada> result = CriarDaFatura(
@@ -262,6 +294,24 @@ public sealed class DespesaParceladaFactoryTests
             Compra(compra.Identidade, numero: 3));
 
         result.Should().ContainSingle().Which.Parcelas.Count(p => p.Pagamento.EstaPago).Should().Be(2);
+    }
+
+    [Theory, CompraAutoData]
+    public void CriarDaFatura_Quando_DuasParcelasDaCompraQueJaTemDespesa_Deve_NaoCriar(
+        [Frozen] IdUsuario idUsuario,
+        Cartao cartao,
+        LancamentoCartao compra)
+    {
+        DespesaParcelada existente = CriarDaFatura(idUsuario, cartao, parceladas: [], compra).Single();
+
+        IReadOnlyList<DespesaParcelada> result = CriarDaFatura(
+            idUsuario,
+            cartao,
+            [existente],
+            Compra(compra.Identidade, numero: 4),
+            Compra(compra.Identidade, numero: 3));
+
+        result.Should().BeEmpty();
     }
 
     [Theory, CompraAutoData]
