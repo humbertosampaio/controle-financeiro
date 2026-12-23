@@ -9,13 +9,7 @@ Leva uma issue de "problema descrito" a "plano aprovado e publicado". **Não esc
 
 A implementação nunca acontece na sessão que planejou. Cada etapa roda numa sessão com o contexto limpo, que lê só o que foi publicado, sem as versões descartadas do plano nem as voltas da conversa. Por isso o que vai para o GitHub precisa se bastar sozinho.
 
-| Ferramenta | Quando | Entrega |
-|---|---|---|
-| agente `planejador` | tarefa não trivial | plano no chat |
-| **`planejar-issue`** (esta) | a issue existe e precisa virar execução | plano na issue + sub-issues com etapas + orquestradora proposta |
-| `orquestrar-issue` | numa sessão nova, com o plano publicado | uma sessão por etapa e uma de fechamento por PR; Execução do plano em dia |
-| `implementar-issue` | iniciada pela orquestradora, uma por etapa | commits da etapa + relatório |
-| `revisar-mudanca` → `abrir-pr` | iniciada pela orquestradora, uma por PR | gates, revisores, PR com `Closes #n` |
+Em tarefa não trivial, o agente `planejador` monta o plano no chat. As sessões que vêm depois desta, e o que cada uma entrega, estão no [manual](../../../docs/trabalhando-com-ia.md#ciclo-de-uma-issue).
 
 ## 1. Ler a issue inteira
 

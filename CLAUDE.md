@@ -40,7 +40,7 @@ Discordar de uma regra é motivo para conversar, não para contorná-la no códi
 
 1. **Dados financeiros reais nunca entram no git.** Respostas da Pluggy, dumps e backups do banco e qualquer arquivo de banco ficam em `dados/` (ignorada), assim como `*.ofx`, `*.csv`, `*.xlsx`, `*.dump`, `*.backup`, `*.sql` (fora os scripts de `desenvolvimento-local/`) e bancos locais. Teste usa dado fictício montado em memória, nunca copiado de `dados/` nem de uma resposta real. Não copie trechos de `dados/` para código, teste, issue, PR ou commit.
 2. **Secrets ficam em User Secrets**, nunca em `appsettings*.json`, código ou docs. Isso vale para a senha do Postgres, a chave da Anthropic e as credenciais da Pluggy.
-3. **O modelo recebe o mínimo.** Das transações vão ao Claude só descrição, valor e data (e o indispensável, justificado no PR), sempre por um tipo de `Application/IA/Saida` (`ISaidaModelo`), que mascara os documentos; número de conta e agência nunca saem. O detalhe, a exceção e o risco aceito estão em `src/ControleFinanceiro.Application/IA/CLAUDE.md`.
+3. **O modelo recebe o mínimo.** Das transações vão ao Claude só descrição, valor e data (e o indispensável, justificado no plano da issue, ou no corpo dela sem plano, e repetido no PR), sempre por um tipo de `Application/IA/Saida` (`ISaidaModelo`), que mascara os documentos; número de conta e agência nunca saem. O detalhe, a exceção e o risco aceito estão em `src/ControleFinanceiro.Application/IA/CLAUDE.md`.
 4. **O domínio não conhece infraestrutura.** `ControleFinanceiro.Domain` não referencia EF Core, ASP.NET nem Npgsql (o `DependenciasCamadasTests` confere). Mapeamento fica em `IEntityTypeConfiguration` na Persistence.
 5. **Falha prevista do fluxo é `Result` ou `Result<T>`**, em qualquer camada, e não `bool`, `null` ou exceção (CSharpFunctionalExtensions). Exceção fica para erro de sistema ([padrões de domínio, §5](docs/padroes-de-dominio.md#5-falhas)).
 6. **Ids fortemente tipados** com Vogen, gerados no domínio (`FromNewVersion7Guid`), nunca um primitivo na API pública do domínio ([§7](docs/padroes-de-dominio.md#7-value-objects-e-ids)).
@@ -51,10 +51,10 @@ Discordar de uma regra é motivo para conversar, não para contorná-la no códi
 
 1. **Toda mudança de comportamento nasce de uma issue** (`.github/ISSUE_TEMPLATE/`), menos typo, comentário ou doc isolado.
 2. **Branch a partir da `main` atualizada**, `<tipo>/<numero-da-issue>-<slug>`, com tipo `feat`, `fix`, `chore`, `docs`, `refactor` ou `test` (`feat/7-importar-extrato-pluggy`).
-3. **Plano antes do código** em tarefa não trivial (mais de 2 arquivos, classe, endpoint, migration ou integração externa), pela `planejar-issue`, com a aprovação do dono; a implementação roda numa sessão nova, pela `implementar-issue`.
+3. **Plano antes do código** em tarefa não trivial (mais de 2 arquivos, classe, endpoint, migration ou integração externa), pela `planejar-issue`, com a aprovação do dono; a `orquestrar-issue` inicia uma sessão por etapa (`implementar-issue`) e uma de fechamento por PR.
 4. **Commits em Conventional Commits, em PT-BR**, um por assunto, com `Refs #N` no corpo: `feat(importacao): Importa o extrato da conta pela Pluggy`.
-5. **Antes do PR, a `revisar-mudanca`**: build e testes verdes e nenhum achado de revisor sem resolver. Achado que você não vai atender, de qualquer severidade: explique ao dono e espere a decisão dele.
-6. **PR pela `abrir-pr`**, com `Closes #N`: com o CI verde, a sessão faz o merge sozinha, com merge commit, e a correção do que nasceu na branch é dobrada no commit original (`--fixup`).
+5. **Antes do PR, a `revisar-mudanca`**, no fechamento: gates verdes, uma rodada de revisores e nenhum achado sem decisão do dono, fora o trivial e de total certeza.
+6. **PR pela `abrir-pr`**, com `Closes #N` e o ok do dono: com o CI verde, a sessão faz o merge sozinha, com merge commit, e a correção do que nasceu na branch é dobrada no commit original (`--fixup`).
 7. **PRs do Dependabot** não nascem de issue nem seguem o nome de branch; o changelog é revisado antes do merge ([docs/harness.md](docs/harness.md#dependabot)).
 
 O manual do ciclo está em [docs/trabalhando-com-ia.md](docs/trabalhando-com-ia.md).
@@ -83,6 +83,7 @@ Valem no repositório inteiro:
 - **Linha de comando ou MCP antes do navegador** para ver estado, logs ou dados (`gh`; `aspire describe` e `aspire logs`, no Git Bash por `cmd //c`).
 - **Comando para o dono rodar vai pronto e em PowerShell**, sem marcador a preencher, e testado antes quando dá para testar sem gravar nada (uma leitura, um arquivo temporário no container): o script descobre sozinho o que puder (a pasta mais recente, a data), e o que só o dono sabe vem antes do bloco, numa linha que diz de onde tirar o valor.
 - **O que só serve ao ambiente local** (preparação da máquina, manutenção do banco local) fica versionado em `desenvolvimento-local/` e serve para qualquer vez, sem citar uma ocasião só.
+- **O texto descreve o presente**: documentação, instruções e comentários dizem como as coisas são hoje; o que mudou e por quê fica no commit e no PR.
 - **Siga o exemplo existente**: antes de criar algo, inclusive helper de teste, procure o análogo mais próximo e cite-o no plano. Não invente API nem pacote. Dependência nova que simplifique uma operação: sugira, justifique e peça confirmação.
 
 ## Comandos
@@ -105,7 +106,7 @@ Antes de rodar o AppHost pela primeira vez: [desenvolvimento-local/ambiente-loca
 
 ## Harness
 
-O guardrail (`scripts/harness/guardrail.mjs`) bloqueia o erro caro, os agentes de `.claude/agents/` revisam e só reportam, e os gates (`.githooks/` e o CI) conferem cada commit e PR; ative os hooks uma vez por clone com `git config core.hooksPath .githooks`. As skills `planejar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam tudo. Detalhes em [docs/harness.md](docs/harness.md).
+O guardrail (`scripts/harness/guardrail.mjs`) bloqueia o erro caro, os agentes de `.claude/agents/` revisam e só reportam, e os gates (`.githooks/` e o CI) conferem cada commit e PR; ative os hooks uma vez por clone com `git config core.hooksPath .githooks`. As skills `planejar-issue`, `orquestrar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam tudo. Detalhes em [docs/harness.md](docs/harness.md).
 
 **Refino contínuo.** Quando o dono te corrigir, ou sugerir algo com que você concorde, pergunte-se o que nas instruções poderia ser diferente para você ter acertado de cara, e proponha no chat o texto e o lugar. Com o ok dele, a mudança vira um commit `docs(harness)` próprio na branch da issue em andamento ([docs/harness.md](docs/harness.md#refino-contínuo)).
 

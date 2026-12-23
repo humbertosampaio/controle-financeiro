@@ -7,12 +7,7 @@ description: Conduz a execução de uma issue planejada do controle-financeiro, 
 
 Leva uma issue de "plano aprovado" a "PRs das sub-issues mesclados", uma etapa por vez. **Não escreve código, não lê diff nem saída longa**: quem implementa são as sessões que ela inicia, e o que volta delas é um relatório curto. Assim a conversa da orquestradora fica pequena o bastante para acompanhar a issue inteira.
 
-| Sessão | Skill | Entrega |
-|---|---|---|
-| planejamento | `planejar-issue` | plano com etapas e seção Execução |
-| **orquestradora** (esta) | `orquestrar-issue` | uma sessão por etapa e uma de fechamento por PR, conferidas; Execução atualizada |
-| implementação | `implementar-issue` | commits de uma etapa, gates, relatório |
-| fechamento | `revisar-mudanca` → `abrir-pr` | revisão, ok do dono, PR, CI e merge |
+As sessões do ciclo e o que cada uma entrega estão no [manual](../../../docs/trabalhando-com-ia.md#ciclo-de-uma-issue).
 
 Uma orquestradora por issue-pai, cobrindo todas as sub-issues. Valide que `<n>` é numérico antes de usá-lo em comando.
 
@@ -40,7 +35,7 @@ Antes da primeira sessão filha, nenhum dos dois existe: passe no prompt a palav
 
 ## 3. Descobrir a próxima etapa
 
-A tabela da Execução diz a situação de cada etapa. A próxima é a primeira `pendente` cuja sub-issue não depende de outra fora da `main` (seção "Depende de"). Outra issue em andamento no checkout, ou um arquivo em comum com ela, não bloqueia a etapa: se a issue puder seguir num worktree e o conflito esperado no merge for pequeno, siga, e só espere quando o conflito esperado for grande (o mesmo trecho reescrito pelas duas, uma migration concorrente). Se esta sessão estiver no checkout ocupado por outra issue, passe a vez (seção 9) para uma orquestradora num worktree próprio. Uma etapa `em andamento` sem relatório é de uma sessão que ainda trabalha, ou que parou: confira em `list_sessions` (`linked: true`) antes de iniciar outra para ela. Uma etapa relatada como `parada no passo <X>` (pelo aviso de contexto, por exemplo) volta a `pendente`, com os commits que já tem, e a sessão nova retoma do primeiro passo sem commit.
+A tabela da Execução diz a situação de cada etapa. A próxima é a primeira `pendente` cuja sub-issue não depende de outra fora da `main` (seção "Depende de"). Outra issue em andamento no checkout, ou um arquivo em comum com ela, não bloqueia a etapa: se a issue puder seguir num worktree e o conflito esperado no merge for pequeno, siga, e só espere quando o conflito esperado for grande (o mesmo trecho reescrito pelas duas, uma migration concorrente). Se esta sessão estiver no checkout ocupado por outra issue, passe a vez (seção 9) para uma orquestradora num worktree próprio. Uma etapa ou um fechamento `em andamento` sem relatório é de uma sessão que ainda trabalha, ou que parou: confira em `list_sessions` (`linked: true`) antes de iniciar outra para ela. Uma etapa relatada como `parada no passo <X>` (pelo aviso de contexto, por exemplo) volta a `pendente`, com os commits que já tem, e a sessão nova retoma do primeiro passo sem commit.
 
 Quando todas as etapas de uma sub-issue estão `concluída`, a próxima é o **fechamento** dela.
 
@@ -84,9 +79,11 @@ dotnet build ControleFinanceiro.slnx -v q 2>&1 | tail -n 3
 dotnet test ControleFinanceiro.slnx --no-build --filter "FullyQualifiedName!~ControleFinanceiro.WebApi.Tests&FullyQualifiedName!~ControleFinanceiro.Mcp.Tests" 2>&1 | grep -iE "passed!|failed!|aprovado!|com falha!"
 ```
 
-- os commits batem com os passos da etapa, um por passo;
+- os commits batem com os passos da etapa, um por passo, mais os de refino que o relatório lista;
 - `git status --short` vazio;
 - build sem erro e testes passando (só a contagem).
+
+Etapa que só toca instruções e scripts do harness dispensa o build e os testes do .NET, como na [`implementar-issue`](../implementar-issue/SKILL.md#5-gates-da-etapa): confira os commits, o `git status` e a linha de gates do relatório.
 
 Do relatório, leia a conclusão, os gates, os desvios, as perguntas ao dono e o que ficou em aberto. Não abra o diff nem peça a saída inteira de um comando: o que a conferência não explica volta para a sessão.
 
@@ -111,7 +108,15 @@ A Execução (respostas e desvios) descreve só estrutura e regra: nunca valores
 
 ## 8. Fechamento e PR
 
-Com o fechamento concluído (PR mesclado, que a sessão de fechamento relata), marque-o na Execução e siga para a próxima sub-issue.
+O relatório do fechamento fica em `.claude/relatorios/<m>-fechamento.md`. Com o fechamento concluído, confira o merge por saída curta:
+
+```bash
+gh pr view <p> --json state,mergeCommit --jq '.state, .mergeCommit.oid'
+```
+
+Com `MERGED` e o hash do relatório, marque o fechamento na Execução, troque os commits das etapas pelos que o relatório lista como entraram na `main` (casando pelo assunto), acrescente aos Desvios os que ele traz, registre os commits da seção Refino dele e siga para a próxima sub-issue.
+
+Com o fechamento `parado em <passo>`, confira em `list_sessions` (`linked: true`) que a sessão anterior parou (ela grava o relatório também enquanto espera o dono) e inicie outra sessão de fechamento como na seção 5, com o mesmo prompt: ela retoma pelo relatório, como no [Estado do fechamento](../revisar-mudanca/SKILL.md#estado-do-fechamento).
 
 ## 9. Passar a vez
 
