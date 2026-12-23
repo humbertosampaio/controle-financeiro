@@ -50,6 +50,17 @@ public class FaturasImportadasDeTeste
     /// <summary>O beneficiário que tem o alias da <paramref name="compra"/>, resolvida antes.</summary>
     public Beneficiario BeneficiarioDe(LancamentoCartao compra) => _beneficiarios.Single(b => b.PossuiAlias(compra.AliasTextoBeneficiario!));
 
+    /// <summary>
+    /// Dá à <paramref name="compra"/> um beneficiário que também tem os <paramref name="outrosTextos"/> como alias. Vem antes
+    /// de importar as compras desses textos, que sem isso ganhariam um beneficiário cada.
+    /// </summary>
+    public void ResolverComOutrosTextos(LancamentoCartao compra, params string[] outrosTextos)
+    {
+        Resolver([compra]);
+        foreach (string texto in outrosTextos)
+            BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, BeneficiarioDe(compra), texto);
+    }
+
     /// <summary>Os beneficiários e as categorias das compras que ainda não os têm.</summary>
     protected void Resolver(IReadOnlyCollection<LancamentoCartao> compras)
     {

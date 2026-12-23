@@ -9,14 +9,19 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
+using ParceladasCriadas = (
+    System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Despesas.DespesaParcelada> Novas,
+    int ParcelasLigadas,
+    ControleFinanceiro.Domain.Transacoes.TransacaoCartao[] ComprasNovas);
 
 namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
 /// Cria as despesas do cartão que esperavam o alias de um beneficiário, como a importação as teria criado, liga às
-/// parcelas novas as saídas parceladas das outras faturas e repete o pagamento das faturas já pagas, pelo
-/// <see cref="RepeticaoPagamentoFaturaAppService"/>, num commit só. Tudo altera só despesas. Chamar de novo não duplica: só entra a compra
-/// ainda sem despesa.
+/// parcelas as saídas parceladas que ainda não têm vínculo e repete o pagamento das faturas já pagas, pelo
+/// <see cref="RepeticaoPagamentoFaturaAppService"/>, num commit só. As adiadas são as das compras do alias, e as
+/// parceladas, as das compras de todos os aliases do beneficiário. Tudo altera só despesas. Chamar de novo não duplica: só
+/// entra a compra ainda sem despesa.
 /// </summary>
 public sealed class DespesasCartaoAliasAppService
 {
@@ -59,7 +64,6 @@ public sealed class DespesasCartaoAliasAppService
         IReadOnlyList<CategoriaDespesa> categorias = await _categoriaDespesaRepository.ListarAsync(ct);
         CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
         IReadOnlyList<DespesaAdiada> adiadas = await _despesaRepository.ListarAdiadasAsync(ct);
-        IReadOnlyList<DespesaParcelada> parceladas = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<ImportacaoFatura> importacoesFatura = await _importacaoFaturaRepository.ListarAsync(ct);
         IReadOnlyList<TransacaoCartao> saidasAlias = await _transacaoCartaoRepository.ListarSaidasAsync(alias, ct);
 
@@ -72,47 +76,70 @@ public sealed class DespesasCartaoAliasAppService
             adiadas,
             importacoesFatura,
             saidasAlias);
-        IReadOnlyList<DespesaParcelada> parceladasNovas = DespesaParceladaFactory.CriarDoAlias(
+        await _despesaRepository.AdicionarAsync(adiadasNovas, ct);
+
+        ParceladasCriadas parceladasCriadas = await CriarParceladasAsync(
             idUsuario,
             beneficiario.Value,
-            alias,
             categorias,
             cartoes,
-            parceladas,
             importacoesFatura,
-            saidasAlias);
+            saidasAlias,
+            ct);
 
-        await _despesaRepository.AdicionarAsync(adiadasNovas, ct);
-        await _despesaRepository.AdicionarAsync(parceladasNovas, ct);
-        int parcelasLigadas = await ConciliarAsync(idUsuario, parceladas, parceladasNovas, saidasAlias, ct);
-        Despesa[] despesasNovas = adiadasNovas.Concat<Despesa>(parceladasNovas).ToArray();
-        RepeticaoPagamentoFaturaDto pagamentosFatura = await _repeticaoPagamentoFaturaAppService.RepetirAsync(cartoes, saidasAlias, despesasNovas, ct);
+        Despesa[] despesasNovas = adiadasNovas.Concat<Despesa>(parceladasCriadas.Novas).ToArray();
+        RepeticaoPagamentoFaturaDto pagamentosFatura = await _repeticaoPagamentoFaturaAppService.RepetirAsync(
+            cartoes,
+            saidasAlias.Union(parceladasCriadas.ComprasNovas),
+            despesasNovas,
+            ct);
 
         await _unitOfWork.CommitAsync(ct);
 
-        return new DespesasCartaoAliasDto(adiadasNovas.Count, parceladasNovas.Count, parcelasLigadas, pagamentosFatura);
+        return new DespesasCartaoAliasDto(adiadasNovas.Count, parceladasCriadas.Novas.Count, parceladasCriadas.ParcelasLigadas, pagamentosFatura);
     }
 
     /// <summary>
-    /// Liga às parcelas as saídas parceladas que esperavam o alias, e às das despesas novas as saídas das outras faturas da
-    /// compra. O alias pode não criar despesa e ainda assim liberar parcelas: a compra já tem a dela, criada por outro
-    /// alias do beneficiário. Sem parcela paga entre as saídas do alias, não há o que ligar: a conciliação de cada fatura
-    /// importada já ligou o resto.
+    /// Cria as parceladas que faltam ao beneficiário e liga às parcelas as saídas que esperavam o alias e as das outras
+    /// faturas de cada compra. O alias pode não criar despesa e ainda assim liberar parcelas: a compra já tem a dela, criada
+    /// por outro alias do beneficiário. Sem parcela paga entre as saídas do alias, não há o que criar nem ligar.
     /// </summary>
-    private async Task<int> ConciliarAsync(
+    /// <returns>
+    /// As compras novas são as que cobraram as despesas novas: elas podem ser de outro alias, numa fatura que as saídas do
+    /// alias não trazem.
+    /// </returns>
+    private async Task<ParceladasCriadas> CriarParceladasAsync(
         IdUsuario idUsuario,
-        IReadOnlyList<DespesaParcelada> parceladas,
-        IReadOnlyList<DespesaParcelada> parceladasNovas,
+        Beneficiario beneficiario,
+        IReadOnlyList<CategoriaDespesa> categorias,
+        CartoesUsuario cartoes,
+        IReadOnlyList<ImportacaoFatura> importacoesFatura,
         IReadOnlyList<TransacaoCartao> saidasAlias,
         CancellationToken ct)
     {
         if (!saidasAlias.Any(t => t.EhParcelaPaga))
-            return 0;
+            return (Novas: [], ParcelasLigadas: 0, ComprasNovas: []);
 
-        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
+        IReadOnlyList<DespesaParcelada> existentes = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<TransacaoCartao> transacoesParceladas = await _transacaoCartaoRepository.ListarParceladasAsync(ct);
-        DespesaParcelada[] todas = parceladas.Concat(parceladasNovas).ToArray();
+        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
 
-        return ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios, todas, transacoesParceladas).Vinculadas;
+        IReadOnlyList<DespesaParcelada> novas = DespesaParceladaFactory.CriarDoBeneficiario(
+            idUsuario,
+            beneficiario,
+            categorias,
+            cartoes,
+            existentes,
+            importacoesFatura,
+            transacoesParceladas);
+        await _despesaRepository.AdicionarAsync(novas, ct);
+
+        DespesaParcelada[] todas = existentes.Concat(novas).ToArray();
+        int parcelasLigadas = ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios, todas, transacoesParceladas).Vinculadas;
+
+        HashSet<IdTransacao> transacoesCobrancaNovas = novas.SelectMany(d => d.TransacoesCobranca).ToHashSet();
+        TransacaoCartao[] comprasNovas = transacoesParceladas.Where(t => transacoesCobrancaNovas.Contains(t.Id)).ToArray();
+
+        return (novas, parcelasLigadas, comprasNovas);
     }
 }

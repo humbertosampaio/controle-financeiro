@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ChaveLinha = (ControleFinanceiro.Domain.Despesas.ChaveCompraParcelada Chave, ControleFinanceiro.Domain.Transacoes.CompraParceladaCartao Linha);
@@ -65,37 +64,40 @@ public static class DespesaParceladaFactory
     }
 
     /// <summary>
-    /// Cria as parceladas que a importação teria criado se o <paramref name="alias"/> já fosse do
-    /// <paramref name="beneficiario"/>. As faturas são percorridas da que vence primeiro à mais nova, e a despesa criada numa
-    /// conta como existente nas seguintes: cada compra nasce da fatura mais antiga em que aparece, e as parcelas das outras
-    /// ficam para a conciliação.
+    /// Cria as parceladas que a importação teria criado se os aliases do <paramref name="beneficiario"/> já existissem. As
+    /// compras de todos os aliases entram na conta, e não só as do alias novo, porque a despesa existente também pode ser de
+    /// qualquer um deles. As faturas são percorridas da que vence primeiro à mais nova, e a despesa criada numa conta como
+    /// existente nas seguintes: cada compra nasce da fatura mais antiga em que aparece, e as parcelas das outras ficam para a
+    /// conciliação.
     /// </summary>
-    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
-    /// <param name="cartoesDoUsuario">Todos os cartões do usuário, entre eles o de cada importação.</param>
-    /// <param name="parceladasDoUsuario">Todas as despesas parceladas do usuário, e só as dele.</param>
+    /// <param name="categorias">Todas as categorias do usuário, e só as dele.</param>
+    /// <param name="cartoes">Todos os cartões do usuário, entre eles o de cada importação.</param>
+    /// <param name="parceladas">Todas as despesas parceladas do usuário, e só as dele.</param>
     /// <param name="importacoesFatura">As importações de fatura do usuário, entre elas a de cada compra.</param>
-    /// <param name="saidasAlias">As saídas do cartão com o texto do alias; as de outro texto são ignoradas.</param>
+    /// <param name="transacoesParceladas">
+    /// Todas as transações com parcela do usuário, e só as dele; as de outro beneficiário são ignoradas.
+    /// </param>
     /// <returns>As despesas que faltam, uma por compra que ainda não tem, e uma por compra gêmea.</returns>
     /// <exception cref="ArgumentException">
-    /// Quando o beneficiário ou um item das listas é de outro usuário, quando o beneficiário não tem o alias, ou quando a
-    /// importação de uma compra ou o cartão de uma importação não está na lista.
+    /// Quando o beneficiário ou um item das listas é de outro usuário, ou quando a importação de uma compra ou o cartão de
+    /// uma importação não está na lista.
     /// </exception>
-    public static IReadOnlyList<DespesaParcelada> CriarDoAlias(
+    public static IReadOnlyList<DespesaParcelada> CriarDoBeneficiario(
         IdUsuario idUsuario,
         Beneficiario beneficiario,
-        Alias alias,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
-        CartoesUsuario cartoesDoUsuario,
-        IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario,
+        IReadOnlyCollection<CategoriaDespesa> categorias,
+        CartoesUsuario cartoes,
+        IReadOnlyCollection<DespesaParcelada> parceladas,
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura,
-        IEnumerable<TransacaoCartao> saidasAlias)
+        IReadOnlyCollection<TransacaoCartao> transacoesParceladas)
     {
-        categoriasDoUsuario.ConferirDono(idUsuario, nameof(categoriasDoUsuario));
-        cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
-        parceladasDoUsuario.ConferirDono(idUsuario, nameof(parceladasDoUsuario));
-        TransacaoCartao[] compras = ComprasAliasService.ObterConferidas(idUsuario, beneficiario, alias, importacoesFatura, saidasAlias);
+        categorias.ConferirDono(idUsuario, nameof(categorias));
+        cartoes.ConferirDono(idUsuario, nameof(cartoes));
+        parceladas.ConferirDono(idUsuario, nameof(parceladas));
+        transacoesParceladas.ConferirDono(idUsuario, nameof(transacoesParceladas));
+        TransacaoCartao[] compras = ComprasAliasService.ObterConferidas(idUsuario, beneficiario, importacoesFatura, transacoesParceladas);
 
-        List<DespesaParcelada> existentes = parceladasDoUsuario.ToList();
+        List<DespesaParcelada> existentes = parceladas.ToList();
         List<DespesaParcelada> criadas = [];
         foreach (ImportacaoFatura importacao in importacoesFatura.OrderBy(i => i.Vencimento))
         {
@@ -103,11 +105,11 @@ public static class DespesaParceladaFactory
             if (comprasImportacao.Length == 0)
                 continue;
 
-            Cartao cartao = cartoesDoUsuario.Obter(importacao.IdCartao)
-                .GetValueOrThrow(new ArgumentException("O cartão de uma importação não está na lista.", nameof(cartoesDoUsuario)));
+            Cartao cartao = cartoes.Obter(importacao.IdCartao)
+                .GetValueOrThrow(new ArgumentException("O cartão de uma importação não está na lista.", nameof(cartoes)));
 
             IReadOnlyList<DespesaParcelada> novas =
-                Criar(idUsuario, [beneficiario], categoriasDoUsuario, cartao, importacao.Vencimento, existentes, comprasImportacao);
+                Criar(idUsuario, [beneficiario], categorias, cartao, importacao.Vencimento, existentes, comprasImportacao);
             existentes.AddRange(novas);
             criadas.AddRange(novas);
         }
