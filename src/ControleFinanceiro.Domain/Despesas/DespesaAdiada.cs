@@ -170,13 +170,15 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a transação. Cobrar não paga: o
     /// pagamento continua como está.
     /// </summary>
-    internal UnitResult<Erro> CobrarCom(Cobranca cobranca)
+    internal Result<VinculoTransacao, Erro> CobrarCom(Cobranca cobranca, bool refazerVinculoDesfeito) =>
+        Vincular(cobranca.IdTransacao, refazerVinculoDesfeito, () => CobrarComCore(cobranca));
+
+    private UnitResult<Erro> CobrarComCore(Cobranca cobranca)
     {
         if (Cobranca is not null)
             return ErroDespesaJaCobrada.Instancia;
 
         Cobranca = cobranca;
-        RegistrarVinculo(cobranca.IdTransacao);
         return UnitResult.Success<Erro>();
     }
 

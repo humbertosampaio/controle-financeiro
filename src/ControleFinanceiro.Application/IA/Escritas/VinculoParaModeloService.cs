@@ -92,9 +92,9 @@ public sealed class VinculoParaModeloService
         CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
 
         return VinculoTransacaoService
-            .Vincular(transacao.Value, despesa.Value, despesaQueUsaATransacao, cartoesDoUsuario)
+            .Vincular(transacao.Value, despesa.Value, despesaQueUsaATransacao, cartoesDoUsuario, refazerVinculoDesfeito: true)
             .MapError(ErrosParaModelo.De)
-            .Map(() => VinculoParaModelo.De(transacao.Value, despesa.Value));
+            .Map(_ => VinculoParaModelo.De(transacao.Value, despesa.Value));
     }
 
     private async Task<Maybe<Transacao>> ObterTransacaoAsync(Guid idTransacao, CancellationToken cancellationToken)

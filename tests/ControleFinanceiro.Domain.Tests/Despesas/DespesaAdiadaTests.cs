@@ -374,7 +374,7 @@ public sealed class DespesaAdiadaTests
 
     private static void Cobrar(DespesaAdiada despesa, Cartao cartao, Transacao compra)
     {
-        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
     }
 
     /// <summary>Tudo sai do mesmo usuário e na mesma data, para a compra cair no mês de vencimento da despesa.</summary>

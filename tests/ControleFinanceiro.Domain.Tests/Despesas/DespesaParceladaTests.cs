@@ -449,7 +449,7 @@ public sealed class DespesaParceladaTests
     private static TransacaoCartao CobrarPrimeira(DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra)
     {
         TransacaoCartao parcela = transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 1));
-        VinculoTransacaoService.Vincular(parcela, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+        VinculoTransacaoService.Vincular(parcela, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
         return parcela;
     }
 

@@ -139,6 +139,25 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     public bool VinculoFoiDesfeito(IdTransacao idTransacao) => _vinculosDesfeitos.Contains((VinculoDesfeito)idTransacao);
 
     /// <summary>
+    /// Vincula a transação à despesa. O vínculo já desfeito falha com <see cref="ErroVinculoDesfeito"/>, a não ser que quem
+    /// chama o refaça: aí ele deixa de constar como desfeito. Na falha, nada muda.
+    /// </summary>
+    /// <param name="vincularCore">O passo da filha: o pagamento da simples ou a cobrança da despesa do cartão.</param>
+    protected Result<VinculoTransacao, Erro> Vincular(
+        IdTransacao idTransacao,
+        bool refazerVinculoDesfeito,
+        Func<UnitResult<Erro>> vincularCore)
+    {
+        bool vinculoFoiDesfeito = VinculoFoiDesfeito(idTransacao);
+        if (vinculoFoiDesfeito && !refazerVinculoDesfeito)
+            return ErroVinculoDesfeito.Instancia;
+
+        return vincularCore()
+            .Tap(() => _vinculosDesfeitos.Remove((VinculoDesfeito)idTransacao))
+            .Map(() => new VinculoTransacao(RefezVinculoDesfeito: vinculoFoiDesfeito));
+    }
+
+    /// <summary>
     /// Desfaz o vínculo da transação com a despesa e o registra como desfeito, para que nada o refaça sozinho. Na falha,
     /// não registra. Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a origem da transação.
     /// </summary>
@@ -150,11 +169,6 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// cartão já paga pela fatura falha com <see cref="ErroDespesaJaPaga"/>.
     /// </summary>
     protected abstract UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao);
-
-    /// <summary>
-    /// Registra o vínculo que a filha acabou de criar: se ele já tinha sido desfeito, deixa de constar como desfeito.
-    /// </summary>
-    protected void RegistrarVinculo(IdTransacao idTransacao) => _vinculosDesfeitos.Remove((VinculoDesfeito)idTransacao);
 
     /// <summary>
     /// Desfaz o vínculo com a <see cref="TransacaoConciliada"/>, para a avaliação do agente ler o mês como se ele ainda

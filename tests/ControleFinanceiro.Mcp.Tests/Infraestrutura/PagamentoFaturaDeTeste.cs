@@ -66,7 +66,7 @@ internal sealed class PagamentoFaturaDeTeste
             cartao.Id,
             cartao.ObterVencimentoNoMes(transacao.Data),
             idDespesaRecorrente: null);
-        VinculoTransacaoService.Vincular(transacao, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         await _banco.GravarDespesaAsync(adiada, beneficiario);
         return adiada;

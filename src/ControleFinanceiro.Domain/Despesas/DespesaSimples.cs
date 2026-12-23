@@ -97,13 +97,21 @@ public sealed class DespesaSimples : DespesaInteira
     /// Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a transação. A despesa que nasceu paga,
     /// sem transação, aceita ser paga pela saída.
     /// </summary>
-    internal UnitResult<Erro> PagarCom(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisPositivo valorEfetivo)
+    internal Result<VinculoTransacao, Erro> PagarCom(
+        IdTransacao idTransacao,
+        DateOnly dataEfetiva,
+        ReaisPositivo valorEfetivo,
+        bool refazerVinculoDesfeito)
+    {
+        return Vincular(idTransacao, refazerVinculoDesfeito, () => PagarComCore(idTransacao, dataEfetiva, valorEfetivo));
+    }
+
+    private UnitResult<Erro> PagarComCore(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisPositivo valorEfetivo)
     {
         if (Pagamento.IdTransacao is not null)
             return ErroDespesaJaPaga.Instancia;
 
         Pagamento = Pagamento.PagarCom(idTransacao, dataEfetiva, valorEfetivo);
-        RegistrarVinculo(idTransacao);
         return UnitResult.Success<Erro>();
     }
 

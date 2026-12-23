@@ -125,7 +125,7 @@ public sealed class PagamentoFaturaParaModeloTests
             foreach (DespesaAdiada despesa in despesas)
             {
                 Transacao compra = transacoes.DoCartao(cartao, CompraDa(despesa, lancamento));
-                VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+                VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
             }
 
             Cartao = cartao;

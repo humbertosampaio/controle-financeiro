@@ -141,12 +141,8 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
 
     /// <summary>Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere que a transação é desta compra.</summary>
     /// <param name="parcela">A parcela como o banco a informou, de uma compra com o mesmo total.</param>
-    internal UnitResult<Erro> CobrarParcela(Parcela parcela, Cobranca cobranca)
-    {
-        return ParcelaNumero(parcela.Numero)
-            .CobrarCom(cobranca)
-            .Tap(() => RegistrarVinculo(cobranca.IdTransacao));
-    }
+    internal Result<VinculoTransacao, Erro> CobrarParcela(Parcela parcela, Cobranca cobranca, bool refazerVinculoDesfeito) =>
+        Vincular(cobranca.IdTransacao, refazerVinculoDesfeito, () => ParcelaNumero(parcela.Numero).CobrarCom(cobranca));
 
     public bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida)
     {

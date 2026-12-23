@@ -71,7 +71,7 @@ public static class ConciliacaoParcelasService
 
     private static void Vincular(Vinculo vinculo)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.VincularParcelada(vinculo.Transacao, vinculo.Despesa);
+        Result<VinculoTransacao, Erro> result = VinculoTransacaoService.VincularParcelada(vinculo.Transacao, vinculo.Despesa, refazerVinculoDesfeito: false);
 
         // O agrupamento já garante o usuário, a saída e a transação livre, que o Vincular conferiria antes do VincularParcelada.
         if (result.IsFailure)
