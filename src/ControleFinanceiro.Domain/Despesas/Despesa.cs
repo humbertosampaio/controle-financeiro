@@ -85,7 +85,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// </summary>
     public bool AguardaVinculo(MesReferencia mesReferencia)
     {
-        return PagamentoDoMes(mesReferencia).Map(p => !p.EstaPago).GetValueOrDefault(defaultValue: false)
+        return PagamentoDoMes(mesReferencia).Map(p => p.EstaPendente).GetValueOrDefault(defaultValue: false)
             && !FoiCobradaEm(mesReferencia);
     }
 

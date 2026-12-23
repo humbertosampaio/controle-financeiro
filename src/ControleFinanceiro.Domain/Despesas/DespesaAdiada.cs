@@ -129,7 +129,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// Verdadeiro quando a despesa está pendente e nenhuma compra da fatura a cobrou: o vencimento dela ainda é o projetado
     /// pelo ciclo do cartão.
     /// </summary>
-    public bool AguardaCobranca => Cobranca is null && !Pagamento.EstaPago;
+    public bool AguardaCobranca => Cobranca is null && Pagamento.EstaPendente;
 
     /// <summary>
     /// Leva a despesa gerada pela recorrente ao <paramref name="ciclo"/>, como a geração do mês a criaria com ele: o

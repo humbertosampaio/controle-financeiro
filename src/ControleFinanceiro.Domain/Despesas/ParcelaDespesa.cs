@@ -29,7 +29,7 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
     /// Verdadeiro quando a parcela está pendente e nenhuma compra da fatura a cobrou: o vencimento dela ainda é o
     /// projetado pelo ciclo do cartão.
     /// </summary>
-    public bool AguardaCobranca => !TemCobranca && !Pagamento.EstaPago;
+    public bool AguardaCobranca => !TemCobranca && Pagamento.EstaPendente;
 
     public ReaisPositivo ValorProjetado => Pagamento.ValorProjetado;
 
