@@ -177,6 +177,8 @@ git commit --fixup <sha-do-commit-de-origem>
 
 Um commit de fixup por commit de origem, juntando os achados que caem nele. Trecho sem commit de origem na branch (veio da `main`) vai num commit semântico próprio. O autosquash fica para o ok do passo 11 e segue o [Estado do fechamento](#estado-do-fechamento).
 
+Regra usada em mais de um lugar fica numa fonte só, e os outros lugares remetem a ela. Ao trocar texto por ponteiro, o que o texto dizia e a fonte não diz (o quando, o porquê) vai para a fonte ou fica junto do ponteiro.
+
 ## 9. Conferir as correções
 
 Sem rodada nova. Rode de novo os gates (passos 2 e 3) e o `revisor-correcoes`, com este brief:
