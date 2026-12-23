@@ -142,6 +142,20 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Post_Quando_VinculoFoiDesfeito_Deve_NaoRefazer(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        await _api.ConciliarComSucessoAsync(idUsuario);
+        DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
+        await _api.DesfazerVinculoComSucessoAsync(idUsuario, despesa.Id.Value, despesa.TransacoesCobranca.Single().Value);
+
+        ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
+
+        corpo.Should().Be(new ConciliarParcelasResponse(Vinculadas: 0, SemParcela: 1));
+        (await _api.ObterParceladasAsync()).Single().TransacoesCobranca.Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
     public async Task Post_Quando_DoisUsuarios_Deve_ConciliarSoAsTransacoesDoUsuario(
         CadastrarUsuarioRequest cadastro,
         CadastrarUsuarioRequest outroCadastro,

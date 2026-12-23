@@ -7,43 +7,50 @@ namespace ControleFinanceiro.Domain.Services;
 /// <summary>
 /// Decide qual transação paga qual parcela dentro de uma mesma <see cref="ParcelaDaCompra"/>. A chave não inclui o valor:
 /// sem a rodada por valor igual, gêmeas de valores diferentes poderiam trocar de despesa entre meses e registrar o efetivo
-/// errado. O que sobra casa na ordem de valor. O desempate pelo id torna o resultado independente da ordem das listas.
+/// errado. O que sobra casa na ordem de valor. O desempate pelo id torna o resultado independente da ordem das listas. O
+/// vínculo desfeito não se refaz: a transação procura outra vaga e, sem nenhuma que a aceite, fica sem parcela.
 /// </summary>
 internal static class EmparelhamentoParcelasService
 {
-    public static IEnumerable<Vinculo> Emparelhar(IEnumerable<TransacaoCartao> transacoes, IEnumerable<Vaga> vagas)
+    public static IReadOnlyList<Vinculo> Emparelhar(IEnumerable<TransacaoCartao> transacoes, IEnumerable<Vaga> vagas)
     {
-        List<Vaga> vagasLivres = vagas.OrderBy(v => v.Despesa.Id).ToList();
+        List<Vaga> vagasLivres = vagas
+            .OrderBy(v => v.ValorProjetado)
+            .ThenBy(v => v.Despesa)
+            .ToList();
         List<TransacaoCartao> semValorIgual = [];
         List<Vinculo> vinculos = [];
 
-        foreach (TransacaoCartao transacao in transacoes.OrderBy(t => t.Id))
+        foreach (TransacaoCartao transacao in transacoes.OrderBy(t => t.ValorAbsoluto).ThenBy(t => t))
         {
             ReaisPositivo valor = transacao.ValorAbsoluto;
-            Vaga? vaga = vagasLivres.Find(v => v.ValorProjetado == valor);
-            if (vaga is null)
-            {
+            if (vagasLivres.Find(v => v.ValorProjetado == valor && v.Aceita(transacao)) is Vaga vaga)
+                Ocupar(vaga, transacao);
+            else
                 semValorIgual.Add(transacao);
-                continue;
-            }
+        }
 
+        foreach (TransacaoCartao transacao in semValorIgual)
+        {
+            if (vagasLivres.Find(v => v.Aceita(transacao)) is Vaga vaga)
+                Ocupar(vaga, transacao);
+        }
+
+        return vinculos;
+
+        void Ocupar(Vaga vaga, TransacaoCartao transacao)
+        {
             vagasLivres.Remove(vaga);
             vinculos.Add(new Vinculo(transacao, vaga.Despesa));
         }
-
-        IEnumerable<Vinculo> naOrdemDeValor = semValorIgual
-            .OrderBy(t => t.ValorAbsoluto)
-            .ThenBy(t => t.Id)
-            .Zip(
-                vagasLivres.OrderBy(v => v.ValorProjetado).ThenBy(v => v.Despesa.Id),
-                (transacao, vaga) => new Vinculo(transacao, vaga.Despesa));
-
-        return vinculos.Concat(naOrdemDeValor);
     }
 
     public sealed record Vaga(DespesaParcelada Despesa, ParcelaDespesa Parcela)
     {
         public ReaisPositivo ValorProjetado => Parcela.ValorProjetado;
+
+        /// <summary>Falso quando o vínculo da transação com a despesa foi desfeito.</summary>
+        public bool Aceita(TransacaoCartao transacao) => !Despesa.VinculoFoiDesfeito(transacao.Id);
     }
 
     public sealed record Vinculo(TransacaoCartao Transacao, DespesaParcelada Despesa);
