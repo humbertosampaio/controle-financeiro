@@ -128,7 +128,7 @@ public static class VinculoTransacaoService
     /// <see cref="Despesa.PagamentosRealizadosPor"/>.
     /// </summary>
     /// <exception cref="ArgumentException">Quando a transação é de outro usuário: é bug de quem chama.</exception>
-    public static UnitResult<Erro> Desvincular(Transacao transacao, Despesa despesa)
+    public static UnitResult<Erro> DesfazerVinculo(Transacao transacao, Despesa despesa)
     {
         transacao.ConferirDono(despesa.IdUsuario, nameof(transacao));
 

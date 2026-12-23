@@ -12,14 +12,14 @@ using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 
-namespace ControleFinanceiro.WebApi.Tests.Despesas.DesvincularTransacao;
+namespace ControleFinanceiro.WebApi.Tests.Despesas.DesfazerVinculo;
 
 [Collection(ApiCollection.Nome)]
-public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
+public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
 {
     private readonly ApiComPostgresFixture _api;
 
-    public DesvincularTransacaoEndpointTests(ApiComPostgresFixture api)
+    public DesfazerVinculoEndpointTests(ApiComPostgresFixture api)
     {
         _api = api;
     }
@@ -42,7 +42,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         Pagamento gravado = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>())).Single().Pagamento;
@@ -58,7 +58,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await _api.ObterParceladasAsync()).Single().Parcelas.Should().BeEquivalentTo(despesa.Parcelas);
@@ -72,7 +72,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
         DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         DespesaAdiada gravada = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
@@ -91,7 +91,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -109,7 +109,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -124,7 +124,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
         await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, despesa.Id.Value, idTransacao);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, despesa.Id.Value, idTransacao);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -134,7 +134,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, idDespesa, idTransacao);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, idDespesa, idTransacao);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -152,7 +152,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
         await _api.VincularComSucessoAsync(idOutro, despesaDoOutro.Id.Value, transacaoDoOutro.Id.Value);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, despesaDoOutro.Id.Value, transacaoDoOutro.Id.Value);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, despesaDoOutro.Id.Value, transacaoDoOutro.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _api.ObterParceladasAsync())
@@ -176,7 +176,7 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, despesa.IdCartao, despesa.MesReferencia));
 
-        using HttpResponseMessage resposta = await DesvincularAsync(idUsuario, despesa.Id.Value, compra.Id.Value);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(idUsuario, despesa.Id.Value, compra.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
@@ -187,13 +187,13 @@ public sealed class DesvincularTransacaoEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
     {
-        using HttpResponseMessage resposta = await DesvincularAsync(Guid.Empty, Guid.Empty, Guid.Empty);
+        using HttpResponseMessage resposta = await DesfazerVinculoAsync(Guid.Empty, Guid.Empty, Guid.Empty);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa", "idTransacao");
     }
 
-    private Task<HttpResponseMessage> DesvincularAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)
+    private Task<HttpResponseMessage> DesfazerVinculoAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)
     {
         return _api.Client.DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/vinculos/{idTransacao}", UriKind.Relative));
     }

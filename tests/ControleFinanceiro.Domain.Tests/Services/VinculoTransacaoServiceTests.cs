@@ -430,7 +430,7 @@ public sealed class VinculoTransacaoServiceTests
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_SimplesPagaPelaSaida_Deve_VoltarParaPendente(
+    public void DesfazerVinculo_Quando_SimplesPagaPelaSaida_Deve_VoltarParaPendente(
         DespesaSimples despesa,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
@@ -439,14 +439,14 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DaConta(saida.AVista());
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacao, despesa);
 
         result.Should().Succeed();
         despesa.Pagamento.Should().Be(original);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_AdiadaCobrada_Deve_TirarACobranca(
+    public void DesfazerVinculo_Quando_AdiadaCobrada_Deve_TirarACobranca(
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
         TransacoesDeTeste transacoes,
@@ -456,7 +456,7 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacao, despesa);
 
         result.Should().Succeed();
         despesa.Cobranca.Should().BeNull();
@@ -464,19 +464,19 @@ public sealed class VinculoTransacaoServiceTests
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_AdiadaSemCobranca_Deve_RetornarNaoCobrou(
+    public void DesfazerVinculo_Quando_AdiadaSemCobranca_Deve_RetornarNaoCobrou(
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DoCartao(cartao, saida.AVista()), despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacoes.DoCartao(cartao, saida.AVista()), despesa);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoCobrouADespesa.Instancia);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_AdiadaCobradaPorOutraCompra_Deve_RetornarNaoCobrouEManterACobranca(
+    public void DesfazerVinculo_Quando_AdiadaCobradaPorOutraCompra_Deve_RetornarNaoCobrouEManterACobranca(
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
         TransacoesDeTeste transacoes,
@@ -486,25 +486,25 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DoCartao(cartao, outraSaida.AVista()), despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacoes.DoCartao(cartao, outraSaida.AVista()), despesa);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoCobrouADespesa.Instancia);
         despesa.Cobranca!.IdTransacao.Should().Be(transacao.Id);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_SaidaDeContaNaAdiada_Deve_RetornarNaoPagou(
+    public void DesfazerVinculo_Quando_SaidaDeContaNaAdiada_Deve_RetornarNaoPagou(
         DespesaAdiada despesa,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DaConta(saida.AVista()), despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacoes.DaConta(saida.AVista()), despesa);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoPagouADespesa.Instancia);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_ParcelaCobrada_Deve_TirarSoACobrancaDela(
+    public void DesfazerVinculo_Quando_ParcelaCobrada_Deve_TirarSoACobrancaDela(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
@@ -514,7 +514,7 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacao, despesa);
 
         result.Should().Succeed();
         despesa.Parcelas.Should().OnlyContain(p => p.Cobranca == null);
@@ -522,7 +522,7 @@ public sealed class VinculoTransacaoServiceTests
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_ParcelaNasceuPaga_Deve_TirarACobrancaEContinuarPaga(
+    public void DesfazerVinculo_Quando_ParcelaNasceuPaga_Deve_TirarACobrancaEContinuarPaga(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
@@ -532,7 +532,7 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 1));
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacao, despesa);
 
         result.Should().Succeed();
         despesa.Parcelas[0].Cobranca.Should().BeNull();
@@ -540,7 +540,7 @@ public sealed class VinculoTransacaoServiceTests
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_AdiadaPagaPelaFatura_Deve_RetornarDespesaJaPagaEManterACobranca(
+    public void DesfazerVinculo_Quando_AdiadaPagaPelaFatura_Deve_RetornarDespesaJaPagaEManterACobranca(
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
         TransacoesDeTeste transacoes,
@@ -552,14 +552,14 @@ public sealed class VinculoTransacaoServiceTests
         PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
         Cobranca cobranca = despesa.Cobranca!;
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacao, despesa);
 
         result.Should().Fail().Which.Should().Be(ErroDespesaJaPaga.Instancia);
         despesa.Cobranca.Should().Be(cobranca);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_ParcelaPagaPelaFatura_Deve_RetornarDespesaJaPagaEManterACobranca(
+    public void DesfazerVinculo_Quando_ParcelaPagaPelaFatura_Deve_RetornarDespesaJaPagaEManterACobranca(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
@@ -571,26 +571,26 @@ public sealed class VinculoTransacaoServiceTests
         PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.Parcelas[2].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []).Should().Succeed();
         Cobranca cobranca = despesa.Parcelas[2].Cobranca!;
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacao, despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacao, despesa);
 
         result.Should().Fail().Which.Should().Be(ErroDespesaJaPaga.Instancia);
         despesa.Parcelas[2].Cobranca.Should().Be(cobranca);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_ParceladaSemACompra_Deve_RetornarNaoCobrou(
+    public void DesfazerVinculo_Quando_ParceladaSemACompra_Deve_RetornarNaoCobrou(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3)), despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3)), despesa);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoCobrouADespesa.Instancia);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_ParcelaCobradaPorOutraCompra_Deve_RetornarNaoCobrouEManterACobranca(
+    public void DesfazerVinculo_Quando_ParcelaCobradaPorOutraCompra_Deve_RetornarNaoCobrouEManterACobranca(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
@@ -601,25 +601,25 @@ public sealed class VinculoTransacaoServiceTests
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
         Transacao outra = transacoes.DoCartao(cartao, outraSaida.DaCompra(despesa, numero: 3));
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(outra, despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(outra, despesa);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoCobrouADespesa.Instancia);
         despesa.Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacao.Id);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_SimplesPendente_Deve_RetornarNaoPagou(
+    public void DesfazerVinculo_Quando_SimplesPendente_Deve_RetornarNaoPagou(
         DespesaSimples despesa,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DaConta(saida.AVista()), despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacoes.DaConta(saida.AVista()), despesa);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoPagouADespesa.Instancia);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_SimplesPagaPorOutraSaida_Deve_RetornarNaoPagouEContinuarPaga(
+    public void DesfazerVinculo_Quando_SimplesPagaPorOutraSaida_Deve_RetornarNaoPagouEContinuarPaga(
         DespesaSimples despesa,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida,
@@ -628,26 +628,26 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DaConta(saida.AVista());
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
 
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DaConta(outraSaida.AVista()), despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacoes.DaConta(outraSaida.AVista()), despesa);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoPagouADespesa.Instancia);
         despesa.Pagamento.IdTransacao.Should().Be(transacao.Id);
     }
 
     [Theory, VinculoAutoData]
-    public void Desvincular_Quando_CompraDoCartaoNaSimples_Deve_RetornarNaoCobrou(
+    public void DesfazerVinculo_Quando_CompraDoCartaoNaSimples_Deve_RetornarNaoCobrou(
         Cartao cartao,
         DespesaSimples despesa,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.Desvincular(transacoes.DoCartao(cartao, saida.AVista()), despesa);
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(transacoes.DoCartao(cartao, saida.AVista()), despesa);
 
         result.Should().Fail().Which.Should().Be(ErroTransacaoNaoCobrouADespesa.Instancia);
     }
 
     [Theory, DomainAutoData]
-    public void Desvincular_Quando_TransacaoDeOutroUsuario_Deve_LancarExcecao(
+    public void DesfazerVinculo_Quando_TransacaoDeOutroUsuario_Deve_LancarExcecao(
         DespesaSimples despesa,
         [Frozen] IdUsuario outroUsuario,
         TransacoesDeTeste transacoes,
@@ -656,7 +656,7 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DaConta(saida.AVista());
         transacao.IdUsuario.Should().Be(outroUsuario);
 
-        Action act = () => VinculoTransacaoService.Desvincular(transacao, despesa);
+        Action act = () => VinculoTransacaoService.DesfazerVinculo(transacao, despesa);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacao");
     }
@@ -822,7 +822,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
-        VinculoTransacaoService.Desvincular(transacao, despesa).Should().Succeed();
+        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
 
         Maybe<ParcelaDespesa> result = despesa.ParcelaCobradaPor(transacao.Id);
 

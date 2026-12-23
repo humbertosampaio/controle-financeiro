@@ -6,19 +6,19 @@ using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
-namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesvincularTransacao;
+namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesfazerVinculo;
 
 /// <summary>
 /// Desfaz o que a transação fez na despesa: a compra do cartão perde a cobrança, e a saída da conta deixa de pagar a
 /// despesa simples, que volta para pendente. A despesa do cartão já paga pela fatura não perde a cobrança (409).
 /// </summary>
-public sealed class DesvincularTransacaoEndpoint : Endpoint<DesvincularTransacaoRequest>
+public sealed class DesfazerVinculoEndpoint : Endpoint<DesfazerVinculoRequest>
 {
     private readonly IDespesaRepository _despesaRepository;
     private readonly ITransacaoRepository _transacaoRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public DesvincularTransacaoEndpoint(
+    public DesfazerVinculoEndpoint(
         IDespesaRepository despesaRepository,
         ITransacaoRepository transacaoRepository,
         IUnitOfWork unitOfWork)
@@ -34,7 +34,7 @@ public sealed class DesvincularTransacaoEndpoint : Endpoint<DesvincularTransacao
         AllowAnonymous();
     }
 
-    public override async Task HandleAsync(DesvincularTransacaoRequest req, CancellationToken ct)
+    public override async Task HandleAsync(DesfazerVinculoRequest req, CancellationToken ct)
     {
         Maybe<Despesa> despesa = await _despesaRepository.ObterAsync(IdDespesa.From(req.IdDespesa), ct);
         Maybe<Transacao> transacao = await _transacaoRepository.ObterAsync(IdTransacao.From(req.IdTransacao), ct);
@@ -44,7 +44,7 @@ public sealed class DesvincularTransacaoEndpoint : Endpoint<DesvincularTransacao
             return;
         }
 
-        UnitResult<Erro> desfeito = VinculoTransacaoService.Desvincular(transacao.Value, despesa.Value);
+        UnitResult<Erro> desfeito = VinculoTransacaoService.DesfazerVinculo(transacao.Value, despesa.Value);
         if (desfeito.IsFailure)
         {
             await EnviarErroAsync(desfeito.Error, ct);

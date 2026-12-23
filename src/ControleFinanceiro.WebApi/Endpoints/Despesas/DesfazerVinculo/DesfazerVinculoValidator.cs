@@ -4,11 +4,11 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 
-namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesvincularTransacao;
+namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesfazerVinculo;
 
-public sealed class DesvincularTransacaoValidator : Validator<DesvincularTransacaoRequest>
+public sealed class DesfazerVinculoValidator : Validator<DesfazerVinculoRequest>
 {
-    public DesvincularTransacaoValidator()
+    public DesfazerVinculoValidator()
     {
         RuleFor(x => x.IdUsuario)
             .MustBeId(IdUsuario.TryFrom);

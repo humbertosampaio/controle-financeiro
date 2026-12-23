@@ -1,7 +1,7 @@
-namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesvincularTransacao;
+namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesfazerVinculo;
 
 /// <summary>Todos os campos vêm da rota.</summary>
-public sealed record class DesvincularTransacaoRequest
+public sealed record class DesfazerVinculoRequest
 {
     public Guid IdUsuario { get; init; }
 

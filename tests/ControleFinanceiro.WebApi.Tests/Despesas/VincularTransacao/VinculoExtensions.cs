@@ -16,7 +16,7 @@ using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 
-/// <summary>Os cenários de vínculo pelas rotas, compartilhados pelos testes de vincular, desvincular e listar.</summary>
+/// <summary>Os cenários de vínculo pelas rotas, compartilhados pelos testes de vincular, desfazer o vínculo e listar.</summary>
 internal static class VinculoExtensions
 {
     extension(ApiComPostgresFixture api)

@@ -8,7 +8,7 @@ public static class DespesaRepositoryExtensions
     {
         /// <summary>
         /// A despesa que já usa a transação, pela origem dela: a compra do cartão é usada pela despesa que cobrou, e a saída da
-        /// conta, por uma que pagou. É a mesma regra do <see cref="Services.VinculoTransacaoService.Desvincular"/>.
+        /// conta, por uma que pagou. É a mesma regra do <see cref="Services.VinculoTransacaoService.DesfazerVinculo"/>.
         /// </summary>
         /// <exception cref="InvalidOperationException">Quando o tipo da transação não tem regra.</exception>
         public async Task<Maybe<Despesa>> ObterQueUsaAsync(Transacao transacao, CancellationToken cancellationToken)

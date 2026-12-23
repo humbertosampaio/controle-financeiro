@@ -10,7 +10,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesfazerPagamentoFatura;
 
 /// <summary>
 /// Desfaz o pagamento da fatura pela saída da conta: as despesas do cartão e as parcelas que ela pagou voltam a pendente,
-/// com a cobrança preservada. A despesa simples paga pela mesma saída fica como está: ela se desfaz pelo desvínculo.
+/// com a cobrança preservada. A despesa simples paga pela mesma saída fica como está: ela reabre ao desfazer o vínculo.
 /// </summary>
 public sealed class DesfazerPagamentoFaturaEndpoint : Endpoint<DesfazerPagamentoFaturaRequest>
 {

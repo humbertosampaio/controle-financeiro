@@ -26,6 +26,6 @@ public static class ReaberturaConciliacaoService
 
         return despesa
             .PrepararReabertura()
-            .Bind(() => VinculoTransacaoService.Desvincular(transacaoConciliada, despesa));
+            .Bind(() => VinculoTransacaoService.DesfazerVinculo(transacaoConciliada, despesa));
     }
 }
