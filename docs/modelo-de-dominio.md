@@ -193,6 +193,7 @@ classDiagram
     DespesaAdiada ..> Cartao : IdCartao
     DespesaParcelada ..> Cartao : IdCartao
     DespesaParcelada ..> ChaveCompraParcelada : EhDaCompra
+    DespesaParcelada ..> ParcelaDaCompra : ObterParcelaSemCobranca
     ChaveCompraParcelada ..> Cartao : IdCartao
     ParcelaDaCompra *-- ChaveCompraParcelada
     ParcelaDaCompra ..> TransacaoCartao : DaTransacao

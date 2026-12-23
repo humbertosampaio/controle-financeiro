@@ -62,16 +62,11 @@ public static class ConciliacaoParcelasService
             .Map(idBeneficiario => (ParcelaDaCompra.DaTransacao(transacao, idBeneficiario), transacao));
     }
 
-    /// <summary>
-    /// A parcela que nasceu paga também é vaga: recebe a cobrança, que liga a compra a ela, e o valor vigente continua o
-    /// efetivo.
-    /// </summary>
     private static IEnumerable<Vaga> VagasDe(IEnumerable<DespesaParcelada> parceladas, ParcelaDaCompra parcela)
     {
         return parceladas
-            .Where(d => d.EhDaCompra(parcela.Chave))
-            .Select(d => new Vaga(d, d.ParcelaNumero(parcela.Numero)))
-            .Where(vaga => !vaga.Parcela.TemCobranca);
+            .Select(d => d.ObterParcelaSemCobranca(parcela).Map(p => new Vaga(d, p)))
+            .Choose();
     }
 
     private static void Vincular(Vinculo vinculo)
