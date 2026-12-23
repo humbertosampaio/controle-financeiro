@@ -109,6 +109,8 @@ A API e o worker logam pelo Serilog, configurado na seção `Serilog` do `appset
 
 O pedido que a API recusa por uma regra do negócio (um 404, um 409 ou um 422 vindo de um `Erro`) deixa um `Warning` com o `Codigo` e a `Descricao`, que diz o motivo e pode citar o banco, o final de uma conta ou de um cartão e o tipo da conta. A validação de entrada (400) não deixa nada, porque a mensagem pode repetir o que foi digitado, nem o recurso inexistente: o 404 dele e o 422 da despesa recorrente cujo beneficiário, categoria ou cartão não é do usuário.
 
+A sincronização, pela API ou pelo worker, deixa os avisos, as recusas e o período recusado em `Warning`, as contagens em `Information` e a falha ao listar as conexões em `Error`, com os mesmos dados do [log do servidor MCP](../docs/servidor-mcp.md#log-do-servidor).
+
 Os testes de integração tiram da API em memória os endpoints de log, de traces e de métricas do Seq e conferem que ficaram vazios: o log, os traces e as métricas deles não chegam ao Seq do desenvolvedor.
 
 ## Traces e métricas da API e do worker
