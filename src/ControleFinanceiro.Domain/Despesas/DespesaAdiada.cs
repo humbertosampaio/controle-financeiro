@@ -15,6 +15,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// <summary>A compra da fatura que cobrou a despesa, ou nulo enquanto nenhuma a cobrou.</summary>
     public Cobranca? Cobranca { get; private set; }
 
+    public IReadOnlyList<Cobranca> Cobrancas => Cobranca is null ? [] : [Cobranca];
+
     private DespesaAdiada()
     {
     }
@@ -182,14 +184,20 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         return UnitResult.Success<Erro>();
     }
 
-    /// <summary>Tira a cobrança. A despesa já paga pela fatura falha com <see cref="ErroDespesaJaPaga"/>.</summary>
+    /// <summary>
+    /// Tira a cobrança, e com ela o estorno: a estornada volta a pendente. A despesa já paga pela fatura falha com
+    /// <see cref="ErroDespesaJaPaga"/>.
+    /// </summary>
     protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao)
     {
         if (Cobranca?.IdTransacao != idTransacao)
             return ErroTransacaoNaoCobrouADespesa.Instancia;
 
-        if (Pagamento.IdTransacao is not null)
+        if (Pagamento.FoiPagoPorTransacao)
             return ErroDespesaJaPaga.Instancia;
+
+        if (Pagamento.FoiEstornado)
+            Pagamento = Pagamento.Reabrir();
 
         Cobranca = null;
         return UnitResult.Success<Erro>();
@@ -218,6 +226,16 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     }
 
     UnitResult<Erro> IDespesaDoCartao.DesfazerPagamento(IdTransacao idSaida) => Pagamento.Reabrir(idSaida).Map(p => Pagamento = p);
+
+    UnitResult<Erro> IDespesaDoCartao.EstornarCobranca(IdTransacao idCompra, IdTransacao idEstorno)
+    {
+        if (Cobranca is null || Cobranca.IdTransacao != idCompra)
+            return ErroTransacaoNaoCobrouADespesa.Instancia;
+
+        return Cobranca.Estornar(idEstorno)
+            .Tap(estornada => Cobranca = estornada)
+            .Tap(() => Pagamento = Pagamento.Estornar());
+    }
 
     /// <summary>A adiada paga pela fatura volta a pendente, para a cobrança poder sair; a que não foi paga fica como está.</summary>
     protected override UnitResult<Erro> DesfazerPagamentoFaturaCore()

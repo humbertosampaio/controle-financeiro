@@ -12,6 +12,9 @@ public interface IDespesaDoCartao
 {
     IdCartao IdCartao { get; }
 
+    /// <summary>As cobranças da despesa, estornadas ou não: no máximo uma na adiada, e uma por parcela cobrada na parcelada.</summary>
+    IReadOnlyList<Cobranca> Cobrancas { get; }
+
     /// <summary>
     /// Verdadeiro quando a despesa é de um cartão da fatura e a saída só pagou dela pagamentos que vencem no mês da fatura.
     /// </summary>
@@ -46,4 +49,14 @@ public interface IDespesaDoCartao
     /// </summary>
     /// <remarks>Interno, e implementado de forma explícita, porque só o <see cref="Services.PagamentoFaturaService"/> confere a saída.</remarks>
     internal UnitResult<Erro> DesfazerPagamento(IdTransacao idSaida);
+
+    /// <summary>
+    /// Estorna a cobrança da compra: o pagamento dela, pendente ou já pago pela fatura, fica estornado e deixa de apontar
+    /// para a saída. A compra que não cobrou esta despesa falha com <see cref="ErroTransacaoNaoCobrouADespesa"/>, e a
+    /// cobrança já estornada, com <see cref="ErroCobrancaJaEstornada"/>; na falha, a despesa fica como está.
+    /// </summary>
+    /// <remarks>
+    /// Interno, e implementado de forma explícita, porque só a conciliação dos estornos confere que o estorno é da compra.
+    /// </remarks>
+    internal UnitResult<Erro> EstornarCobranca(IdTransacao idCompra, IdTransacao idEstorno);
 }

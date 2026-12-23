@@ -17,7 +17,7 @@ internal sealed class DespesaAdiadaConfiguration : IEntityTypeConfiguration<Desp
             .HasForeignKey(d => d.IdCartao)
             .OnDelete(DeleteBehavior.NoAction);
 
-        // Complex type opcional: sem cobrança, as duas colunas ficam nulas. A FK para transacoes e o índice único vão
+        // Complex type opcional: sem cobrança, as três colunas ficam nulas. As FKs para transacoes e os índices únicos vão
         // por SQL na migration, porque o EF não aceita complex type neles.
         entity.ComplexProperty(d => d.Cobranca, cobranca =>
         {
@@ -28,6 +28,12 @@ internal sealed class DespesaAdiadaConfiguration : IEntityTypeConfiguration<Desp
 
             cobranca.Property(c => c.Valor)
                 .HasColumnName("valor_cobrado");
+
+            cobranca.Property(c => c.IdTransacaoEstorno)
+                .HasColumnName("id_transacao_estorno");
         });
+
+        // Derivada da Cobranca. Sem isto, o EF a toma por navegação e faz da Cobranca uma entidade.
+        entity.Ignore(d => d.Cobrancas);
     }
 }
