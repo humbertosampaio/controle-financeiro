@@ -93,6 +93,6 @@ public sealed class RepeticaoPagamentoFaturaAppService
         if (pagamento.Error is ErroFaturaSemCobrancaPendente)
             return 0;
 
-        throw new InvalidOperationException($"Pagamento repetido da fatura recusado: {pagamento.Error.Codigo}");
+        throw new InvalidOperationException($"Pagamento repetido da fatura recusado: {pagamento.Error}");
     }
 }

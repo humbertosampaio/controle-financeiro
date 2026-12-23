@@ -65,9 +65,8 @@ public sealed class AdicionarContaEndpoint : Endpoint<AdicionarContaRequest, Adi
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;
 
-            // A mensagem leva só o código, e não a descrição, que cita o banco e o final da conta.
             default:
-                throw new InvalidOperationException($"Erro sem status mapeado: {erro.Codigo}");
+                throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
         }
     }
 }
