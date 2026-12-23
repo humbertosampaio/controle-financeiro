@@ -115,8 +115,10 @@ public sealed class ErrosParaModeloTests
     [Fact]
     public void De_Quando_ErroSemMensagemMapeada_Deve_LancarExcecao()
     {
-        Action act = () => ErrosParaModelo.De(ErroTransacaoNaoCobrouADespesa.Instancia);
+        Erro semMensagem = ErroTransacaoNaoCobrouADespesa.Instancia;
 
-        act.Should().ThrowExactly<InvalidOperationException>();
+        Action act = () => ErrosParaModelo.De(semMensagem);
+
+        act.Should().ThrowExactly<InvalidOperationException>().WithMessage($"*{semMensagem.Codigo}*{semMensagem.Descricao}*");
     }
 }
