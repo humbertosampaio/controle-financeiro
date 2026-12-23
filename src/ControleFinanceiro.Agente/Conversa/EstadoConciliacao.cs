@@ -1,8 +1,10 @@
+using ControleFinanceiro.Agente.Ferramentas;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
+using CSharpFunctionalExtensions;
 using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.Agente.Conversa;
@@ -21,27 +23,22 @@ public sealed class EstadoConciliacao
     private int _quantidadeAceitas;
 
     /// <summary>
-    /// Guarda os ids que uma listagem do servidor trouxe, pelas chaves do tipo de saída dela. Outra ferramenta, ou a
-    /// listagem que falhou, não muda nada.
+    /// Guarda os ids que uma listagem do servidor trouxe, pelas chaves do tipo de saída dela. Falha, com o motivo, quando
+    /// ela não trouxe a lista.
     /// </summary>
-    public void AnotarListagem(string ferramenta, JsonObject? conteudo)
+    /// <exception cref="ArgumentOutOfRangeException">A ferramenta não é uma das listagens da conversa.</exception>
+    public Result AnotarListagem(string ferramenta, JsonObject? conteudo)
     {
-        if (ferramenta == Tools.ListarTransacoesSemVinculo)
+        return ferramenta switch
         {
-            JsonNode? transacoes = conteudo?[TransacoesDoMesParaModelo.Campos.Transacoes];
-            foreach (Guid id in Ids(transacoes, item => item?[TransacaoParaModelo.Campos.Id]))
-            {
-                IdTransacao idTransacao = IdTransacao.From(id);
-                if (!_transacoesListadas.Contains(idTransacao))
-                    _transacoesListadas.Add(idTransacao);
-            }
-        }
-        else if (ferramenta == Tools.ListarDespesasPendentes)
-        {
-            JsonNode? despesasPendentes = conteudo?[DespesasPendentesDoMesParaModelo.Campos.DespesasPendentes];
-            foreach (Guid id in Ids(despesasPendentes, item => item?[DespesaPendenteParaModelo.Campos.Despesa]?[DespesaParaModelo.Campos.Id]))
-                _despesasListadas.Add(IdDespesa.From(id));
-        }
+            Tools.ListarTransacoesSemVinculo => ResultadoFerramentaServidor
+                .LerLista(ferramenta, conteudo, TransacoesDoMesParaModelo.Campos.Transacoes)
+                .Tap(AnotarTransacoes),
+            Tools.ListarDespesasPendentes => ResultadoFerramentaServidor
+                .LerLista(ferramenta, conteudo, DespesasPendentesDoMesParaModelo.Campos.DespesasPendentes)
+                .Tap(AnotarDespesas),
+            _ => throw new ArgumentOutOfRangeException(nameof(ferramenta), ferramenta, "A ferramenta não é uma listagem da conversa."),
+        };
     }
 
     public bool TransacaoListada(IdTransacao id) => _transacoesListadas.Contains(id);
@@ -72,11 +69,24 @@ public sealed class EstadoConciliacao
         return new RelatoConciliacao(_quantidadeAceitas, _semSugestao.ToArray(), naoAvaliadas, uso);
     }
 
-    private static IEnumerable<Guid> Ids(JsonNode? lista, Func<JsonNode?, JsonNode?> id)
+    private void AnotarTransacoes(JsonArray transacoes)
     {
-        if (lista is not JsonArray itens)
-            yield break;
+        foreach (Guid id in Ids(transacoes, item => item?[TransacaoParaModelo.Campos.Id]))
+        {
+            IdTransacao idTransacao = IdTransacao.From(id);
+            if (!_transacoesListadas.Contains(idTransacao))
+                _transacoesListadas.Add(idTransacao);
+        }
+    }
 
+    private void AnotarDespesas(JsonArray despesasPendentes)
+    {
+        foreach (Guid id in Ids(despesasPendentes, item => item?[DespesaPendenteParaModelo.Campos.Despesa]?[DespesaParaModelo.Campos.Id]))
+            _despesasListadas.Add(IdDespesa.From(id));
+    }
+
+    private static IEnumerable<Guid> Ids(JsonArray itens, Func<JsonNode?, JsonNode?> id)
+    {
         foreach (JsonNode? item in itens)
         {
             if (id(item) is JsonValue valor && valor.TryGetValue(out Guid guid))

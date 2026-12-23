@@ -18,6 +18,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol.Client;
 using NSubstitute;
 using System.Globalization;
 using System.Text.Json.Nodes;
@@ -195,6 +196,51 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         ResultadosDevolvidos().Should().Equal("A ferramenta falhou. Siga com as demais transações.");
     }
 
+    /// <summary>
+    /// Sem um usuário válido, a listagem lança no servidor, como com o banco fora do ar. O modelo não recebe a falha: há uma
+    /// ida só, a que pediu as listagens.
+    /// </summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ListagemLancaNoServidor_Deve_FalharSemAMensagemDaExcecao(MesReferencia mes)
+    {
+        Result<RelatoConciliacao> result = await ConciliarAsync(
+            mes,
+            [ListandoOutroMes(mes), Concluindo()],
+            ambienteServidor: ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, idUsuario: null));
+
+        result.Should().FailWith("A ferramenta listar_transacoes_sem_vinculo do servidor MCP falhou; veja o log do servidor.");
+        _enviadas.Should().ContainSingle();
+    }
+
+    /// <summary>O servidor que caiu no meio da conversa: da exceção do cliente MCP, a falha só traz o nome do tipo.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorEncerrado_Deve_FalharSemAMensagemDaExcecao(MesReferencia mes)
+    {
+        FerramentasConciliacao ferramentas = await ObterFerramentasServidorEncerradoAsync();
+
+        Result<RelatoConciliacao> result = await ConciliarComFerramentasAsync(mes, [ListandoOutroMes(mes), Concluindo()], ferramentas);
+
+        result.Should().Fail();
+        result.Error.Should().MatchRegex(
+            @"^A chamada da ferramenta listar_transacoes_sem_vinculo ao servidor MCP falhou \(\w+\); veja o log do servidor\.$");
+        _enviadas.Should().ContainSingle();
+    }
+
+    /// <summary>O Ctrl+C durante a chamada ao servidor interrompe a conversa, e não vira falha da ferramenta.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_Cancelado_Deve_PropagarOCancelamento(MesReferencia mes)
+    {
+        FerramentasConciliacao ferramentas = FerramentasPermitidas.Selecionar(await _servidor.ClienteMcp.ListToolsAsync()).Value;
+
+        Func<Task> conciliar = () => ConciliarComFerramentasAsync(
+            mes,
+            [ListandoOutroMes(mes), Concluindo()],
+            ferramentas,
+            new CancellationToken(canceled: true));
+
+        await conciliar.Should().ThrowAsync<OperationCanceledException>();
+    }
+
     [Theory, DomainAutoData]
     public async Task ConciliarAsync_Deve_SomarOUsoDeTodasAsIdas(MesReferencia mes)
     {
@@ -233,7 +279,44 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     /// O agente concilia o <paramref name="mes"/> com o modelo seguindo o <paramref name="roteiro"/>. A partida valida as
     /// opções, como no host.
     /// </summary>
-    private async Task<Result<RelatoConciliacao>> ConciliarAsync(MesReferencia mes, ChatResponse[] roteiro, int? maximoIteracoes = null)
+    /// <param name="ambienteServidor">O ambiente do servidor que o agente sobe, ou nulo para o do usuário da fixture.</param>
+    private async Task<Result<RelatoConciliacao>> ConciliarAsync(
+        MesReferencia mes,
+        ChatResponse[] roteiro,
+        int? maximoIteracoes = null,
+        Dictionary<string, string?>? ambienteServidor = null)
+    {
+        await using ServiceProvider servicos = MontarAgente(MontarModelo(roteiro), maximoIteracoes: maximoIteracoes);
+        await servicos.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
+
+        using AmbienteProcesso ambiente = new(
+            ambienteServidor ?? ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
+        return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes, CancellationToken.None);
+    }
+
+    /// <summary>A conversa do agente com as <paramref name="ferramentas"/> de um servidor que o teste iniciou.</summary>
+    private async Task<Result<RelatoConciliacao>> ConciliarComFerramentasAsync(
+        MesReferencia mes,
+        ChatResponse[] roteiro,
+        FerramentasConciliacao ferramentas,
+        CancellationToken cancellationToken = default)
+    {
+        await using ServiceProvider servicos = MontarAgente(MontarModelo(roteiro));
+
+        return await servicos
+            .GetRequiredService<ConversaConciliacao>()
+            .ConciliarAsync(mes, ferramentas, _destinoSugestoes, cancellationToken);
+    }
+
+    /// <summary>As ferramentas de um servidor que caiu depois de anunciá-las: toda chamada a elas lança.</summary>
+    private async Task<FerramentasConciliacao> ObterFerramentasServidorEncerradoAsync()
+    {
+        await using McpClient cliente = await ServidorMcpFixture.IniciarClienteMcpAsync(_servidor.ConexaoDoContainer, _servidor.Usuario.Id);
+        return FerramentasPermitidas.Selecionar(await cliente.ListToolsAsync()).Value;
+    }
+
+    /// <summary>O modelo que segue o <paramref name="roteiro"/> e guarda o que recebeu a cada ida.</summary>
+    private IChatClient MontarModelo(ChatResponse[] roteiro)
     {
         IChatClient modelo = Substitute.For<IChatClient>();
         modelo
@@ -243,11 +326,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
                 Arg.Any<CancellationToken>())
             .Returns(roteiro[0], roteiro[1..]);
 
-        await using ServiceProvider servicos = MontarAgente(modelo, maximoIteracoes: maximoIteracoes);
-        await servicos.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
-
-        using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
-        return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes, CancellationToken.None);
+        return modelo;
     }
 
     /// <summary>O modelo lista as duas, sugere a despesa para a transação e conclui, no mês da transação.</summary>

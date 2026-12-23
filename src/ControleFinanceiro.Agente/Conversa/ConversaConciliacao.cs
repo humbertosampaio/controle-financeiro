@@ -19,7 +19,7 @@ public sealed class ConversaConciliacao
     /// <summary>A resposta a uma ferramenta que não foi oferecida: nada é executado.</summary>
     private const string RespostaFerramentaDesconhecida = "Ferramenta desconhecida: nada foi executado.";
 
-    /// <summary>A resposta a uma ferramenta que lançou, no lugar da mensagem da exceção, que pode trazer dado.</summary>
+    /// <summary>A resposta a uma ferramenta local que lançou, no lugar da mensagem da exceção, que pode trazer dado.</summary>
     private const string RespostaFalhaFerramenta = "A ferramenta falhou. Siga com as demais transações.";
 
     private readonly IChatClient _chatClient;
@@ -33,8 +33,8 @@ public sealed class ConversaConciliacao
 
     /// <summary>
     /// Concilia o mês com as <paramref name="ferramentas"/> do servidor. As sugestões aceitas vão ao
-    /// <paramref name="destinoSugestoes"/> à medida que o modelo as registra; o relato volta no fim. Falha quando o modelo
-    /// passa do <see cref="AgenteOptions.MaximoIteracoes"/>.
+    /// <paramref name="destinoSugestoes"/> à medida que o modelo as registra; o relato volta no fim. Falha quando uma
+    /// listagem falha, sem outra ida ao modelo, ou quando ele passa do <see cref="AgenteOptions.MaximoIteracoes"/>.
     /// </summary>
     /// <param name="destinoSugestoes">Vem a cada conciliação, para quem chama escolher onde as sugestões ficam.</param>
     public async Task<Result<RelatoConciliacao>> ConciliarAsync(
@@ -75,16 +75,14 @@ public sealed class ConversaConciliacao
 
             foreach (FunctionCallContent chamada in chamadas)
             {
-                bool ehLeitura = leitura.Contains(chamada.Name);
-                AIFunctionArguments argumentos = ehLeitura
-                    ? new AIFunctionArguments { [Tools.Parametros.Mes] = mes.Mes, [Tools.Parametros.Ano] = mes.Ano }
-                    : new AIFunctionArguments(chamada.Arguments);
+                AIFunction? ferramenta = oferecidas.GetValueOrDefault(chamada.Name);
+                Result<object?> resultado = ferramenta is not null && leitura.Contains(chamada.Name)
+                    ? await ListarAsync(ferramenta, mes, estado, cancellationToken)
+                    : await ExecutarAsync(ferramenta, new AIFunctionArguments(chamada.Arguments), cancellationToken);
+                if (resultado.IsFailure)
+                    return Result.Failure<RelatoConciliacao>(resultado.Error);
 
-                object? resultado = await ExecutarAsync(oferecidas.GetValueOrDefault(chamada.Name), argumentos, cancellationToken);
-                if (ehLeitura)
-                    estado.AnotarListagem(chamada.Name, ResultadoFerramentaServidor.Ler(resultado));
-
-                mensagens.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(chamada.CallId, resultado)]));
+                mensagens.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent(chamada.CallId, resultado.Value)]));
             }
         }
 
@@ -93,21 +91,34 @@ public sealed class ConversaConciliacao
     }
 
     /// <summary>
-    /// Executa a ferramenta pedida, se foi oferecida. As listagens recebem sempre o mês e o ano da conciliação, quaisquer
-    /// que sejam os argumentos do modelo. A exceção vira uma resposta fixa, sem a mensagem.
+    /// Chama a listagem do servidor e anota o que ela trouxe. Ela recebe sempre o mês e o ano da conciliação, quaisquer que
+    /// sejam os argumentos do modelo. Sem a lista, falha: o modelo a tomaria por um mês sem transações ou sem despesas.
     /// </summary>
-    private static async Task<object?> ExecutarAsync(AIFunction? ferramenta, AIFunctionArguments argumentos, CancellationToken cancellationToken)
+    private static Task<Result<object?>> ListarAsync(AIFunction listagem, MesReferencia mes, EstadoConciliacao estado, CancellationToken cancellationToken)
+    {
+        AIFunctionArguments argumentos = new() { [Tools.Parametros.Mes] = mes.Mes, [Tools.Parametros.Ano] = mes.Ano };
+
+        return ChamadaServidor
+            .ChamarAsync(listagem, argumentos, cancellationToken)
+            .Check(resultado => estado.AnotarListagem(listagem.Name, ResultadoFerramentaServidor.Ler(resultado)));
+    }
+
+    /// <summary>
+    /// Executa a ferramenta local pedida, se foi oferecida. A exceção, como a do argumento que não converte, vira uma
+    /// resposta fixa, sem a mensagem, e o modelo segue.
+    /// </summary>
+    private static async Task<Result<object?>> ExecutarAsync(AIFunction? ferramenta, AIFunctionArguments argumentos, CancellationToken cancellationToken)
     {
         if (ferramenta is null)
-            return RespostaFerramentaDesconhecida;
+            return Result.Success<object?>(RespostaFerramentaDesconhecida);
 
         try
         {
-            return await ferramenta.InvokeAsync(argumentos, cancellationToken);
+            return Result.Success(await ferramenta.InvokeAsync(argumentos, cancellationToken));
         }
         catch (Exception excecao) when (excecao is not OperationCanceledException)
         {
-            return RespostaFalhaFerramenta;
+            return Result.Success<object?>(RespostaFalhaFerramenta);
         }
     }
 }

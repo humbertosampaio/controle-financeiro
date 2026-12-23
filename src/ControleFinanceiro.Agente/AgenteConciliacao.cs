@@ -27,7 +27,7 @@ public sealed class AgenteConciliacao
 
     /// <summary>
     /// Concilia o mês. As sugestões aceitas vão ao destino que o host registrou, durante a conversa; falha quando o servidor não anuncia as
-    /// ferramentas permitidas ou a conversa não termina.
+    /// ferramentas permitidas, uma listagem falha ou a conversa não termina.
     /// </summary>
     public async Task<Result<RelatoConciliacao>> ConciliarAsync(MesReferencia mes, CancellationToken cancellationToken)
     {

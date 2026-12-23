@@ -30,21 +30,35 @@ public sealed class EstadoConciliacaoTests
         _sut.DespesaListada(IdDespesa.From(idDespesa)).Should().BeTrue();
     }
 
-    /// <summary>Só as duas listagens dizem o que a conversa pode sugerir: os ids de outra ferramenta não contam.</summary>
+    /// <summary>Uma listagem nova sem regra aqui iria ao modelo sem que ninguém conferisse se trouxe a lista.</summary>
     [Theory, AutoData]
-    public void AnotarListagem_Quando_OutraFerramenta_Deve_NaoListar(Guid idTransacao)
+    public void AnotarListagem_Quando_OutraFerramenta_Deve_Lancar(Guid idTransacao)
     {
-        _sut.AnotarListagem(Tools.ListarTransacoes, ServidorDeTeste.TransacoesListadas(idTransacao));
+        Action anotar = () => _sut.AnotarListagem(Tools.ListarTransacoes, ServidorDeTeste.TransacoesListadas(idTransacao));
 
-        _sut.TransacaoListada(IdTransacao.From(idTransacao)).Should().BeFalse();
+        anotar.Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
-    [Theory, AutoData]
-    public void AnotarListagem_Quando_ListagemFalhou_Deve_NaoListarNada(UsoTokens uso)
+    [Theory]
+    [InlineData(Tools.ListarTransacoesSemVinculo)]
+    [InlineData(Tools.ListarDespesasPendentes)]
+    public void AnotarListagem_Quando_ListagemFalhou_Deve_Falhar(string listagem)
     {
-        _sut.AnotarListagem(Tools.ListarTransacoesSemVinculo, conteudo: null);
+        _sut.AnotarListagem(listagem, conteudo: null)
+            .Should().FailWith($"A ferramenta {listagem} do servidor MCP falhou; veja o log do servidor.");
+    }
 
-        _sut.Relatar(uso).NaoAvaliadas.Should().BeEmpty();
+    /// <summary>O mês sem transações termina com sucesso, e não como o que não foi lido.</summary>
+    [Fact]
+    public void AnotarListagem_Quando_SemTransacoes_Deve_TerSucesso()
+    {
+        _sut.AnotarListagem(Tools.ListarTransacoesSemVinculo, ServidorDeTeste.TransacoesListadas()).Should().Succeed();
+    }
+
+    [Fact]
+    public void AnotarListagem_Quando_SemDespesas_Deve_TerSucesso()
+    {
+        _sut.AnotarListagem(Tools.ListarDespesasPendentes, ServidorDeTeste.DespesasListadas()).Should().Succeed();
     }
 
     [Theory, AutoData]

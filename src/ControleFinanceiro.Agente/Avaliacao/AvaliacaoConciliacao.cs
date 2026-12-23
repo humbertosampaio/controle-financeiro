@@ -26,8 +26,8 @@ public sealed class AvaliacaoConciliacao
     }
 
     /// <summary>
-    /// Avalia o mês. Falha quando o servidor não anuncia as ferramentas permitidas, não devolve o gabarito ou a conversa
-    /// não termina.
+    /// Avalia o mês. Falha quando o servidor não anuncia as ferramentas permitidas, não devolve o gabarito ou uma
+    /// listagem, ou a conversa não termina.
     /// </summary>
     public async Task<Result<RelatorioAvaliacao>> AvaliarAsync(MesReferencia mes, CancellationToken cancellationToken)
     {
@@ -39,8 +39,9 @@ public sealed class AvaliacaoConciliacao
             return Result.Failure<RelatorioAvaliacao>(ferramentas.Error);
 
         AIFunctionArguments mesAvaliado = new() { [Tools.Parametros.Mes] = mes.Mes, [Tools.Parametros.Ano] = mes.Ano };
-        Result<IReadOnlyList<VinculoEsperado>> gabarito = GabaritoConciliacao.Ler(
-            await ferramentas.Value.Gabarito.InvokeAsync(mesAvaliado, cancellationToken));
+        Result<IReadOnlyList<VinculoEsperado>> gabarito = await ChamadaServidor
+            .ChamarAsync(ferramentas.Value.Gabarito, mesAvaliado, cancellationToken)
+            .Bind(GabaritoConciliacao.Ler);
         if (gabarito.IsFailure)
             return Result.Failure<RelatorioAvaliacao>(gabarito.Error);
 
