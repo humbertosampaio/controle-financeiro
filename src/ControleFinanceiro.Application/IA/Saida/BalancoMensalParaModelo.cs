@@ -24,7 +24,7 @@ public sealed record BalancoMensalParaModelo : ISaidaModelo
     [JsonPropertyName("saldo")]
     public decimal? SaldoPrevisto { get; }
 
-    [JsonPropertyName("erro")]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     private BalancoMensalParaModelo(MesReferencia mes, Reais rendaLiquida, Reais totalPago, Reais totalPendente, Reais saldoPrevisto)

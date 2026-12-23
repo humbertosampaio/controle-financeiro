@@ -19,7 +19,7 @@ public sealed record DespesasPendentesDoMesParaModelo : ISaidaModelo
     [JsonPropertyName(Campos.DespesasPendentes)]
     public IReadOnlyList<DespesaPendenteParaModelo>? DespesasPendentes { get; }
 
-    [JsonPropertyName("erro")]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     private DespesasPendentesDoMesParaModelo(MesReferencia mes, IReadOnlyList<DespesaPendenteParaModelo> despesasPendentes)

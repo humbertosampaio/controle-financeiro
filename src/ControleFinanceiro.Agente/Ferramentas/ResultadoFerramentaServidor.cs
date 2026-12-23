@@ -1,3 +1,5 @@
+using ControleFinanceiro.Application.IA.Saida;
+using CSharpFunctionalExtensions;
 using Microsoft.Extensions.AI;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -12,8 +14,8 @@ namespace ControleFinanceiro.Agente.Ferramentas;
 public static class ResultadoFerramentaServidor
 {
     /// <summary>
-    /// O objeto JSON do texto, ou nulo quando o resultado não traz texto com um objeto JSON, como a resposta fixa de uma
-    /// ferramenta que lançou.
+    /// O objeto JSON do texto, ou nulo quando o resultado não traz texto com um objeto JSON. É o caso da ferramenta que
+    /// lançou no servidor: ela não lança aqui, e chega como um <see cref="JsonElement"/> com <c>isError</c>.
     /// </summary>
     public static JsonObject? Ler(object? resultado)
     {
@@ -34,5 +36,28 @@ public static class ResultadoFerramentaServidor
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// A lista do <paramref name="campo"/> no <paramref name="conteudo"/> que o <see cref="Ler"/> devolveu, vazia inclusive.
+    /// Sem ela, a falha traz a mensagem do <see cref="ErroParaModelo"/> ou, sem ele, só o nome da ferramenta.
+    /// </summary>
+    public static Result<JsonArray> LerLista(string ferramenta, JsonObject? conteudo, string campo)
+    {
+        if (conteudo?[campo] is JsonArray lista)
+            return lista;
+
+        return Result.Failure<JsonArray>(LerMensagemErro(conteudo) is string mensagem
+            ? $"A ferramenta {ferramenta} do servidor MCP devolveu erro: {mensagem}"
+            : $"A ferramenta {ferramenta} do servidor MCP falhou; veja o log do servidor.");
+    }
+
+    private static string? LerMensagemErro(JsonObject? conteudo)
+    {
+        return conteudo?[ErroParaModelo.Campos.Erro] is JsonObject erro
+            && erro[ErroParaModelo.Campos.Mensagem] is JsonValue valor
+            && valor.TryGetValue(out string? mensagem)
+                ? mensagem
+                : null;
     }
 }

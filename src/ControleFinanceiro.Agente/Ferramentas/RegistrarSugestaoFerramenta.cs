@@ -84,7 +84,7 @@ public sealed class RegistrarSugestaoFerramenta
         object? resultado = await _preverVinculo.InvokeAsync(argumentos, cancellationToken);
         JsonObject? vinculo = ResultadoFerramentaServidor.Ler(resultado);
 
-        return vinculo is not null && vinculo[VinculoParaModelo.Campos.Erro] is null;
+        return vinculo is not null && vinculo[ErroParaModelo.Campos.Erro] is null;
     }
 
     private static AIFunctionFactoryOptions Opcoes(string nome, string descricao)

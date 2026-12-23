@@ -19,7 +19,7 @@ public sealed record VinculosConciliadosDoMesParaModelo : ISaidaModelo
     [JsonPropertyName(Campos.Vinculos)]
     public IReadOnlyList<VinculoConciliadoParaModelo>? Vinculos { get; }
 
-    [JsonPropertyName("erro")]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     private VinculosConciliadosDoMesParaModelo(MesReferencia mes, IReadOnlyList<VinculoConciliadoParaModelo> vinculos)

@@ -10,14 +10,18 @@ namespace ControleFinanceiro.Agente.Avaliacao;
 /// <summary>Lê o gabarito que o servidor em modo de avaliação devolveu, pelas chaves dos tipos de saída dele.</summary>
 public static class GabaritoConciliacao
 {
-    public const string FalhaLeitura = "O servidor MCP não devolveu o gabarito do mês.";
-
-    /// <summary>Os pares do gabarito. Falha quando o resultado não traz a lista, como no mês inválido.</summary>
+    /// <summary>Os pares do gabarito. Falha, com o motivo, quando o resultado não traz a lista.</summary>
     public static Result<IReadOnlyList<VinculoEsperado>> Ler(object? resultado)
     {
-        if (ResultadoFerramentaServidor.Ler(resultado)?[VinculosConciliadosDoMesParaModelo.Campos.Vinculos] is not JsonArray vinculos)
-            return Result.Failure<IReadOnlyList<VinculoEsperado>>(FalhaLeitura);
+        JsonObject? conteudo = ResultadoFerramentaServidor.Ler(resultado);
 
+        return ResultadoFerramentaServidor
+            .LerLista(FerramentasPermitidas.Gabarito, conteudo, VinculosConciliadosDoMesParaModelo.Campos.Vinculos)
+            .Map(LerVinculos);
+    }
+
+    private static IReadOnlyList<VinculoEsperado> LerVinculos(JsonArray vinculos)
+    {
         return vinculos
             .Select(vinculo => Vinculo(vinculo!.AsObject()))
             .ToArray();
