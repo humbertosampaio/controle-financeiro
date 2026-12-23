@@ -176,6 +176,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
             return ErroDespesaJaCobrada.Instancia;
 
         Cobranca = cobranca;
+        RegistrarVinculo(cobranca.IdTransacao);
         return UnitResult.Success<Erro>();
     }
 

@@ -11,6 +11,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesfazerVinculo;
 /// <summary>
 /// Desfaz o que a transação fez na despesa: a compra do cartão perde a cobrança, e a saída da conta deixa de pagar a
 /// despesa simples, que volta para pendente. A despesa do cartão já paga pela fatura não perde a cobrança (409).
+/// O vínculo desfeito fica registrado: a conciliação não o refaz sozinha, e vincular de novo à mão tira o registro.
 /// </summary>
 public sealed class DesfazerVinculoEndpoint : Endpoint<DesfazerVinculoRequest>
 {

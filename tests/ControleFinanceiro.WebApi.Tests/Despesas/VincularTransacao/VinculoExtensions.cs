@@ -34,6 +34,17 @@ internal static class VinculoExtensions
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         }
 
+        public Task<HttpResponseMessage> DesfazerVinculoAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)
+        {
+            return api.Client.DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/vinculos/{idTransacao}", UriKind.Relative));
+        }
+
+        public async Task DesfazerVinculoComSucessoAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)
+        {
+            using HttpResponseMessage resposta = await api.DesfazerVinculoAsync(idUsuario, idDespesa, idTransacao);
+            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+        }
+
         /// <summary>A despesa do mês gerada de uma recorrente no Pix, pendente.</summary>
         public async Task<DespesaSimples> GerarSimplesAsync(
             Guid idUsuario,

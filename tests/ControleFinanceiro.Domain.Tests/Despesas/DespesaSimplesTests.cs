@@ -390,6 +390,16 @@ public sealed class DespesaSimplesTests
         sut.FoiConciliada.Should().BeFalse();
     }
 
+    [Theory, UsuarioUnicoAutoData]
+    public void ReabrirConciliacao_Deve_NaoRegistrarOVinculoDesfeito(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    {
+        Pagar(sut, transacoes, saida);
+
+        sut.ReabrirConciliacao().Should().Succeed();
+
+        sut.VinculosDesfeitos.Should().BeEmpty();
+    }
+
     [Theory, DomainAutoData]
     public void ReabrirConciliacao_Quando_NaoConciliada_Deve_LancarExcecao(DespesaSimples sut)
     {

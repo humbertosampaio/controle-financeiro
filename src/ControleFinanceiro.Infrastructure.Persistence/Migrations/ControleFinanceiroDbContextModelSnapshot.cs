@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220184945_AmpliaDiaVencimentoCartao";
+    public override string LastMigrationId => "20261223014609_VinculosDesfeitos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1156,6 +1156,33 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("IdUsuario")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.OwnsMany("ControleFinanceiro.Domain.Despesas.VinculoDesfeito", "VinculosDesfeitos", b1 =>
+                    {
+                        b1.Property<Guid>("id_despesa")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid>("Value")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id_transacao");
+
+                        b1.HasKey("id_despesa", "Value");
+
+                        b1.HasIndex("Value");
+
+                        b1.ToTable("vinculos_desfeitos");
+
+                        b1.HasOne("ControleFinanceiro.Domain.Transacoes.Transacao", null)
+                            .WithMany()
+                            .HasForeignKey("Value")
+                            .OnDelete(DeleteBehavior.Cascade)
+                            .IsRequired();
+
+                        b1.WithOwner()
+                            .HasForeignKey("id_despesa");
+                    });
+
+                b.Navigation("VinculosDesfeitos");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Despesas.DespesaRecorrente", b =>

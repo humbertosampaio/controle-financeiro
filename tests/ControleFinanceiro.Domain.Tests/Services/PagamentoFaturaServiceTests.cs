@@ -428,6 +428,7 @@ public sealed class PagamentoFaturaServiceTests
         result.Should().Succeed();
         despesa.Pagamento.Should().Be(pendente);
         despesa.Cobranca.Should().Be(cobranca);
+        despesa.VinculosDesfeitos.Should().BeEmpty();
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -454,6 +455,7 @@ public sealed class PagamentoFaturaServiceTests
         despesa.Parcelas[0].Pagamento.Should().Be(pendente);
         despesa.Parcelas[0].Cobranca.Should().Be(cobranca);
         despesa.Parcelas[1].Pagamento.Should().Be(segunda);
+        despesa.VinculosDesfeitos.Should().BeEmpty();
     }
 
     [Theory, PagamentoFaturaAutoData]

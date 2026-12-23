@@ -662,6 +662,129 @@ public sealed class VinculoTransacaoServiceTests
     }
 
     [Theory, VinculoAutoData]
+    public void DesfazerVinculo_Quando_SimplesPagaPelaSaida_Deve_RegistrarOVinculoDesfeito(
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        Transacao transacao = transacoes.DaConta(saida.AVista());
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+
+        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
+
+        despesa.VinculosDesfeitos.Should().Equal((VinculoDesfeito)transacao.Id);
+    }
+
+    [Theory, VinculoAutoData]
+    public void DesfazerVinculo_Quando_AdiadaCobrada_Deve_RegistrarOVinculoDesfeito(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+
+        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
+
+        despesa.VinculosDesfeitos.Should().Equal((VinculoDesfeito)transacao.Id);
+    }
+
+    [Theory, VinculoAutoData]
+    public void DesfazerVinculo_Quando_ParcelaCobrada_Deve_RegistrarOVinculoDesfeito(
+        [Frozen] Cartao cartao,
+        DespesaParcelada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+
+        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
+
+        despesa.VinculosDesfeitos.Should().Equal((VinculoDesfeito)transacao.Id);
+    }
+
+    [Theory, VinculoAutoData]
+    public void DesfazerVinculo_Quando_TransacaoNaoEstaVinculada_Deve_FalharSemRegistrar(
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        VinculoTransacaoService.DesfazerVinculo(transacoes.DaConta(saida.AVista()), despesa).Should().Fail();
+
+        despesa.VinculosDesfeitos.Should().BeEmpty();
+    }
+
+    [Theory, VinculoAutoData]
+    public void Vincular_Quando_VinculoDaSimplesFoiDesfeito_Deve_RefazerERemoverORegistro(
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        Transacao transacao = transacoes.DaConta(saida.AVista());
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
+
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+
+        despesa.UsaTransacao(transacao.Id).Should().BeTrue();
+        despesa.VinculosDesfeitos.Should().BeEmpty();
+    }
+
+    [Theory, VinculoAutoData]
+    public void Vincular_Quando_VinculoDaAdiadaFoiDesfeito_Deve_RefazerERemoverORegistro(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        Transacao transacao = transacoes.DoCartao(cartao, saida.AVista());
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
+
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+
+        despesa.UsaTransacao(transacao.Id).Should().BeTrue();
+        despesa.VinculosDesfeitos.Should().BeEmpty();
+    }
+
+    [Theory, VinculoAutoData]
+    public void Vincular_Quando_VinculoDaParceladaFoiDesfeito_Deve_RefazerERemoverORegistro(
+        [Frozen] Cartao cartao,
+        DespesaParcelada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
+
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+
+        despesa.UsaTransacao(transacao.Id).Should().BeTrue();
+        despesa.VinculosDesfeitos.Should().BeEmpty();
+    }
+
+    [Theory, VinculoAutoData]
+    public void Vincular_Quando_VinculoComOutraTransacaoFoiDesfeito_Deve_ManterORegistroDela(
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida,
+        SaidaDeTeste outraSaida)
+    {
+        Transacao outraTransacao = transacoes.DaConta(outraSaida.AVista());
+        VinculoTransacaoService.Vincular(outraTransacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+        VinculoTransacaoService.DesfazerVinculo(outraTransacao, despesa).Should().Succeed();
+        Transacao transacao = transacoes.DaConta(saida.AVista());
+
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+
+        despesa.VinculoFoiDesfeito(outraTransacao.Id).Should().BeTrue();
+        despesa.VinculoFoiDesfeito(transacao.Id).Should().BeFalse();
+    }
+
+    [Theory, VinculoAutoData]
     public void Vincular_Quando_InteiraNasceuPagaSemTransacao_Deve_AceitarOVinculo(
         DespesaSimples modelo,
         TransacoesDeTeste transacoes,

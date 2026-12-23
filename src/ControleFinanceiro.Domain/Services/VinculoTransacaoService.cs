@@ -125,7 +125,7 @@ public static class VinculoTransacaoService
     /// <summary>
     /// Desfaz o que a transação fez na despesa, pela origem dela: a compra do cartão perde a cobrança, e a saída da conta
     /// deixa de pagar. É a mesma regra das buscas <see cref="Despesa.PagamentoCobradoPor"/> e
-    /// <see cref="Despesa.PagamentosRealizadosPor"/>.
+    /// <see cref="Despesa.PagamentosRealizadosPor"/>. A despesa registra o vínculo como desfeito.
     /// </summary>
     /// <remarks>Por enquanto, só a simples é paga por uma saída da conta.</remarks>
     /// <exception cref="ArgumentException">Quando a transação é de outro usuário: é bug de quem chama.</exception>

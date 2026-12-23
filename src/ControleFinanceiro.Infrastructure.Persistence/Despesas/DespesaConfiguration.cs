@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -106,5 +107,28 @@ internal sealed class DespesaConfiguration : IEntityTypeConfiguration<Despesa>
             .WithMany()
             .HasForeignKey(d => d.IdDespesaRecorrente)
             .OnDelete(DeleteBehavior.NoAction);
+
+        entity.OwnsMany(d => d.VinculosDesfeitos, desfeitos =>
+        {
+            desfeitos.ToTable("vinculos_desfeitos");
+
+            desfeitos.WithOwner()
+                .HasForeignKey("id_despesa");
+
+            desfeitos.Property(v => v.Value)
+                .HasColumnName("id_transacao");
+
+            desfeitos.HasKey("id_despesa", nameof(VinculoDesfeito.Value));
+
+            // Cascata, exceção entre agregados: o vínculo desfeito não tem sentido sem a transação.
+            desfeitos.HasOne<Transacao>()
+                .WithMany()
+                .HasForeignKey(v => v.Value)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        entity.Navigation(d => d.VinculosDesfeitos)
+            .HasField("_vinculosDesfeitos")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

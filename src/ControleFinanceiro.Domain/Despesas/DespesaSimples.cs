@@ -103,6 +103,7 @@ public sealed class DespesaSimples : DespesaInteira
             return ErroDespesaJaPaga.Instancia;
 
         Pagamento = Pagamento.PagarCom(idTransacao, dataEfetiva, valorEfetivo);
+        RegistrarVinculo(idTransacao);
         return UnitResult.Success<Erro>();
     }
 
