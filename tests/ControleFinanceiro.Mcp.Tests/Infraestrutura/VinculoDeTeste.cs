@@ -2,11 +2,14 @@ using AutoFixture;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.Respostas;
+using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol.Protocol;
 
 namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
@@ -75,6 +78,17 @@ internal sealed class VinculoDeTeste
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
         resultado.Json.Should().NotContainKey("erro");
+    }
+
+    /// <summary>Grava o vínculo e depois o desfaz pelo domínio, como a API faria: a despesa volta a pendente, com o registro.</summary>
+    public async Task GravarVinculoDesfeitoAsync(Transacao transacao, Despesa despesa)
+    {
+        await GravarVinculoAsync(transacao, despesa);
+
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
+        Despesa vinculada = await dbContext.Despesas.SingleAsync(d => d.Id == despesa.Id);
+        VinculoTransacaoService.DesfazerVinculo(transacao, vinculada).Should().Succeed();
+        await dbContext.SaveChangesAsync();
     }
 
     public async Task DeveEstarPendenteAsync(Despesa despesa, MesReferencia mes)

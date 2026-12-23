@@ -11,6 +11,9 @@ namespace ControleFinanceiro.Application.Conciliacao;
 /// </summary>
 public interface IVisaoConciliacao
 {
+    /// <summary>Se a prévia aceita o vínculo que o usuário já desfez, mesmo sem ele pedir para refazê-lo.</summary>
+    bool IgnoraVinculosDesfeitos { get; }
+
     /// <summary>Se a saída ainda espera o vínculo com uma despesa, dadas as despesas que já a usam.</summary>
     bool TransacaoAguardaVinculo(Transacao saida, IReadOnlyCollection<Despesa> despesasQueUsam);
 

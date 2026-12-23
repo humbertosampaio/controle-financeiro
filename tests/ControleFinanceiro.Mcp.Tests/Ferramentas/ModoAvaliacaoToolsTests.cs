@@ -118,6 +118,17 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task PreverVinculo_Quando_VinculoDesfeito_Deve_AceitarOPar(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoDesfeitoAsync(saida, despesa);
+
+        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida.Id.Value, despesa.Id.Value);
+
+        new VinculoLido(resultado.Json).Despesa.Id.Should().Be(despesa.Id.Value);
+    }
+
+    [Theory, DomainAutoData]
     public async Task PreverVinculo_Quando_CompraCobrouDespesaSemRecorrente_Deve_DevolverTransacaoJaVinculada(MesReferencia mes, Fixture fixture)
     {
         FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);

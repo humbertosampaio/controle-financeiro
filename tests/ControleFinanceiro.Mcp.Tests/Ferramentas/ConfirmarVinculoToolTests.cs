@@ -89,6 +89,40 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
         await _vinculo.DeveEstarPendenteAsync(despesa, mes);
     }
 
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_ResumoComOAvisoDoVinculoDesfeito_Deve_GravarETirarORegistro(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoDesfeitoAsync(transacao, despesa);
+        CallToolResult previa = await _servidor.ClienteMcp.PreverRefazendoVinculoDesfeitoAsync(transacao.Id.Value, despesa.Id.Value);
+        string resumo = new VinculoLido(previa.Json).Resumo;
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
+
+        new VinculoLido(resultado.Json).Resumo.Should().Be(resumo);
+        Despesa gravada = await _banco.LerDespesaAsync(despesa);
+        gravada.PagamentosRealizadosPor(transacao.Id).Should().ContainSingle().Which.MesReferencia.Should().Be(mes);
+        gravada.VinculosDesfeitos.Should().BeEmpty();
+    }
+
+    // A prévia é de antes de o vínculo ser desfeito: o usuário não leu o aviso.
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_ResumoSemOAvisoDoVinculoDesfeito_Deve_DevolverResumoDivergenteSemGravar(
+        MesReferencia mes,
+        Fixture fixture)
+    {
+        (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        string resumoSemAviso = await PreverAsync(transacao, despesa);
+        await _vinculo.GravarVinculoDesfeitoAsync(transacao, despesa);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumoSemAviso);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.ResumoDivergente.Mensagem);
+        await _vinculo.DeveEstarPendenteAsync(despesa, mes);
+        Despesa gravada = await _banco.LerDespesaAsync(despesa);
+        gravada.VinculoFoiDesfeito(transacao.Id).Should().BeTrue();
+    }
+
     // O resumo de uma despesa não serve para confirmar outra, mesmo que o usuário tenha aprovado o texto.
     [Theory, DomainAutoData]
     public async Task Confirmar_Quando_ResumoDeOutraDespesa_Deve_DevolverResumoDivergenteSemGravar(MesReferencia mes, Fixture fixture)

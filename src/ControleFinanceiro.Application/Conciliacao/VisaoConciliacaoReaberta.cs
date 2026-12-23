@@ -14,6 +14,9 @@ namespace ControleFinanceiro.Application.Conciliacao;
 /// </summary>
 public sealed class VisaoConciliacaoReaberta : IVisaoConciliacao
 {
+    /// <summary>Barrar o par que o usuário já desfez diria ao agente que ele está errado e inflaria a taxa de acerto.</summary>
+    public bool IgnoraVinculosDesfeitos => true;
+
     public bool TransacaoAguardaVinculo(Transacao saida, IReadOnlyCollection<Despesa> despesasQueUsam) =>
         !despesasQueUsam.Any(despesa => despesa.UsaTransacaoForaConciliacao(saida.Id));
 
