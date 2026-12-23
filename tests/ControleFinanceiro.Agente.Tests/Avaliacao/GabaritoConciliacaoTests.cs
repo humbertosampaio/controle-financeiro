@@ -32,13 +32,13 @@ public sealed class GabaritoConciliacaoTests
     }
 
     [Fact]
-    public async Task Ler_Quando_ServidorDevolveErro_Deve_Falhar()
+    public async Task Ler_Quando_ServidorDevolveErro_Deve_FalharComOMotivo()
     {
         JsonObject erro = new() { ["erro"] = new JsonObject { ["mensagem"] = "O mês é inválido." } };
 
         Result<IReadOnlyList<VinculoEsperado>> result = GabaritoConciliacao.Ler(await ChamarAsync(erro));
 
-        result.Should().FailWith("O servidor MCP não devolveu o gabarito do mês.");
+        result.Should().FailWith("A ferramenta listar_vinculos_conciliados do servidor MCP devolveu erro: O mês é inválido.");
     }
 
     private static async Task<object?> ChamarAsync(JsonObject conteudo) =>

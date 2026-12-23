@@ -9,7 +9,13 @@ O agente é um cliente MCP do servidor publicado: sobe o processo do servidor po
 - as listagens `listar_transacoes_sem_vinculo` e `listar_despesas_pendentes`, sempre com o mês e o ano da conciliação;
 - as ferramentas locais `registrar_sugestao` e `registrar_sem_sugestao`, com que o modelo registra a decisão de cada transação.
 
-A ferramenta local aceita só transações e despesas das listagens da conversa, uma despesa por transação e cada despesa para uma transação só, e confere o par na `prever_vinculo` do servidor, cujo resultado não vai ao modelo. O modelo recebe só se o registro foi aceito e, na recusa, o motivo (um código fixo). A conversa termina quando o modelo responde sem chamar ferramenta, ou falha ao passar do `Agente:MaximoIteracoes`.
+A ferramenta local aceita só transações e despesas das listagens da conversa, uma despesa por transação e cada despesa para uma transação só, e confere o par na `prever_vinculo` do servidor, cujo resultado não vai ao modelo. O modelo recebe só se o registro foi aceito e, na recusa, o motivo (um código fixo). A conversa termina quando o modelo responde sem chamar ferramenta.
+
+Quando o servidor ou o modelo falham:
+
+- **a conversa falha**, sem outra ida ao modelo, quando uma listagem não traz a lista: o servidor devolveu erro, a ferramenta lançou nele (como com o banco fora do ar) ou ele caiu. Um mês sem transações traz a lista vazia e termina com sucesso. Ela falha também ao passar do `Agente:MaximoIteracoes`;
+- **a conversa segue** quando a falha é na `prever_vinculo`: o modelo recebe a recusa `PreviaIndisponivel`, diferente da `VinculoIncompativel` do par que o servidor recusou, e passa para a próxima transação. A que ficou sem conferência não aceita outro registro e sai em `naoAvaliadas`;
+- **o processo termina com exceção**, que vai ao stderr e ao log, quando o servidor não sobe ou cai antes de anunciar as ferramentas e quando a chamada à Claude API falha.
 
 ## Pré-requisitos
 
@@ -45,8 +51,8 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 ```
 
 - `confianca`: `Baixa`, `Media` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
-- `naoAvaliadas`: transações listadas que o modelo não tratou. Vazio é o esperado.
-- Código de saída: `0` com o relato, `1` com configuração inválida ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados.
+- `naoAvaliadas`: transações listadas que o modelo não tratou ou cuja prévia o servidor não fez, sem dizer qual dos dois. Vazio é o esperado.
+- Código de saída: `0` com o relato, `1` com configuração inválida, servidor que não anuncia as ferramentas esperadas, listagem ou gabarito que falhou ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados, ano sem quatro dígitos ou mês inválido, antes de subir o servidor. O motivo vai ao stderr. O [processo que termina com exceção](#como-funciona) não usa nenhum deles.
 
 ## Avaliar a taxa de acerto
 
@@ -58,7 +64,7 @@ dotnet run --project src/ControleFinanceiro.Agente.Cli -- avaliar <mes> <ano>
 
 O agente sobe o servidor em **modo de avaliação** (a feature flag `FeatureManagement:ModoAvaliacao`, que ele liga por variável de ambiente no processo): só leitura, sem nenhuma ferramenta `confirmar_*`, e com a conciliação do mês reaberta em memória. As listagens trazem as saídas e as despesas como se os vínculos da conciliação não existissem, e a conversa com o modelo é a mesma da conciliação: as mesmas ferramentas, com o mesmo schema e a mesma descrição. **Nada é gravado**, e o banco segue vinculado depois.
 
-**O gabarito** é lido na hora, a cada avaliação, pela `listar_vinculos_conciliados`, que só existe no modo de avaliação e que o agente chama sem mandar o resultado ao modelo. Ele traz os vínculos confirmados das despesas geradas pelas recorrentes (a simples paga por uma saída e a adiada cobrada por uma compra). Ficam de fora as parcelas, que a conciliação automática vincula, e as despesas lançadas avulsas. Um vínculo confirmado errado conta como erro do agente.
+**O gabarito** é lido na hora, a cada avaliação, pela `listar_vinculos_conciliados`, que só existe no modo de avaliação e que o agente chama sem mandar o resultado ao modelo. Ele traz os vínculos confirmados das despesas geradas pelas recorrentes (a simples paga por uma saída e a adiada cobrada por uma compra). Ficam de fora as parcelas, que a conciliação automática vincula, e as despesas lançadas avulsas. Um vínculo confirmado errado conta como erro do agente. Sem o gabarito ou sem uma das listagens, a avaliação falha com o motivo, sem relatório.
 
 Cada transação listada cai num grupo e ganha um resultado:
 
@@ -69,6 +75,8 @@ Cada transação listada cai num grupo e ganha um resultado:
 | `ForaDoMes` | o par existe, mas a despesa é de outro mês, como a compra do cartão que vence no mês seguinte | os mesmos do `ComVinculoNoMes`, contados à parte |
 
 A **taxa de acerto** é a dos acertos sobre o grupo `ComVinculoNoMes`. O **efeito da máscara** sai no recorte `apenasDocumento`: as transações em que só o documento mascarado liga a saída ao beneficiário, sem o nome nem um alias dele no texto.
+
+**Antes de confiar na taxa, confira o `naoAvaliada`** dos grupos: ele conta no total e baixa a taxa. Acima de zero, veja no log do servidor se alguma prévia falhou, ou se ele caiu no meio da conversa, e avalie de novo.
 
 A saída é JSON Lines, só com ids, resultados e números: uma linha por transação avaliada e os agregados na última.
 

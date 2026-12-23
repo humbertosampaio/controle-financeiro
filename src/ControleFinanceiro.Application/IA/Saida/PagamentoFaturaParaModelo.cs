@@ -25,7 +25,7 @@ public sealed record PagamentoFaturaParaModelo : ISaidaModelo
     [JsonPropertyName("total")]
     public decimal? Total { get; }
 
-    [JsonPropertyName("erro")]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     /// <summary>

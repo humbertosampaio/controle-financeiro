@@ -30,6 +30,9 @@ public sealed class MotivoRecusaSugestao : SmartEnum<MotivoRecusaSugestao>
     /// <summary>A sugestão falhou numa regra dela que a ferramenta não conferiu antes.</summary>
     public static readonly MotivoRecusaSugestao SugestaoInvalida = new("SugestaoInvalida", 8);
 
+    /// <summary>O servidor falhou na prévia do vínculo: o par não foi conferido, e a transação fica sem avaliação.</summary>
+    public static readonly MotivoRecusaSugestao PreviaIndisponivel = new("PreviaIndisponivel", 9);
+
     private MotivoRecusaSugestao(string name, int value) : base(name, value)
     {
     }

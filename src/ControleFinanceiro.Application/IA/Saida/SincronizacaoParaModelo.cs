@@ -13,7 +13,7 @@ public sealed record SincronizacaoParaModelo : ISaidaModelo
     [JsonPropertyName("conexoes")]
     public IReadOnlyList<ConexaoSincronizadaParaModelo>? Conexoes { get; }
 
-    [JsonPropertyName("erro")]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     private SincronizacaoParaModelo(IReadOnlyList<ConexaoSincronizadaParaModelo> conexoes)

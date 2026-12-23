@@ -13,7 +13,7 @@ public sealed record CandidatosPagamentoFaturaParaModelo : ISaidaModelo
     [JsonPropertyName("candidatos")]
     public IReadOnlyList<CandidatoPagamentoFaturaParaModelo>? Candidatos { get; }
 
-    [JsonPropertyName("erro")]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     private CandidatosPagamentoFaturaParaModelo(MesReferencia mes, IReadOnlyList<CandidatoPagamentoFaturaParaModelo> candidatos)

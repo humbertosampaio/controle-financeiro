@@ -109,6 +109,22 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
         await _vinculo.DeveEstarPendenteAsync(conciliado.DespesaLivre, mes);
     }
 
+    /// <summary>Sem um usuário válido, o gabarito lança no servidor: a avaliação para antes de falar com o modelo.</summary>
+    [Theory, DomainAutoData]
+    public async Task AvaliarAsync_Quando_GabaritoLancaNoServidor_Deve_FalharSemChamarOModelo(MesReferencia mes)
+    {
+        IChatClient modelo = Substitute.For<IChatClient>();
+        await using ServiceProvider servicos = MontarAgente(modelo);
+        using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, idUsuario: null));
+
+        Result<RelatorioAvaliacao> result = await servicos
+            .GetRequiredService<AvaliacaoConciliacao>()
+            .AvaliarAsync(mes, CancellationToken.None);
+
+        result.Should().FailWith("A ferramenta listar_vinculos_conciliados do servidor MCP falhou; veja o log do servidor.");
+        modelo.ReceivedCalls().Should().BeEmpty();
+    }
+
     /// <summary>
     /// Duas saídas da conta no mês, cada uma conciliada com uma despesa Pix do mês, e uma terceira despesa pendente, que o
     /// modelo roteirizado sugere por engano para a segunda saída.
@@ -153,7 +169,7 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
         await using ServiceProvider servicos = MontarAgente(modelo);
 
         using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
-        return await servicos.GetRequiredService<AvaliacaoConciliacao>().AvaliarAsync(mes.Mes, mes.Ano, CancellationToken.None);
+        return await servicos.GetRequiredService<AvaliacaoConciliacao>().AvaliarAsync(mes, CancellationToken.None);
     }
 
     /// <summary>O container do host, com a DLL do servidor da fixture e uma chave fictícia; o destino da conciliação não é usado.</summary>

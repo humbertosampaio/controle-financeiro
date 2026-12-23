@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Do Domain, só os ids Vogen e os tipos de Sugestoes; os dados chegam pelo servidor MCP (SaidaModeloArquiteturaTests). -->
+    <!-- Do Domain, só os ids Vogen, os tipos de Sugestoes, o TextoObrigatorio e o MesReferencia; os dados chegam pelo servidor MCP (SaidaModeloArquiteturaTests). -->
     <ProjectReference Include="..\ControleFinanceiro.Domain\ControleFinanceiro.Domain.csproj" />
     <ProjectReference Include="..\ControleFinanceiro.Application\ControleFinanceiro.Application.csproj" />
   </ItemGroup>

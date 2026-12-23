@@ -19,7 +19,7 @@ public sealed record TransacoesDoMesParaModelo : ISaidaModelo
     [JsonPropertyName(Campos.Transacoes)]
     public IReadOnlyList<TransacaoParaModelo>? Transacoes { get; }
 
-    [JsonPropertyName("erro")]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     private TransacoesDoMesParaModelo(MesReferencia mes, IReadOnlyList<TransacaoParaModelo> transacoes)

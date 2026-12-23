@@ -12,12 +12,6 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// </summary>
 public sealed record VinculoParaModelo : ISaidaModelo
 {
-    /// <summary>As chaves do JSON que o agente lê da resposta do servidor.</summary>
-    public static class Campos
-    {
-        public const string Erro = "erro";
-    }
-
     [JsonPropertyName("transacao")]
     public TransacaoParaModelo? Transacao { get; }
 
@@ -32,7 +26,7 @@ public sealed record VinculoParaModelo : ISaidaModelo
     [JsonPropertyName("valorProjetado")]
     public decimal? ValorProjetado { get; }
 
-    [JsonPropertyName(Campos.Erro)]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     /// <summary>

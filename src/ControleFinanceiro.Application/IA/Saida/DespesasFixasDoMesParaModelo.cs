@@ -13,7 +13,7 @@ public sealed record DespesasFixasDoMesParaModelo : ISaidaModelo
     [JsonPropertyName("despesasFixas")]
     public IReadOnlyList<DespesaFixaParaModelo>? DespesasFixas { get; }
 
-    [JsonPropertyName("erro")]
+    [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
     private DespesasFixasDoMesParaModelo(MesReferencia mes, IReadOnlyList<DespesaFixaParaModelo> despesasFixas)

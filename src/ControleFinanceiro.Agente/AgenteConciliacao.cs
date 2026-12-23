@@ -2,6 +2,7 @@ using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Ferramentas;
 using ControleFinanceiro.Agente.Servidor;
 using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using ModelContextProtocol.Client;
 
@@ -26,15 +27,15 @@ public sealed class AgenteConciliacao
 
     /// <summary>
     /// Concilia o mês. As sugestões aceitas vão ao destino que o host registrou, durante a conversa; falha quando o servidor não anuncia as
-    /// ferramentas permitidas ou a conversa não termina.
+    /// ferramentas permitidas, uma listagem falha ou a conversa não termina.
     /// </summary>
-    public async Task<Result<RelatoConciliacao>> ConciliarAsync(int mes, int ano, CancellationToken cancellationToken)
+    public async Task<Result<RelatoConciliacao>> ConciliarAsync(MesReferencia mes, CancellationToken cancellationToken)
     {
         await using McpClient cliente = await _servidorConciliacao.ConectarAsync(cancellationToken);
         IList<McpClientTool> anunciadas = await cliente.ListToolsAsync(cancellationToken: cancellationToken);
 
         return await FerramentasPermitidas
             .Selecionar(anunciadas)
-            .Bind(ferramentas => _conversaConciliacao.ConciliarAsync(mes, ano, ferramentas, _destinoSugestoes, cancellationToken));
+            .Bind(ferramentas => _conversaConciliacao.ConciliarAsync(mes, ferramentas, _destinoSugestoes, cancellationToken));
     }
 }

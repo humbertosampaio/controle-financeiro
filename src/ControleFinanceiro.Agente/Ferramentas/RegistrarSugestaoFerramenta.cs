@@ -60,8 +60,10 @@ public sealed class RegistrarSugestaoFerramenta
             ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca, criterios, motivo);
         if (sugestao.IsFailure)
             return RegistroSugestaoParaModelo.Recusado(sugestao.Error);
-        if (!await VinculoAceitoAsync(idTransacao, idDespesa, cancellationToken))
-            return RegistroSugestaoParaModelo.Recusado(MotivoRecusaSugestao.VinculoIncompativel);
+
+        UnitResult<MotivoRecusaSugestao> previa = await ConferirPreviaAsync(sugestao.Value, cancellationToken);
+        if (previa.IsFailure)
+            return RegistroSugestaoParaModelo.Recusado(previa.Error);
 
         await _destinoSugestoes.EntregarAsync(sugestao.Value, cancellationToken);
         _estado.RegistrarAceita(sugestao.Value);
@@ -77,14 +79,26 @@ public sealed class RegistrarSugestaoFerramenta
             .Match(_ => RegistroSugestaoParaModelo.Aceito(), RegistroSugestaoParaModelo.Recusado);
     }
 
-    /// <summary>A prévia do servidor aceita o par quando devolve o vínculo, e não o erro. O resultado não vai ao modelo.</summary>
-    private async Task<bool> VinculoAceitoAsync(Guid idTransacao, Guid idDespesa, CancellationToken cancellationToken)
+    /// <summary>
+    /// A prévia do servidor aceita o par quando devolve o vínculo, e o recusa quando devolve o erro. Sem JSON, ou com
+    /// exceção, o servidor falhou, e a transação fica anotada como não conferida. O resultado não vai ao modelo.
+    /// </summary>
+    private async Task<UnitResult<MotivoRecusaSugestao>> ConferirPreviaAsync(SugestaoVinculo sugestao, CancellationToken cancellationToken)
     {
-        AIFunctionArguments argumentos = new() { [Tools.Parametros.IdTransacao] = idTransacao, [Tools.Parametros.IdDespesa] = idDespesa };
-        object? resultado = await _preverVinculo.InvokeAsync(argumentos, cancellationToken);
-        JsonObject? vinculo = ResultadoFerramentaServidor.Ler(resultado);
+        AIFunctionArguments argumentos = new()
+        {
+            [Tools.Parametros.IdTransacao] = sugestao.IdTransacao.Value,
+            [Tools.Parametros.IdDespesa] = sugestao.IdDespesa.Value,
+        };
+        Result<object?> resultado = await ChamadaServidor.ChamarAsync(_preverVinculo, argumentos, cancellationToken);
+        JsonObject? vinculo = resultado.IsSuccess ? ResultadoFerramentaServidor.Ler(resultado.Value) : null;
+        if (vinculo is null)
+        {
+            _estado.RegistrarPreviaIndisponivel(sugestao.IdTransacao);
+            return MotivoRecusaSugestao.PreviaIndisponivel;
+        }
 
-        return vinculo is not null && vinculo[VinculoParaModelo.Campos.Erro] is null;
+        return UnitResult.SuccessIf(vinculo[ErroParaModelo.Campos.Erro] is null, MotivoRecusaSugestao.VinculoIncompativel);
     }
 
     private static AIFunctionFactoryOptions Opcoes(string nome, string descricao)
