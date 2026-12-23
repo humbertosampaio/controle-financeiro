@@ -11,7 +11,7 @@ public readonly partial struct IdParcelaDespesa
     private static Validation Validate(Guid input) => Id.Validar(input);
 }
 
-public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
+public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>, IComparable<ParcelaDespesa>
 {
     public int NumeroParcela { get; private set; }
     public Pagamento Pagamento { get; private set; } = null!;
@@ -49,6 +49,22 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
         NumeroParcela = numeroParcela;
         Pagamento = pagamento;
     }
+
+    /// <summary>
+    /// Compara pelo número, a ordem das parcelas numa compra, e desempata pelo id, para só a própria parcela empatar.
+    /// </summary>
+    public int CompareTo(ParcelaDespesa? other)
+    {
+        if (other is null)
+            return 1;
+
+        int porNumero = NumeroParcela.CompareTo(other.NumeroParcela);
+        return porNumero != 0 ? porNumero : Id.CompareTo(other.Id);
+    }
+
+    /// <summary>A mesma ordem quando a comparação vem pela base, que sozinha compararia pelo id.</summary>
+    public override int CompareTo(Entity<IdParcelaDespesa>? other) =>
+        other is ParcelaDespesa parcela ? CompareTo(parcela) : base.CompareTo(other);
 
     internal static ParcelaDespesa CriarPendente(int numeroParcela, VencimentoFatura vencimento, ReaisPositivo valor)
     {

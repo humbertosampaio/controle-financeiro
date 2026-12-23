@@ -45,6 +45,23 @@ public sealed class DespesaParceladaTests
     }
 
     [Theory, DomainAutoData]
+    public void Parcelas_Quando_Ordenadas_Deve_SeguirONumero([Frozen] IdUsuario idUsuario, Cartao cartao)
+    {
+        IEnumerable<ParcelaDespesa> parcelasForaOrdem = Parcelar(idUsuario, cartao, numero: 3, total: 10).Parcelas.Shuffle();
+
+        parcelasForaOrdem.Order().Select(p => p.NumeroParcela).Should().Equal(Enumerable.Range(start: 1, count: 10));
+    }
+
+    [Theory, DomainAutoData]
+    public void Parcelas_Quando_MesmoNumeroEmComprasDiferentes_Deve_DesempatarPeloId([Frozen] IdUsuario idUsuario, Cartao cartao)
+    {
+        ParcelaDespesa parcela = Parcelar(idUsuario, cartao, numero: 1, total: 2).Parcelas[0];
+        ParcelaDespesa parcelaMesmoNumero = Parcelar(idUsuario, cartao, numero: 1, total: 2).Parcelas[0];
+
+        parcela.CompareTo(parcelaMesmoNumero).Should().Be(parcela.Id.CompareTo(parcelaMesmoNumero.Id)).And.NotBe(0);
+    }
+
+    [Theory, DomainAutoData]
     public void Criar_Deve_VencerAParcelaInformadaNaDataExataDaFatura([Frozen] IdUsuario idUsuario, Cartao cartao)
     {
         DespesaParcelada result = Parcelar(idUsuario, cartao, numero: 3, total: 10);

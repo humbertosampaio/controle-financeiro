@@ -548,7 +548,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         corpo.Conexoes[1].Cartoes.Single().Faturas!.Novas.Single().Importacao!;
 
     private static Pagamento[] ObterPagamentos(DespesaParcelada despesa) =>
-        despesa.Parcelas.OrderBy(p => p.NumeroParcela).Select(p => p.Pagamento).ToArray();
+        despesa.Parcelas.Order().Select(p => p.Pagamento).ToArray();
 
     /// <summary>
     /// O usuário cadastrado, com os beneficiários das <paramref name="faturas"/> e a Pluggy simulada trazendo o cartão

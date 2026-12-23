@@ -155,11 +155,11 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         gravada.Parcelas.Should().HaveCount(fatura.Parcela.Total);
         gravada.Parcelas.Single(p => p.TemCobranca).Cobranca.Should().Be(new Cobranca(transacao.Id, transacao.ValorAbsoluto));
         Pagamento[] pendentes = despesa.Parcelas
-            .OrderBy(p => p.NumeroParcela)
+            .Order()
             .Select(p => p.Pagamento)
             .ToArray();
         gravada.Parcelas
-            .OrderBy(p => p.NumeroParcela)
+            .Order()
             .Select(p => p.Pagamento)
             .Should().Equal(pendentes);
     }
