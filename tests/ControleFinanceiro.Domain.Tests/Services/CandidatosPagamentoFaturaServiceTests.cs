@@ -255,7 +255,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
         Transacao saida = cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, despesasMeses: [], despesasPagasSaidas: [simples]);
 
@@ -273,7 +273,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaSaida)
     {
         Transacao cobranca = cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m)).Single();
-        VinculoTransacaoService.Vincular(cobranca, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+        VinculoTransacaoService.Vincular(cobranca, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
         Transacao pagamento = cenario.Saida(linhaPagamento, vencimento.Value.AddDays(-1), (ReaisPositivo)100m);
         PagamentoFaturaService.Pagar(pagamento, cartao, vencimento.Mes, cartao.MontarCartoesUsuario(), [adiada], despesasPagasPelaSaida: []).Should().Succeed();
         cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);

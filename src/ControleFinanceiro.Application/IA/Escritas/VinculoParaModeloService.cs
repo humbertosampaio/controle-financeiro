@@ -44,12 +44,21 @@ public sealed class VinculoParaModeloService
 
     /// <param name="idTransacao">Vem do modelo: um id que não é de transação vira erro, e não exceção.</param>
     /// <param name="idDespesa">Vem do modelo: um id que não é de despesa vira erro, e não exceção.</param>
-    public async Task<VinculoParaModelo> PreverAsync(Guid idTransacao, Guid idDespesa, CancellationToken cancellationToken)
+    /// <param name="refazerVinculoDesfeito">Se o usuário pediu para refazer o vínculo que ele desfez, que sem isso é erro.</param>
+    public async Task<VinculoParaModelo> PreverAsync(
+        Guid idTransacao,
+        Guid idDespesa,
+        bool refazerVinculoDesfeito,
+        CancellationToken cancellationToken)
     {
-        return await AplicarAsync(idTransacao, idDespesa, cancellationToken)
+        return await AplicarAsync(idTransacao, idDespesa, refazerVinculoDesfeito, cancellationToken)
             .Match(previa => previa, VinculoParaModelo.Falha);
     }
 
+    /// <summary>
+    /// Refaz também o vínculo desfeito, porque o usuário aprova a chamada: o aviso faz parte do resumo, e o resumo sem ele
+    /// não confere.
+    /// </summary>
     /// <param name="idTransacao">Vem do modelo: um id que não é de transação vira erro, e não exceção.</param>
     /// <param name="idDespesa">Vem do modelo: um id que não é de despesa vira erro, e não exceção.</param>
     /// <param name="resumo">O resumo da prévia que o usuário aprovou, nos argumentos da chamada.</param>
@@ -59,7 +68,7 @@ public sealed class VinculoParaModeloService
         string resumo,
         CancellationToken cancellationToken)
     {
-        return await AplicarAsync(idTransacao, idDespesa, cancellationToken)
+        return await AplicarAsync(idTransacao, idDespesa, refazerVinculoDesfeito: true, cancellationToken)
             .Ensure(vinculo => vinculo.ConfereResumo(resumo), ErrosParaModelo.Vinculo.ResumoDivergente)
             .Match(
                 async vinculo =>
@@ -77,6 +86,7 @@ public sealed class VinculoParaModeloService
     private async Task<Result<VinculoParaModelo, ErroParaModelo>> AplicarAsync(
         Guid idTransacao,
         Guid idDespesa,
+        bool refazerVinculoDesfeito,
         CancellationToken cancellationToken)
     {
         Maybe<Transacao> transacao = await ObterTransacaoAsync(idTransacao, cancellationToken);
@@ -88,17 +98,18 @@ public sealed class VinculoParaModeloService
             return ErrosParaModelo.Consulta.DespesaNaoEncontrada;
 
         Maybe<Despesa> despesaQueUsaGravada = await _despesas.ObterQueUsaAsync(transacao.Value, cancellationToken);
-        Maybe<Despesa> despesaQueUsaATransacao = await _visaoConciliacao.PrepararVinculoAsync(
-            transacao.Value,
-            despesa.Value,
-            despesaQueUsaGravada,
-            cancellationToken);
+        Maybe<Despesa> despesaQueUsaATransacao = _visaoConciliacao.PrepararVinculo(transacao.Value, despesa.Value, despesaQueUsaGravada);
         CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
 
         return VinculoTransacaoService
-            .Vincular(transacao.Value, despesa.Value, despesaQueUsaATransacao, cartoesDoUsuario)
+            .Vincular(
+                transacao.Value,
+                despesa.Value,
+                despesaQueUsaATransacao,
+                cartoesDoUsuario,
+                refazerVinculoDesfeito || _visaoConciliacao.IgnoraVinculosDesfeitos)
             .MapError(ErrosParaModelo.De)
-            .Map(() => VinculoParaModelo.De(transacao.Value, despesa.Value));
+            .Map(vinculo => VinculoParaModelo.De(transacao.Value, despesa.Value, vinculo.RefezVinculoDesfeito));
     }
 
     private async Task<Maybe<Transacao>> ObterTransacaoAsync(Guid idTransacao, CancellationToken cancellationToken)

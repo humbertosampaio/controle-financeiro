@@ -38,6 +38,8 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo ParcelaIncompativel = Fixo("A parcela da transação não combina com a despesa: só a despesa parcelada é cobrada por parcela, e só pela parcela da mesma compra.");
 
+        public static readonly ErroParaModelo VinculoDesfeito = Fixo($"O usuário já desfez o vínculo desta transação com esta despesa. Só o refaça se ele pedir: nesse caso, chame {Tools.PreverVinculo} de novo com {Tools.Parametros.RefazerVinculoDesfeito} verdadeiro.");
+
         public static readonly ErroParaModelo ResumoDivergente = Fixo($"O resumo não corresponde ao vínculo desses ids, e nada foi gravado: chame {Tools.PreverVinculo} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
     }
 
@@ -87,6 +89,7 @@ public static class ErrosParaModelo
             ErroTransacaoNaoEhSaida => Vinculo.TransacaoNaoEhSaida,
             ErroOrigemIncompativelComDespesa => Vinculo.OrigemIncompativel,
             ErroParcelaIncompativelComDespesa => Vinculo.ParcelaIncompativel,
+            ErroVinculoDesfeito => Vinculo.VinculoDesfeito,
             ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
             ErroFaturaPagaPorOutraSaida => PagamentoFatura.FaturaPagaPorOutraSaida,
             ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,

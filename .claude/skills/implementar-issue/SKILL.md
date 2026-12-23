@@ -82,7 +82,7 @@ Regra nova tem teste no mesmo commit, ou no seguinte quando o plano separa. Se a
 
 Ao criar uma classe de testes com muitos casos, escreva dois ou três, releia-os com o critério de [cada parâmetro precisa se justificar](../../../docs/testes-com-autofixture.md#cada-parâmetro-precisa-se-justificar) e só então replique o formato nos demais.
 
-Antes de criar um tipo no Domain, confira a forma dele com as perguntas de [a forma do tipo vem do conceito](../../../docs/padroes-de-dominio.md#7-value-objects-e-ids) (entidade, SmartEnum, value object ou `record`), mesmo que o plano já a tenha definido: a forma que o plano escolheu é desenho a conferir, e não decisão fechada, a não ser que esteja em "Decisões fechadas". Se o critério der outra forma, pergunte ao dono como na seção 4 e registre o desvio.
+Antes de criar um tipo no Domain, confira a forma dele com as perguntas de [a forma do tipo vem do conceito](../../../docs/padroes-de-dominio.md#7-value-objects-e-ids) (entidade, SmartEnum, value object ou `record`), mesmo que o plano já a tenha definido: a forma que o plano escolheu é desenho a conferir, e não decisão fechada, a não ser que esteja em "Decisões fechadas". Se o critério der outra forma, pergunte ao dono como na seção 4 e registre o desvio. O mesmo vale para o nome que "Um termo por conceito" (`src/CLAUDE.md`, "Nomes") trocar: se ele estiver em "Decisões fechadas", só muda com o dono.
 
 Num passo que escreve lógica, de qualquer camada, depois de os testes passarem e antes de mostrar o passo, releia-a com os critérios da [seção 3 dos padrões de domínio](../../../docs/padroes-de-dominio.md#3-regras-que-cruzam-agregados):
 

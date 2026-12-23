@@ -165,6 +165,23 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Post_Quando_VinculoFoiDesfeito_Deve_RefazerEApagarORegistro(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
+        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        await _api.DesfazerVinculoComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = transacao.Id.Value });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        DespesaParcelada gravada = (await _api.ObterParceladasAsync()).Single();
+        gravada.TransacoesCobranca.Should().Equal(transacao.Id);
+        gravada.VinculosDesfeitos.Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
     public async Task Post_Quando_ParcelaDaFaturaSeguinte_Deve_CobrarAParcelaSeguinteNaMesmaDespesa(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);

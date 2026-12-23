@@ -15,12 +15,18 @@ namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
 
 public sealed class VinculoParaModeloTests
 {
-    [Theory, UsuarioUnicoAutoData]
-    public void Serializar_Deve_TerSomenteOsCamposPermitidos(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    [Theory]
+    [InlineUsuarioUnicoAutoData(false)]
+    [InlineUsuarioUnicoAutoData(true)]
+    public void Serializar_Deve_TerSomenteOsCamposPermitidos(
+        bool refazVinculoDesfeito,
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
     {
         Transacao transacao = Vincular(despesa, transacoes, lancamento);
 
-        JsonObject json = VinculoParaModelo.De(transacao, despesa).Serializar();
+        JsonObject json = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("transacao", "despesa", "valorProjetado", "resumo");
     }
@@ -33,7 +39,7 @@ public sealed class VinculoParaModeloTests
     {
         Transacao transacao = Vincular(despesa, transacoes, lancamento);
 
-        JsonObject json = VinculoParaModelo.De(transacao, despesa).Serializar();
+        JsonObject json = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Serializar();
 
         VinculoLido vinculo = new(json);
         vinculo.Transacao.Id.Should().Be(transacao.Id.Value);
@@ -41,7 +47,7 @@ public sealed class VinculoParaModeloTests
         vinculo.Despesa.Mes.Should().Be(despesa.MesReferencia.ToString());
         vinculo.Despesa.Status.Should().Be(StatusPagamento.Pago.Name);
         vinculo.ValorProjetado.Should().Be(despesa.Pagamento.ValorProjetado);
-        vinculo.Resumo.Should().Be(VinculoParaModelo.De(transacao, despesa).Resumo);
+        vinculo.Resumo.Should().Be(VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Resumo);
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -53,7 +59,7 @@ public sealed class VinculoParaModeloTests
     {
         Transacao transacao = Cobrar(despesa, cartao, transacoes, lancamento);
 
-        JsonObject json = VinculoParaModelo.De(transacao, despesa).Serializar();
+        JsonObject json = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Serializar();
 
         VinculoLido vinculo = new(json);
         vinculo.Despesa.Status.Should().Be(StatusPagamento.Pendente.Name);
@@ -75,7 +81,7 @@ public sealed class VinculoParaModeloTests
     {
         Transacao transacao = Vincular(despesa, transacoes, lancamento);
 
-        string? resumo = VinculoParaModelo.De(transacao, despesa).Resumo;
+        string? resumo = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Resumo;
 
         resumo.Should()
             .Contain(ComEspacosComuns(transacao.ValorAbsoluto.ToString()))
@@ -92,7 +98,7 @@ public sealed class VinculoParaModeloTests
     {
         Transacao transacao = Vincular(despesa, transacoes, lancamento);
 
-        string? resumo = VinculoParaModelo.De(transacao, despesa).Resumo;
+        string? resumo = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Resumo;
 
         resumo.Should().StartWith("A saída de").And.Contain(", paga a despesa ");
     }
@@ -106,9 +112,29 @@ public sealed class VinculoParaModeloTests
     {
         Transacao transacao = Cobrar(despesa, cartao, transacoes, lancamento);
 
-        string? resumo = VinculoParaModelo.De(transacao, despesa).Resumo;
+        string? resumo = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Resumo;
 
         resumo.Should().StartWith("A compra de").And.Contain(", cobra a despesa ");
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Resumo_Quando_RefazVinculoDesfeito_Deve_TerminarComOAviso(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    {
+        Transacao transacao = Vincular(despesa, transacoes, lancamento);
+        string? resumoSemAviso = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Resumo;
+
+        string? resumo = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: true).Resumo;
+
+        resumo.Should().Be($"{resumoSemAviso} Atenção: este vínculo já tinha sido desfeito e está sendo refeito.");
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void ConfereResumo_Quando_ResumoSemOAviso_Deve_NaoConferir(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    {
+        Transacao transacao = Vincular(despesa, transacoes, lancamento);
+        string resumoSemAviso = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Resumo!;
+
+        VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: true).ConfereResumo(resumoSemAviso).Should().BeFalse();
     }
 
     [Theory]
@@ -127,7 +153,7 @@ public sealed class VinculoParaModeloTests
         DespesaSimples despesa = fixture.Create<DespesaSimples>();
         Transacao transacao = Vincular(despesa, transacoes, lancamento.ComTextos(comDocumento, $"FULANO {documentos.Em(forma)}"));
 
-        string? resumo = VinculoParaModelo.De(transacao, despesa).Resumo;
+        string? resumo = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Resumo;
 
         resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"LOJA {documentos.Mascarado(forma)}");
     }
@@ -138,7 +164,7 @@ public sealed class VinculoParaModeloTests
     {
         Transacao transacao = Vincular(despesa, transacoes, lancamento);
 
-        string? resumo = VinculoParaModelo.De(transacao, despesa).Resumo;
+        string? resumo = VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false).Resumo;
 
         resumo.Should().NotContain(EspacoNaoSeparavel);
     }
@@ -146,7 +172,7 @@ public sealed class VinculoParaModeloTests
     [Theory, UsuarioUnicoAutoData]
     public void ConfereResumo_Quando_ResumoIgual_Deve_Conferir(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
-        VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa);
+        VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa, refazVinculoDesfeito: false);
 
         vinculo.ConfereResumo(vinculo.Resumo!).Should().BeTrue();
     }
@@ -157,7 +183,7 @@ public sealed class VinculoParaModeloTests
         TransacoesDeTeste transacoes,
         LancamentoConta lancamento)
     {
-        VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa);
+        VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa, refazVinculoDesfeito: false);
 
         vinculo.ConfereResumo($" {vinculo.Resumo!.Replace(" ", EspacoNaoSeparavel, StringComparison.Ordinal)} ").Should().BeTrue();
     }
@@ -165,7 +191,7 @@ public sealed class VinculoParaModeloTests
     [Theory, UsuarioUnicoAutoData]
     public void ConfereResumo_Quando_ResumoAlterado_Deve_NaoConferir(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
-        VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa);
+        VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa, refazVinculoDesfeito: false);
 
         vinculo.ConfereResumo(vinculo.Resumo!.Replace("despesa", "despesas", StringComparison.Ordinal)).Should().BeFalse();
     }
@@ -181,7 +207,7 @@ public sealed class VinculoParaModeloTests
     {
         Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
 
-        Action act = () => VinculoParaModelo.De(transacao, despesa);
+        Action act = () => VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesa");
     }
@@ -203,14 +229,14 @@ public sealed class VinculoParaModeloTests
             categoriaBanco: null,
             lancamento.Identidade);
         Transacao transacao = transacoes.DoCartao(cartao, compra);
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
         return transacao;
     }
 
     private static Transacao Vincular(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
         Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
-        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Should().Succeed();
+        VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
         return transacao;
     }
 }

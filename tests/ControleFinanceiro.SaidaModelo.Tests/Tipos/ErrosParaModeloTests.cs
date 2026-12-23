@@ -32,6 +32,7 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura,
         ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida,
         ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente,
+        ErrosParaModelo.Vinculo.VinculoDesfeito,
         ErrosParaModelo.Vinculo.ResumoDivergente,
         ErrosParaModelo.PagamentoFatura.ResumoDivergente,
         ErrosParaModelo.Sincronizacao.PeriodoIncompleto,
@@ -50,6 +51,7 @@ public sealed class ErrosParaModeloTests
         { ErroTransacaoNaoEhSaida.Instancia, ErrosParaModelo.Vinculo.TransacaoNaoEhSaida },
         { ErroOrigemIncompativelComDespesa.Instancia, ErrosParaModelo.Vinculo.OrigemIncompativel },
         { ErroParcelaIncompativelComDespesa.Instancia, ErrosParaModelo.Vinculo.ParcelaIncompativel },
+        { ErroVinculoDesfeito.Instancia, ErrosParaModelo.Vinculo.VinculoDesfeito },
         { ErroTransacaoPagaOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura },
         { ErroFaturaPagaPorOutraSaida.Instancia, ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida },
         { ErroFaturaSemCobrancaPendente.Instancia, ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente },
@@ -88,7 +90,7 @@ public sealed class ErrosParaModeloTests
         LancamentoConta lancamento)
     {
         Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
-        Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: [])).Error;
+        Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Error;
 
         ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Vinculo.TransacaoJaVinculada);
     }

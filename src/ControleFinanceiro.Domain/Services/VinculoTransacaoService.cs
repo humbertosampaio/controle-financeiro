@@ -22,16 +22,21 @@ public static class VinculoTransacaoService
     /// <param name="cartoesDoUsuario">
     /// Todos os cartões do usuário, entre eles o da despesa adiada: a compra de outro cartão da mesma fatura também a cobra.
     /// </param>
+    /// <param name="refazerVinculoDesfeito">
+    /// Se o vínculo que o usuário desfez pode ser refeito. Só passa verdadeiro quem vincula a pedido dele e a avaliação do
+    /// agente, que ignora os vínculos desfeitos e nunca grava; senão, esse vínculo falha com <see cref="ErroVinculoDesfeito"/>.
+    /// </param>
     /// <exception cref="ArgumentException">
     /// Quando a transação, a despesa que a usa ou um cartão é de outro usuário, ou quando o cartão da despesa adiada não está
     /// na lista: é bug de quem chama.
     /// </exception>
     /// <exception cref="InvalidOperationException">Quando o tipo da despesa não tem regra de vínculo.</exception>
-    public static UnitResult<Erro> Vincular(
+    public static Result<VinculoTransacao, Erro> Vincular(
         Transacao transacao,
         Despesa despesa,
         Maybe<Despesa> despesaQueUsaATransacao,
-        CartoesUsuario cartoesDoUsuario)
+        CartoesUsuario cartoesDoUsuario,
+        bool refazerVinculoDesfeito)
     {
         transacao.ConferirDono(despesa.IdUsuario, nameof(transacao));
 
@@ -48,37 +53,45 @@ public static class VinculoTransacaoService
 
         return despesa switch
         {
-            DespesaSimples simples => VincularSimples(transacao, simples),
-            DespesaAdiada adiada => VincularAdiada(transacao, adiada, cartoesDoUsuario),
-            DespesaParcelada parcelada => VincularParcelada(transacao, parcelada),
+            DespesaSimples simples => VincularSimples(transacao, simples, refazerVinculoDesfeito),
+            DespesaAdiada adiada => VincularAdiada(transacao, adiada, cartoesDoUsuario, refazerVinculoDesfeito),
+            DespesaParcelada parcelada => VincularParcelada(transacao, parcelada, refazerVinculoDesfeito),
             _ => throw new InvalidOperationException($"Despesa sem regra de vínculo: {despesa.GetType().Name}"),
         };
     }
 
     /// <summary>Só a saída da conta paga a simples. A parcela do cartão falha pela parcela, e a compra à vista, pela origem.</summary>
-    private static UnitResult<Erro> VincularSimples(Transacao transacao, DespesaSimples simples)
+    private static Result<VinculoTransacao, Erro> VincularSimples(Transacao transacao, DespesaSimples simples, bool refazerVinculoDesfeito)
     {
         return transacao switch
         {
-            TransacaoConta saidaConta => simples.PagarCom(saidaConta.Id, saidaConta.Data, saidaConta.ValorAbsoluto),
+            TransacaoConta saidaConta => simples.PagarCom(saidaConta.Id, saidaConta.Data, saidaConta.ValorAbsoluto, refazerVinculoDesfeito),
             TransacaoCartao { EhParcelada: true } => ErroParcelaIncompativelComDespesa.Instancia,
             TransacaoCartao => ErroOrigemIncompativelComDespesa.Instancia,
             _ => throw TransacaoSemRegra(transacao),
         };
     }
 
-    private static UnitResult<Erro> VincularAdiada(Transacao transacao, DespesaAdiada adiada, CartoesUsuario cartoesDoUsuario)
+    private static Result<VinculoTransacao, Erro> VincularAdiada(
+        Transacao transacao,
+        DespesaAdiada adiada,
+        CartoesUsuario cartoesDoUsuario,
+        bool refazerVinculoDesfeito)
     {
         return transacao switch
         {
-            TransacaoCartao compra => VincularAdiada(compra, adiada, cartoesDoUsuario),
+            TransacaoCartao compra => VincularAdiada(compra, adiada, cartoesDoUsuario, refazerVinculoDesfeito),
             TransacaoConta => ErroOrigemIncompativelComDespesa.Instancia,
             _ => throw TransacaoSemRegra(transacao),
         };
     }
 
     /// <remarks>A compra de qualquer cartão da fatura em que a despesa vence a cobra, como os finais do C6.</remarks>
-    private static UnitResult<Erro> VincularAdiada(TransacaoCartao compra, DespesaAdiada adiada, CartoesUsuario cartoesDoUsuario)
+    private static Result<VinculoTransacao, Erro> VincularAdiada(
+        TransacaoCartao compra,
+        DespesaAdiada adiada,
+        CartoesUsuario cartoesDoUsuario,
+        bool refazerVinculoDesfeito)
     {
         if (compra.EhParcelada)
             return ErroParcelaIncompativelComDespesa.Instancia;
@@ -88,15 +101,15 @@ public static class VinculoTransacaoService
         if (!fatura.Contem(compra.IdCartao))
             return ErroOrigemIncompativelComDespesa.Instancia;
 
-        return adiada.CobrarCom(new Cobranca(compra.Id, compra.ValorAbsoluto));
+        return adiada.CobrarCom(new Cobranca(compra.Id, compra.ValorAbsoluto), refazerVinculoDesfeito);
     }
 
     /// <summary>Só a parcela do cartão cobra a parcelada: a saída da conta não traz parcela.</summary>
-    private static UnitResult<Erro> VincularParcelada(Transacao transacao, DespesaParcelada parcelada)
+    private static Result<VinculoTransacao, Erro> VincularParcelada(Transacao transacao, DespesaParcelada parcelada, bool refazerVinculoDesfeito)
     {
         return transacao switch
         {
-            TransacaoCartao compra => VincularParcelada(compra, parcelada),
+            TransacaoCartao compra => VincularParcelada(compra, parcelada, refazerVinculoDesfeito),
             TransacaoConta => ErroParcelaIncompativelComDespesa.Instancia,
             _ => throw TransacaoSemRegra(transacao),
         };
@@ -108,7 +121,7 @@ public static class VinculoTransacaoService
     /// cartão, data, total e número, e a parcela de texto ainda sem alias pode ser ligada à mão. Interno para a
     /// <see cref="ConciliacaoParcelasService"/>, que já conferiu o usuário, a saída e a transação livre.
     /// </remarks>
-    internal static UnitResult<Erro> VincularParcelada(TransacaoCartao compra, DespesaParcelada parcelada)
+    internal static Result<VinculoTransacao, Erro> VincularParcelada(TransacaoCartao compra, DespesaParcelada parcelada, bool refazerVinculoDesfeito)
     {
         if (compra.Parcela is not Parcela parcela)
             return ErroParcelaIncompativelComDespesa.Instancia;
@@ -119,42 +132,26 @@ public static class VinculoTransacaoService
         if (!parcelada.EhDaCompra(ChaveCompraParcelada.DaTransacao(compra, parcelada.IdBeneficiario)))
             return ErroParcelaIncompativelComDespesa.Instancia;
 
-        return parcelada.CobrarParcela(parcela, new Cobranca(compra.Id, compra.ValorAbsoluto));
+        return parcelada.CobrarParcela(parcela, new Cobranca(compra.Id, compra.ValorAbsoluto), refazerVinculoDesfeito);
     }
 
     /// <summary>
     /// Desfaz o que a transação fez na despesa, pela origem dela: a compra do cartão perde a cobrança, e a saída da conta
     /// deixa de pagar. É a mesma regra das buscas <see cref="Despesa.PagamentoCobradoPor"/> e
-    /// <see cref="Despesa.PagamentosRealizadosPor"/>.
+    /// <see cref="Despesa.PagamentosRealizadosPor"/>. A despesa registra o vínculo como desfeito.
     /// </summary>
+    /// <remarks>Por enquanto, só a simples é paga por uma saída da conta.</remarks>
     /// <exception cref="ArgumentException">Quando a transação é de outro usuário: é bug de quem chama.</exception>
-    public static UnitResult<Erro> Desvincular(Transacao transacao, Despesa despesa)
+    public static UnitResult<Erro> DesfazerVinculo(Transacao transacao, Despesa despesa)
     {
         transacao.ConferirDono(despesa.IdUsuario, nameof(transacao));
 
         return transacao switch
         {
-            TransacaoConta saidaConta => DesfazerPagamento(saidaConta.Id, despesa),
-            TransacaoCartao compra => DesfazerCobranca(compra.Id, despesa),
+            TransacaoConta when despesa is not DespesaSimples => ErroTransacaoNaoPagouADespesa.Instancia,
+            TransacaoCartao when despesa is DespesaSimples => ErroTransacaoNaoCobrouADespesa.Instancia,
+            TransacaoConta or TransacaoCartao => despesa.DesfazerVinculo(transacao.Id),
             _ => throw TransacaoSemRegra(transacao),
-        };
-    }
-
-    /// <remarks>Por enquanto, só a simples é paga por uma saída da conta.</remarks>
-    private static UnitResult<Erro> DesfazerPagamento(IdTransacao idTransacao, Despesa despesa)
-    {
-        return despesa is DespesaSimples simples
-            ? simples.DesfazerPagamento(idTransacao)
-            : ErroTransacaoNaoPagouADespesa.Instancia;
-    }
-
-    private static UnitResult<Erro> DesfazerCobranca(IdTransacao idTransacao, Despesa despesa)
-    {
-        return despesa switch
-        {
-            DespesaAdiada adiada => adiada.DesfazerCobranca(idTransacao),
-            DespesaParcelada parcelada => parcelada.DesfazerCobranca(idTransacao),
-            _ => ErroTransacaoNaoCobrouADespesa.Instancia,
         };
     }
 

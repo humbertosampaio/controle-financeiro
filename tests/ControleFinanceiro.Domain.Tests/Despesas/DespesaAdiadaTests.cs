@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -322,6 +323,44 @@ public sealed class DespesaAdiadaTests
         sut.AguardaVinculoReaberto(sut.MesReferencia).Should().BeFalse();
     }
 
+    [Theory, PagaPelaFaturaAutoData]
+    public void ReabrirConciliacao_Quando_Cobrada_Deve_TirarACobranca(
+        [Frozen] Cartao cartao,
+        DespesaAdiada modelo,
+        IdDespesaRecorrente idDespesaRecorrente,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra)
+    {
+        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        Cobrar(sut, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+
+        UnitResult<Erro> result = sut.ReabrirConciliacao();
+
+        result.Should().Succeed();
+        sut.Cobranca.Should().BeNull();
+        sut.AguardaVinculo(sut.MesReferencia).Should().BeTrue();
+    }
+
+    [Theory, PagaPelaFaturaAutoData]
+    public void ReabrirConciliacao_Quando_PagaPelaFatura_Deve_VoltarAPendenteSemCobranca(
+        [Frozen] Cartao cartao,
+        DespesaAdiada modelo,
+        IdDespesaRecorrente idDespesaRecorrente,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        Pagamento pendente = sut.Pagamento;
+        CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
+
+        UnitResult<Erro> result = sut.ReabrirConciliacao();
+
+        result.Should().Succeed();
+        sut.Cobranca.Should().BeNull();
+        sut.Pagamento.Should().Be(pendente);
+    }
+
     /// <returns>A saída da conta que pagou a fatura.</returns>
     private static TransacaoConta CobrarEPagar(DespesaAdiada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra, SaidaDeTeste pagamento)
     {
@@ -335,7 +374,7 @@ public sealed class DespesaAdiadaTests
 
     private static void Cobrar(DespesaAdiada despesa, Cartao cartao, Transacao compra)
     {
-        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario()).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
     }
 
     /// <summary>Tudo sai do mesmo usuário e na mesma data, para a compra cair no mês de vencimento da despesa.</summary>

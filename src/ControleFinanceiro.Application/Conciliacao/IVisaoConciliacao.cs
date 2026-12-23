@@ -11,6 +11,9 @@ namespace ControleFinanceiro.Application.Conciliacao;
 /// </summary>
 public interface IVisaoConciliacao
 {
+    /// <summary>Se a prévia aceita o vínculo que o usuário já desfez, mesmo sem ele pedir para refazê-lo.</summary>
+    bool IgnoraVinculosDesfeitos { get; }
+
     /// <summary>Se a saída ainda espera o vínculo com uma despesa, dadas as despesas que já a usam.</summary>
     bool TransacaoAguardaVinculo(Transacao saida, IReadOnlyCollection<Despesa> despesasQueUsam);
 
@@ -22,9 +25,5 @@ public interface IVisaoConciliacao
     /// nela. Quem chama decide se grava.
     /// </summary>
     /// <param name="despesaQueUsaATransacao">A despesa que usa a transação no estado gravado, se houver.</param>
-    Task<Maybe<Despesa>> PrepararVinculoAsync(
-        Transacao transacao,
-        Despesa despesa,
-        Maybe<Despesa> despesaQueUsaATransacao,
-        CancellationToken cancellationToken);
+    Maybe<Despesa> PrepararVinculo(Transacao transacao, Despesa despesa, Maybe<Despesa> despesaQueUsaATransacao);
 }

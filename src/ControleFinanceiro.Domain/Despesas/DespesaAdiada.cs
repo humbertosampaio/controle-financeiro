@@ -170,7 +170,10 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a transação. Cobrar não paga: o
     /// pagamento continua como está.
     /// </summary>
-    internal UnitResult<Erro> CobrarCom(Cobranca cobranca)
+    internal Result<VinculoTransacao, Erro> CobrarCom(Cobranca cobranca, bool refazerVinculoDesfeito) =>
+        Vincular(cobranca.IdTransacao, refazerVinculoDesfeito, () => CobrarComCore(cobranca));
+
+    private UnitResult<Erro> CobrarComCore(Cobranca cobranca)
     {
         if (Cobranca is not null)
             return ErroDespesaJaCobrada.Instancia;
@@ -179,11 +182,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         return UnitResult.Success<Erro>();
     }
 
-    /// <summary>
-    /// Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a origem da transação. A despesa já paga
-    /// pela fatura falha com <see cref="ErroDespesaJaPaga"/>.
-    /// </summary>
-    internal UnitResult<Erro> DesfazerCobranca(IdTransacao idTransacao)
+    /// <summary>Tira a cobrança. A despesa já paga pela fatura falha com <see cref="ErroDespesaJaPaga"/>.</summary>
+    protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao)
     {
         if (Cobranca?.IdTransacao != idTransacao)
             return ErroTransacaoNaoCobrouADespesa.Instancia;
@@ -220,7 +220,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     UnitResult<Erro> IDespesaDoCartao.DesfazerPagamento(IdTransacao idSaida) => Pagamento.Reabrir(idSaida).Map(p => Pagamento = p);
 
     /// <summary>A adiada paga pela fatura volta a pendente, para a cobrança poder sair; a que não foi paga fica como está.</summary>
-    internal override UnitResult<Erro> PrepararReabertura()
+    protected override UnitResult<Erro> DesfazerPagamentoFaturaCore()
     {
         return Pagamento.IdTransacao is IdTransacao saidaFatura
             ? ((IDespesaDoCartao)this).DesfazerPagamento(saidaFatura)

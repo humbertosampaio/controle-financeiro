@@ -8,7 +8,7 @@ using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 
-/// <summary>O pagamento da fatura pela rota, compartilhado pelos testes de pagar a fatura e de desvincular.</summary>
+/// <summary>O pagamento da fatura pela rota, compartilhado pelos testes de pagar a fatura e de desfazer o vínculo.</summary>
 internal static class PagamentoFaturaExtensions
 {
     extension(PagarFaturaRequest requisicao)

@@ -52,7 +52,12 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
         Maybe<Despesa> despesaQueUsaATransacao = await _despesaRepository.ObterQueUsaAsync(transacao.Value, ct);
         CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
 
-        UnitResult<Erro> vinculo = VinculoTransacaoService.Vincular(transacao.Value, despesa.Value, despesaQueUsaATransacao, cartoesDoUsuario);
+        Result<VinculoTransacao, Erro> vinculo = VinculoTransacaoService.Vincular(
+            transacao.Value,
+            despesa.Value,
+            despesaQueUsaATransacao,
+            cartoesDoUsuario,
+            refazerVinculoDesfeito: true);
         if (vinculo.IsFailure)
         {
             await EnviarErroAsync(vinculo.Error, ct);
@@ -97,7 +102,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
 
         switch (erro)
         {
-            case ErroTransacaoJaVinculada or ErroDespesaJaPaga or ErroDespesaJaCobrada:
+            case ErroTransacaoJaVinculada or ErroDespesaJaPaga or ErroDespesaJaCobrada or ErroVinculoDesfeito:
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;
 

@@ -12,7 +12,8 @@ namespace ControleFinanceiro.Domain.Services;
 /// Liga cada saída parcelada sem vínculo à parcela de mesmo número da mesma compra, reconhecida pela
 /// <see cref="ChaveCompraParcelada"/>, que passa a ser a cobrança da parcela. A saída cujo texto ainda não é alias de
 /// nenhum beneficiário espera o alias. Só vincula: não cria despesa, não altera transação e não toca nas cobranças
-/// existentes. A idempotência vem do estado, porque só entram transação livre e parcela sem cobrança.
+/// existentes. A idempotência vem do estado, porque só entram transação livre e parcela sem cobrança. O vínculo desfeito
+/// não é refeito.
 /// </summary>
 public static class ConciliacaoParcelasService
 {
@@ -61,21 +62,16 @@ public static class ConciliacaoParcelasService
             .Map(idBeneficiario => (ParcelaDaCompra.DaTransacao(transacao, idBeneficiario), transacao));
     }
 
-    /// <summary>
-    /// A parcela que nasceu paga também é vaga: recebe a cobrança, que liga a compra a ela, e o valor vigente continua o
-    /// efetivo.
-    /// </summary>
     private static IEnumerable<Vaga> VagasDe(IEnumerable<DespesaParcelada> parceladas, ParcelaDaCompra parcela)
     {
         return parceladas
-            .Where(d => d.EhDaCompra(parcela.Chave))
-            .Select(d => new Vaga(d, d.ParcelaNumero(parcela.Numero)))
-            .Where(vaga => !vaga.Parcela.TemCobranca);
+            .Select(d => d.ObterParcelaSemCobranca(parcela).Map(p => new Vaga(d, p)))
+            .Choose();
     }
 
     private static void Vincular(Vinculo vinculo)
     {
-        UnitResult<Erro> result = VinculoTransacaoService.VincularParcelada(vinculo.Transacao, vinculo.Despesa);
+        Result<VinculoTransacao, Erro> result = VinculoTransacaoService.VincularParcelada(vinculo.Transacao, vinculo.Despesa, refazerVinculoDesfeito: false);
 
         // O agrupamento já garante o usuário, a saída e a transação livre, que o Vincular conferiria antes do VincularParcelada.
         if (result.IsFailure)

@@ -47,12 +47,13 @@ public sealed record VinculoParaModelo : ISaidaModelo
         DocumentoMascarado descricaoDespesa,
         MesReferencia mes,
         DocumentoMascarado sujeito,
-        DocumentoMascarado efeito)
+        DocumentoMascarado efeito,
+        bool refazVinculoDesfeito)
     {
         Transacao = transacao;
         Despesa = despesa;
         ValorProjetado = valorProjetado;
-        Resumo = MontarResumo(dataTransacao, valorTransacao, descricaoTransacao, contraparteTransacao, descricaoDespesa, mes, valorProjetado, sujeito, efeito);
+        Resumo = MontarResumo(dataTransacao, valorTransacao, descricaoTransacao, contraparteTransacao, descricaoDespesa, mes, valorProjetado, sujeito, efeito, refazVinculoDesfeito);
     }
 
     private VinculoParaModelo(ErroParaModelo erro)
@@ -61,8 +62,9 @@ public sealed record VinculoParaModelo : ISaidaModelo
     }
 
     /// <param name="despesa">A despesa já vinculada à transação.</param>
+    /// <param name="refazVinculoDesfeito">Se o usuário já tinha desfeito este vínculo: o resumo o avisa.</param>
     /// <exception cref="ArgumentException">Quando a transação não cobrou nem pagou nenhum pagamento da despesa.</exception>
-    public static VinculoParaModelo De(Transacao transacao, Despesa despesa)
+    public static VinculoParaModelo De(Transacao transacao, Despesa despesa, bool refazVinculoDesfeito)
     {
         Maybe<Pagamento> cobrado = despesa.PagamentoCobradoPor(transacao.Id);
         Pagamento pagamento = (cobrado.HasValue ? cobrado : despesa.PagamentosRealizadosPor(transacao.Id).TryFirst())
@@ -84,7 +86,8 @@ public sealed record VinculoParaModelo : ISaidaModelo
             (DocumentoMascarado)despesa.Descricao,
             pagamento.MesReferencia,
             sujeito,
-            efeito);
+            efeito,
+            refazVinculoDesfeito);
     }
 
     public static VinculoParaModelo Falha(ErroParaModelo erro) => new(erro);
@@ -101,13 +104,15 @@ public sealed record VinculoParaModelo : ISaidaModelo
         MesReferencia mes,
         Reais valorProjetado,
         DocumentoMascarado sujeito,
-        DocumentoMascarado efeito)
+        DocumentoMascarado efeito,
+        bool refazVinculoDesfeito)
     {
         string contraparte = contraparteTransacao.TemConteudo ? $" ({contraparteTransacao})" : string.Empty;
+        string aviso = refazVinculoDesfeito ? " Atenção: este vínculo já tinha sido desfeito e está sendo refeito." : string.Empty;
 
         return ResumoAprovado.Normalizar(
             $"{sujeito} de {valorTransacao} em {dataTransacao.ToStringPtBr()}, "
             + $"\"{descricaoTransacao.ConteudoOuVazio}\"{contraparte}, {efeito} a despesa \"{descricaoDespesa.ConteudoOuVazio}\" "
-            + $"de {mes}, com valor previsto de {valorProjetado}.");
+            + $"de {mes}, com valor previsto de {valorProjetado}.{aviso}");
     }
 }

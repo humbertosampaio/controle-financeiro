@@ -32,6 +32,19 @@ internal static class ClienteMcpExtensions
                 new Dictionary<string, object?> { ["idTransacao"] = idTransacao, ["idDespesa"] = idDespesa });
         }
 
+        /// <summary>Chama a prévia como o modelo a chama quando o usuário pede para refazer o vínculo que desfez.</summary>
+        public ValueTask<CallToolResult> PreverRefazendoVinculoDesfeitoAsync(Guid idTransacao, Guid idDespesa)
+        {
+            return clienteMcp.CallToolAsync(
+                Tools.PreverVinculo,
+                new Dictionary<string, object?>
+                {
+                    ["idTransacao"] = idTransacao,
+                    ["idDespesa"] = idDespesa,
+                    [Tools.Parametros.RefazerVinculoDesfeito] = true,
+                });
+        }
+
         /// <summary>Chama a confirmação como o cliente a envia depois que o usuário aprova a chamada.</summary>
         public ValueTask<CallToolResult> ConfirmarVinculoAsync(Guid idTransacao, Guid idDespesa, string resumo)
         {

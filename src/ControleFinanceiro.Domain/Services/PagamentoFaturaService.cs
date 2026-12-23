@@ -79,7 +79,7 @@ public static class PagamentoFaturaService
     /// <summary>
     /// Desfaz o pagamento da fatura pela saída: as despesas do cartão e as parcelas que ela pagou voltam a pendente, com a
     /// cobrança preservada. Cada despesa muda sozinha. A simples paga pela mesma saída fica como está, porque se desfaz
-    /// pelo <see cref="VinculoTransacaoService.Desvincular"/>. Na falha, as despesas desfeitas antes da que falhou ficam
+    /// pelo <see cref="VinculoTransacaoService.DesfazerVinculo"/>. Na falha, as despesas desfeitas antes da que falhou ficam
     /// alteradas, e quem chama não grava.
     /// </summary>
     /// <param name="saida">A saída da conta que pagou a fatura.</param>

@@ -16,7 +16,7 @@ using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 
-/// <summary>Os cenários de vínculo pelas rotas, compartilhados pelos testes de vincular, desvincular e listar.</summary>
+/// <summary>Os cenários de vínculo pelas rotas, compartilhados pelos testes de vincular, desfazer o vínculo e listar.</summary>
 internal static class VinculoExtensions
 {
     extension(ApiComPostgresFixture api)
@@ -32,6 +32,17 @@ internal static class VinculoExtensions
         {
             using HttpResponseMessage resposta = await api.VincularAsync(idUsuario, idDespesa, new VincularTransacaoRequest { IdTransacao = idTransacao });
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        }
+
+        public Task<HttpResponseMessage> DesfazerVinculoAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)
+        {
+            return api.Client.DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/vinculos/{idTransacao}", UriKind.Relative));
+        }
+
+        public async Task DesfazerVinculoComSucessoAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)
+        {
+            using HttpResponseMessage resposta = await api.DesfazerVinculoAsync(idUsuario, idDespesa, idTransacao);
+            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         }
 
         /// <summary>A despesa do mês gerada de uma recorrente no Pix, pendente.</summary>

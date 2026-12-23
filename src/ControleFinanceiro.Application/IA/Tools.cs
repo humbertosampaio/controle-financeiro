@@ -29,8 +29,9 @@ public static class Tools
     public const string SincronizarOpenFinance = "sincronizar_open_finance";
 
     /// <summary>
-    /// Os nomes dos parâmetros que o agente manda às ferramentas do servidor. O servidor os declara nos parâmetros dos
-    /// métodos das ferramentas, que não aceitam constante: um rename lá quebra o teste do agente com o servidor real.
+    /// Os nomes dos parâmetros que o agente manda às ferramentas do servidor, ou que uma mensagem ao modelo cita. O servidor
+    /// os declara nos parâmetros dos métodos das ferramentas, que não aceitam constante: um rename lá quebra os testes com
+    /// o servidor real.
     /// </summary>
     public static class Parametros
     {
@@ -38,5 +39,6 @@ public static class Tools
         public const string Mes = "mes";
         public const string IdTransacao = "idTransacao";
         public const string IdDespesa = "idDespesa";
+        public const string RefazerVinculoDesfeito = "refazerVinculoDesfeito";
     }
 }

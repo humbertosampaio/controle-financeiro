@@ -121,14 +121,28 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         ParcelasPagasPor(idTransacao).Select(p => p.Pagamento).ToList();
 
     /// <param name="numero">Um número até o total de parcelas da compra.</param>
-    internal ParcelaDespesa ParcelaNumero(int numero) => _parcelas.First(p => p.NumeroParcela == numero);
+    private ParcelaDespesa ParcelaNumero(int numero) => _parcelas.First(p => p.NumeroParcela == numero);
 
     public bool EhDaCompra(ChaveCompraParcelada chave) =>
         chave == new ChaveCompraParcelada(IdCartao, DataOcorrencia, IdBeneficiario, _parcelas.Count);
 
+    /// <summary>
+    /// A parcela informada, quando é desta compra e ainda não tem cobrança. A que nasceu paga também serve: recebe a
+    /// cobrança, que liga a compra a ela, e o valor vigente continua o efetivo.
+    /// </summary>
+    internal Maybe<ParcelaDespesa> ObterParcelaSemCobranca(ParcelaDaCompra parcela)
+    {
+        if (!EhDaCompra(parcela.Chave))
+            return Maybe<ParcelaDespesa>.None;
+
+        ParcelaDespesa parcelaDespesa = ParcelaNumero(parcela.Numero);
+        return parcelaDespesa.TemCobranca ? Maybe<ParcelaDespesa>.None : parcelaDespesa;
+    }
+
     /// <summary>Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere que a transação é desta compra.</summary>
     /// <param name="parcela">A parcela como o banco a informou, de uma compra com o mesmo total.</param>
-    internal UnitResult<Erro> CobrarParcela(Parcela parcela, Cobranca cobranca) => ParcelaNumero(parcela.Numero).CobrarCom(cobranca);
+    internal Result<VinculoTransacao, Erro> CobrarParcela(Parcela parcela, Cobranca cobranca, bool refazerVinculoDesfeito) =>
+        Vincular(cobranca.IdTransacao, refazerVinculoDesfeito, () => ParcelaNumero(parcela.Numero).CobrarCom(cobranca));
 
     public bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida)
     {
@@ -192,8 +206,8 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         return reprojetou;
     }
 
-    /// <summary>Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a origem da transação.</summary>
-    internal UnitResult<Erro> DesfazerCobranca(IdTransacao idTransacao)
+    /// <summary>Tira a cobrança da parcela que a transação cobrou.</summary>
+    protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao)
     {
         return ParcelaCobradaPor(idTransacao)
             .ToResult<ParcelaDespesa, Erro>(ErroTransacaoNaoCobrouADespesa.Instancia)

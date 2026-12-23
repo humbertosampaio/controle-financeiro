@@ -15,6 +15,8 @@ public readonly partial struct IdDespesa
 
 public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
 {
+    private readonly List<VinculoDesfeito> _vinculosDesfeitos = [];
+
     public IdUsuario IdUsuario { get; protected set; }
     public IdBeneficiario IdBeneficiario { get; protected set; }
     public TextoObrigatorio Descricao { get; protected set; } = null!;
@@ -24,6 +26,9 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
 
     /// <summary>A recorrente que gerou a despesa, ou nulo quando ela não veio de uma.</summary>
     public IdDespesaRecorrente? IdDespesaRecorrente { get; protected set; }
+
+    /// <summary>As transações cujo vínculo com esta despesa foi desfeito e não foi refeito à mão.</summary>
+    public IReadOnlyList<VinculoDesfeito> VinculosDesfeitos => _vinculosDesfeitos.AsReadOnly();
 
     protected Despesa()
     {
@@ -130,9 +135,59 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     public bool AguardaVinculoReaberto(MesReferencia mesReferencia) =>
         AguardaVinculo(mesReferencia) || (TemPagamentoNoMes(mesReferencia) && FoiConciliada);
 
+    /// <summary>Verdadeiro quando o vínculo da transação com esta despesa foi desfeito, e só um vínculo manual o refaz.</summary>
+    public bool VinculoFoiDesfeito(IdTransacao idTransacao) => _vinculosDesfeitos.Contains((VinculoDesfeito)idTransacao);
+
     /// <summary>
-    /// Desfaz o que impede o vínculo da despesa prevista de sair: por padrão, nada. Interno porque só o
-    /// <see cref="Services.ReaberturaConciliacaoService"/> reabre, e só em memória.
+    /// Vincula a transação à despesa. O vínculo já desfeito falha com <see cref="ErroVinculoDesfeito"/>, a não ser que quem
+    /// chama o refaça: aí ele deixa de constar como desfeito. Na falha, nada muda.
     /// </summary>
-    internal virtual UnitResult<Erro> PrepararReabertura() => UnitResult.Success<Erro>();
+    /// <param name="vincularCore">O passo da filha: o pagamento da simples ou a cobrança da despesa do cartão.</param>
+    protected Result<VinculoTransacao, Erro> Vincular(
+        IdTransacao idTransacao,
+        bool refazerVinculoDesfeito,
+        Func<UnitResult<Erro>> vincularCore)
+    {
+        bool vinculoFoiDesfeito = VinculoFoiDesfeito(idTransacao);
+        if (vinculoFoiDesfeito && !refazerVinculoDesfeito)
+            return ErroVinculoDesfeito.Instancia;
+
+        return vincularCore()
+            .Tap(() => _vinculosDesfeitos.Remove((VinculoDesfeito)idTransacao))
+            .Map(() => new VinculoTransacao(RefezVinculoDesfeito: vinculoFoiDesfeito));
+    }
+
+    /// <summary>
+    /// Desfaz o vínculo da transação com a despesa e o registra como desfeito, para que nada o refaça sozinho. Na falha,
+    /// não registra. Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a origem da transação.
+    /// </summary>
+    internal UnitResult<Erro> DesfazerVinculo(IdTransacao idTransacao) =>
+        DesfazerVinculoCore(idTransacao).Tap(() => _vinculosDesfeitos.Add((VinculoDesfeito)idTransacao));
+
+    /// <summary>
+    /// Desfaz o que a transação fez nesta despesa: a simples perde o pagamento, e a do cartão, a cobrança. A despesa do
+    /// cartão já paga pela fatura falha com <see cref="ErroDespesaJaPaga"/>.
+    /// </summary>
+    protected abstract UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao);
+
+    /// <summary>
+    /// Desfaz o vínculo com a <see cref="TransacaoConciliada"/>, para a avaliação do agente ler o mês como se ele ainda
+    /// estivesse aberto. Não registra o vínculo como desfeito, porque ninguém o desfez de fato. Só para uso em memória:
+    /// quem chama nunca grava o resultado.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Quando a despesa não <see cref="FoiConciliada"/>: é bug de quem chama.</exception>
+    public UnitResult<Erro> ReabrirConciliacao()
+    {
+        if (!FoiConciliada)
+            throw new InvalidOperationException("A despesa não tem vínculo da conciliação para reabrir.");
+
+        IdTransacao idTransacaoConciliada = TransacaoConciliada.Value;
+        return DesfazerPagamentoFaturaCore().Bind(() => DesfazerVinculoCore(idTransacaoConciliada));
+    }
+
+    /// <summary>
+    /// Desfaz o pagamento da fatura, que impede o vínculo de sair. Por padrão, nada: a simples não é paga pela fatura, e a
+    /// parcelada nunca <see cref="FoiConciliada"/>, então não passa pela reabertura.
+    /// </summary>
+    protected virtual UnitResult<Erro> DesfazerPagamentoFaturaCore() => UnitResult.Success<Erro>();
 }

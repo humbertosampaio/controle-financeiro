@@ -92,8 +92,8 @@ public sealed class ConciliacaoParcelasServiceTests
     [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_GemeasDeMesmoValor_Deve_DesempatarPeloIdEmQualquerOrdemDasListas(CompraDeTeste compra)
     {
-        DespesaParcelada[] gemeas = compra.Despesas(compra.Parcela(), compra.Parcela()).OrderBy(d => d.Id).ToArray();
-        TransacaoCartao[] transacoes = new[] { compra.Transacao(compra.Parcela()), compra.Transacao(compra.Parcela()) }.OrderBy(t => t.Id).ToArray();
+        DespesaParcelada[] gemeas = compra.Despesas(compra.Parcela(), compra.Parcela()).Order().ToArray();
+        TransacaoCartao[] transacoes = new[] { compra.Transacao(compra.Parcela()), compra.Transacao(compra.Parcela()) }.Order().ToArray();
 
         compra.Conciliar(gemeas.Reverse().ToArray(), transacoes.Reverse().ToArray());
 
@@ -132,8 +132,7 @@ public sealed class ConciliacaoParcelasServiceTests
     public void Conciliar_Quando_GemeasSemValorIgual_Deve_CasarNaOrdemDeValorEmQualquerOrdemDasListas(bool inverter, CompraDeTeste compra)
     {
         (DespesaParcelada menor, DespesaParcelada maior) = compra.GemeasDeValoresDiferentes();
-        TransacaoCartao transacaoMenor = compra.Transacao(compra.Parcela(valor: -(ValorMenor + 1m)));
-        TransacaoCartao transacaoMaior = compra.Transacao(compra.Parcela(valor: -(ValorMaior + 1m)));
+        (TransacaoCartao transacaoMenor, TransacaoCartao transacaoMaior) = compra.TransacoesSemValorProjetado();
         DespesaParcelada[] despesas = inverter ? [maior, menor] : [menor, maior];
         TransacaoCartao[] transacoes = inverter ? [transacaoMaior, transacaoMenor] : [transacaoMenor, transacaoMaior];
 
@@ -163,13 +162,69 @@ public sealed class ConciliacaoParcelasServiceTests
         IReadOnlyList<DespesaParcelada> gemeas = compra.Despesas(compra.Parcela(), compra.Parcela());
         TransacaoCartao vinculada = compra.Transacao(compra.Parcela());
         TransacaoCartao livre = compra.Transacao(compra.Parcela());
-        VinculoTransacaoService.Vincular(vinculada, gemeas[1], despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(gemeas[1].IdUsuario, cartoes: [])).Should().Succeed();
+        VinculoTransacaoService.Vincular(vinculada, gemeas[1], despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(gemeas[1].IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, [vinculada, livre]);
 
         result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:0));
         gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(vinculada.Id);
         gemeas[0].Parcelas[2].Cobranca!.IdTransacao.Should().Be(livre.Id);
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Conciliar_Quando_VinculoFoiDesfeito_Deve_NaoRefazerEContarEmSemParcela(CompraDeTeste compra)
+    {
+        DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
+        TransacaoCartao transacao = compra.Transacao(compra.Parcela());
+        compra.Conciliar([despesa], [transacao]);
+        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
+
+        ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
+
+        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
+        despesa.TransacoesCobranca.Should().BeEmpty();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Conciliar_Quando_VinculoFoiDesfeitoNumaGemea_Deve_VincularNaOutra(CompraDeTeste compra)
+    {
+        DespesaParcelada[] gemeas = compra.Despesas(compra.Parcela(), compra.Parcela()).Order().ToArray();
+        TransacaoCartao transacao = compra.Transacao(compra.Parcela());
+        compra.Conciliar(gemeas, [transacao]);
+        VinculoTransacaoService.DesfazerVinculo(transacao, gemeas[0]).Should().Succeed();
+
+        ConciliacaoParcelas result = compra.Conciliar(gemeas, [transacao]);
+
+        result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:0));
+        gemeas[0].TransacoesCobranca.Should().BeEmpty();
+        gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacao.Id);
+    }
+
+    // Com o acréscimo, nenhuma transação tem o valor projetado, e o par sai da rodada por ordem de valor.
+    [Theory]
+    [InlineUsuarioUnicoAutoData(0.00, false)]
+    [InlineUsuarioUnicoAutoData(0.00, true)]
+    [InlineUsuarioUnicoAutoData(1.00, false)]
+    [InlineUsuarioUnicoAutoData(1.00, true)]
+    public void Conciliar_Quando_OsDoisVinculosDasGemeasForamDesfeitos_Deve_TrocarOsParesEmQualquerOrdemDasListas(
+        decimal acrescimo,
+        bool inverter,
+        CompraDeTeste compra)
+    {
+        DespesaParcelada[] gemeas = compra.Despesas(compra.Parcela(), compra.Parcela()).Order().ToArray();
+        LancamentoCartao lancamento = compra.Parcela(valor: -(ValorMenor + acrescimo));
+        TransacaoCartao[] transacoes = new[] { compra.Transacao(lancamento), compra.Transacao(lancamento) }.Order().ToArray();
+        compra.Conciliar(gemeas, transacoes);
+        VinculoTransacaoService.DesfazerVinculo(transacoes[0], gemeas[0]).Should().Succeed();
+        VinculoTransacaoService.DesfazerVinculo(transacoes[1], gemeas[1]).Should().Succeed();
+
+        ConciliacaoParcelas result = compra.Conciliar(
+            inverter ? gemeas.Reverse().ToArray() : gemeas,
+            inverter ? transacoes.Reverse().ToArray() : transacoes);
+
+        result.Should().Be(new ConciliacaoParcelas(Vinculadas:2, SemParcela:0));
+        gemeas[0].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[1].Id);
+        gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[0].Id);
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -384,10 +439,36 @@ public sealed class ConciliacaoParcelasServiceTests
                 parceladasDoUsuario: []);
         }
 
+        /// <summary>
+        /// A de maior valor tem sempre o menor id, para a ordem por id não imitar a ordem por valor. O id do mesmo
+        /// milissegundo é aleatório, então as gêmeas são recriadas até ele sair assim.
+        /// </summary>
         public (DespesaParcelada Menor, DespesaParcelada Maior) GemeasDeValoresDiferentes()
         {
-            IReadOnlyList<DespesaParcelada> gemeas = Despesas(Parcela(valor: -ValorMenor), Parcela(valor: -ValorMaior));
-            return (gemeas[0], gemeas[1]);
+            IReadOnlyList<DespesaParcelada> gemeas;
+            do
+                gemeas = Despesas(Parcela(valor: -ValorMaior), Parcela(valor: -ValorMenor));
+            while (gemeas[0].CompareTo(gemeas[1]) > 0);
+
+            return (Menor: gemeas[1], Maior: gemeas[0]);
+        }
+
+        /// <summary>
+        /// Uma transação um pouco acima do valor de cada uma das <see cref="GemeasDeValoresDiferentes"/>. A de maior valor
+        /// também tem sempre o menor id.
+        /// </summary>
+        public (TransacaoCartao Menor, TransacaoCartao Maior) TransacoesSemValorProjetado()
+        {
+            TransacaoCartao maior;
+            TransacaoCartao menor;
+            do
+            {
+                maior = Transacao(Parcela(valor: -(ValorMaior + 1m)));
+                menor = Transacao(Parcela(valor: -(ValorMenor + 1m)));
+            }
+            while (maior.CompareTo(menor) > 0);
+
+            return (Menor: menor, Maior: maior);
         }
 
         /// <summary>Cadastra o texto como outro alias do beneficiário da compra, como o banco que muda o texto entre faturas.</summary>

@@ -187,7 +187,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     {
         DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
         Transacao compra = transacoes.DoCartao(cartao, linhaCompra.NoCartaoComValor(-recorrente.Valor));
-        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartao.MontarCartoesUsuario());
+        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false);
         Pagamento antes = adiada.Pagamento;
         DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
         cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);

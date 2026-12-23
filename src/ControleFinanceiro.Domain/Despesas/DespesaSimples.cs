@@ -97,7 +97,16 @@ public sealed class DespesaSimples : DespesaInteira
     /// Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a transação. A despesa que nasceu paga,
     /// sem transação, aceita ser paga pela saída.
     /// </summary>
-    internal UnitResult<Erro> PagarCom(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisPositivo valorEfetivo)
+    internal Result<VinculoTransacao, Erro> PagarCom(
+        IdTransacao idTransacao,
+        DateOnly dataEfetiva,
+        ReaisPositivo valorEfetivo,
+        bool refazerVinculoDesfeito)
+    {
+        return Vincular(idTransacao, refazerVinculoDesfeito, () => PagarComCore(idTransacao, dataEfetiva, valorEfetivo));
+    }
+
+    private UnitResult<Erro> PagarComCore(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisPositivo valorEfetivo)
     {
         if (Pagamento.IdTransacao is not null)
             return ErroDespesaJaPaga.Instancia;
@@ -106,8 +115,8 @@ public sealed class DespesaSimples : DespesaInteira
         return UnitResult.Success<Erro>();
     }
 
-    /// <summary>Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a origem da transação.</summary>
-    internal UnitResult<Erro> DesfazerPagamento(IdTransacao idTransacao) => Pagamento.Reabrir(idTransacao).Map(p => Pagamento = p);
+    /// <summary>Volta o pagamento a pendente.</summary>
+    protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao) => Pagamento.Reabrir(idTransacao).Map(p => Pagamento = p);
 
     /// <summary>Sempre nada: a simples não é cobrada, e a saída a paga direto.</summary>
     public override Maybe<Pagamento> PagamentoCobradoPor(IdTransacao idTransacao) => Maybe<Pagamento>.None;

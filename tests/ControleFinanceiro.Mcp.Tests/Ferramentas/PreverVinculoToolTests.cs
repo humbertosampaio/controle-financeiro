@@ -11,6 +11,7 @@ using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using System.Text.Json;
 
 namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
 
@@ -33,14 +34,20 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
 
     // O serviço é ligado pelo SDK: aparecendo aqui, o modelo teria de preenchê-lo.
     [Fact]
-    public async Task Esquema_Deve_TerSoOsDoisIds()
+    public async Task Esquema_Deve_TerOsDoisIdsObrigatoriosEORefazerOpcional()
     {
         McpClientTool ferramenta = await _servidor.ClienteMcp.ObterFerramentaAsync(Tools.PreverVinculo);
 
-        ferramenta.ProtocolTool.InputSchema
+        JsonElement esquema = ferramenta.ProtocolTool.InputSchema;
+        esquema
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
+            .Should().BeEquivalentTo("idTransacao", "idDespesa", "refazerVinculoDesfeito");
+        esquema
+            .GetProperty("required")
+            .EnumerateArray()
+            .Select(p => p.GetString())
             .Should().BeEquivalentTo("idTransacao", "idDespesa");
     }
 
@@ -76,6 +83,28 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
 
         await _vinculo.DeveEstarPendenteAsync(despesa, mes);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_VinculoDesfeito_Deve_DevolverVinculoDesfeito(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoDesfeitoAsync(transacao, despesa);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.VinculoDesfeito.Mensagem);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_RefazVinculoDesfeito_Deve_AvisarNoResumo(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoDesfeitoAsync(transacao, despesa);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverRefazendoVinculoDesfeitoAsync(transacao.Id.Value, despesa.Id.Value);
+
+        new VinculoLido(resultado.Json).Resumo.Should().EndWith("este vínculo já tinha sido desfeito e está sendo refeito.");
     }
 
     [Theory, DomainAutoData]
