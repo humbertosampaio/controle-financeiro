@@ -247,7 +247,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         await servicos.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
 
         using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
-        return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes.Mes, mes.Ano, CancellationToken.None);
+        return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes, CancellationToken.None);
     }
 
     /// <summary>O modelo lista as duas, sugere a despesa para a transação e conclui, no mês da transação.</summary>

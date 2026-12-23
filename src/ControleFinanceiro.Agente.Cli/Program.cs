@@ -3,6 +3,7 @@ using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Cli;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Observabilidade;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Configuration;
@@ -14,12 +15,10 @@ using Serilog;
 // dotnet run --project src/ControleFinanceiro.Agente.Cli -- [avaliar] <mes> <ano>, a partir da raiz do repositório, de
 // onde parte o caminho do servidor publicado no appsettings.Development.json. Sem o subcomando, concilia; com ele, avalia
 // o agente sobre o mês já conciliado, sem gravar nada.
-const string ComandoAvaliar = "avaliar";
-bool avaliar = args.Length == 3 && args[0] == ComandoAvaliar;
-string[] mesAno = avaliar ? args[1..] : args;
-if (mesAno.Length != 2 || !int.TryParse(mesAno[0], out int mes) || !int.TryParse(mesAno[1], out int ano))
+Result<ArgumentosConsole> argumentos = ArgumentosConsole.Ler(args);
+if (argumentos.IsFailure)
 {
-    await Console.Error.WriteLineAsync($"Uso: ControleFinanceiro.Agente.Cli [{ComandoAvaliar}] <mes> <ano>");
+    await Console.Error.WriteLineAsync(argumentos.Error);
     return 2;
 }
 
@@ -76,9 +75,9 @@ try
         return 1;
     }
 
-    Result<IReadOnlyList<string>> linhas = avaliar
-        ? await AvaliarAsync(host.Services, mes, ano, cancelamento.Token)
-        : await ConciliarAsync(host.Services, mes, ano, cancelamento.Token);
+    Result<IReadOnlyList<string>> linhas = argumentos.Value.EhAvaliacao
+        ? await AvaliarAsync(host.Services, argumentos.Value.Mes, cancelamento.Token)
+        : await ConciliarAsync(host.Services, argumentos.Value.Mes, cancelamento.Token);
 
     await host.StopAsync(CancellationToken.None);
 
@@ -114,20 +113,20 @@ static string[] FalhasConfiguracao(Exception excecao)
 }
 
 // As sugestões saem durante a conversa, pelo destino do console; aqui, só o relato.
-static async Task<Result<IReadOnlyList<string>>> ConciliarAsync(IServiceProvider servicos, int mes, int ano, CancellationToken cancellationToken)
+static async Task<Result<IReadOnlyList<string>>> ConciliarAsync(IServiceProvider servicos, MesReferencia mes, CancellationToken cancellationToken)
 {
     Result<RelatoConciliacao> relato = await servicos
         .GetRequiredService<AgenteConciliacao>()
-        .ConciliarAsync(mes, ano, cancellationToken);
+        .ConciliarAsync(mes, cancellationToken);
 
     return relato.Map(r => (IReadOnlyList<string>)[SaidaConsole.Linha(r)]);
 }
 
-static async Task<Result<IReadOnlyList<string>>> AvaliarAsync(IServiceProvider servicos, int mes, int ano, CancellationToken cancellationToken)
+static async Task<Result<IReadOnlyList<string>>> AvaliarAsync(IServiceProvider servicos, MesReferencia mes, CancellationToken cancellationToken)
 {
     Result<RelatorioAvaliacao> relatorio = await servicos
         .GetRequiredService<AvaliacaoConciliacao>()
-        .AvaliarAsync(mes, ano, cancellationToken);
+        .AvaliarAsync(mes, cancellationToken);
 
     return relatorio.Map(r => (IReadOnlyList<string>)r.Transacoes
         .Select(SaidaConsole.Linha)

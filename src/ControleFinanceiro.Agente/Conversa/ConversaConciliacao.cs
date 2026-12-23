@@ -2,6 +2,7 @@ using ControleFinanceiro.Agente.Ferramentas;
 using ControleFinanceiro.Agente.Options;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
@@ -37,8 +38,7 @@ public sealed class ConversaConciliacao
     /// </summary>
     /// <param name="destinoSugestoes">Vem a cada conciliação, para quem chama escolher onde as sugestões ficam.</param>
     public async Task<Result<RelatoConciliacao>> ConciliarAsync(
-        int mes,
-        int ano,
+        MesReferencia mes,
         FerramentasConciliacao ferramentas,
         IDestinoSugestoes destinoSugestoes,
         CancellationToken cancellationToken)
@@ -54,7 +54,7 @@ public sealed class ConversaConciliacao
         List<ChatMessage> mensagens =
         [
             new(ChatRole.System, InstrucoesConciliacao.Sistema),
-            new(ChatRole.User, InstrucoesConciliacao.Inicial(mes, ano)),
+            new(ChatRole.User, InstrucoesConciliacao.Inicial(mes)),
         ];
         long tokensEntrada = 0;
         long tokensSaida = 0;
@@ -77,7 +77,7 @@ public sealed class ConversaConciliacao
             {
                 bool ehLeitura = leitura.Contains(chamada.Name);
                 AIFunctionArguments argumentos = ehLeitura
-                    ? new AIFunctionArguments { [Tools.Parametros.Mes] = mes, [Tools.Parametros.Ano] = ano }
+                    ? new AIFunctionArguments { [Tools.Parametros.Mes] = mes.Mes, [Tools.Parametros.Ano] = mes.Ano }
                     : new AIFunctionArguments(chamada.Arguments);
 
                 object? resultado = await ExecutarAsync(oferecidas.GetValueOrDefault(chamada.Name), argumentos, cancellationToken);
