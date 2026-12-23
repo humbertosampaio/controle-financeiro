@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.Logging;
 
 namespace ControleFinanceiro.Application.IA.Escritas;
 
@@ -14,7 +15,7 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 /// aplicada em memória nas duas: a prévia nunca grava, e a confirmação, chamada depois que o usuário aprova o resumo no
 /// cliente, refaz o vínculo do zero e só grava se o resumo recalculado for o que ele aprovou. Sem gravação, as mudanças em
 /// memória morrem com o escopo da requisição. Os repositórios enxergam só o usuário atual, então despesa ou transação de
-/// outro usuário é tratada como inexistente.
+/// outro usuário é tratada como inexistente. A confirmação recusada vai ao log, e a prévia recusada, não.
 /// </summary>
 public sealed class VinculoParaModeloService
 {
@@ -23,19 +24,22 @@ public sealed class VinculoParaModeloService
     private readonly ICartaoRepository _cartoes;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IVisaoConciliacao _visaoConciliacao;
+    private readonly ILogger<VinculoParaModeloService> _logger;
 
     public VinculoParaModeloService(
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
         IUnitOfWork unitOfWork,
-        IVisaoConciliacao visaoConciliacao)
+        IVisaoConciliacao visaoConciliacao,
+        ILogger<VinculoParaModeloService> logger)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _cartoes = cartoes;
         _unitOfWork = unitOfWork;
         _visaoConciliacao = visaoConciliacao;
+        _logger = logger;
     }
 
     /// <param name="idTransacao">Vem do modelo: um id que não é de transação vira erro, e não exceção.</param>
@@ -57,8 +61,17 @@ public sealed class VinculoParaModeloService
     {
         return await AplicarAsync(idTransacao, idDespesa, cancellationToken)
             .Ensure(vinculo => vinculo.ConfereResumo(resumo), ErrosParaModelo.Vinculo.ResumoDivergente)
-            .Tap(() => _unitOfWork.CommitAsync(cancellationToken))
-            .Match(vinculo => vinculo, VinculoParaModelo.Falha);
+            .Match(
+                async vinculo =>
+                {
+                    await _unitOfWork.CommitAsync(cancellationToken);
+                    return vinculo;
+                },
+                erro =>
+                {
+                    _logger.LogWarning("Confirmação do vínculo recusada: {Mensagem}", erro.Mensagem);
+                    return Task.FromResult(VinculoParaModelo.Falha(erro));
+                });
     }
 
     private async Task<Result<VinculoParaModelo, ErroParaModelo>> AplicarAsync(

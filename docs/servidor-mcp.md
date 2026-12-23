@@ -88,6 +88,8 @@ O servidor grava o próprio log com o Serilog, configurado pelo [`appsettings.js
 
 Fica registrado o que for `Warning` ou mais grave, além do início e da parada do processo. A exceção de uma ferramenta aparece em `Error`, com o tipo e a pilha, enquanto o modelo recebe só "An error occurred invoking '<ferramenta>'.". Uma falha na partida, como a connection string ausente, aparece em `Fatal`.
 
+As recusas também ficam em `Warning`: na `sincronizar_open_finance`, cada aviso, com o banco, a origem (conexão, conta ou cartão) e a descrição, cada conta, cartão ou fatura recusada, que leva também o código, e o período que não cabe no histórico, com o código e a descrição; no `confirmar_vinculo` e no `confirmar_pagamento_fatura`, a mensagem que o modelo recebeu. A descrição pode citar o banco, o final da conta ou do cartão e o tipo da conta. A falha ao listar as conexões fica em `Error`. Não vão ao log a prévia recusada nem a sincronização recusada antes de começar, por um período mal informado (incompleto, com data inválida ou invertido) ou pelo usuário configurado que não existe: o motivo volta só ao modelo.
+
 Para ver mais detalhes, suba o nível por variável de ambiente, só durante a investigação, e nunca no `appsettings.json` versionado. Por exemplo, num terminal na raiz do repositório:
 
 ```powershell
