@@ -151,9 +151,18 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         await ConciliarAsync(compra.Data, MontarRoteiroSugestao(compra, despesa));
 
-        JsonNode registro = LerRegistroDevolvido();
-        JsonNode.DeepEquals(registro, JsonNode.Parse("""{"aceita":false,"recusa":"VinculoIncompativel"}""")).Should().BeTrue(registro.ToJsonString());
-        await _destinoSugestoes.DidNotReceiveWithAnyArgs().EntregarAsync(default!, default);
+        await DeveTerRecusadoSemEntregarAsync();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_UsuarioDesfezOVinculo_Deve_RecusarSemEntregar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        await _vinculo.GravarVinculoDesfeitoAsync(saida, despesa);
+
+        await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa));
+
+        await DeveTerRecusadoSemEntregarAsync();
     }
 
     /// <summary>
@@ -426,6 +435,14 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             .Replace(ServiceDescriptor.Singleton(modelo));
 
         return servicos.BuildServiceProvider();
+    }
+
+    /// <summary>A prévia do servidor recusou o par sugerido: o modelo recebe só o código, e o destino, nada.</summary>
+    private async Task DeveTerRecusadoSemEntregarAsync()
+    {
+        JsonNode registro = LerRegistroDevolvido();
+        JsonNode.DeepEquals(registro, JsonNode.Parse("""{"aceita":false,"recusa":"VinculoIncompativel"}""")).Should().BeTrue(registro.ToJsonString());
+        await _destinoSugestoes.DidNotReceiveWithAnyArgs().EntregarAsync(default!, default);
     }
 
     /// <summary>Os resultados de ferramenta que voltaram ao modelo, na última ida, que leva a conversa inteira.</summary>
