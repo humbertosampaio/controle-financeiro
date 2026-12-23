@@ -158,3 +158,4 @@ Responda no plano, para cada conceito novo ou alterado:
 9. Para cada método privado do serviço planejado: ele lê dados de um agregado só? Se lê, por que não mora lá? (seção 3)
 10. O conceito tem variantes com membros que só valem para uma? Que filhas ele ganha, quem recebe a filha e quem resolve o tipo com `switch`? (seções 7 e 8)
 11. Que lógica nova revela um conceito que o domínio ainda não expressa, e em que degrau ele nasce? (seção 3)
+12. Que termo o código já usa para cada conceito e operação novos, inclusive os que a issue nomeia de outro jeito? Ele continua o melhor com o conceito novo ao lado, ou é ele que deve mudar? ("Um termo por conceito", no [src/CLAUDE.md](../src/CLAUDE.md#nomes))
