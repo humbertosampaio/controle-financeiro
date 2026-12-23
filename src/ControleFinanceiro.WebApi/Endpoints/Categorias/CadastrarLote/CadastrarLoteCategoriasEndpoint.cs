@@ -107,6 +107,7 @@ public sealed class CadastrarLoteCategoriasEndpoint : Endpoint<CadastrarLoteCate
             case Falha.Conflitante(Erro erro) when erro is ErroCategoriaJaCadastrada or ErroAliasCategoriaJaAtribuido:
                 AddError(r => r.Itens, erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
+                Logger.RegistrarErro(erro);
                 break;
 
             default:

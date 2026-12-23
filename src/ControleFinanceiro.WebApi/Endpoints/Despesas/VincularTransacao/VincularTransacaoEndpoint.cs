@@ -108,5 +108,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
             default:
                 throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
         }
+
+        Logger.RegistrarErro(erro);
     }
 }

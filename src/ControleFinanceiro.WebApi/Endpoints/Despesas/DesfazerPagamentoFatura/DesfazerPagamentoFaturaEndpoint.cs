@@ -65,5 +65,7 @@ public sealed class DesfazerPagamentoFaturaEndpoint : Endpoint<DesfazerPagamento
             default:
                 throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
         }
+
+        Logger.RegistrarErro(erro);
     }
 }

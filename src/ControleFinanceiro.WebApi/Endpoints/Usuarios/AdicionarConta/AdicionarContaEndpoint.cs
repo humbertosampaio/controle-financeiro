@@ -68,5 +68,7 @@ public sealed class AdicionarContaEndpoint : Endpoint<AdicionarContaRequest, Adi
             default:
                 throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
         }
+
+        Logger.RegistrarErro(erro);
     }
 }

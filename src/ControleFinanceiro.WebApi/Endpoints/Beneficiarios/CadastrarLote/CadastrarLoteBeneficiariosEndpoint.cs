@@ -107,6 +107,7 @@ public sealed class CadastrarLoteBeneficiariosEndpoint : Endpoint<CadastrarLoteB
             case Falha.Conflitante(ErroAliasBeneficiarioJaAtribuido erro):
                 AddError(r => r.Itens, erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
+                Logger.RegistrarErro(erro);
                 break;
 
             default:

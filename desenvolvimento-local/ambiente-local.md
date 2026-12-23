@@ -107,6 +107,8 @@ A API e o worker logam pelo Serilog, configurado na seção `Serilog` do `appset
 - **no dashboard do Aspire**, em Structured Logs, ligado aos traces pelo `TraceId` e pelo `SpanId`. O endereço, o protocolo, a chave e o nome do recurso vêm das variáveis `OTEL_*` que o AppHost injeta; rodando fora dele, esse destino não existe. Traces e métricas ficam no OpenTelemetry ([abaixo](#traces-e-métricas-da-api-e-do-worker));
 - **no Seq local**, com o `service.name` `webapi` e `worker`, do mesmo jeito que o do [servidor MCP](../docs/servidor-mcp.md#seq): `Information` ou mais grave, com a exceção inteira, e o endpoint no `appsettings.Development.json`.
 
+O pedido que a API recusa por uma regra do negócio (um 404, um 409 ou um 422 vindo de um `Erro`) deixa um `Warning` com o `Codigo` e a `Descricao`, que diz o motivo e pode citar o banco, o final de uma conta ou de um cartão e o tipo da conta. A validação de entrada (400) não deixa nada, porque a mensagem pode repetir o que foi digitado, nem o recurso inexistente: o 404 dele e o 422 da despesa recorrente cujo beneficiário, categoria ou cartão não é do usuário.
+
 Os testes de integração tiram da API em memória os endpoints de log, de traces e de métricas do Seq e conferem que ficaram vazios: o log, os traces e as métricas deles não chegam ao Seq do desenvolvedor.
 
 ## Traces e métricas da API e do worker

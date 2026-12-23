@@ -45,7 +45,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     /// O ambiente da API dos testes. Fora de Development, ela não lê os User Secrets, onde está a conexão do banco local
     /// com dados reais, nem os endpoints do Seq local do <c>appsettings.Development.json</c>.
     /// </summary>
-    public const string AmbienteTestes = "Testes";
+    private const string AmbienteTestes = "Testes";
 
     /// <summary>O intervalo do laço do worker, curto para o teste que o sobe não esperar.</summary>
     private const string IntervaloWorkerCurto = "00:00:00.100";
@@ -101,12 +101,17 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     };
 
     /// <summary>
-    /// Põe na API dos testes a seção da Pluggy fictícia. Vale para toda API montada nos testes, também fora da fixture;
-    /// sem o <see cref="PluggyOptions.Url"/>, que só a fixture aponta para a <see cref="PluggySimulada"/>.
+    /// Uma API em memória no ambiente <see cref="AmbienteTestes"/>, no Postgres do container e com a seção da Pluggy
+    /// fictícia; sem o <see cref="PluggyOptions.Url"/>, que só a API da fixture aponta para a <see cref="PluggySimulada"/>.
+    /// O teste que precisa de uma API à parte acrescenta o que é dele pelo <c>WithWebHostBuilder</c> e a descarta.
     /// </summary>
-    public static IWebHostBuilder UsarPluggyFicticia(IWebHostBuilder builder)
+    public WebApplicationFactory<webapi::Program> CriarApi()
     {
-        return _secaoPluggyFicticia.Aggregate(builder, (montagem, chave) => montagem.UseSetting(chave.Key, chave.Value));
+        return new WebApplicationFactory<webapi::Program>()
+            .WithWebHostBuilder(builder => _secaoPluggyFicticia
+                .Aggregate(builder, (montagem, chave) => montagem.UseSetting(chave.Key, chave.Value))
+                .UseEnvironment(AmbienteTestes)
+                .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer));
     }
 
     /// <summary>
@@ -125,10 +130,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         // Em paralelo, para a partida da Pluggy simulada não somar ao tempo da do Postgres.
         await Task.WhenAll(_postgres.StartAsync(), PluggySimulada.IniciarAsync());
 
-        _factory = new WebApplicationFactory<webapi::Program>()
-            .WithWebHostBuilder(builder => UsarPluggyFicticia(builder)
-                .UseEnvironment(AmbienteTestes)
-                .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer)
+        _factory = CriarApi()
+            .WithWebHostBuilder(builder => builder
                 .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Url)}", PluggySimulada.Url.ToString())
                 // As repetições dos 5xx continuam; só a espera entre elas some, para o teste não esperar por elas.
                 .ConfigureTestServices(servicos => servicos.ConfigureAll<HttpStandardResilienceOptions>(
