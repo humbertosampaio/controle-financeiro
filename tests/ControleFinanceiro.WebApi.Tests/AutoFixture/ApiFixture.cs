@@ -11,6 +11,7 @@ using ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
@@ -20,7 +21,7 @@ using ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar;
 namespace ControleFinanceiro.WebApi.Tests.AutoFixture;
 
 /// <summary>
-/// O <see cref="DomainFixture"/> com o que os testes de integração acrescentam: valores realistas e
+/// O <see cref="DomainFixture"/> com o que os testes de integração acrescentam: valores realistas, o extrato de teste e
 /// requisições válidas montadas a partir das entidades.
 /// </summary>
 public sealed class ApiFixture : DomainFixture
@@ -28,6 +29,7 @@ public sealed class ApiFixture : DomainFixture
     public ApiFixture()
     {
         this.Customize(new RealistasCustomization())
+            .Customize(new ExtratoDeTesteCustomization())
             .Customize(new CadastrarUsuarioRequestCustomization())
             .Customize(new AdicionarCartaoRequestCustomization())
             .Customize(new AdicionarContaRequestCustomization())

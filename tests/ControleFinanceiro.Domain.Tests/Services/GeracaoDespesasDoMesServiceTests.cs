@@ -38,7 +38,7 @@ public sealed class GeracaoDespesasDoMesServiceTests
     public void GerarParaMes_Quando_DespesasRecorrentesNoCredito_Deve_RetornarUmaDespesaAdiadaPorRecorrente(
         [Frozen] IdUsuario idUsuario,
         [Frozen] Cartao cartao,
-        Cartao outroCartao,
+        SufixoCartao outroSufixo,
         MesReferencia mesReferencia,
         Fixture fixture)
     {
@@ -46,7 +46,7 @@ public sealed class GeracaoDespesasDoMesServiceTests
         List<DespesaRecorrente> recorrentes = fixture.CreateMany<DespesaRecorrente>().ToList();
 
         Result<IReadOnlyList<Despesa>> result = GeracaoDespesasDoMesService.GerarParaMes(
-            idUsuario, recorrentes, outroCartao.MontarCartoesUsuario(cartao), despesasDoMes: [], mesReferencia);
+            idUsuario, recorrentes, cartao.OutroFinal(outroSufixo).MontarCartoesUsuario(cartao), despesasDoMes: [], mesReferencia);
 
         IReadOnlyList<Despesa> despesas = result.Should().Succeed().Which;
         despesas.Should().HaveSameCount(recorrentes);

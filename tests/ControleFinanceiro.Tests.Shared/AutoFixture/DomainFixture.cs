@@ -1,4 +1,3 @@
-using Ardalis.SmartEnum.AutoFixture;
 using AutoFixture.AutoNSubstitute;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Shared;

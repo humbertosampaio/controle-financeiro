@@ -42,7 +42,7 @@ public sealed class SincronizacaoDiariaWorkerTests : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task SincronizacaoDiariaWorker_Quando_Iniciado_Deve_GravarAsTransacoesDaConta(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)

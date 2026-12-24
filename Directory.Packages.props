@@ -11,7 +11,6 @@
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Seq" Version="17.0.2" />
     <PackageVersion Include="Ardalis.SmartEnum" Version="9.0.0" />
-    <PackageVersion Include="Ardalis.SmartEnum.AutoFixture" Version="9.0.0" />
     <PackageVersion Include="Ardalis.SmartEnum.EFCore" Version="9.0.0" />
     <PackageVersion Include="AutoFixture" Version="4.18.1" />
     <PackageVersion Include="AutoFixture.AutoNSubstitute" Version="4.18.1" />
