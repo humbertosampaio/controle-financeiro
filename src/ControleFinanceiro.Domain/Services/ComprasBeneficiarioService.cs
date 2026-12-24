@@ -10,7 +10,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// As compras do cartão de um beneficiário, de um alias só ou de todos, conferidas. Serve às duas factories que criam as
 /// despesas que esperavam um alias.
 /// </summary>
-internal static class ComprasAliasService
+internal static class ComprasBeneficiarioService
 {
     /// <param name="importacoesFatura">As importações de fatura do usuário, entre elas a de cada compra.</param>
     /// <param name="saidasAlias">As saídas do cartão com o texto do alias; as de outro texto são ignoradas.</param>

@@ -95,7 +95,7 @@ public static class DespesaParceladaFactory
         cartoes.ConferirDono(idUsuario, nameof(cartoes));
         parceladas.ConferirDono(idUsuario, nameof(parceladas));
         transacoesParceladas.ConferirDono(idUsuario, nameof(transacoesParceladas));
-        TransacaoCartao[] compras = ComprasAliasService.ObterConferidas(idUsuario, beneficiario, importacoesFatura, transacoesParceladas);
+        TransacaoCartao[] compras = ComprasBeneficiarioService.ObterConferidas(idUsuario, beneficiario, importacoesFatura, transacoesParceladas);
 
         List<DespesaParcelada> existentes = parceladas.ToList();
         List<DespesaParcelada> criadas = [];

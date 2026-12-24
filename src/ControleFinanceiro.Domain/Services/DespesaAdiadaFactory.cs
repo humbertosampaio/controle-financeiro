@@ -104,7 +104,7 @@ public static class DespesaAdiadaFactory
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura,
         IEnumerable<TransacaoCartao> saidasAlias)
     {
-        TransacaoCartao[] semCobranca = ComprasAliasService
+        TransacaoCartao[] semCobranca = ComprasBeneficiarioService
             .ObterConferidas(idUsuario, beneficiario, alias, importacoesFatura, saidasAlias)
             .Where(t => !adiadasDoUsuario.Any(d => d.UsaTransacao(t.Id)))
             .ToArray();
