@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Importacoes;
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -11,7 +12,8 @@ namespace ControleFinanceiro.Application.OpenFinance;
 /// conexões como <c>Error</c>. Vão o banco, o tipo da origem, os códigos e as descrições dos erros, que podem citar o
 /// final de uma conta ou de um cartão e o tipo da conta, nunca descrição de transação, valor nem texto de lançamento.
 /// Cada conexão é registrada quando termina, porque a interrupção perderia o aviso da fatura já gravada, que a
-/// sincronização seguinte pula.
+/// sincronização seguinte pula. O aviso da fatura que não fecha com o total cobrado vai sem os valores e se repete em
+/// cada sincronização que lê a fatura, enquanto ela não fechar.
 /// </summary>
 internal static class RelatoSincronizacaoLog
 {
@@ -90,6 +92,9 @@ internal static class RelatoSincronizacaoLog
                 importada => RegistrarAvisosFatura(logger, banco, importada),
                 recusa => RegistrarRecusa(logger, banco, OrigemCartao, recusa));
         }
+
+        foreach (DiferencaTotalFatura diferenca in faturas.DiferencasTotal)
+            RegistrarAviso(logger, banco, OrigemCartao, diferenca.AvisoSemValor);
     }
 
     private static void RegistrarAvisosFatura(ILogger logger, Banco banco, FaturaImportadaDto fatura)
@@ -111,6 +116,9 @@ internal static class RelatoSincronizacaoLog
     private static void RegistrarAviso(ILogger logger, Banco banco, string origem, Result conferencia)
     {
         if (conferencia.IsFailure)
-            logger.LogWarning("Aviso na sincronização: {Banco}, {Origem}, {Descricao}", banco, origem, conferencia.Error);
+            RegistrarAviso(logger, banco, origem, conferencia.Error);
     }
+
+    private static void RegistrarAviso(ILogger logger, Banco banco, string origem, string descricao) =>
+        logger.LogWarning("Aviso na sincronização: {Banco}, {Origem}, {Descricao}", banco, origem, descricao);
 }
