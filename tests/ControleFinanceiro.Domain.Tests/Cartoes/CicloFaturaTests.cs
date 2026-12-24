@@ -137,7 +137,7 @@ file static class FaturasCicloDeTeste
         public FaturaOpenFinance Em(DateOnly vencimento, DateOnly? fechamento)
         {
             return FaturaOpenFinance
-                .Criar(modelo.Banco, (VencimentoFatura)vencimento, fechamento, modelo.Lancamentos, pagamentosAnteriores: [])
+                .Criar(modelo.Banco, (VencimentoFatura)vencimento, fechamento, modelo.TotalCobrado, modelo.Lancamentos, pagamentosAnteriores: [])
                 .Value;
         }
     }

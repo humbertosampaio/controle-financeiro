@@ -30,6 +30,7 @@ public static class CartoesDeTeste
                     cartao.Banco,
                     vencimento,
                     fechamento: null,
+                    totalCobrado: null,
                     lancamentos.Select(lancamento => LancamentoFatura.Criar(lancamento, cartao.Sufixo)),
                     pagamentosAnteriores: [])
                 .Value;

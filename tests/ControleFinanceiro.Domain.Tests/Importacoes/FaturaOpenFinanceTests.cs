@@ -14,7 +14,7 @@ public sealed class FaturaOpenFinanceTests
     [Theory, DomainAutoData]
     public void Criar_Quando_SemLancamentosNemPagamentoAnterior_Deve_RetornarFalha(FaturaOpenFinance modelo)
     {
-        Result<FaturaOpenFinance> result = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, lancamentos: [], pagamentosAnteriores: []);
+        Result<FaturaOpenFinance> result = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, totalCobrado: null, lancamentos: [], pagamentosAnteriores: []);
 
         result.Should().FailWith("A fatura não traz lançamentos nem o pagamento da fatura anterior.");
     }
@@ -22,7 +22,7 @@ public sealed class FaturaOpenFinanceTests
     [Theory, DomainAutoData]
     public void Criar_Quando_SoPagamentoAnterior_Deve_TerSucessoSemFinais(FaturaOpenFinance modelo, PagamentoFaturaAnterior pagamento)
     {
-        Result<FaturaOpenFinance> result = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, lancamentos: [], [pagamento]);
+        Result<FaturaOpenFinance> result = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, totalCobrado: null, lancamentos: [], [pagamento]);
 
         FaturaOpenFinance fatura = result.Should().Succeed().Subject;
         fatura.PagamentosAnteriores.Should().Equal(pagamento);
@@ -37,7 +37,7 @@ public sealed class FaturaOpenFinanceTests
         LancamentoFatura segundo,
         PagamentoFaturaAnterior pagamento)
     {
-        Result<FaturaOpenFinance> result = FaturaOpenFinance.Criar(banco, vencimento, fechamento: null, [primeiro, segundo], [pagamento]);
+        Result<FaturaOpenFinance> result = FaturaOpenFinance.Criar(banco, vencimento, fechamento: null, totalCobrado: null, [primeiro, segundo], [pagamento]);
 
         FaturaOpenFinance fatura = result.Should().Succeed().Subject;
         fatura.Banco.Should().Be(banco);
@@ -58,6 +58,7 @@ public sealed class FaturaOpenFinanceTests
             modelo.Banco,
             modelo.Vencimento,
             fechamento: null,
+            totalCobrado: null,
             [
                 LancamentoFatura.Criar(lancamento, virtualCartao),
                 LancamentoFatura.Criar(lancamento, fisico),
@@ -81,6 +82,7 @@ public sealed class FaturaOpenFinanceTests
             modelo.Banco,
             modelo.Vencimento,
             fechamento: null,
+            totalCobrado: null,
             [
                 LancamentoFatura.Criar(primeiro, sufixo),
                 LancamentoFatura.Criar(doOutroCartao, outroSufixo),
@@ -103,6 +105,7 @@ public sealed class FaturaOpenFinanceTests
             modelo.Banco,
             modelo.Vencimento,
             fechamento: null,
+            totalCobrado: null,
             [
                 LancamentoFatura.Criar(NaData(lancamento, dia), sufixo),
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(-270)), sufixo),
@@ -127,6 +130,7 @@ public sealed class FaturaOpenFinanceTests
             modelo.Banco,
             modelo.Vencimento,
             fechamento: null,
+            totalCobrado: null,
             [
                 LancamentoFatura.Criar(NaData(lancamento, dia), sufixo),
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(-400)), outroSufixo),
@@ -150,6 +154,7 @@ public sealed class FaturaOpenFinanceTests
             modelo.Banco,
             modelo.Vencimento,
             fechamento: null,
+            totalCobrado: null,
             [LancamentoFatura.Criar(NaData(lancamento, dia), sufixo)],
             [NaData(pagamento, dia.AddDays(-20))]).Value;
 
@@ -166,6 +171,7 @@ public sealed class FaturaOpenFinanceTests
             modelo.Banco,
             modelo.Vencimento,
             fechamento: null,
+            totalCobrado: null,
             modelo.Lancamentos,
             [NaData(pagamento, dia), NaData(pagamento, dia.AddDays(-3))]).Value;
 
@@ -257,7 +263,7 @@ public sealed class FaturaOpenFinanceTests
     [Theory, DomainAutoData]
     public void Equals_Quando_MesmosCampos_Deve_SerIgual(FaturaOpenFinance fatura)
     {
-        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fatura.Fechamento, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
+        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fatura.Fechamento, fatura.TotalCobrado, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
 
         outra.Should().Be(fatura);
     }
@@ -267,7 +273,7 @@ public sealed class FaturaOpenFinanceTests
     {
         Banco outroBanco = Banco.List.First(banco => banco != fatura.Banco);
 
-        FaturaOpenFinance outra = FaturaOpenFinance.Criar(outroBanco, fatura.Vencimento, fatura.Fechamento, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
+        FaturaOpenFinance outra = FaturaOpenFinance.Criar(outroBanco, fatura.Vencimento, fatura.Fechamento, fatura.TotalCobrado, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -275,7 +281,7 @@ public sealed class FaturaOpenFinanceTests
     [Theory, DomainAutoData]
     public void Equals_Quando_OutroVencimento_Deve_SerDiferente(FaturaOpenFinance fatura)
     {
-        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, (VencimentoFatura)fatura.Vencimento.Value.AddDays(1), fatura.Fechamento, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
+        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, (VencimentoFatura)fatura.Vencimento.Value.AddDays(1), fatura.Fechamento, fatura.TotalCobrado, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -283,7 +289,15 @@ public sealed class FaturaOpenFinanceTests
     [Theory, DomainAutoData]
     public void Equals_Quando_OutroFechamento_Deve_SerDiferente(FaturaOpenFinance fatura)
     {
-        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fechamento: null, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
+        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fechamento: null, fatura.TotalCobrado, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
+
+        outra.Should().NotBe(fatura);
+    }
+
+    [Theory, DomainAutoData]
+    public void Equals_Quando_OutroTotal_Deve_SerDiferente(FaturaOpenFinance fatura, Reais outroTotal)
+    {
+        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fatura.Fechamento, outroTotal, fatura.Lancamentos, fatura.PagamentosAnteriores).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -291,7 +305,7 @@ public sealed class FaturaOpenFinanceTests
     [Theory, DomainAutoData]
     public void Equals_Quando_LancamentoAMais_Deve_SerDiferente(FaturaOpenFinance fatura, LancamentoFatura aMais)
     {
-        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fatura.Fechamento, fatura.Lancamentos.Append(aMais), fatura.PagamentosAnteriores).Value;
+        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fatura.Fechamento, fatura.TotalCobrado, fatura.Lancamentos.Append(aMais), fatura.PagamentosAnteriores).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -299,7 +313,7 @@ public sealed class FaturaOpenFinanceTests
     [Theory, DomainAutoData]
     public void Equals_Quando_PagamentoAnteriorAMais_Deve_SerDiferente(FaturaOpenFinance fatura, PagamentoFaturaAnterior aMais)
     {
-        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fatura.Fechamento, fatura.Lancamentos, fatura.PagamentosAnteriores.Append(aMais)).Value;
+        FaturaOpenFinance outra = FaturaOpenFinance.Criar(fatura.Banco, fatura.Vencimento, fatura.Fechamento, fatura.TotalCobrado, fatura.Lancamentos, fatura.PagamentosAnteriores.Append(aMais)).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -310,9 +324,9 @@ public sealed class FaturaOpenFinanceTests
         LancamentoFatura primeiro,
         LancamentoFatura segundo)
     {
-        FaturaOpenFinance fatura = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, [primeiro, segundo], pagamentosAnteriores: []).Value;
+        FaturaOpenFinance fatura = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, totalCobrado: null, [primeiro, segundo], pagamentosAnteriores: []).Value;
 
-        FaturaOpenFinance outra = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, [segundo, primeiro], pagamentosAnteriores: []).Value;
+        FaturaOpenFinance outra = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, totalCobrado: null, [segundo, primeiro], pagamentosAnteriores: []).Value;
 
         outra.Should().NotBe(fatura);
     }
@@ -322,7 +336,7 @@ public sealed class FaturaOpenFinanceTests
         FaturaOpenFinance modelo,
         PagamentoFaturaAnterior pagamento)
     {
-        FaturaOpenFinance fatura = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, modelo.Lancamentos, [pagamento]).Value;
+        FaturaOpenFinance fatura = FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, fechamento: null, totalCobrado: null, modelo.Lancamentos, [pagamento]).Value;
 
         Result result = fatura.ConferirPagamentoAnterior();
 
@@ -427,6 +441,7 @@ public sealed class FaturaOpenFinanceTests
                 modelo.Banco,
                 modelo.Vencimento,
                 fechamento: null,
+                totalCobrado: null,
                 lancamentos.Select(lancamento => LancamentoFatura.Criar(lancamento, modelo.Sufixos[0])),
                 pagamentosAnteriores: [])
             .Value;
@@ -443,6 +458,7 @@ public sealed class FaturaOpenFinanceTests
             modelo.Banco,
             modelo.Vencimento,
             fechamento: null,
+            totalCobrado: null,
             [
                 LancamentoFatura.Criar(NaData(lancamento, dia), sufixo),
                 LancamentoFatura.Criar(NaData(lancamento, dia.AddDays(-10)), sufixo),

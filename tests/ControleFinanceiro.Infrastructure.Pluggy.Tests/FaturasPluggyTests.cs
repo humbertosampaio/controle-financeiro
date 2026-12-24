@@ -39,6 +39,41 @@ public sealed class FaturasPluggyTests
         lida.Fechamento.Should().Be(periodo.Fim);
     }
 
+    // O double do caso não guarda os centavos exatos: 0,1 + 0,2 dá 0,30000000000000004.
+    [Theory, DomainAutoData]
+    public void Criar_Deve_LerOTotalArredondadoEmCentavos(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.TotalAmount = 0.1 + 0.2;
+
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.TotalCobrado.Should().Be((Reais)0.30m);
+    }
+
+    // A fatura em que sobra crédito: o sinal é o da fonte, e não invertido como o das transações.
+    [Theory, DomainAutoData]
+    public void Criar_Quando_TotalNegativo_Deve_LerComOSinal(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.TotalAmount = -20;
+
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.TotalCobrado.Should().Be((Reais)(-20m));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_FaturaSemTotal_Deve_LerSemTotal(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.TotalAmount = null;
+
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.TotalCobrado.Should().BeNull();
+    }
+
     [Theory, DomainAutoData]
     public void Criar_Quando_FaturaSemFechamento_Deve_LerSemFechamento(CartaoOpenFinance cartao, Periodo periodo)
     {

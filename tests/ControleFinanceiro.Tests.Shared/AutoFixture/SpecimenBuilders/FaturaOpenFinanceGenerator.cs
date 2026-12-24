@@ -7,8 +7,8 @@ namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 
 /// <summary>
 /// Monta a <see cref="FaturaOpenFinance"/> pelo <c>Criar</c>, que devolve <c>Result</c>, com o vencimento e os lançamentos do contexto,
-/// o fechamento uma semana antes do vencimento e sem pagamento da fatura anterior. Com
-/// <c>[Frozen] SufixoCartao</c> no teste, todos os lançamentos são do mesmo cartão.
+/// o fechamento uma semana antes do vencimento, um total sem relação com os lançamentos e sem pagamento
+/// da fatura anterior. Com <c>[Frozen] SufixoCartao</c> no teste, todos os lançamentos são do mesmo cartão.
 /// </summary>
 public sealed class FaturaOpenFinanceGenerator : ISpecimenBuilder
 {
@@ -26,6 +26,7 @@ public sealed class FaturaOpenFinanceGenerator : ISpecimenBuilder
                 context.Create<Banco>(),
                 vencimento,
                 vencimento.Value.AddDays(-DiasFechamentoAteVencimento),
+                context.Create<Reais>(),
                 context.CreateMany<LancamentoFatura>(),
                 pagamentosAnteriores: [])
             .Value;

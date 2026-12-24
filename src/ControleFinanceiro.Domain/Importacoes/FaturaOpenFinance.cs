@@ -6,10 +6,10 @@ using ControleFinanceiro.Domain.Transacoes;
 namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
-/// A fatura fechada de um cartão como o Open Finance a informa: o banco, a data de vencimento e a de fechamento, os
-/// lançamentos na ordem da fonte, cada um com o final do cartão que fez a compra, e o pagamento da fatura anterior, à
-/// parte. Uma fatura traz vários finais (o cartão físico e o virtual), e cada final é um cartão. Do cartão, só o final: o
-/// número completo e o titular não entram nela. A fatura com os cartões cadastrados do usuário é a
+/// A fatura fechada de um cartão como o Open Finance a informa: o banco, a data de vencimento e a de fechamento, o total
+/// que o banco cobrou, os lançamentos na ordem da fonte, cada um com o final do cartão que fez a compra, e o pagamento da
+/// fatura anterior, à parte. Uma fatura traz vários finais (o cartão físico e o virtual), e cada final é um cartão. Do
+/// cartão, só o final: o número completo e o titular não entram nela. A fatura com os cartões cadastrados do usuário é a
 /// <see cref="FaturaCartao"/> (<see cref="CartoesUsuario.ObterFaturaCartao"/>).
 /// </summary>
 /// <remarks>
@@ -37,6 +37,12 @@ public sealed class FaturaOpenFinance : ValueObject
     /// <summary>O último dia de compras da fatura, como veio da fonte; vazio quando ela não o informa.</summary>
     public DateOnly? Fechamento { get; }
 
+    /// <summary>
+    /// O que o banco cobrou na fatura, com sinal: positivo quando ela cobra, negativo quando sobra crédito. Vazio quando a
+    /// fonte não o informa.
+    /// </summary>
+    public Reais? TotalCobrado { get; }
+
     public IReadOnlyList<LancamentoFatura> Lancamentos => _lancamentos;
 
     /// <summary>Os pagamentos da fatura anterior, na ordem da fonte, que são do cartão principal.</summary>
@@ -52,12 +58,14 @@ public sealed class FaturaOpenFinance : ValueObject
         Banco banco,
         VencimentoFatura vencimento,
         DateOnly? fechamento,
+        Reais? totalCobrado,
         List<LancamentoFatura> lancamentos,
         List<PagamentoFaturaAnterior> pagamentosAnteriores)
     {
         Banco = banco;
         Vencimento = vencimento;
         Fechamento = fechamento;
+        TotalCobrado = totalCobrado;
         _lancamentos = lancamentos;
         _pagamentosAnteriores = pagamentosAnteriores;
         _sufixos = lancamentos
@@ -74,6 +82,7 @@ public sealed class FaturaOpenFinance : ValueObject
         Banco banco,
         VencimentoFatura vencimento,
         DateOnly? fechamento,
+        Reais? totalCobrado,
         IEnumerable<LancamentoFatura> lancamentos,
         IEnumerable<PagamentoFaturaAnterior> pagamentosAnteriores)
     {
@@ -82,7 +91,7 @@ public sealed class FaturaOpenFinance : ValueObject
 
         return Result.SuccessIf(
             lancamentosFatura.Count > 0 || pagamentosFatura.Count > 0,
-            value: new FaturaOpenFinance(banco, vencimento, fechamento, lancamentosFatura, pagamentosFatura),
+            value: new FaturaOpenFinance(banco, vencimento, fechamento, totalCobrado, lancamentosFatura, pagamentosFatura),
             "A fatura não traz lançamentos nem o pagamento da fatura anterior.");
     }
 
@@ -201,6 +210,7 @@ public sealed class FaturaOpenFinance : ValueObject
         yield return Banco;
         yield return Vencimento;
         yield return Fechamento;
+        yield return TotalCobrado;
 
         foreach (LancamentoFatura lancamento in _lancamentos)
             yield return lancamento;

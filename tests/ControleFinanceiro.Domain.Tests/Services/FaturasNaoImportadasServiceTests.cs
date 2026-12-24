@@ -79,7 +79,7 @@ public sealed class FaturasNaoImportadasServiceTests
     {
         CartoesUsuario cartoesUsuario = cartao.MontarCartoesUsuario();
         cartoesUsuario.AlterarPapel(cartao, PapelCartao.Principal);
-        FaturaOpenFinance fatura = FaturaOpenFinance.Criar(cartao.Banco, importacao.Vencimento, fechamento: null, lancamentos: [], [pagamento]).Value;
+        FaturaOpenFinance fatura = FaturaOpenFinance.Criar(cartao.Banco, importacao.Vencimento, fechamento: null, totalCobrado: null, lancamentos: [], [pagamento]).Value;
 
         IReadOnlyList<FaturaOpenFinance> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartoesUsuario, [importacao]);
 

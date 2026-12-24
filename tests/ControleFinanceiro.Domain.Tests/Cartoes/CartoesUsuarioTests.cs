@@ -685,6 +685,7 @@ public sealed class CartoesUsuarioTests
                 banco,
                 VencimentoFatura,
                 fechamento: null,
+                totalCobrado: null,
                 sufixos.Select(sufixo => LancamentoFatura.Criar(lancamento, sufixo)),
                 pagamentosAnteriores)
             .Value;

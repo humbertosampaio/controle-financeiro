@@ -27,6 +27,9 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <item>Toda fatura trouxe o <c>billClosingDate</c>, em UTC e com hora, e o dia dele vira o fechamento da
 /// <see cref="FaturaOpenFinance"/>, de onde a importação estima o ciclo dos cartões novos (<see cref="CicloFatura.Estimar"/>). A
 /// fatura sem ele fica sem fechamento, e basta uma assim para o ciclo cair no padrão.</item>
+/// <item>O total da fatura é o <c>totalAmount</c>, e a leitura espera nele o sinal da cobrança: positivo quando a fatura
+/// cobra, negativo quando sobra crédito. Os encargos do <c>financeCharges</c> não se somam a ele nem viram lançamento: o
+/// encargo listado também vem como transação, e somá-lo contaria em dobro.</item>
 /// <item>O <c>/bills</c> lista as faturas fechadas do cartão sem filtro de data, numa página de 500 por padrão. A fatura começa
 /// no dia seguinte ao fechamento da anterior, a de maior fechamento antes do dela na lista: quando esse dia é antes do
 /// início do período, os lançamentos anteriores a ele ficariam de fora, e a fatura inteira fica de fora, para não entrar
@@ -109,7 +112,7 @@ public static class FaturasPluggy
         }
 
         return FaturaOpenFinance
-            .Criar(banco, (VencimentoFatura)vencimento, fatura.DataFechamento, lancamentos, pagamentosAnteriores)
+            .Criar(banco, (VencimentoFatura)vencimento, fatura.DataFechamento, fatura.TotalCobrado, lancamentos, pagamentosAnteriores)
             .MapError(FalhasPluggy.RespostaInvalida);
     }
 

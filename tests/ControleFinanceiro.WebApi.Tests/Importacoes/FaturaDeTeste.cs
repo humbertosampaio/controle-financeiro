@@ -135,7 +135,7 @@ public sealed class FaturaDeTeste
     }
 
     /// <summary>A fatura completa sem o <see cref="PagamentoFaturaAnterior"/>, como a primeira fatura do cartão.</summary>
-    public FaturaOpenFinance SemPagamentoFaturaAnterior() => FaturaOpenFinance.Criar(Banco, Vencimento, Fechamento, Lancamentos(CompraParcelada), pagamentosAnteriores: []).Value;
+    public FaturaOpenFinance SemPagamentoFaturaAnterior() => FaturaOpenFinance.Criar(Banco, Vencimento, Fechamento, totalCobrado: null, Lancamentos(CompraParcelada), pagamentosAnteriores: []).Value;
 
     /// <summary>A fatura só com o <see cref="PagamentoFaturaAnterior"/>, sem compras, como a de um mês sem uso do cartão.</summary>
     public FaturaOpenFinance ApenasPagamentoFaturaAnterior() => Montar([]);
@@ -144,7 +144,7 @@ public sealed class FaturaDeTeste
     /// A fatura completa vencendo no <see cref="VencimentoEmpurrado"/>, como o banco que empurra o vencimento de um fim de
     /// semana ou feriado para o dia útil seguinte.
     /// </summary>
-    public FaturaOpenFinance ComVencimentoEmpurrado() => FaturaOpenFinance.Criar(Banco, VencimentoEmpurrado, Fechamento, Lancamentos(CompraParcelada), [PagamentoFaturaAnterior]).Value;
+    public FaturaOpenFinance ComVencimentoEmpurrado() => FaturaOpenFinance.Criar(Banco, VencimentoEmpurrado, Fechamento, totalCobrado: null, Lancamentos(CompraParcelada), [PagamentoFaturaAnterior]).Value;
 
     /// <summary>A fatura só com os lançamentos de um cartão, como a de um cartão importada à parte.</summary>
     public FaturaOpenFinance ApenasLancamentosFinal(SufixoCartao sufixo) =>
@@ -213,10 +213,10 @@ public sealed class FaturaDeTeste
         ];
     }
 
-    private FaturaOpenFinance Montar(IEnumerable<LancamentoFatura> lancamentos) => FaturaOpenFinance.Criar(Banco, Vencimento, Fechamento, lancamentos, [PagamentoFaturaAnterior]).Value;
+    private FaturaOpenFinance Montar(IEnumerable<LancamentoFatura> lancamentos) => FaturaOpenFinance.Criar(Banco, Vencimento, Fechamento, totalCobrado: null, lancamentos, [PagamentoFaturaAnterior]).Value;
 
-    private FaturaOpenFinance MontarSeguinte(IEnumerable<LancamentoFatura> lancamentos) =>
-        FaturaOpenFinance.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Fechamento.AddMonths(1), lancamentos, [PagamentoFaturaAnterior]).Value;
+    private FaturaOpenFinance MontarSeguinte(IEnumerable<LancamentoFatura> lancamentos, Reais? totalCobrado = null) =>
+        FaturaOpenFinance.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Fechamento.AddMonths(1), totalCobrado, lancamentos, [PagamentoFaturaAnterior]).Value;
 
     private LancamentoCartao NaParcelaSeguinte(LancamentoCartao parcelada) =>
         Remontar(parcelada.NaFatura(parcelada.Data, ParcelaSeguinte));
