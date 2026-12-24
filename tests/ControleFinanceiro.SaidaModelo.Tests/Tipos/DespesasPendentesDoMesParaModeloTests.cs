@@ -39,7 +39,7 @@ public sealed class DespesasPendentesDoMesParaModeloTests
         json.ToJsonString().Should().NotContain(beneficiario.Id.Value.ToString());
     }
 
-    [Theory, DomainAutoData]
+    [Theory, TextoSemDocumentoAutoData]
     public void Serializar_Deve_LevarADespesaEOBeneficiarioDela(DespesaSimples despesa, Beneficiario beneficiario)
     {
         JsonObject json = Serializar(despesa, beneficiario);

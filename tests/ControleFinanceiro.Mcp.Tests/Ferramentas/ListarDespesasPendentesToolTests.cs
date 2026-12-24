@@ -46,7 +46,7 @@ public sealed class ListarDespesasPendentesToolTests : IAsyncLifetime
     }
 
     // O beneficiário da recorrente gravada nasce com o nome da descrição dela.
-    [Theory, DomainAutoData]
+    [Theory, TextoSemDocumentoAutoData]
     public async Task Listar_Quando_DespesaPendente_Deve_TrazerADespesaComOBeneficiario(MesReferencia mes, Fixture fixture)
     {
         Despesa despesa = await _vinculo.GravarDespesaAsync(fixture, mes);

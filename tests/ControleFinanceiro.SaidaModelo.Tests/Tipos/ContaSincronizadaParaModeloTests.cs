@@ -4,6 +4,7 @@ using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using CSharpFunctionalExtensions;
 using System.Text.Json.Nodes;
@@ -66,6 +67,7 @@ public sealed class ContaSincronizadaParaModeloTests
         public ContaSincronizadaAutoDataAttribute()
             : base(fixture =>
             {
+                fixture.Customize(new TextoSemDocumentoCustomization());
                 fixture.Customize(new RecusaOrigemDtoCustomization());
                 fixture.Register(() => Maybe<Periodo>.None);
                 fixture.Register(Result.Success);
