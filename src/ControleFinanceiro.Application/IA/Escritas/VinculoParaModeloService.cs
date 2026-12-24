@@ -1,4 +1,3 @@
-using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
@@ -12,17 +11,17 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 
 /// <summary>
 /// O vínculo que o modelo pede, já como tipo de saída, em duas etapas. A regra é a do <see cref="VinculoTransacaoService"/>,
-/// aplicada em memória nas duas: a prévia nunca grava, e a confirmação, chamada depois que o usuário aprova o resumo no
-/// cliente, refaz o vínculo do zero e só grava se o resumo recalculado for o que ele aprovou. Sem gravação, as mudanças em
-/// memória morrem com o escopo da requisição. Os repositórios enxergam só o usuário atual, então despesa ou transação de
-/// outro usuário é tratada como inexistente. A confirmação recusada vai ao log, e a prévia recusada, não.
+/// aplicada em memória nas duas: a confirmação, chamada depois que o usuário aprova o resumo no cliente, refaz o vínculo
+/// do zero e falha se o resumo recalculado não for o que ele aprovou. Nenhuma das duas grava: quem commita é a ferramenta
+/// de confirmação, quando ela não falhou, e sem o commit as mudanças em memória morrem com o escopo da requisição. Os
+/// repositórios enxergam só o usuário atual, então despesa ou transação de outro usuário é tratada como inexistente. A
+/// confirmação recusada vai ao log, e a prévia recusada, não.
 /// </summary>
 public sealed class VinculoParaModeloService
 {
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRepository _despesas;
     private readonly ICartaoRepository _cartoes;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly IVisaoConciliacao _visaoConciliacao;
     private readonly ILogger<VinculoParaModeloService> _logger;
 
@@ -30,14 +29,12 @@ public sealed class VinculoParaModeloService
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
-        IUnitOfWork unitOfWork,
         IVisaoConciliacao visaoConciliacao,
         ILogger<VinculoParaModeloService> logger)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _cartoes = cartoes;
-        _unitOfWork = unitOfWork;
         _visaoConciliacao = visaoConciliacao;
         _logger = logger;
     }
@@ -71,15 +68,11 @@ public sealed class VinculoParaModeloService
         return await AplicarAsync(idTransacao, idDespesa, refazerVinculoDesfeito: true, cancellationToken)
             .Ensure(vinculo => vinculo.ConfereResumo(resumo), ErrosParaModelo.Vinculo.ResumoDivergente)
             .Match(
-                async vinculo =>
-                {
-                    await _unitOfWork.CommitAsync(cancellationToken);
-                    return vinculo;
-                },
+                vinculo => vinculo,
                 erro =>
                 {
                     _logger.LogWarning("Confirmação do vínculo recusada: {Mensagem}", erro.Mensagem);
-                    return Task.FromResult(VinculoParaModelo.Falha(erro));
+                    return VinculoParaModelo.Falha(erro);
                 });
     }
 

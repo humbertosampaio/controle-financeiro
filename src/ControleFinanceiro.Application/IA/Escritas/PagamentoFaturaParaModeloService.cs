@@ -1,4 +1,3 @@
-using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
@@ -13,30 +12,27 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 /// <summary>
 /// O pagamento da fatura que o modelo pede, já como tipo de saída, em duas etapas, como no
 /// <see cref="VinculoParaModeloService"/>. A regra é a do <see cref="PagamentoFaturaService.Pagar"/>, aplicada em memória
-/// nas duas: a prévia nunca grava, e a confirmação, chamada depois que o usuário aprova o resumo no cliente, refaz o
-/// pagamento do zero e só grava se o resumo recalculado for o que ele aprovou. Os repositórios enxergam só o usuário
-/// atual, então transação ou cartão de outro usuário é tratado como inexistente. A confirmação recusada vai ao log, e a
-/// prévia recusada, não.
+/// nas duas: a confirmação, chamada depois que o usuário aprova o resumo no cliente, refaz o pagamento do zero e falha se
+/// o resumo recalculado não for o que ele aprovou. Nenhuma das duas grava: quem commita é a ferramenta de confirmação,
+/// quando ela não falhou. Os repositórios enxergam só o usuário atual, então transação ou cartão de outro usuário é
+/// tratado como inexistente. A confirmação recusada vai ao log, e a prévia recusada, não.
 /// </summary>
 public sealed class PagamentoFaturaParaModeloService
 {
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRepository _despesas;
     private readonly ICartaoRepository _cartoes;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<PagamentoFaturaParaModeloService> _logger;
 
     public PagamentoFaturaParaModeloService(
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
-        IUnitOfWork unitOfWork,
         ILogger<PagamentoFaturaParaModeloService> logger)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _cartoes = cartoes;
-        _unitOfWork = unitOfWork;
         _logger = logger;
     }
 
@@ -71,15 +67,11 @@ public sealed class PagamentoFaturaParaModeloService
         return await AplicarAsync(idTransacao, idCartao, mes, ano, cancellationToken)
             .Ensure(pagamento => pagamento.ConfereResumo(resumo), ErrosParaModelo.PagamentoFatura.ResumoDivergente)
             .Match(
-                async pagamento =>
-                {
-                    await _unitOfWork.CommitAsync(cancellationToken);
-                    return pagamento;
-                },
+                pagamento => pagamento,
                 erro =>
                 {
                     _logger.LogWarning("Confirmação do pagamento da fatura recusada: {Mensagem}", erro.Mensagem);
-                    return Task.FromResult(PagamentoFaturaParaModelo.Falha(erro));
+                    return PagamentoFaturaParaModelo.Falha(erro);
                 });
     }
 

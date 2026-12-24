@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Escritas;
 using ControleFinanceiro.Application.IA.Saida;
@@ -16,13 +17,19 @@ internal sealed class ConfirmarVinculoTool
     [McpServerTool(Name = Tools.ConfirmarVinculo, ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [McpMeta("anthropic/requiresUserInteraction", true)]
     [Description($"Grava o vínculo de uma saída a uma despesa, depois de {Tools.PreverVinculo}. O usuário aprova a chamada no cliente, lendo o resumo; sem a aprovação, nada é gravado. Use os mesmos ids da prévia e o resumo dela sem alteração: se o vínculo recalculado não tiver esse resumo, nada é gravado. O aviso de que o vínculo já tinha sido desfeito faz parte do resumo. Devolve a transação, a despesa como fica (paga pela saída da conta, ou pendente com o valor cobrado pela compra do cartão), o valor previsto e o resumo, ou o erro.")]
-    public static Task<VinculoParaModelo> Confirmar(
+    public static async Task<VinculoParaModelo> Confirmar(
         VinculoParaModeloService vinculo,
+        IUnitOfWork unitOfWork,
         [Description($"O resumo devolvido por {Tools.PreverVinculo}, sem alteração.")] string resumo,
         [Description("O id da transação, o mesmo da prévia.")] Guid idTransacao,
         [Description("O id da despesa, o mesmo da prévia.")] Guid idDespesa,
         CancellationToken cancellationToken)
     {
-        return vinculo.ConfirmarAsync(idTransacao, idDespesa, resumo, cancellationToken);
+        VinculoParaModelo confirmado = await vinculo.ConfirmarAsync(idTransacao, idDespesa, resumo, cancellationToken);
+
+        if (confirmado.EhSucesso)
+            await unitOfWork.CommitAsync(cancellationToken);
+
+        return confirmado;
     }
 }
