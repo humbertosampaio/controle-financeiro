@@ -61,9 +61,9 @@ public sealed class JanelaSincronizacao : ValueObject
 
     /// <summary>
     /// O período das faturas do cartão: o escolhido, quando há; senão, os <see cref="MesesHistorico"/> meses até
-    /// <see cref="Hoje"/>, em toda sincronização. A fatura fechada não muda, e a já importada é pulada, então não há
-    /// releitura pela última importação: a estimativa do ciclo do cartão novo recebe todas as faturas da fonte, e a
-    /// fatura recusada volta na sincronização seguinte.
+    /// <see cref="Hoje"/>, em toda sincronização. A fatura fechada não muda, e a já importada não é regravada, só tem o
+    /// total conferido, então não há releitura pela última importação: a estimativa do ciclo do cartão novo recebe todas
+    /// as faturas da fonte, e a fatura recusada volta na sincronização seguinte.
     /// </summary>
     public Periodo ObterPeriodoCartao() =>
         _periodoEscolhido.TryGetValue(out Periodo? escolhido) ? escolhido : ObterHistorico(Hoje);

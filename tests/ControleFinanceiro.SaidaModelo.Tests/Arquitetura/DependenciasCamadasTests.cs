@@ -1,5 +1,8 @@
 using ArchUnitNET.xUnit;
 using ControleFinanceiro.Application;
+using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Application.Importacoes;
+using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using System.Reflection;
@@ -69,6 +72,22 @@ public sealed class DependenciasCamadasTests
             .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(@"^ControleFinanceiro\.")
                 .And().DoNotResideInAssembly(_application)
                 .And().DoNotResideInAssembly(_domain))
+            .Check(_arquitetura);
+    }
+
+    /// <summary>
+    /// Quem commita é o entrypoint que iniciou o processo. A exceção é a sincronização, que grava cada conta e cada fatura
+    /// à parte.
+    /// </summary>
+    [Fact]
+    public void Application_Deve_NaoCommitarForaDaSincronizacao()
+    {
+        Types().That().ResideInAssembly(_application)
+            .And().AreNot(
+                typeof(SincronizacaoCartaoAppService),
+                typeof(ImportacaoExtratoAppService),
+                typeof(ImportacaoFaturaAppService))
+            .Should().NotDependOnAny(typeof(IUnitOfWork))
             .Check(_arquitetura);
     }
 

@@ -17,14 +17,13 @@ public static class FaturasNaoImportadasService
     /// <param name="importacoesFatura">As importações de fatura do usuário.</param>
     /// <returns>As faturas que nenhuma importação trouxe, na ordem recebida.</returns>
     /// <remarks>
-    /// Os cartões de cada fatura são os já cadastrados que a importação dela usaria
-    /// (<see cref="CartoesUsuario.ListarCadastradosFatura"/>), com os da mesma fatura que eles: o final sem cartão não tem
+    /// Os cartões de cada fatura são os do <see cref="CartoesUsuario.ObterFaturaCartao"/>: o final sem cartão não tem
     /// importação, e a fatura que só tem finais assim é nova.
     /// </remarks>
     /// <exception cref="ArgumentException">Quando os cartões ou uma importação são de outro usuário.</exception>
-    public static IReadOnlyList<Fatura> Listar(
+    public static IReadOnlyList<FaturaOpenFinance> Listar(
         IdUsuario idUsuario,
-        IEnumerable<Fatura> faturas,
+        IEnumerable<FaturaOpenFinance> faturas,
         CartoesUsuario cartoesUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura)
     {
@@ -32,16 +31,7 @@ public static class FaturasNaoImportadasService
         importacoesFatura.ConferirDono(idUsuario, nameof(importacoesFatura));
 
         return faturas
-            .Where(fatura =>
-            {
-                FaturaCartao faturaCartao = FaturaCartao.Importada(
-                    fatura.Banco,
-                    cartoesUsuario.ListarCadastradosFatura(fatura),
-                    cartoesUsuario,
-                    fatura.Vencimento);
-
-                return !importacoesFatura.Any(importacao => importacao.TrouxeFatura(faturaCartao));
-            })
+            .Where(fatura => !importacoesFatura.TrouxeramFatura(cartoesUsuario.ObterFaturaCartao(fatura)))
             .ToArray();
     }
 }

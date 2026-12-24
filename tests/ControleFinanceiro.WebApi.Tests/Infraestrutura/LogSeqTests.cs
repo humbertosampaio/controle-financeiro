@@ -1,17 +1,23 @@
 extern alias webapi;
 
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Infrastructure.Pluggy.Options;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Importacoes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
 /// <summary>
 /// O log da API no Seq local: uma API em memória à parte, no ambiente <c>Testes</c> e no Postgres do container da suíte,
-/// com o endpoint de log apontando para o <see cref="SeqFalso"/>, como no desenvolvimento.
+/// com o endpoint de log apontando para o <see cref="SeqFalso"/>, como no desenvolvimento, e com a Pluggy simulada e o
+/// relógio da fixture.
 /// </summary>
 [Collection(ApiCollection.Nome)]
 public sealed class LogSeqTests : IAsyncLifetime
@@ -45,7 +51,11 @@ public sealed class LogSeqTests : IAsyncLifetime
     {
         await _api.ResetarBancoAsync();
 
-        _factory = _api.CriarApi();
+        _factory = _api
+            .CriarApi()
+            .WithWebHostBuilder(builder => builder
+                .UseSetting($"{PluggyOptions.Secao}:{nameof(PluggyOptions.Url)}", _api.PluggySimulada.Url.ToString())
+                .ConfigureTestServices(servicos => servicos.AddTransient<TimeProvider>(_ => _api.Relogio)));
 
         // Só durante a partida, que é quando a API lê a configuração do log: as outras APIs do processo não a veem.
         Environment.SetEnvironmentVariable(VariavelEndpointSeq, _seq.UrlLogs);
@@ -81,19 +91,40 @@ public sealed class LogSeqTests : IAsyncLifetime
             conta);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        await EsperarCodigoAsync("Contas.JaCadastrada");
+        await EsperarAsync(() => _seq.RecebeuAtributo("Codigo", "Contas.JaCadastrada"));
         _seq.RecebeuAtributo("Codigo", "Contas.JaCadastrada").Should().BeTrue();
         _seq.Texto.Should().Contain("O usuário já tem uma conta");
     }
 
+    // O valor da fatura vai à resposta da API, e nunca ao log, que sai para arquivo e para o Seq.
+    [Theory, ApiAutoData]
+    public async Task Sincronizacao_Quando_FaturaNaoSomaOTotalCobrado_Deve_MandarWarningSemValorAoSeq(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        ReaisPositivo valorFaltante,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, fatura.CompletaComTotal(fatura.TotalLancamentos + valorFaltante));
+
+        using HttpResponseMessage resposta = await _client.PostAsJsonAsync(
+            new Uri($"/api/usuarios/{idUsuario}/sincronizacoes", UriKind.Relative),
+            new { });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        await EsperarAsync(() => _seq.Texto.Contains("não fecha com o total", StringComparison.Ordinal));
+        _seq.Texto.Should().Contain("não fecha com o total cobrado pelo banco: os lançamentos gravados somam menos que ele.");
+        _seq.Texto.Should().NotContain("R$ ");
+    }
+
     /// <summary>
-    /// Espera o <paramref name="codigo"/> chegar ao <see cref="SeqFalso"/> ou o prazo acabar: sem lançar, para as
-    /// asserções seguintes dizerem o que faltou.
+    /// Espera o <see cref="SeqFalso"/> receber o que a <paramref name="condicao"/> procura ou o prazo acabar: sem lançar,
+    /// para as asserções seguintes dizerem o que faltou.
     /// </summary>
-    private async Task EsperarCodigoAsync(string codigo)
+    private static async Task EsperarAsync(Func<bool> condicao)
     {
         using CancellationTokenSource prazo = new(_prazoLog);
-        while (!_seq.RecebeuAtributo("Codigo", codigo) && !prazo.IsCancellationRequested)
+        while (!condicao() && !prazo.IsCancellationRequested)
             await Task.Delay(_intervaloConferencia, CancellationToken.None);
     }
 }

@@ -16,8 +16,10 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     public IReadOnlyList<ParcelaDespesa> Parcelas => _parcelas.AsReadOnly();
 
     /// <summary>As compras da fatura que cobraram alguma parcela.</summary>
-    public IEnumerable<IdTransacao> TransacoesCobranca =>
-        _parcelas.Select(p => p.Cobranca?.IdTransacao).OfType<IdTransacao>();
+    public IEnumerable<IdTransacao> TransacoesCobranca => _parcelas
+        .Select(p => p.Cobranca)
+        .OfType<Cobranca>()
+        .Select(c => c.IdTransacao);
 
     private DespesaParcelada()
     {
@@ -163,6 +165,9 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     internal Result<VinculoTransacao, Erro> CobrarParcela(Parcela parcela, Cobranca cobranca, bool refazerVinculoDesfeito) =>
         Vincular(cobranca.IdTransacao, refazerVinculoDesfeito, () => ParcelaNumero(parcela.Numero).CobrarCom(cobranca));
 
+    public bool TemEstornoCom(IdTransacao idTransacao) =>
+        _parcelas.Exists(p => p.Cobranca is not null && p.Cobranca.TemEstornoCom(idTransacao));
+
     public bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida)
     {
         return fatura.Contem(IdCartao)
@@ -205,6 +210,29 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         return UnitResult.Success<Erro>();
     }
 
+    UnitResult<Erro> IDespesaDoCartao.EstornarCobranca(IdTransacao idCompra, IdTransacao idEstorno)
+    {
+        return ParcelaCobradaPor(idCompra)
+            .ToResult<ParcelaDespesa, Erro>(ErroTransacaoNaoCobrouADespesa.Instancia)
+            .Bind(p => p.Estornar(idEstorno))
+            .Tap(AtualizarCancelamentos);
+    }
+
+    /// <summary>
+    /// Cancela as parcelas sem cobrança que vêm depois de uma estornada e reabre as outras. Olha só o estado das
+    /// parcelas, e por isso o resultado não depende da ordem em que as faturas chegam, a não ser pela parcela que nasceu
+    /// paga, que nunca é cancelada: quais nascem pagas depende da primeira fatura que trouxe a compra.
+    /// </summary>
+    private void AtualizarCancelamentos()
+    {
+        bool temAnteriorEstornada = false;
+        foreach (ParcelaDespesa parcela in _parcelas.Order())
+        {
+            parcela.AjustarCancelamento(temAnteriorEstornada);
+            temAnteriorEstornada |= parcela.FoiEstornada;
+        }
+    }
+
     /// <summary>
     /// Passa as parcelas que <see cref="ParcelaDespesa.AguardaCobranca"/>, fora dos meses com fatura importada, a vencer no
     /// <paramref name="diaVencimento"/>, cada uma no próprio mês. Devolve se alguma mudou.
@@ -225,11 +253,12 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         return reprojetou;
     }
 
-    /// <summary>Tira a cobrança da parcela que a transação cobrou.</summary>
+    /// <summary>Tira a cobrança da parcela que a transação cobrou e atualiza as canceladas.</summary>
     protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao)
     {
         return ParcelaCobradaPor(idTransacao)
             .ToResult<ParcelaDespesa, Erro>(ErroTransacaoNaoCobrouADespesa.Instancia)
-            .Bind(p => p.DesfazerCobranca());
+            .Bind(p => p.DesfazerCobranca())
+            .Tap(AtualizarCancelamentos);
     }
 }

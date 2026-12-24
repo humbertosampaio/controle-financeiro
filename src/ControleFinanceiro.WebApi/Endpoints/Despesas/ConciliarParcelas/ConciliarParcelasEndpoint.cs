@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Usuarios;
@@ -13,10 +14,12 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarParcelas;
 public sealed class ConciliarParcelasEndpoint : Endpoint<ConciliarParcelasRequest, ConciliarParcelasResponse>
 {
     private readonly ConciliacaoParcelasAppService _conciliacaoParcelasAppService;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public ConciliarParcelasEndpoint(ConciliacaoParcelasAppService conciliacaoParcelasAppService)
+    public ConciliarParcelasEndpoint(ConciliacaoParcelasAppService conciliacaoParcelasAppService, IUnitOfWork unitOfWork)
     {
         _conciliacaoParcelasAppService = conciliacaoParcelasAppService;
+        _unitOfWork = unitOfWork;
     }
 
     public override void Configure()
@@ -29,6 +32,7 @@ public sealed class ConciliarParcelasEndpoint : Endpoint<ConciliarParcelasReques
     {
         ConciliacaoParcelas conciliacao = await _conciliacaoParcelasAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), ct);
 
+        await _unitOfWork.CommitAsync(ct);
         await Send.OkAsync(new ConciliarParcelasResponse(conciliacao.Vinculadas, conciliacao.SemParcela), ct);
     }
 }

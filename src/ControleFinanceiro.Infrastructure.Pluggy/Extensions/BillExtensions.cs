@@ -17,6 +17,9 @@ internal static class BillExtensions
         /// <summary>O dia do fechamento; vazio quando a Pluggy não o informa.</summary>
         public DateOnly? DataFechamento => fatura.BillClosingDate is DateTime fechamento ? DateOnly.FromDateTime(fechamento) : null;
 
+        /// <summary>O total que o banco cobrou, em centavos exatos; vazio quando a Pluggy não o informa.</summary>
+        public Reais? TotalCobrado => fatura.TotalAmount is double total ? ValoresPluggy.ObterReais(total) : null;
+
         /// <summary>Verdadeiro quando a fatura fechou antes do início do período.</summary>
         public bool FechouAntes(Periodo periodo) => fatura.DataFechamento < periodo.Inicio;
 

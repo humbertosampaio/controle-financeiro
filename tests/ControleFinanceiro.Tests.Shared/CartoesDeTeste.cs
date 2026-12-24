@@ -22,14 +22,22 @@ public static class CartoesDeTeste
         /// <summary>Outro final do mesmo banco, adicional, com o <paramref name="ciclo"/>: com outro ciclo, sai em outra fatura.</summary>
         public Cartao OutroFinal(SufixoCartao sufixo, CicloFatura ciclo) => cartao.Copiar(cartao.Banco, sufixo, ciclo, PapelCartao.Adicional);
 
-        /// <summary>A fatura do banco do cartão, com o vencimento e os lançamentos pedidos, todos no final dele.</summary>
-        public Fatura FaturaCom(VencimentoFatura vencimento, params LancamentoCartao[] lancamentos)
+        /// <summary>A fatura do banco do cartão, com o vencimento e os lançamentos pedidos, todos no final dele, sem o total.</summary>
+        public FaturaOpenFinance FaturaCom(VencimentoFatura vencimento, params LancamentoCartao[] lancamentos) =>
+            cartao.FaturaComTotal(vencimento, total: null, lancamentos);
+
+        /// <summary>
+        /// A <see cref="CartoesDeTeste.FaturaCom(Cartao, VencimentoFatura, LancamentoCartao[])"/> com o total que o banco
+        /// cobrou, que o caso escolhe à parte dos lançamentos.
+        /// </summary>
+        public FaturaOpenFinance FaturaComTotal(VencimentoFatura vencimento, Reais? total, params LancamentoCartao[] lancamentos)
         {
-            return Fatura
+            return FaturaOpenFinance
                 .Criar(
                     cartao.Banco,
                     vencimento,
                     fechamento: null,
+                    total,
                     lancamentos.Select(lancamento => LancamentoFatura.Criar(lancamento, cartao.Sufixo)),
                     pagamentosAnteriores: [])
                 .Value;

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace ControleFinanceiro.Application.IA.Saida;
 
 /// <summary>Os candidatos a pagamento das faturas que vencem num mês, ou só o erro que impediu de listá-los.</summary>
-public sealed record CandidatosPagamentoFaturaParaModelo : ISaidaModelo
+public sealed record CandidatosPagamentoFaturaParaModelo : IEnvelopeParaModelo
 {
     /// <summary>O mês de vencimento, como <c>03/2026</c>.</summary>
     [JsonPropertyName("mes")]

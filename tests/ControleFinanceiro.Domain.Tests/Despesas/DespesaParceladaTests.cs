@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Tests.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
@@ -42,6 +43,36 @@ public sealed class DespesaParceladaTests
         DespesaParcelada result = Parcelar(idUsuario, cartao, numero: 3, total: 10);
 
         result.Parcelas.Select(p => p.NumeroParcela).Should().Equal(Enumerable.Range(start: 1, count: 10));
+    }
+
+    [Theory, DomainAutoData]
+    public void Parcelas_Quando_Ordenadas_Deve_SeguirONumero([Frozen] IdUsuario idUsuario, Cartao cartao)
+    {
+        IEnumerable<ParcelaDespesa> parcelasForaOrdem = Parcelar(idUsuario, cartao, numero: 3, total: 10).Parcelas.Shuffle();
+
+        parcelasForaOrdem.Order().Select(p => p.NumeroParcela).Should().Equal(Enumerable.Range(start: 1, count: 10));
+    }
+
+    [Theory, DomainAutoData]
+    public void Parcelas_Quando_MesmoNumeroEmComprasDiferentes_Deve_DesempatarPeloId([Frozen] IdUsuario idUsuario, Cartao cartao)
+    {
+        ParcelaDespesa parcela = Parcelar(idUsuario, cartao, numero: 1, total: 2).Parcelas[0];
+        ParcelaDespesa parcelaMesmoNumero = Parcelar(idUsuario, cartao, numero: 1, total: 2).Parcelas[0];
+
+        parcela.CompareTo(parcelaMesmoNumero).Should().Be(parcela.Id.CompareTo(parcelaMesmoNumero.Id)).And.NotBe(0);
+    }
+
+    [Theory, DomainAutoData]
+    public void AguardaVinculo_Quando_ParcelaCancelada_Deve_SerFalso(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] Cartao cartao,
+        CenarioEstorno cenario,
+        SaidaDeTeste saida)
+    {
+        DespesaParcelada sut = Parcelar(idUsuario, cartao, numero: 1, total: 2);
+        cenario.CobrarEEstornar(sut, saida.DaCompra(sut, numero: 1));
+
+        sut.AguardaVinculo(sut.Parcelas[1].MesReferencia).Should().BeFalse();
     }
 
     [Theory, DomainAutoData]

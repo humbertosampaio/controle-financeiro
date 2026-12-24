@@ -61,6 +61,38 @@ public sealed class PagamentoFaturaParaModeloTests
             .And.NotContain(fatura.Cartao.Id.Value.ToString());
     }
 
+    [Theory, PagamentoFaturaAutoData]
+    public void Resumo_Quando_UmEstornoSemCobranca_Deve_TerminarComOAviso(FaturaPagaDeTeste fatura, TransacoesDeTeste transacoes, LancamentoConta linha)
+    {
+        TransacaoCartao estorno = transacoes.DoCartao(fatura.Cartao, linha.NoCartaoComValor(20m));
+
+        string? resumo = fatura.ParaModelo(estorno).Resumo;
+
+        resumo.Should().Be($"{fatura.ParaModelo().Resumo} A fatura tem 1 estorno não ligado a nenhuma cobrança, no total de R$ 20,00, que não foi descontado.");
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void Resumo_Quando_DoisEstornosSemCobranca_Deve_AvisarASomaDeles(FaturaPagaDeTeste fatura, TransacoesDeTeste transacoes, LancamentoConta linha)
+    {
+        TransacaoCartao estorno = transacoes.DoCartao(fatura.Cartao, linha.NoCartaoComValor(20m));
+        TransacaoCartao outroEstorno = transacoes.DoCartao(fatura.Cartao, linha.NoCartaoComValor(30.5m));
+
+        string? resumo = fatura.ParaModelo(estorno, outroEstorno).Resumo;
+
+        resumo.Should().EndWith(" A fatura tem 2 estornos não ligados a nenhuma cobrança, no total de R$ 50,50, que não foram descontados.");
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void Serializar_Quando_EstornoSemCobranca_Deve_ManterOsMesmosCampos(FaturaPagaDeTeste fatura, TransacoesDeTeste transacoes, LancamentoConta linha)
+    {
+        TransacaoCartao estorno = transacoes.DoCartao(fatura.Cartao, linha.NoCartaoComValor(20m));
+
+        JsonObject json = fatura.ParaModelo(estorno).Serializar();
+
+        json.Select(campo => campo.Key).Should().BeEquivalentTo("transacao", "despesas", "total", "resumo");
+        json.ToJsonString().Should().NotContain(estorno.Id.Value.ToString());
+    }
+
     [Theory]
     [InlinePagamentoFaturaAutoData(FormaDocumento.CpfComPontuacao)]
     [InlinePagamentoFaturaAutoData(FormaDocumento.CnpjPuro)]
@@ -134,14 +166,15 @@ public sealed class PagamentoFaturaParaModeloTests
             Pagamento = PagamentoFaturaService.Pagar(Saida, cartao, despesas[0].MesReferencia, cartao.MontarCartoesUsuario(), despesas, despesasPagasPelaSaida: []).Value;
         }
 
-        public PagamentoFaturaParaModelo ParaModelo() => PagamentoFaturaParaModelo.De(Saida, Cartao, Pagamento);
+        public PagamentoFaturaParaModelo ParaModelo(params TransacaoCartao[] estornosSemCobranca) =>
+            PagamentoFaturaParaModelo.De(Saida, Cartao, Pagamento, estornosSemCobranca);
 
         private static LancamentoCartao CompraDa(DespesaAdiada despesa, LancamentoConta lancamento)
         {
             return LancamentoCartao.Criar(
                 despesa.DataOcorrencia,
                 hora: null,
-                -(decimal.Abs(lancamento.Valor) + 1m),
+                (decimal.Abs(lancamento.Valor) + 1m) * -1,
                 despesa.Descricao,
                 contraparte: null,
                 parcela: null,

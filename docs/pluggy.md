@@ -1,6 +1,6 @@
 # Consumo e cotas da Pluggy
 
-Consulta rápida do que a sincronização pede à Pluggy e de quais limites valem para esses pedidos. As regras do adaptador ficam no `CLAUDE.md` de `src/ControleFinanceiro.Infrastructure.Pluggy`; este documento é a referência que elas apontam.
+Consulta rápida do que a sincronização pede à Pluggy, de quais limites valem para esses pedidos e do que ela confere no total das faturas. As regras do adaptador ficam no `CLAUDE.md` de `src/ControleFinanceiro.Infrastructure.Pluggy`; este documento é a referência que elas apontam.
 
 Fontes:
 
@@ -22,6 +22,20 @@ Tiradas do `FontePluggy`, pelo `PluggyClient`:
 - **por cartão**: as faturas (`GET /bills`), uma vez, e só quando alguma transação do período é de fatura fechada (`FaturasPluggy.TemFaturaFechada`).
 
 Quem dispara a sincronização: o `POST usuarios/{id}/sincronizacoes` da API, o worker e a ferramenta `sincronizar_open_finance` do servidor MCP.
+
+## O total da fatura
+
+De cada fatura do `GET /bills`, a leitura usa o id, que liga as transações a ela, o vencimento (`dueDate`), o fechamento (`billClosingDate`) e o total cobrado (`totalAmount`). O total é esperado positivo quando a fatura cobra e negativo quando sobra crédito. Os encargos (`financeCharges`) não são somados: o encargo listado também vem como transação, e somá-lo contaria em dobro.
+
+Em toda sincronização, depois de gravar as faturas novas, o total de cada fatura lida que esteja importada, nova ou antiga, é comparado com a soma dos lançamentos gravados dela, de todos os cartões e com os estornos, sem o pagamento da fatura anterior. A comparação é exata. Quando não fecha, a resposta da API e a da `sincronizar_open_finance` avisam o total e quanto falta ou sobra, e o log, só o vencimento e o sentido. O aviso não impede a importação, e a fatura sem `totalAmount` não é conferida. A regra está no [modelo de domínio](modelo-de-dominio.md#importação-de-um-extrato-ou-de-uma-fatura).
+
+O aviso não afirma a causa, porque a fatura não a diz. As possíveis:
+
+- **Falta:** a parcela de uma compra anterior aos 12 meses de histórico, que entra no total sem vir como transação; um encargo sem transação; o saldo não pago da fatura anterior, somado ao total; um lançamento que a importação já tinha gravado por outra fatura, e que conta só nela; um lançamento que a fonte só entregou depois de a fatura ser importada.
+- **Sobra:** um estorno ou um crédito que entrou no total sem vir como transação.
+- **Qualquer uma:** duas contas-cartão do mesmo banco com o mesmo ciclo, que contam como uma fatura só.
+
+A sincronização não completa a fatura já importada: o lançamento que faltou não é gravado depois. Por isso, o aviso se repete em cada sincronização que lê a fatura, enquanto ela não fechar. Ele também some quando a fatura sai dos 12 meses do histórico, porque ela deixa de ser lida, mesmo sem ter sido completada. Com um período escolhido na chamada, só as faturas lidas nele são conferidas.
 
 ## Cotas mensais da rede Open Finance
 

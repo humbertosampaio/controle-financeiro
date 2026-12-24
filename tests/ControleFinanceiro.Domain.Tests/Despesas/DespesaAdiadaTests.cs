@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Tests.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
@@ -361,6 +362,24 @@ public sealed class DespesaAdiadaTests
         sut.Pagamento.Should().Be(pendente);
     }
 
+    [Theory, PagaPelaFaturaAutoData]
+    public void ReabrirConciliacao_Quando_Estornada_Deve_VoltarAPendenteSemCobranca(
+        DespesaAdiada modelo,
+        IdDespesaRecorrente idDespesaRecorrente,
+        CenarioEstorno cenario,
+        SaidaDeTeste compra)
+    {
+        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        Pagamento pendente = sut.Pagamento;
+        cenario.CobrarEEstornar(sut, compra.AVista());
+
+        UnitResult<Erro> result = sut.ReabrirConciliacao();
+
+        result.Should().Succeed();
+        sut.Cobranca.Should().BeNull();
+        sut.Pagamento.Should().Be(pendente);
+    }
+
     /// <returns>A saída da conta que pagou a fatura.</returns>
     private static TransacaoConta CobrarEPagar(DespesaAdiada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra, SaidaDeTeste pagamento)
     {
@@ -377,7 +396,7 @@ public sealed class DespesaAdiadaTests
         VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
     }
 
-    /// <summary>Tudo sai do mesmo usuário e na mesma data, para a compra cair no mês de vencimento da despesa.</summary>
+    /// <summary>Tudo sai do mesmo usuário, do mesmo cartão e na mesma data, para a compra cair no mês de vencimento da despesa.</summary>
     private sealed class PagaPelaFaturaAutoDataAttribute : DomainAutoDataAttribute
     {
         public PagaPelaFaturaAutoDataAttribute()
@@ -385,6 +404,7 @@ public sealed class DespesaAdiadaTests
             {
                 fixture.Freeze<IdUsuario>();
                 fixture.Freeze<DateOnly>();
+                fixture.Freeze<Cartao>();
             })
         {
         }

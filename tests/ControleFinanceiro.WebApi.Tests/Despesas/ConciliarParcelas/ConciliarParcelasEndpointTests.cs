@@ -92,7 +92,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
     public async Task Post_Quando_ComprasGemeas_Deve_UsarUmaTransacaoEmCadaDespesa(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        Fatura gemea = fatura.ComCompraParceladaGemea();
+        FaturaOpenFinance gemea = fatura.ComCompraParceladaGemea();
         await _api.ResolverPendenciasFaturaAsync(idUsuario, gemea);
         await _api.ImportarFaturaComSucessoAsync(idUsuario, gemea);
 
@@ -112,7 +112,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
         Pagamento[] pagamentos = (await _api.ObterParceladasAsync())
             .Single()
             .Parcelas
-            .OrderBy(p => p.NumeroParcela)
+            .Order()
             .Select(p => p.Pagamento)
             .ToArray();
 
@@ -122,7 +122,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
         (await _api.ObterParceladasAsync())
             .Single()
             .Parcelas
-            .OrderBy(p => p.NumeroParcela)
+            .Order()
             .Select(p => p.Pagamento)
             .Should().Equal(pagamentos);
     }

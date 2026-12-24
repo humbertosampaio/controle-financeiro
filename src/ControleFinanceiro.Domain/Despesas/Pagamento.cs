@@ -17,7 +17,7 @@ public sealed class Pagamento : ValueObject
 
     /// <summary>
     /// A transação que pagou: a saída na simples, a saída que pagou a fatura na despesa do cartão. Nulo quando o
-    /// pagamento está pendente ou nasceu pago, sem transação.
+    /// pagamento não está pago ou nasceu pago, sem transação.
     /// </summary>
     public IdTransacao? IdTransacao { get; }
 
@@ -27,15 +27,24 @@ public sealed class Pagamento : ValueObject
     /// </summary>
     public bool FoiPagoPorTransacao => IdTransacao is not null;
 
-    /// <summary>A transação que pagou, o <see cref="IdTransacao"/>; vazia no pendente e no pago sem transação.</summary>
+    /// <summary>A transação que pagou, o <see cref="IdTransacao"/>; vazia no que não está pago e no pago sem transação.</summary>
     public Maybe<IdTransacao> TransacaoPagamento => IdTransacao is IdTransacao id ? id : Maybe<IdTransacao>.None;
 
     [MemberNotNullWhen(true, nameof(DataEfetiva), nameof(ValorEfetivo))]
     public bool EstaPago => Status == StatusPagamento.Pago;
 
+    /// <summary>Verdadeiro quando o pagamento ainda vai acontecer: nem pago, nem estornado, nem cancelado.</summary>
+    public bool EstaPendente => Status == StatusPagamento.Pendente;
+
+    /// <summary>Verdadeiro quando a fatura cobrou e um estorno devolveu a cobrança: não há o que pagar.</summary>
+    public bool FoiEstornado => Status == StatusPagamento.Estornado;
+
+    /// <summary>Verdadeiro quando o pagamento não deve acontecer, porque uma parcela anterior da compra foi estornada.</summary>
+    public bool FoiCancelado => Status == StatusPagamento.Cancelado;
+
     /// <summary>
     /// O valor que vale para o pagamento: o efetivo quando pago, o cobrado quando a fatura cobrou a despesa, senão o
-    /// projetado.
+    /// projetado. No estornado, é o valor cobrado e devolvido, e no cancelado, o que seria pago: nenhum dos dois é gasto.
     /// </summary>
     /// <param name="cobranca">A cobrança da despesa do cartão, ou nulo quando não há.</param>
     public ReaisPositivo ValorVigenteCom(Cobranca? cobranca) => EstaPago ? ValorEfetivo : cobranca?.Valor ?? ValorProjetado;
@@ -71,27 +80,36 @@ public sealed class Pagamento : ValueObject
 
     /// <summary>
     /// O mesmo pagamento, agora pago pela saída que pagou a fatura, com a data dela e o valor cobrado como efetivo. Nada
-    /// quando não há cobrança ou o pagamento já está pago: só se paga pela fatura o que ela cobrou e está pendente.
+    /// quando não há cobrança ou o pagamento não está pendente: só se paga pela fatura o que ela cobrou e ninguém devolveu.
     /// </summary>
     /// <param name="cobranca">A cobrança da despesa do cartão, ou nulo quando não há.</param>
     public Maybe<Pagamento> PagarPelaFatura(Cobranca? cobranca, IdTransacao idTransacao, DateOnly dataPagamento)
     {
-        if (cobranca is null || EstaPago)
+        if (cobranca is null || !EstaPendente)
             return Maybe<Pagamento>.None;
 
         return PagarCom(idTransacao, dataPagamento, cobranca.Valor);
     }
 
-    /// <summary>O mesmo pagamento de volta a pendente, sem os dados efetivos.</summary>
+    /// <summary>O mesmo pagamento, agora estornado. O que estava pago perde os dados efetivos e a transação que o pagou.</summary>
+    public Pagamento Estornar() => RemoverDadosEfetivos(StatusPagamento.Estornado);
+
+    /// <summary>O mesmo pagamento, agora cancelado, sem dados efetivos.</summary>
+    public Pagamento Cancelar() => RemoverDadosEfetivos(StatusPagamento.Cancelado);
+
+    private Pagamento RemoverDadosEfetivos(StatusPagamento novoStatus) =>
+        new(ValorProjetado, novoStatus, MesReferencia, DataProjetada, dataEfetiva: null, valorEfetivo: null, idTransacao: null);
+
+    /// <summary>O mesmo pagamento de volta a pendente, sem os dados efetivos: o pago, o estornado ou o cancelado.</summary>
     public Pagamento Reabrir() => Pendente(ValorProjetado, DataProjetada);
 
     /// <summary>O mesmo pagamento pendente, com outra data projetada no mesmo mês. O valor e o mês não mudam.</summary>
-    /// <exception cref="InvalidOperationException">Quando o pagamento já está pago: a data dele já aconteceu.</exception>
+    /// <exception cref="InvalidOperationException">Quando o pagamento não está pendente: a data dele não vai mais mudar.</exception>
     /// <exception cref="ArgumentException">Quando a data é de outro mês.</exception>
     public Pagamento ReprojetarPara(DateOnly dataProjetada)
     {
-        if (EstaPago)
-            throw new InvalidOperationException("O pagamento já está pago.");
+        if (!EstaPendente)
+            throw new InvalidOperationException("O pagamento não está pendente.");
 
         if ((MesReferencia)dataProjetada != MesReferencia)
             throw new ArgumentException("A data é de outro mês.", nameof(dataProjetada));
@@ -101,7 +119,7 @@ public sealed class Pagamento : ValueObject
 
     /// <summary>
     /// O mesmo pagamento de volta a pendente, quando a transação o pagou. Falha com
-    /// <see cref="ErroTransacaoNaoPagouADespesa"/> quando ele está pendente, nasceu pago ou foi pago por outra transação.
+    /// <see cref="ErroTransacaoNaoPagouADespesa"/> quando ele não está pago, nasceu pago ou foi pago por outra transação.
     /// </summary>
     public Result<Pagamento, Erro> Reabrir(IdTransacao idTransacao)
     {

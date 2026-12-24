@@ -130,6 +130,71 @@ public sealed class VinculoParaModeloTests
     }
 
     [Theory, UsuarioUnicoAutoData]
+    public void Resumo_Quando_CompraEstornada_Deve_TerminarComAFraseDoEstorno(
+        [Frozen] Cartao cartao,
+        DespesaParcelada despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        TransacaoCartao compra = Cobrar(despesa, cartao, transacoes, lancamento);
+        string? resumoSemEstorno = VinculoParaModelo.De(compra, despesa, refazVinculoDesfeito: false).Resumo;
+        Estornar(compra, despesa, cartao, transacoes, lancamento);
+
+        string? resumo = VinculoParaModelo.De(compra, despesa, refazVinculoDesfeito: false).Resumo;
+
+        resumo.Should().Be($"{resumoSemEstorno} A compra foi estornada na mesma fatura, e a despesa fica estornada.");
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Resumo_Quando_EstornoCancelaAsParcelasSeguintes_Deve_TerminarDizendoIsso(
+        [Frozen] Cartao cartao,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento,
+        Fixture fixture)
+    {
+        fixture.Inject((Parcela)(1, 3));
+        DespesaParcelada despesa = fixture.Create<DespesaParcelada>();
+        TransacaoCartao compra = Cobrar(despesa, cartao, transacoes, lancamento, numeroParcela: 1);
+        Estornar(compra, despesa, cartao, transacoes, lancamento);
+
+        string? resumo = VinculoParaModelo.De(compra, despesa, refazVinculoDesfeito: false).Resumo;
+
+        resumo.Should().EndWith(" e a despesa fica estornada. As parcelas seguintes ainda sem cobrança ficam canceladas.");
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Resumo_Quando_CompraEstornadaERefazVinculoDesfeito_Deve_TerminarComOAvisoDoVinculo(
+        [Frozen] Cartao cartao,
+        DespesaParcelada despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        TransacaoCartao compra = Cobrar(despesa, cartao, transacoes, lancamento);
+        Estornar(compra, despesa, cartao, transacoes, lancamento);
+
+        string? resumo = VinculoParaModelo.De(compra, despesa, refazVinculoDesfeito: true).Resumo;
+
+        resumo.Should().EndWith(" e a despesa fica estornada. Atenção: este vínculo já tinha sido desfeito e está sendo refeito.");
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Serializar_Quando_CompraEstornada_Deve_ManterOsMesmosCampos(
+        [Frozen] Cartao cartao,
+        DespesaParcelada despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        TransacaoCartao compra = Cobrar(despesa, cartao, transacoes, lancamento);
+        TransacaoCartao estorno = Estornar(compra, despesa, cartao, transacoes, lancamento);
+
+        JsonObject json = VinculoParaModelo.De(compra, despesa, refazVinculoDesfeito: false).Serializar();
+
+        json.Select(campo => campo.Key).Should().BeEquivalentTo("transacao", "despesa", "valorProjetado", "resumo");
+        new VinculoLido(json).Despesa.Status.Should().Be(StatusPagamento.Estornado.Name);
+        json.ToJsonString().Should().NotContain(estorno.Id.Value.ToString());
+    }
+
+    [Theory, UsuarioUnicoAutoData]
     public void ConfereResumo_Quando_ResumoSemOAviso_Deve_NaoConferir(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
         Transacao transacao = Vincular(despesa, transacoes, lancamento);
@@ -159,7 +224,7 @@ public sealed class VinculoParaModeloTests
         resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"LOJA {documentos.Mascarado(forma)}");
     }
 
-    // O Reais formata com espaço não separável, e o resumo volta ao servidor nos argumentos da confirmação.
+    // O resumo volta ao servidor nos argumentos da confirmação, e o cliente pode trocar um espaço por outro.
     [Theory, UsuarioUnicoAutoData]
     public void Resumo_Deve_TerSoEspacosComuns(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
@@ -218,20 +283,40 @@ public sealed class VinculoParaModeloTests
     private static string ComEspacosComuns(string texto) => texto.Replace(EspacoNaoSeparavel, " ", StringComparison.Ordinal);
 
     /// <summary>A compra da última parcela da despesa, no cartão dela, ligada à despesa: a parcela fica cobrada e pendente.</summary>
-    private static Transacao Cobrar(DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    private static TransacaoCartao Cobrar(DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, LancamentoConta lancamento) =>
+        Cobrar(despesa, cartao, transacoes, lancamento, numeroParcela: despesa.Parcelas.Count);
+
+    private static TransacaoCartao Cobrar(DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, LancamentoConta lancamento, int numeroParcela)
     {
         LancamentoCartao compra = LancamentoCartao.Criar(
             despesa.DataOcorrencia,
             hora: null,
-            -(decimal.Abs(lancamento.Valor) + 1m),
+            (decimal.Abs(lancamento.Valor) + 1m) * -1,
             despesa.Descricao,
             contraparte: null,
-            (Parcela)(despesa.Parcelas.Count, despesa.Parcelas.Count),
+            (Parcela)(numeroParcela, despesa.Parcelas.Count),
             categoriaBanco: null,
             lancamento.Identidade);
-        Transacao transacao = transacoes.DoCartao(cartao, compra);
+        TransacaoCartao transacao = transacoes.DoCartao(cartao, compra);
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
         return transacao;
+    }
+
+    /// <summary>O estorno integral da compra na mesma fatura, já conciliado com a despesa que ela cobrou.</summary>
+    private static TransacaoCartao Estornar(TransacaoCartao compra, DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    {
+        LancamentoCartao linha = LancamentoCartao.Criar(
+            compra.Data,
+            hora: null,
+            compra.ValorAbsoluto,
+            compra.Descricao,
+            contraparte: null,
+            parcela: null,
+            categoriaBanco: null,
+            lancamento.Identidade);
+        TransacaoCartao estorno = transacoes.DoCartao(cartao, linha);
+        ConciliacaoEstornosService.Conciliar(despesa.IdUsuario, [compra, estorno], [despesa]).Ligados.Should().Be(1);
+        return estorno;
     }
 
     private static Transacao Vincular(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)

@@ -11,7 +11,7 @@ public readonly partial struct IdParcelaDespesa
     private static Validation Validate(Guid input) => Id.Validar(input);
 }
 
-public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
+public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>, IComparable<ParcelaDespesa>
 {
     public int NumeroParcela { get; private set; }
     public Pagamento Pagamento { get; private set; } = null!;
@@ -29,7 +29,13 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
     /// Verdadeiro quando a parcela está pendente e nenhuma compra da fatura a cobrou: o vencimento dela ainda é o
     /// projetado pelo ciclo do cartão.
     /// </summary>
-    public bool AguardaCobranca => !TemCobranca && !Pagamento.EstaPago;
+    public bool AguardaCobranca => !TemCobranca && Pagamento.EstaPendente;
+
+    /// <summary>Verdadeiro quando a fatura cobrou a parcela e um estorno a devolveu.</summary>
+    public bool FoiEstornada => Pagamento.FoiEstornado;
+
+    /// <summary>Verdadeiro quando a parcela não deveria mais ser cobrada, porque uma anterior foi estornada.</summary>
+    public bool FoiCancelada => Pagamento.FoiCancelado;
 
     public ReaisPositivo ValorProjetado => Pagamento.ValorProjetado;
 
@@ -50,6 +56,22 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
         Pagamento = pagamento;
     }
 
+    /// <summary>
+    /// Compara pelo número, a ordem das parcelas numa compra, e desempata pelo id, para só a própria parcela empatar.
+    /// </summary>
+    public int CompareTo(ParcelaDespesa? other)
+    {
+        if (other is null)
+            return 1;
+
+        int porNumero = NumeroParcela.CompareTo(other.NumeroParcela);
+        return porNumero != 0 ? porNumero : Id.CompareTo(other.Id);
+    }
+
+    /// <summary>A mesma ordem quando a comparação vem pela base, que sozinha compararia pelo id.</summary>
+    public override int CompareTo(Entity<IdParcelaDespesa>? other) =>
+        other is ParcelaDespesa parcela ? CompareTo(parcela) : base.CompareTo(other);
+
     internal static ParcelaDespesa CriarPendente(int numeroParcela, VencimentoFatura vencimento, ReaisPositivo valor)
     {
         Pagamento pagamento = Pagamento.Pendente(valor, vencimento);
@@ -63,11 +85,17 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
         return new ParcelaDespesa(IdParcelaDespesa.FromNewVersion7Guid(), numeroParcela, Pagamento.Pago(valor, data, data));
     }
 
-    /// <summary>Cobrar não paga: o pagamento continua como está, e a parcela que nasceu paga continua paga.</summary>
+    /// <summary>
+    /// Cobrar não paga: o pagamento continua como está, e a parcela que nasceu paga continua paga. Só a cancelada volta a
+    /// pendente, porque o banco a cobrou de fato.
+    /// </summary>
     internal UnitResult<Erro> CobrarCom(Cobranca cobranca)
     {
         if (TemCobranca)
             return ErroDespesaJaCobrada.Instancia;
+
+        if (FoiCancelada)
+            Pagamento = Pagamento.Reabrir();
 
         Cobranca = cobranca;
         return UnitResult.Success<Erro>();
@@ -106,13 +134,39 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>
     internal void DesfazerPagamento() => Pagamento = Pagamento.Reabrir();
 
     /// <summary>
-    /// Tira a cobrança. A parcela paga por uma transação, a da fatura, falha com <see cref="ErroDespesaJaPaga"/>; a que
-    /// nasceu paga, sem transação, perde a cobrança e continua paga.
+    /// Estorna a cobrança da parcela, pendente ou já paga. A já estornada falha com <see cref="ErroCobrancaJaEstornada"/>.
+    /// </summary>
+    /// <remarks>Chamado só para a parcela cobrada, que a <see cref="DespesaParcelada"/> já escolheu.</remarks>
+    internal UnitResult<Erro> Estornar(IdTransacao idEstorno)
+    {
+        return Cobranca!.Estornar(idEstorno)
+            .Tap(estornada => Cobranca = estornada)
+            .Tap(() => Pagamento = Pagamento.Estornar());
+    }
+
+    /// <summary>
+    /// Cancela a parcela sem cobrança quando uma anterior foi estornada, e a reabre quando nenhuma foi. A cobrada e a que
+    /// nasceu paga ficam como estão.
+    /// </summary>
+    internal void AjustarCancelamento(bool temAnteriorEstornada)
+    {
+        if (TemCobranca || Pagamento.EstaPago)
+            return;
+
+        Pagamento = temAnteriorEstornada ? Pagamento.Cancelar() : Pagamento.Reabrir();
+    }
+
+    /// <summary>
+    /// Tira a cobrança, e com ela o estorno: a estornada volta a pendente. A parcela paga por uma transação, a da fatura,
+    /// falha com <see cref="ErroDespesaJaPaga"/>; a que nasceu paga, sem transação, perde a cobrança e continua paga.
     /// </summary>
     internal UnitResult<Erro> DesfazerCobranca()
     {
-        if (Pagamento.IdTransacao is not null)
+        if (Pagamento.FoiPagoPorTransacao)
             return ErroDespesaJaPaga.Instancia;
+
+        if (FoiEstornada)
+            Pagamento = Pagamento.Reabrir();
 
         Cobranca = null;
         return UnitResult.Success<Erro>();

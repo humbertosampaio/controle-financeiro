@@ -64,7 +64,7 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     private DocumentoMascarado ContraparteMascarada => (DocumentoMascarado)Contraparte;
 
     /// <summary>O <see cref="Valor"/> sem o sinal.</summary>
-    public ReaisPositivo ValorAbsoluto => (ReaisPositivo)decimal.Abs(Valor);
+    public ReaisPositivo ValorAbsoluto => Valor.Absoluto;
 
     /// <summary>O texto do lançamento que diz quem recebeu o dinheiro de uma saída, pela regra do <see cref="Lancamento.TextoBeneficiario"/>.</summary>
     public abstract string? TextoBeneficiario { get; }

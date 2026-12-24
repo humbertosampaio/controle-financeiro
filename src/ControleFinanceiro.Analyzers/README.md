@@ -129,3 +129,10 @@ Este catálogo é a fonte do texto das regras que têm gate: o `src/CLAUDE.md` e
 
 - Fora: o `GetValueOrDefault` com valor padrão, a coalescência com um valor no lugar do `throw` e o `GetValueOrDefault()` de outro tipo.
 - Por quê: o `?? throw` abre o `Maybe` num nulo só para logo exigir o valor, e o `GetValueOrThrow` diz isso numa chamada só.
+
+## CF0018
+
+**Sinal de uma expressão invertido com `* -1`, e não com um `-` antes.** Inverter o sinal de uma chamada, de uma conversão ou de uma expressão entre parênteses é multiplicá-la por -1: `(valor + 1m) * -1`, e não `-(valor + 1m)`.
+
+- Fora: o `-` antes de uma variável, isto é, de um nome ou de um acesso a membro (`-valor`, `AddDays(-dias)`, `-lancamento.Valor`), o literal negativo (`-1`, `-150m`) e a subtração. O índice (`-valores[0]`) e o `!` (`-valor!`) contam como expressão, e são apontados.
+- Por quê: o `-` colado numa expressão passa despercebido na leitura, e o `* -1` mostra que o sinal dela foi invertido. Na variável, ele fica à vista.

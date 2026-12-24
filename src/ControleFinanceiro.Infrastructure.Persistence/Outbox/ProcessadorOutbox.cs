@@ -52,11 +52,10 @@ public sealed class ProcessadorOutbox
         {
             IDomainEvent evento = DomainEventSerializer.Deserialize(mensagem.Tipo, mensagem.Conteudo);
 
-            // O tratador grava pelo mesmo IUnitOfWork do escopo: o commit dele entra na transação aberta acima.
             await _eventDispatcher.DispatchAsync(evento, ct);
 
-            // Pelo commit da unidade de trabalho, e não pelo SaveChanges: o evento que o tratador registrou e não gravou
-            // também vai para o outbox.
+            // O tratador não commita: este commit grava o efeito dele e a marca. Pela unidade de trabalho, e não pelo
+            // SaveChanges, para os eventos que ele registrou também irem para o outbox.
             mensagem.MarcarProcessada(_timeProvider.GetUtcNow());
             await _unitOfWork.CommitAsync(ct);
             await transacao.CommitAsync(ct);
