@@ -23,6 +23,9 @@ public sealed class CenarioPagamentoFatura
     private readonly List<TransacaoCartao> _transacoesFaturas = [];
     private readonly List<TransacaoConta> _saidasConta = [];
 
+    public IReadOnlyList<ImportacaoFatura> Importacoes => _importacoes;
+    public IReadOnlyList<TransacaoCartao> TransacoesFaturas => _transacoesFaturas;
+
     public CenarioPagamentoFatura(IdUsuario idUsuario, ContaBancaria conta, Periodo periodo, DateTimeOffset importadaEm)
     {
         _idUsuario = idUsuario;
