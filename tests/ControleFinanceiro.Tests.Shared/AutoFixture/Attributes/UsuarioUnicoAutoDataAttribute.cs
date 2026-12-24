@@ -1,4 +1,4 @@
-using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations;
 
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
@@ -6,7 +6,7 @@ namespace ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 public class UsuarioUnicoAutoDataAttribute : DomainAutoDataAttribute
 {
     public UsuarioUnicoAutoDataAttribute()
-        : base(fixture => fixture.Freeze<IdUsuario>())
+        : base(fixture => fixture.Customize(new UsuarioUnicoCustomization()))
     {
     }
 
@@ -14,7 +14,7 @@ public class UsuarioUnicoAutoDataAttribute : DomainAutoDataAttribute
     protected UsuarioUnicoAutoDataAttribute(Action<IFixture> config)
         : base(fixture =>
         {
-            fixture.Freeze<IdUsuario>();
+            fixture.Customize(new UsuarioUnicoCustomization());
             config(fixture);
         })
     {
