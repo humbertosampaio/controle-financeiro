@@ -15,8 +15,23 @@ namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
 public sealed class CartaoSincronizadoParaModeloTests
 {
     [Theory, CartaoSincronizadoAutoData]
-    public void Serializar_Quando_Lido_Deve_TerSomenteOsCamposPermitidos(CartaoOpenFinance cartao, FaturasCartaoDto faturas)
+    public void Serializar_Quando_FaturasNaoFecham_Deve_AcrescentarApenasOsAvisosNaOrdem(CartaoOpenFinance cartao, FaturasCartaoDto faturas)
     {
+        JsonObject json = CartaoSincronizadoParaModelo.De(new CartaoSincronizadoDto(cartao, faturas)).Serializar();
+
+        json.Select(campo => campo.Key).Should().BeEquivalentTo("final", "periodo", "jaImportadas", "faturas", "avisos");
+        json["avisos"]!
+            .AsArray()
+            .Select(aviso => aviso!.GetValue<string>())
+            .Should()
+            .Equal(faturas.DiferencasTotal.Select(diferenca => diferenca.Aviso));
+    }
+
+    [Theory, CartaoSincronizadoAutoData]
+    public void Serializar_Quando_FaturasFecham_Deve_TerSomenteOsCamposPermitidosSemAvisos(CartaoOpenFinance cartao, FaturasCartaoDto modelo)
+    {
+        FaturasCartaoDto faturas = modelo with { DiferencasTotal = [] };
+
         JsonObject json = CartaoSincronizadoParaModelo.De(new CartaoSincronizadoDto(cartao, faturas)).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("final", "periodo", "jaImportadas", "faturas");

@@ -23,7 +23,7 @@ public sealed class FaturasPluggyTests
         Bill fatura = CriarFatura(periodo);
         fatura.DueDate = InstantesPluggy.ObterMeiaNoiteUtc(diaVencimento);
 
-        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
 
         lida.Banco.Should().Be(cartao.Banco);
         lida.Vencimento.Should().Be((VencimentoFatura)diaVencimento);
@@ -34,9 +34,44 @@ public sealed class FaturasPluggyTests
     {
         Bill fatura = CriarFatura(periodo);
 
-        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
 
         lida.Fechamento.Should().Be(periodo.Fim);
+    }
+
+    // O double do caso não guarda os centavos exatos: 0,1 + 0,2 dá 0,30000000000000004.
+    [Theory, DomainAutoData]
+    public void Criar_Deve_LerOTotalArredondadoEmCentavos(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.TotalAmount = 0.1 + 0.2;
+
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.TotalCobrado.Should().Be((Reais)0.30m);
+    }
+
+    // A fatura em que sobra crédito: o sinal é o da fonte, e não invertido como o das transações.
+    [Theory, DomainAutoData]
+    public void Criar_Quando_TotalNegativo_Deve_LerComOSinal(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.TotalAmount = -20;
+
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.TotalCobrado.Should().Be((Reais)(-20m));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_FaturaSemTotal_Deve_LerSemTotal(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.TotalAmount = null;
+
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+
+        lida.TotalCobrado.Should().BeNull();
     }
 
     [Theory, DomainAutoData]
@@ -45,7 +80,7 @@ public sealed class FaturasPluggyTests
         Bill fatura = CriarFatura(periodo);
         fatura.BillClosingDate = null;
 
-        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [CriarCompra(fatura, periodo.Inicio)], [fatura]).Value.Single();
 
         lida.Fechamento.Should().BeNull();
     }
@@ -59,7 +94,7 @@ public sealed class FaturasPluggyTests
         Transaction estorno = CriarCompra(fatura, periodo.Inicio);
         estorno.Amount = -35;
 
-        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [compra, estorno], [fatura]).Value.Single();
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [compra, estorno], [fatura]).Value.Single();
 
         lida.Lancamentos.Select(l => l.Lancamento.Valor).Should().Equal((Reais)(-123.45m), (Reais)35m);
     }
@@ -118,7 +153,7 @@ public sealed class FaturasPluggyTests
         parcela.CreditCardMetadata.InstallmentNumber = 11;
         parcela.CreditCardMetadata.TotalInstallments = 10;
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [parcela], [fatura]);
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [parcela], [fatura]);
 
         result.Should().FailWith(CriarRespostaInvalida("Uma parcela do cartão na Pluggy tem o número fora do total."));
     }
@@ -136,7 +171,7 @@ public sealed class FaturasPluggyTests
         Transaction compra = CriarCompra(fatura, periodo.Inicio);
         compra.CreditCardMetadata.CardNumber = numeroCartao;
 
-        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [compra], [fatura]).Value.Single();
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [compra], [fatura]).Value.Single();
 
         lida.Sufixos.Should().Equal((SufixoCartao)"4321");
     }
@@ -150,7 +185,7 @@ public sealed class FaturasPluggyTests
         Transaction compra = CriarCompra(fatura, periodo.Inicio);
         compra.CreditCardMetadata.CardNumber = numeroCartao;
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [compra], [fatura]);
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [compra], [fatura]);
 
         result.Should().FailWith(CriarRespostaInvalida("Uma transação do cartão na Pluggy não traz o final do cartão."));
     }
@@ -164,7 +199,7 @@ public sealed class FaturasPluggyTests
         pagamento.OperationType = OperacaoPagamentoFatura;
         pagamento.Amount = -500;
 
-        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [compra, pagamento], [fatura]).Value.Single();
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [compra, pagamento], [fatura]).Value.Single();
 
         lida.Lancamentos.Should().ContainSingle();
         PagamentoFaturaAnterior pagamentoLido = lida.PagamentosAnteriores.Should().ContainSingle().Subject;
@@ -182,7 +217,7 @@ public sealed class FaturasPluggyTests
         pagamento.OperationType = OperacaoPagamentoFatura;
         pagamento.Amount = -500;
 
-        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]).Value.Single();
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]).Value.Single();
 
         lida.Lancamentos.Should().BeEmpty();
         lida.PagamentosAnteriores.Should().ContainSingle();
@@ -196,7 +231,7 @@ public sealed class FaturasPluggyTests
         compra.DescriptionRaw = " ";
         compra.CreditCardMetadata.CardNumber = null;
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [compra], [fatura]);
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [compra], [fatura]);
 
         result.Should().FailWith(CriarRespostaInvalida(
             "Uma transação da Pluggy não tem descrição. Uma transação do cartão na Pluggy não traz o final do cartão."));
@@ -213,7 +248,7 @@ public sealed class FaturasPluggyTests
         pagamento.DescriptionRaw = " ";
         pagamento.Amount = 500;
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]);
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]);
 
         result.Should().FailWith(CriarRespostaInvalida(
             "Uma transação da Pluggy não tem descrição. Um pagamento da fatura anterior na Pluggy tem o valor de uma compra."));
@@ -227,7 +262,7 @@ public sealed class FaturasPluggyTests
         pagamento.OperationType = OperacaoPagamentoFatura;
         pagamento.Amount = 500;
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]);
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [pagamento], [fatura]);
 
         result.Should().FailWith(CriarRespostaInvalida("Um pagamento da fatura anterior na Pluggy tem o valor de uma compra."));
     }
@@ -240,7 +275,7 @@ public sealed class FaturasPluggyTests
         Transaction pendente = CriarCompra(fatura, periodo.Inicio);
         pendente.Status = TransactionStatus.PENDING;
 
-        Fatura lida = FaturasPluggy.Criar(cartao, periodo, [efetivada, pendente], [fatura]).Value.Single();
+        FaturaOpenFinance lida = FaturasPluggy.Criar(cartao, periodo, [efetivada, pendente], [fatura]).Value.Single();
 
         lida.Lancamentos.Should().ContainSingle();
     }
@@ -252,7 +287,7 @@ public sealed class FaturasPluggyTests
         Transaction faturaAberta = CriarCompra(fatura, periodo.Inicio);
         faturaAberta.CreditCardMetadata.BillId = null;
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [faturaAberta], [fatura]);
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [faturaAberta], [fatura]);
 
         result.Should().Succeed().Which.Should().BeEmpty();
     }
@@ -262,7 +297,7 @@ public sealed class FaturasPluggyTests
     {
         Transaction compra = CriarCompra(CriarFatura(periodo), periodo.Inicio);
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [compra], faturas: []);
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(cartao, periodo, [compra], faturas: []);
 
         result.Should().FailWith(CriarRespostaInvalida("Uma transação do cartão aponta uma fatura que a Pluggy não lista."));
     }
@@ -273,7 +308,7 @@ public sealed class FaturasPluggyTests
         Bill fatura = CriarFatura(periodo);
         fatura.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Inicio.AddDays(-1));
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(
             cartao,
             periodo,
             [CriarCompra(fatura, periodo.Inicio)],
@@ -289,7 +324,7 @@ public sealed class FaturasPluggyTests
         Bill anterior = CriarFatura(periodo);
         anterior.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Inicio.AddDays(-2));
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(
             cartao,
             periodo,
             [CriarCompra(fatura, periodo.Inicio)],
@@ -307,7 +342,7 @@ public sealed class FaturasPluggyTests
         Bill antesAnterior = CriarFatura(periodo);
         antesAnterior.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Inicio.AddMonths(-1));
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(
             cartao,
             periodo,
             [CriarCompra(fatura, periodo.Inicio)],
@@ -322,7 +357,7 @@ public sealed class FaturasPluggyTests
         Bill fatura = CriarFatura(periodo);
         fatura.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Inicio);
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(
             cartao,
             periodo,
             [CriarCompra(fatura, periodo.Inicio)],
@@ -337,7 +372,7 @@ public sealed class FaturasPluggyTests
         Bill fatura = CriarFatura(periodo);
         fatura.DueDate = null;
 
-        Result<IReadOnlyList<Fatura>, FalhaOpenFinance> result = FaturasPluggy.Criar(
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(
             cartao,
             periodo,
             [CriarCompra(fatura, periodo.Inicio)],
@@ -362,7 +397,7 @@ public sealed class FaturasPluggyTests
             CriarCompra(posterior, periodo.Inicio),
         ];
 
-        IReadOnlyList<Fatura> lidas = FaturasPluggy.Criar(cartao, periodo, transacoes, [posterior, anterior]).Value;
+        IReadOnlyList<FaturaOpenFinance> lidas = FaturasPluggy.Criar(cartao, periodo, transacoes, [posterior, anterior]).Value;
 
         lidas.Select(f => f.Vencimento).Should().Equal(
             (VencimentoFatura)DateOnly.FromDateTime(anterior.DueDate.Value),

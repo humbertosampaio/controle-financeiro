@@ -220,7 +220,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         Guid idUsuario,
         ExtratoDeTeste extrato,
         FaturaDeTeste cenario,
-        Fatura fatura,
+        FaturaOpenFinance fatura,
         LancamentoCartao compraSemAlias,
         PagarFaturaRequest requisicao)
     {
@@ -243,7 +243,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     /// <returns>A gêmea da <see cref="FaturaDeTeste.CompraParcelada"/>, com o <paramref name="outroTexto"/>.</returns>
     private async Task<LancamentoCartao> ImportarGemeasECadastrarAliasesAsync(Guid idUsuario, FaturaDeTeste fatura, TextoObrigatorio outroTexto)
     {
-        Fatura comGemea = fatura.ComCompraParceladaGemea(outroTexto);
+        FaturaOpenFinance comGemea = fatura.ComCompraParceladaGemea(outroTexto);
         LancamentoCartao gemea = comGemea.LancamentosCartao(fatura.SufixoFisico).Single(l => l.Descricao == outroTexto);
         await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, comGemea);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, comGemea, gemea);

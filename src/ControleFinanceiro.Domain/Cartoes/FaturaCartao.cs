@@ -1,10 +1,13 @@
+using ControleFinanceiro.Domain.Shared.Extensions;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 
 namespace ControleFinanceiro.Domain.Cartoes;
 
 /// <summary>
 /// A fatura de um mês de vencimento: os cartões que saem nela, pela regra do <see cref="Cartao.EhDaMesmaFaturaQue"/>,
-/// como os finais do C6, o banco e o vencimento, que são os mesmos para todos eles.
+/// como os finais do C6, o banco e o vencimento, que são os mesmos para todos eles. Existe também sem importação, com o
+/// vencimento projetado, e não traz lançamentos: quem os traz é a <see cref="Importacoes.FaturaOpenFinance"/>, lida da fonte.
 /// </summary>
 public sealed class FaturaCartao : ValueObject
 {
@@ -60,6 +63,20 @@ public sealed class FaturaCartao : ValueObject
     }
 
     public bool Contem(IdCartao idCartao) => _cartoes.Contains(idCartao);
+
+    /// <summary>
+    /// O total da fatura nas <paramref name="transacoes"/>: a soma das que a compõem
+    /// (<see cref="TransacaoCartao.CompoeTotalFatura"/>), com o sinal invertido. Positivo quando a fatura cobra, negativo
+    /// quando os estornos passam das compras e zero sem transação dela.
+    /// </summary>
+    public Reais CalcularTotal(IEnumerable<TransacaoCartao> transacoes)
+    {
+        Reais soma = transacoes
+            .Where(transacao => transacao.CompoeTotalFatura(this))
+            .Sum(transacao => transacao.Valor);
+
+        return soma * -1;
+    }
 
     /// <summary>As <paramref name="referencias"/> e os cartões do usuário que constam na mesma fatura que alguma delas.</summary>
     private static FaturaCartao Agrupar(

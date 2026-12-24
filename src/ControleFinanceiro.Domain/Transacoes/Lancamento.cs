@@ -80,7 +80,7 @@ public abstract class Lancamento : ValueObject
     public Alias? AliasCategoriaBanco => Alias.DoTextoOuNulo(CategoriaBanco);
 
     /// <summary>O <see cref="Valor"/> sem o sinal.</summary>
-    public ReaisPositivo ValorAbsoluto => (ReaisPositivo)decimal.Abs(Valor);
+    public ReaisPositivo ValorAbsoluto => Valor.Absoluto;
 
     private static string? Aparar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 

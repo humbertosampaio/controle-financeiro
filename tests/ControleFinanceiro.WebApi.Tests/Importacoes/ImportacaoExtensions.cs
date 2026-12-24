@@ -42,7 +42,7 @@ internal static class ImportacaoExtensions
         /// A fatura sincronizada como se viesse de uma conta-cartão que não diz o papel de nenhum final: o papel fica o
         /// que o teste cadastrou.
         /// </summary>
-        public Task<SincronizarResponse.Fatura> ImportarFaturaAsync(Guid idUsuario, Fatura fatura)
+        public Task<SincronizarResponse.Fatura> ImportarFaturaAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             CartaoOpenFinance semFinais = CartaoOpenFinance.Criar(
                 fatura.Banco,
@@ -56,13 +56,13 @@ internal static class ImportacaoExtensions
         /// <summary>
         /// As faturas sincronizadas pela API, com a Pluggy simulada recomeçada e respondendo só o cartão, na segunda
         /// conexão: a sincronização traz uma fatura nova, cujo relato é devolvido. O relógio avança como na
-        /// <see cref="SincronizacaoExtensions.ResponderCartaoAsync(ApiComPostgresFixture, CartaoOpenFinance, Fatura[])"/>.
+        /// <see cref="SincronizacaoExtensions.ResponderCartaoAsync(ApiComPostgresFixture, CartaoOpenFinance, FaturaOpenFinance[])"/>.
         /// </summary>
         /// <param name="cartaoOpenFinance">Com a referência no formato da Pluggy, o id da conta-cartão.</param>
         public async Task<SincronizarResponse.Fatura> ImportarFaturaAsync(
             Guid idUsuario,
             CartaoOpenFinance cartaoOpenFinance,
-            params Fatura[] faturas)
+            params FaturaOpenFinance[] faturas)
         {
             await api.PluggySimulada.ResetarAsync();
             await api.ResponderConexoesSemContasAsync(cartaoOpenFinance.Banco);
@@ -73,7 +73,7 @@ internal static class ImportacaoExtensions
             return corpo.Conexoes[1].Cartoes.Should().ContainSingle().Subject.Faturas!.Novas.Should().ContainSingle().Subject;
         }
 
-        public async Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaComSucessoAsync(Guid idUsuario, Fatura fatura)
+        public async Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaComSucessoAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             SincronizarResponse.Fatura sincronizada = await api.ImportarFaturaAsync(idUsuario, fatura);
             sincronizada.Recusa.Should().BeNull();
@@ -100,7 +100,7 @@ internal static class ImportacaoExtensions
             api.ResolverEImportarFaturaAsync(idUsuario, cenario.Completa());
 
         /// <summary>A fatura do caso importada depois de cadastrados os cartões e os beneficiários dela.</summary>
-        public async Task<SincronizarResponse.ImportacaoFatura> ResolverEImportarFaturaAsync(Guid idUsuario, Fatura fatura)
+        public async Task<SincronizarResponse.ImportacaoFatura> ResolverEImportarFaturaAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             await api.ResolverPendenciasFaturaAsync(idUsuario, fatura);
 
@@ -134,7 +134,7 @@ internal static class ImportacaoExtensions
             api.ImportarFaturaSemBeneficiariosAsync(idUsuario, cenario.Completa());
 
         /// <summary>Como a outra, com a <paramref name="fatura"/> do caso.</summary>
-        public async Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaSemBeneficiariosAsync(Guid idUsuario, Fatura fatura)
+        public async Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaSemBeneficiariosAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             await api.ResolverCartoesFaturaAsync(idUsuario, fatura);
 
@@ -142,7 +142,7 @@ internal static class ImportacaoExtensions
         }
 
         /// <summary>Os cartões e os beneficiários da fatura, cadastrados pela API.</summary>
-        public async Task ResolverPendenciasFaturaAsync(Guid idUsuario, Fatura fatura)
+        public async Task ResolverPendenciasFaturaAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             await api.ResolverCartoesFaturaAsync(idUsuario, fatura);
             await api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura);
@@ -152,7 +152,7 @@ internal static class ImportacaoExtensions
         /// Cada final sem cartão vira um cartão com o dia de vencimento da fatura. O primeiro final da fatura é o principal,
         /// que recebe o pagamento da fatura anterior, e os demais, adicionais.
         /// </summary>
-        public async Task ResolverCartoesFaturaAsync(Guid idUsuario, Fatura fatura)
+        public async Task ResolverCartoesFaturaAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             SufixoCartao[] cadastrados = (await api.ObterTodosAsync(db => db.Cartoes))
                 .Where(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.Banco == fatura.Banco)
@@ -173,7 +173,7 @@ internal static class ImportacaoExtensions
         }
 
         /// <summary>Cada texto de beneficiário das saídas da fatura que ainda não é alias vira um beneficiário.</summary>
-        public async Task ResolverBeneficiariosFaturaAsync(Guid idUsuario, Fatura fatura)
+        public async Task ResolverBeneficiariosFaturaAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             IReadOnlyList<Alias> pendentes = await api.ListarAliasesBeneficiarioPendentesAsync(idUsuario, fatura);
 
@@ -181,7 +181,7 @@ internal static class ImportacaoExtensions
         }
 
         /// <summary>Como o outro, menos o texto da <paramref name="compraSemAlias"/>, que fica pendente.</summary>
-        public async Task ResolverBeneficiariosFaturaAsync(Guid idUsuario, Fatura fatura, LancamentoCartao compraSemAlias)
+        public async Task ResolverBeneficiariosFaturaAsync(Guid idUsuario, FaturaOpenFinance fatura, LancamentoCartao compraSemAlias)
         {
             IReadOnlyList<Alias> pendentes = await api.ListarAliasesBeneficiarioPendentesAsync(idUsuario, fatura);
 
@@ -223,7 +223,7 @@ internal static class ImportacaoExtensions
         /// Os textos de beneficiário das saídas da fatura que ainda não são alias de nenhum beneficiário do usuário, lidos
         /// pela fixture.
         /// </summary>
-        private async Task<IReadOnlyList<Alias>> ListarAliasesBeneficiarioPendentesAsync(Guid idUsuario, Fatura fatura)
+        private async Task<IReadOnlyList<Alias>> ListarAliasesBeneficiarioPendentesAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             IdUsuario id = IdUsuario.From(idUsuario);
             Beneficiario[] beneficiarios = (await api.ObterTodosAsync(db => db.Beneficiarios))

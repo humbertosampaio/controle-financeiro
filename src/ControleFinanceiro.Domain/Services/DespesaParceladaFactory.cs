@@ -38,7 +38,7 @@ public static class DespesaParceladaFactory
         IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
         Cartao cartao,
-        Fatura fatura,
+        FaturaOpenFinance fatura,
         IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario)
     {
         cartao.ConferirDono(idUsuario, nameof(cartao));

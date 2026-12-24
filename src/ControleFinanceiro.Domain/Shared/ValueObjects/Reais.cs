@@ -34,6 +34,9 @@ public class Reais : SimpleValueObject<decimal>
         return (ReaisPositivo)Value;
     }
 
+    /// <summary>O valor sem o sinal.</summary>
+    public ReaisPositivo Absoluto => (ReaisPositivo)decimal.Abs(Value);
+
     public override string ToString() => Value.ToString("C2", FormatProvider);
 
     public static Reais operator +(Reais a, Reais b) => new(a.Value + b.Value);

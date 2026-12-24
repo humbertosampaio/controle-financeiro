@@ -105,7 +105,7 @@ internal static class VinculoExtensions
         /// <summary>Como o outro, com a fatura do caso no lugar da completa.</summary>
         public async Task<DespesaAdiada> ImportarFaturaComPrevisaoAsync(
             Guid idUsuario,
-            Fatura fatura,
+            FaturaOpenFinance fatura,
             LancamentoCartao compraPrevista,
             CadastrarDespesaRecorrenteRequest recorrente,
             GerarDespesasDoMesRequest geracao)

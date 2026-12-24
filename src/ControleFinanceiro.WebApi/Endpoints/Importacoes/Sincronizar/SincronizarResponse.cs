@@ -51,9 +51,13 @@ public sealed record class SincronizarResponse(IReadOnlyList<SincronizarResponse
     public sealed record class Cartao(string Banco, string? SufixoPrincipal, FaturasCartao? Faturas, Recusa? Recusa);
 
     /// <param name="Periodo">O período em que as faturas fechadas foram lidas.</param>
-    /// <param name="JaImportadas">Quantas faturas lidas já tinham sido importadas, e foram puladas.</param>
+    /// <param name="JaImportadas">Quantas faturas lidas já tinham sido importadas, e não foram regravadas.</param>
     /// <param name="Novas">As faturas lidas ainda não importadas, em ordem de vencimento.</param>
-    public sealed record class FaturasCartao(Periodo Periodo, int JaImportadas, IReadOnlyList<Fatura> Novas);
+    /// <param name="Avisos">
+    /// Um por fatura importada, nova ou antiga, que não soma o total que o banco cobrou, em ordem de vencimento; vazio
+    /// quando todas fecham.
+    /// </param>
+    public sealed record class FaturasCartao(Periodo Periodo, int JaImportadas, IReadOnlyList<Fatura> Novas, IReadOnlyList<string> Avisos);
 
     /// <param name="Importacao">Só quando a fatura foi gravada.</param>
     /// <param name="Recusa">Só quando nada foi gravado da fatura.</param>
@@ -148,7 +152,11 @@ public sealed record class SincronizarResponse(IReadOnlyList<SincronizarResponse
 
     private static FaturasCartao Ler(FaturasCartaoDto faturas)
     {
-        return new FaturasCartao(Ler(faturas.Periodo), faturas.JaImportadas, faturas.Novas.Select(Ler).ToArray());
+        return new FaturasCartao(
+            Ler(faturas.Periodo),
+            faturas.JaImportadas,
+            faturas.Novas.Select(Ler).ToArray(),
+            faturas.DiferencasTotal.Select(diferenca => diferenca.Aviso).ToArray());
     }
 
     private static Fatura Ler(FaturaSincronizadaDto fatura)

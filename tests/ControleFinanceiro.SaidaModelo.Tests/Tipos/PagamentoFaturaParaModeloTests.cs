@@ -174,7 +174,7 @@ public sealed class PagamentoFaturaParaModeloTests
             return LancamentoCartao.Criar(
                 despesa.DataOcorrencia,
                 hora: null,
-                -(decimal.Abs(lancamento.Valor) + 1m),
+                (decimal.Abs(lancamento.Valor) + 1m) * -1,
                 despesa.Descricao,
                 contraparte: null,
                 parcela: null,

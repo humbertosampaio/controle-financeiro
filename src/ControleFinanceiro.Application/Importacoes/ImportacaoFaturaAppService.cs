@@ -14,7 +14,7 @@ namespace ControleFinanceiro.Application.Importacoes;
 
 /// <summary>
 /// O que a importação de uma fatura faz depois de lida da fonte: confere o vencimento com as compras
-/// (<see cref="Fatura.ConferirVencimento"/>), obtém ou cria o cartão de cada final, com o papel que a conta-cartão da
+/// (<see cref="FaturaOpenFinance.ConferirVencimento"/>), obtém ou cria o cartão de cada final, com o papel que a conta-cartão da
 /// fonte lhe dá e, no cartão novo, o ciclo estimado das faturas (<see cref="CartoesUsuario.ObterOuCriarCartoesFatura"/>),
 /// confere que o banco tem o principal quando a fatura
 /// traz o pagamento da fatura anterior, que vai para a importação dele, que a fatura não foi importada com outro
@@ -62,8 +62,8 @@ public sealed class ImportacaoFaturaAppService
     public async Task<Result<FaturaImportadaDto, Erro>> ImportarAsync(
         IdUsuario idUsuario,
         CartaoOpenFinance cartaoOpenFinance,
-        IReadOnlyCollection<Fatura> faturasCartao,
-        Fatura fatura,
+        IReadOnlyCollection<FaturaOpenFinance> faturasCartao,
+        FaturaOpenFinance fatura,
         CancellationToken ct)
     {
         return await AplicarAsync(idUsuario, cartaoOpenFinance, faturasCartao, fatura, ct)
@@ -78,8 +78,8 @@ public sealed class ImportacaoFaturaAppService
     private async Task<Result<FaturaImportadaDto, Erro>> AplicarAsync(
         IdUsuario idUsuario,
         CartaoOpenFinance cartaoOpenFinance,
-        IReadOnlyCollection<Fatura> faturasCartao,
-        Fatura fatura,
+        IReadOnlyCollection<FaturaOpenFinance> faturasCartao,
+        FaturaOpenFinance fatura,
         CancellationToken ct)
     {
         CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
@@ -121,9 +121,9 @@ public sealed class ImportacaoFaturaAppService
     }
 
     /// <summary>O ciclo dos cartões novos, das faturas do cartão com a que se importa, sem repetidas.</summary>
-    private static CicloEstimado EstimarCiclo(Fatura fatura, IReadOnlyCollection<Fatura> faturasCartao)
+    private static CicloEstimado EstimarCiclo(FaturaOpenFinance fatura, IReadOnlyCollection<FaturaOpenFinance> faturasCartao)
     {
-        Fatura[] faturas = faturasCartao
+        FaturaOpenFinance[] faturas = faturasCartao
             .Append(fatura)
             .Distinct()
             .ToArray();
@@ -139,7 +139,7 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
-        Fatura fatura,
+        FaturaOpenFinance fatura,
         CartoesFatura cartoes)
     {
         DateTimeOffset importadaEm = _timeProvider.GetUtcNow();
@@ -179,7 +179,7 @@ public sealed class ImportacaoFaturaAppService
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
-        Fatura fatura,
+        FaturaOpenFinance fatura,
         Cartao cartao,
         bool guardaPagamentoAnterior,
         DateTimeOffset importadaEm)
@@ -222,7 +222,7 @@ public sealed class ImportacaoFaturaAppService
     /// compra de outro final da mesma fatura uma vez só.
     /// </param>
     private async Task<FaturaImportadaDto> AcrescentarAsync(
-        Fatura fatura,
+        FaturaOpenFinance fatura,
         IReadOnlyList<Cartao> cartoesCriados,
         int beneficiariosSemAlias,
         IReadOnlyList<LoteImportacaoCartao> lotes,

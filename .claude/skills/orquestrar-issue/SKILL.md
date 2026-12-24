@@ -50,7 +50,7 @@ Grave a resposta em **Respostas por etapa** (seção 7) antes de iniciar a sess�
 Uma de cada vez: as etapas de uma sub-issue na mesma branch, e todas as sessões na mesma pasta. As filhas herdam a pasta desta sessão, por isso a orquestradora precisa rodar na pasta da issue: o worktree dela, quando houver, ou o checkout original. Inicie-a no turno da resposta do dono, por `mcp__ccd_session__start_session`:
 
 - `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: false` (numa sessão em worktree, a filha nasce nesse mesmo worktree);
-- `title`: `#<m> etapa <k>` ou `#<m> fechamento`;
+- `title`: `#<m> etapa <k>/<total de etapas>, passos <p>-<total de passos>/<total de passos>` ou `#<m> fechamento`, também no cartão. O intervalo são os passos que a sessão vai fazer, e o número depois da barra é sempre o total: `#352 etapa 2/3, passos 1-4/4` no começo, `#352 etapa 1/3, passos 2-5/5` na retomada, `#352 etapa 1/3, passo 5/5` quando só falta o último e `#352 etapa 1/3, gates` quando os passos acabaram e faltam só os gates e o relatório. O total de etapas é o da sub-issue, com as acrescentadas depois do plano;
 - `prompt`, e nada além dele:
   - etapa: `/implementar-issue <m> etapa <k> orquestradora <id>`;
   - fechamento: `/revisar-mudanca <m> orquestradora <id>`;

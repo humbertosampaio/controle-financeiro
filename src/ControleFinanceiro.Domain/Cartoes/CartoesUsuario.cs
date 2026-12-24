@@ -160,7 +160,7 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
     /// <param name="cartaoOpenFinance">A conta-cartão da fonte, do banco da fatura.</param>
     /// <param name="cicloCartoesNovos">O ciclo dos cartões criados agora, o das faturas do cartão (<see cref="CicloFatura.Estimar"/>).</param>
     /// <exception cref="ArgumentException">Quando a conta-cartão é de outro banco.</exception>
-    public Result<CartoesFatura, Erro> ObterOuCriarCartoesFatura(CartaoOpenFinance cartaoOpenFinance, Fatura fatura, CicloEstimado cicloCartoesNovos)
+    public Result<CartoesFatura, Erro> ObterOuCriarCartoesFatura(CartaoOpenFinance cartaoOpenFinance, FaturaOpenFinance fatura, CicloEstimado cicloCartoesNovos)
     {
         if (cartaoOpenFinance.Banco != fatura.Banco)
             throw new ArgumentException("A conta-cartão é de outro banco.", nameof(cartaoOpenFinance));
@@ -202,7 +202,7 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
     /// nenhum: o de cada final que tem cartão e, quando a fatura traz o pagamento da fatura anterior, o principal vigente
     /// do banco. O final sem cartão fica de fora, assim como o principal que o banco não tem.
     /// </summary>
-    public IReadOnlyList<Cartao> ListarCadastradosFatura(Fatura fatura)
+    public IReadOnlyList<Cartao> ListarCadastradosFatura(FaturaOpenFinance fatura)
     {
         Maybe<Cartao> principalDonoPagamento = fatura.PagamentosAnteriores.Count > 0
             ? ObterPrincipal(fatura.Banco)
@@ -212,6 +212,13 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
             .Where(c => fatura.Sufixos.Any(sufixo => c.PossuiBancoESufixo(fatura.Banco, sufixo)) || principalDonoPagamento == c)
             .ToArray();
     }
+
+    /// <summary>
+    /// A fatura lida da fonte com os cartões do usuário que constam nela: os já cadastrados que a importação dela usaria
+    /// (<see cref="ListarCadastradosFatura"/>) e os da mesma fatura que eles, com o vencimento exato que ela traz.
+    /// </summary>
+    public FaturaCartao ObterFaturaCartao(FaturaOpenFinance fatura) =>
+        FaturaCartao.Importada(fatura.Banco, ListarCadastradosFatura(fatura), this, fatura.Vencimento);
 
     public IEnumerator<Cartao> GetEnumerator() => _cartoes.GetEnumerator();
 
