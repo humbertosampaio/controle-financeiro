@@ -90,7 +90,7 @@ public static class LancamentoDeTeste
         public T ComoSaida()
         {
             return lancamento.Montar(
-                -(decimal.Abs(lancamento.Valor) + 1m),
+                (decimal.Abs(lancamento.Valor) + 1m) * -1,
                 lancamento.Descricao,
                 lancamento.Contraparte,
                 lancamento.CategoriaBanco,

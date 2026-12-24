@@ -291,7 +291,7 @@ public sealed class VinculoParaModeloTests
         LancamentoCartao compra = LancamentoCartao.Criar(
             despesa.DataOcorrencia,
             hora: null,
-            -(decimal.Abs(lancamento.Valor) + 1m),
+            (decimal.Abs(lancamento.Valor) + 1m) * -1,
             despesa.Descricao,
             contraparte: null,
             (Parcela)(numeroParcela, despesa.Parcelas.Count),

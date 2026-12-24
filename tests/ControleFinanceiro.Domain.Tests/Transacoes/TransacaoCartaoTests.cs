@@ -22,7 +22,7 @@ public sealed class TransacaoCartaoTests
         LancamentoCartao compra = LancamentoCartao.Criar(
             lancamento.Data,
             lancamento.Hora,
-            -(decimal.Abs(lancamento.Valor) + 1m),
+            (decimal.Abs(lancamento.Valor) + 1m) * -1,
             lancamento.Descricao,
             lancamento.Contraparte,
             parcela,

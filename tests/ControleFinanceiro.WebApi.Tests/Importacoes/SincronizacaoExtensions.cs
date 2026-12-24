@@ -484,7 +484,7 @@ internal static class SincronizacaoExtensions
         {
             Id = Guid.NewGuid(),
             AccountId = idCartao,
-            Amount = -(double)lancamento.Valor.Value,
+            Amount = (double)lancamento.Valor.Value * -1,
             Description = lancamento.Descricao,
             DescriptionRaw = lancamento.Descricao,
             Date = InstantesPluggy.ObterEmBrasilia(lancadaEm, HoraTransacao, minuto: 0),
@@ -499,7 +499,7 @@ internal static class SincronizacaoExtensions
         {
             Id = Guid.NewGuid(),
             AccountId = idCartao,
-            Amount = -(double)pagamento.Valor.Value,
+            Amount = (double)pagamento.Valor.Value * -1,
             Description = pagamento.Descricao,
             DescriptionRaw = pagamento.Descricao,
             Date = InstantesPluggy.ObterEmBrasilia(pagamento.Data, HoraTransacao, minuto: 0),

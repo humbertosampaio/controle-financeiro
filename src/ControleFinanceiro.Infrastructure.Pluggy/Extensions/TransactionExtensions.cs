@@ -34,7 +34,7 @@ internal static class TransactionExtensions
         /// O valor no cartão, do ponto de vista do usuário. A Pluggy manda o cartão com o sinal invertido em relação ao
         /// extrato: a compra positiva, e o pagamento e o estorno negativos.
         /// </summary>
-        public Reais ValorCartao => -ValoresPluggy.ObterReais(transacao.Amount);
+        public Reais ValorCartao => ValoresPluggy.ObterReais(transacao.Amount) * -1;
 
         /// <summary>
         /// De uma fatura já fechada: só ela traz o <c>billId</c>. A transação da fatura aberta e as parcelas futuras não o

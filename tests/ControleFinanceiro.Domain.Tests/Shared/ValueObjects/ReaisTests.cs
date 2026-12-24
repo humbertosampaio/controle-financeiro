@@ -149,7 +149,7 @@ public sealed class ReaisTests
     [Theory, DomainAutoData]
     public void ComoPositivo_Quando_ValorNegativo_Deve_LancarExcecao(ReaisPositivo valor)
     {
-        Reais negativo = -(valor.Value + 0.01m);
+        Reais negativo = (valor.Value + 0.01m) * -1;
 
         Action act = () => negativo.ComoPositivo();
 

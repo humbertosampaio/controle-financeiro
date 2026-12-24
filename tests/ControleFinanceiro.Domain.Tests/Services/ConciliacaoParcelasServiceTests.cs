@@ -142,7 +142,7 @@ public sealed class ConciliacaoParcelasServiceTests
     {
         (DespesaParcelada menor, DespesaParcelada maior) = compra.GemeasDeValoresDiferentes();
         TransacaoCartao valorIgual = compra.Transacao(compra.Parcela(valor: -ValorMaior));
-        TransacaoCartao semValorIgual = compra.Transacao(compra.Parcela(valor: -(ValorMaior + 50m)));
+        TransacaoCartao semValorIgual = compra.Transacao(compra.Parcela(valor: (ValorMaior + 50m) * -1));
 
         compra.Conciliar([menor, maior], [valorIgual, semValorIgual]);
 
@@ -239,7 +239,7 @@ public sealed class ConciliacaoParcelasServiceTests
     public void Conciliar_Quando_OsDoisVinculosDasGemeasForamDesfeitos_Deve_TrocarOsPares(decimal acrescimo, CompraDeTeste compra)
     {
         DespesaParcelada[] gemeas = compra.Despesas(compra.Parcela(), compra.Parcela()).Order().ToArray();
-        LancamentoCartao lancamento = compra.Parcela(valor: -(ValorMenor + acrescimo));
+        LancamentoCartao lancamento = compra.Parcela(valor: (ValorMenor + acrescimo) * -1);
         TransacaoCartao[] transacoes = new[] { compra.Transacao(lancamento), compra.Transacao(lancamento) }.Order().ToArray();
         compra.Conciliar(gemeas, transacoes);
         VinculoTransacaoService.DesfazerVinculo(transacoes[0], gemeas[0]).Should().Succeed();
@@ -259,7 +259,7 @@ public sealed class ConciliacaoParcelasServiceTests
     public void Conciliar_Quando_OsDoisVinculosDasGemeasForamDesfeitosEmListasInvertidas_Deve_TrocarOsPares(decimal acrescimo, CompraDeTeste compra)
     {
         DespesaParcelada[] gemeas = compra.Despesas(compra.Parcela(), compra.Parcela()).Order().ToArray();
-        LancamentoCartao lancamento = compra.Parcela(valor: -(ValorMenor + acrescimo));
+        LancamentoCartao lancamento = compra.Parcela(valor: (ValorMenor + acrescimo) * -1);
         TransacaoCartao[] transacoes = new[] { compra.Transacao(lancamento), compra.Transacao(lancamento) }.Order().ToArray();
         compra.Conciliar(gemeas, transacoes);
         VinculoTransacaoService.DesfazerVinculo(transacoes[0], gemeas[0]).Should().Succeed();
@@ -535,8 +535,8 @@ public sealed class ConciliacaoParcelasServiceTests
             TransacaoCartao menor;
             do
             {
-                maior = Transacao(Parcela(valor: -(ValorMaior + 1m)));
-                menor = Transacao(Parcela(valor: -(ValorMenor + 1m)));
+                maior = Transacao(Parcela(valor: (ValorMaior + 1m) * -1));
+                menor = Transacao(Parcela(valor: (ValorMenor + 1m) * -1));
             }
             while (maior.CompareTo(menor) > 0);
 

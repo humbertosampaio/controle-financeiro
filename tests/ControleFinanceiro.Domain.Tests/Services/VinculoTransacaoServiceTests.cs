@@ -1198,7 +1198,7 @@ public sealed class VinculoTransacaoServiceTests
         public SaidaDeTeste(DateOnly data, ReaisPositivo valor, TextoObrigatorio descricao, IdentidadeLancamento identidade)
         {
             _data = data;
-            _valor = -(valor + 1m);
+            _valor = (valor + 1m) * -1;
             _descricao = descricao;
             _identidade = identidade;
         }
