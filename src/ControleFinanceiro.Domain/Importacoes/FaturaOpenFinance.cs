@@ -122,6 +122,27 @@ public sealed class FaturaOpenFinance : ValueObject
     }
 
     /// <summary>
+    /// Compara o total que o banco cobrou com o gravado, sem tolerância. Falha com a diferença quando os dois não são
+    /// iguais, e tem sucesso quando a fonte não informa o <see cref="TotalCobrado"/>, porque não há com o que comparar.
+    /// </summary>
+    /// <param name="totalGravado">
+    /// O total desta fatura nas transações gravadas, pelo <see cref="FaturaCartao.CalcularTotal"/>, com o mesmo sinal do
+    /// <see cref="TotalCobrado"/>.
+    /// </param>
+    public UnitResult<DiferencaTotalFatura> ConferirTotalCom(Reais totalGravado)
+    {
+        if (TotalCobrado is null)
+            return UnitResult.Success<DiferencaTotalFatura>();
+
+        Reais diferenca = TotalCobrado - totalGravado;
+
+        if (diferenca == 0)
+            return UnitResult.Success<DiferencaTotalFatura>();
+
+        return new DiferencaTotalFatura(Vencimento, TotalCobrado, diferenca);
+    }
+
+    /// <summary>
     /// Confere o vencimento com as compras, as saídas da fatura: a entrada, como o estorno, e o pagamento da fatura
     /// anterior não têm o que conferir. Falha quando uma compra à vista é do dia do vencimento ou depois, ou quando,
     /// para a parcela <c>n</c> de uma compra (a compra à vista conta como a parcela 1), o mês do vencimento fica antes do

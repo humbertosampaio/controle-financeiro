@@ -351,6 +351,63 @@ public sealed class FaturaOpenFinanceTests
         result.Should().FailWith("A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se a fonte mudou a forma do lançamento.");
     }
 
+    // Os três sinais do total: a fatura que cobra, a zerada e a que deixa crédito.
+    [Theory]
+    [InlineDomainAutoData(150)]
+    [InlineDomainAutoData(0)]
+    [InlineDomainAutoData(-20)]
+    public void ConferirTotalCom_Quando_GravadoIgualAoCobrado_Deve_TerSucesso(int total, FaturaOpenFinance modelo)
+    {
+        FaturaOpenFinance fatura = ComTotal(modelo, total);
+
+        UnitResult<DiferencaTotalFatura> result = fatura.ConferirTotalCom(total);
+
+        result.Should().Succeed();
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirTotalCom_Quando_FaturaSemTotal_Deve_TerSucesso(FaturaOpenFinance modelo, Reais totalGravado)
+    {
+        FaturaOpenFinance fatura = ComTotal(modelo, total: null);
+
+        UnitResult<DiferencaTotalFatura> result = fatura.ConferirTotalCom(totalGravado);
+
+        result.Should().Succeed();
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirTotalCom_Quando_GravadoMenorQueOCobrado_Deve_FalharComAFalta(FaturaOpenFinance modelo)
+    {
+        FaturaOpenFinance fatura = ComTotal(modelo, total: 150m);
+
+        UnitResult<DiferencaTotalFatura> result = fatura.ConferirTotalCom(130m);
+
+        DiferencaTotalFatura diferenca = result.Should().Fail().Subject;
+        diferenca.Vencimento.Should().Be(fatura.Vencimento);
+        diferenca.TotalCobrado.Should().Be((Reais)150m);
+        diferenca.Valor.Should().Be((Reais)20m);
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirTotalCom_Quando_GravadoMaiorQueOCobrado_Deve_FalharComASobra(FaturaOpenFinance modelo)
+    {
+        FaturaOpenFinance fatura = ComTotal(modelo, total: 150m);
+
+        UnitResult<DiferencaTotalFatura> result = fatura.ConferirTotalCom(170m);
+
+        result.Should().Fail().Subject.Valor.Should().Be((Reais)(-20m));
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirTotalCom_Quando_UmCentavoDeDiferenca_Deve_Falhar(FaturaOpenFinance modelo)
+    {
+        FaturaOpenFinance fatura = ComTotal(modelo, total: 150m);
+
+        UnitResult<DiferencaTotalFatura> result = fatura.ConferirTotalCom(149.99m);
+
+        result.Should().Fail().Subject.Valor.Should().Be((Reais)0.01m);
+    }
+
     [Theory, DomainAutoData]
     public void ConferirVencimento_Quando_ComprasAntesDoVencimento_Deve_TerSucesso(FaturaOpenFinance modelo, LancamentoCartao lancamento)
     {
@@ -432,6 +489,10 @@ public sealed class FaturaOpenFinanceTests
 
         result.Should().Succeed();
     }
+
+    /// <summary>A fatura do modelo, com o total pedido.</summary>
+    private static FaturaOpenFinance ComTotal(FaturaOpenFinance modelo, Reais? total) =>
+        FaturaOpenFinance.Criar(modelo.Banco, modelo.Vencimento, modelo.Fechamento, total, modelo.Lancamentos, modelo.PagamentosAnteriores).Value;
 
     /// <summary>A fatura do mesmo banco e com o mesmo vencimento do modelo, só com estes lançamentos, num final dela.</summary>
     private static FaturaOpenFinance ComLancamentos(FaturaOpenFinance modelo, params LancamentoCartao[] lancamentos)
