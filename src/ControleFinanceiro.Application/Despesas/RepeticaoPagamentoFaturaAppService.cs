@@ -9,7 +9,7 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
-/// Repete, sem gravar, o pagamento das faturas que trouxeram as compras, para a despesa que nasceu depois de a fatura ser
+/// Repete o pagamento das faturas que trouxeram as compras, para a despesa que nasceu depois de a fatura ser
 /// paga sair paga pela mesma saída. Paga tudo o que estiver cobrado e pendente na fatura, como o
 /// <see cref="PagamentoFaturaService.Pagar"/> repetido com a saída que a pagou. A fatura que nenhuma saída pagou fica
 /// como está.

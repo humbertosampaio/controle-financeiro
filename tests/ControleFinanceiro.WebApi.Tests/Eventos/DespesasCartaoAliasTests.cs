@@ -243,5 +243,6 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await escopo.ServiceProvider
             .GetRequiredService<IEventDispatcher>()
             .DispatchAsync(evento, CancellationToken.None);
+        await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().CommitAsync(CancellationToken.None);
     }
 }

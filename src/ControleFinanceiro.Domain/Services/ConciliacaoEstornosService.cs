@@ -19,23 +19,23 @@ public static class ConciliacaoEstornosService
     /// <param name="transacoesFaturas">
     /// Todas as transações das faturas a conciliar, e só do usuário: sem uma das compras iguais, o empate não aparece.
     /// </param>
-    /// <param name="despesasCobradas">As despesas que alguma compra dessas faturas cobrou, e só as do usuário.</param>
+    /// <param name="despesas">As despesas do usuário, entre elas todas as que alguma compra dessas faturas cobrou; as outras são ignoradas.</param>
     /// <exception cref="ArgumentException">Quando um item das listas é de outro usuário: é bug de quem chama.</exception>
     /// <exception cref="InvalidOperationException">Quando o estorno falha depois do emparelhamento: é bug.</exception>
     public static ConciliacaoEstornos Conciliar(
         IdUsuario idUsuario,
         IReadOnlyCollection<TransacaoCartao> transacoesFaturas,
-        IReadOnlyCollection<Despesa> despesasCobradas)
+        IReadOnlyCollection<Despesa> despesas)
     {
         transacoesFaturas.ConferirDono(idUsuario, nameof(transacoesFaturas));
-        despesasCobradas.ConferirDono(idUsuario, nameof(despesasCobradas));
+        despesas.ConferirDono(idUsuario, nameof(despesas));
 
-        TransacaoCartao[] transacoesSemEstornoLigado = ObterTransacoesSemEstornoLigado(transacoesFaturas, despesasCobradas);
+        TransacaoCartao[] transacoesSemEstornoLigado = ObterTransacoesSemEstornoLigado(transacoesFaturas, despesas);
 
         int ligados = 0;
         foreach (ParEstorno par in Emparelhar(transacoesSemEstornoLigado))
         {
-            Maybe<IDespesaDoCartao> despesaCobrada = ObterDespesaCobrada(par.Compra, despesasCobradas);
+            Maybe<IDespesaDoCartao> despesaCobrada = ObterDespesaCobrada(par.Compra, despesas);
             if (despesaCobrada.HasNoValue)
                 continue;
 

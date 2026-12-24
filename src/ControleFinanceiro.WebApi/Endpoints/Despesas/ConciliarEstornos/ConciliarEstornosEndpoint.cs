@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Usuarios;
@@ -12,10 +13,12 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarEstornos;
 public sealed class ConciliarEstornosEndpoint : Endpoint<ConciliarEstornosRequest, ConciliarEstornosResponse>
 {
     private readonly ConciliacaoEstornosAppService _conciliacaoEstornosAppService;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public ConciliarEstornosEndpoint(ConciliacaoEstornosAppService conciliacaoEstornosAppService)
+    public ConciliarEstornosEndpoint(ConciliacaoEstornosAppService conciliacaoEstornosAppService, IUnitOfWork unitOfWork)
     {
         _conciliacaoEstornosAppService = conciliacaoEstornosAppService;
+        _unitOfWork = unitOfWork;
     }
 
     public override void Configure()
@@ -28,6 +31,7 @@ public sealed class ConciliarEstornosEndpoint : Endpoint<ConciliarEstornosReques
     {
         ConciliacaoEstornos conciliacao = await _conciliacaoEstornosAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), ct);
 
+        await _unitOfWork.CommitAsync(ct);
         await Send.OkAsync(new ConciliarEstornosResponse(conciliacao.Ligados, conciliacao.SemCobranca), ct);
     }
 }

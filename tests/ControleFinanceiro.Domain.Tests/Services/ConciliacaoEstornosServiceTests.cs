@@ -251,7 +251,7 @@ public sealed class ConciliacaoEstornosServiceTests
     {
         Action act = () => ConciliacaoEstornosService.Conciliar(idUsuario, transacoesFaturas: [], [despesaOutroUsuario]);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasCobradas");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesas");
     }
 
     // O id vem antes do [Frozen]: só o que é pedido depois dele sai do usuário congelado.
@@ -265,7 +265,7 @@ public sealed class ConciliacaoEstornosServiceTests
         TransacaoCartao transacaoOutroUsuario = cenario.Importar(saida.AVista());
         transacaoOutroUsuario.IdUsuario.Should().Be(idOutroUsuario);
 
-        Action act = () => ConciliacaoEstornosService.Conciliar(idUsuario, [transacaoOutroUsuario], despesasCobradas: []);
+        Action act = () => ConciliacaoEstornosService.Conciliar(idUsuario, [transacaoOutroUsuario], despesas: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesFaturas");
     }

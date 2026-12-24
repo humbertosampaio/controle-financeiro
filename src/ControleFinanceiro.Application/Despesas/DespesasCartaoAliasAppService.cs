@@ -1,4 +1,3 @@
-using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
@@ -19,7 +18,7 @@ namespace ControleFinanceiro.Application.Despesas;
 /// <summary>
 /// Cria as despesas do cartão que esperavam o alias de um beneficiário, como a importação as teria criado, liga às
 /// parcelas as saídas parceladas que ainda não têm vínculo e repete o pagamento das faturas já pagas, pelo
-/// <see cref="RepeticaoPagamentoFaturaAppService"/>, num commit só. As adiadas são as das compras do alias, e as
+/// <see cref="RepeticaoPagamentoFaturaAppService"/>. As adiadas são as das compras do alias, e as
 /// parceladas, as das compras de todos os aliases do beneficiário. Tudo altera só despesas. Chamar de novo não duplica: só
 /// entra a compra ainda sem despesa.
 /// </summary>
@@ -32,7 +31,6 @@ public sealed class DespesasCartaoAliasAppService
     private readonly IImportacaoFaturaRepository _importacaoFaturaRepository;
     private readonly ITransacaoCartaoRepository _transacaoCartaoRepository;
     private readonly RepeticaoPagamentoFaturaAppService _repeticaoPagamentoFaturaAppService;
-    private readonly IUnitOfWork _unitOfWork;
 
     public DespesasCartaoAliasAppService(
         IBeneficiarioRepository beneficiarioRepository,
@@ -41,8 +39,7 @@ public sealed class DespesasCartaoAliasAppService
         IDespesaRepository despesaRepository,
         IImportacaoFaturaRepository importacaoFaturaRepository,
         ITransacaoCartaoRepository transacaoCartaoRepository,
-        RepeticaoPagamentoFaturaAppService repeticaoPagamentoFaturaAppService,
-        IUnitOfWork unitOfWork)
+        RepeticaoPagamentoFaturaAppService repeticaoPagamentoFaturaAppService)
     {
         _beneficiarioRepository = beneficiarioRepository;
         _categoriaDespesaRepository = categoriaDespesaRepository;
@@ -51,7 +48,6 @@ public sealed class DespesasCartaoAliasAppService
         _importacaoFaturaRepository = importacaoFaturaRepository;
         _transacaoCartaoRepository = transacaoCartaoRepository;
         _repeticaoPagamentoFaturaAppService = repeticaoPagamentoFaturaAppService;
-        _unitOfWork = unitOfWork;
     }
 
     /// <summary>Não faz nada quando o beneficiário não existe mais ou não tem mais o alias.</summary>
@@ -93,8 +89,6 @@ public sealed class DespesasCartaoAliasAppService
             saidasAlias.Union(parceladasCriadas.ComprasNovas),
             despesasNovas,
             ct);
-
-        await _unitOfWork.CommitAsync(ct);
 
         return new DespesasCartaoAliasDto(adiadasNovas.Count, parceladasCriadas.Novas.Count, parceladasCriadas.ParcelasLigadas, pagamentosFatura);
     }
