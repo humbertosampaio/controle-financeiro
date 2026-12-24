@@ -11,7 +11,7 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// a prévia que o usuário aprova antes de gravar: a confirmação só grava se o pagamento recalculado tiver o mesmo resumo
 /// que ele leu.
 /// </summary>
-public sealed record PagamentoFaturaParaModelo : ISaidaModelo
+public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
 {
     /// <summary>A saída da conta que paga a fatura.</summary>
     [JsonPropertyName("transacao")]

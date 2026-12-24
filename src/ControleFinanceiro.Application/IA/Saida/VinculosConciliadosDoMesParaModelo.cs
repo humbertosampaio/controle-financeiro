@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace ControleFinanceiro.Application.IA.Saida;
 
 /// <summary>O gabarito da avaliação de um mês, ou só o erro que impediu de listá-lo.</summary>
-public sealed record VinculosConciliadosDoMesParaModelo : ISaidaModelo
+public sealed record VinculosConciliadosDoMesParaModelo : IEnvelopeParaModelo
 {
     /// <summary>As chaves do JSON que o agente lê da resposta do servidor.</summary>
     public static class Campos

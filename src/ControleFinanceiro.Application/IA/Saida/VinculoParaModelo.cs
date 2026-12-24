@@ -10,7 +10,7 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// O vínculo de uma transação a uma despesa, já aplicado pelo domínio, ou só o erro que o impediu. É também a prévia que
 /// o usuário aprova antes de gravar: a confirmação só grava se o vínculo recalculado tiver o mesmo resumo que ele leu.
 /// </summary>
-public sealed record VinculoParaModelo : ISaidaModelo
+public sealed record VinculoParaModelo : IEnvelopeParaModelo
 {
     [JsonPropertyName("transacao")]
     public TransacaoParaModelo? Transacao { get; }
