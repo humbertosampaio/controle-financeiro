@@ -104,6 +104,7 @@ public sealed class CartaoSincronizadoParaModeloTests
         public CartaoSincronizadoAutoDataAttribute()
             : base(fixture =>
             {
+                fixture.Customize(new RecusaOrigemDtoCustomization());
                 fixture.Register(Result.Success);
                 fixture.Register((VencimentoFatura vencimento, FaturaImportadaDto importada) => new FaturaSincronizadaDto(vencimento, importada));
             })

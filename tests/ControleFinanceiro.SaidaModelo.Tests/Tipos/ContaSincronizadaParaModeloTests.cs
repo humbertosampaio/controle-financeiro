@@ -66,6 +66,7 @@ public sealed class ContaSincronizadaParaModeloTests
         public ContaSincronizadaAutoDataAttribute()
             : base(fixture =>
             {
+                fixture.Customize(new RecusaOrigemDtoCustomization());
                 fixture.Register(() => Maybe<Periodo>.None);
                 fixture.Register(Result.Success);
             })
