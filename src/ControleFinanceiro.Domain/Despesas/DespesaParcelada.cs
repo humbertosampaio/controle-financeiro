@@ -15,10 +15,11 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     public IdCartao IdCartao { get; private set; }
     public IReadOnlyList<ParcelaDespesa> Parcelas => _parcelas.AsReadOnly();
 
-    public IReadOnlyList<Cobranca> Cobrancas => _parcelas.Select(p => p.Cobranca).OfType<Cobranca>().ToList();
-
     /// <summary>As compras da fatura que cobraram alguma parcela.</summary>
-    public IEnumerable<IdTransacao> TransacoesCobranca => Cobrancas.Select(c => c.IdTransacao);
+    public IEnumerable<IdTransacao> TransacoesCobranca => _parcelas
+        .Select(p => p.Cobranca)
+        .OfType<Cobranca>()
+        .Select(c => c.IdTransacao);
 
     private DespesaParcelada()
     {
@@ -163,6 +164,9 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     /// <param name="parcela">A parcela como o banco a informou, de uma compra com o mesmo total.</param>
     internal Result<VinculoTransacao, Erro> CobrarParcela(Parcela parcela, Cobranca cobranca, bool refazerVinculoDesfeito) =>
         Vincular(cobranca.IdTransacao, refazerVinculoDesfeito, () => ParcelaNumero(parcela.Numero).CobrarCom(cobranca));
+
+    public bool TemEstornoCom(IdTransacao idTransacao) =>
+        _parcelas.Exists(p => p.Cobranca is not null && p.Cobranca.TemEstornoCom(idTransacao));
 
     public bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida)
     {

@@ -15,8 +15,6 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// <summary>A compra da fatura que cobrou a despesa, ou nulo enquanto nenhuma a cobrou.</summary>
     public Cobranca? Cobranca { get; private set; }
 
-    public IReadOnlyList<Cobranca> Cobrancas => Cobranca is null ? [] : [Cobranca];
-
     private DespesaAdiada()
     {
     }
@@ -202,6 +200,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         Cobranca = null;
         return UnitResult.Success<Erro>();
     }
+
+    public bool TemEstornoCom(IdTransacao idTransacao) => Cobranca is not null && Cobranca.TemEstornoCom(idTransacao);
 
     public bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida)
     {

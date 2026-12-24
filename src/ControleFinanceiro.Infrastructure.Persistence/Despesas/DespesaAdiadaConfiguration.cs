@@ -32,8 +32,5 @@ internal sealed class DespesaAdiadaConfiguration : IEntityTypeConfiguration<Desp
             cobranca.Property(c => c.IdTransacaoEstorno)
                 .HasColumnName("id_transacao_estorno");
         });
-
-        // Derivada da Cobranca. Sem isto, o EF a toma por navegação e faz da Cobranca uma entidade.
-        entity.Ignore(d => d.Cobrancas);
     }
 }

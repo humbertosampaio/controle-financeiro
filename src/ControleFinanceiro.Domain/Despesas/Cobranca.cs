@@ -34,7 +34,7 @@ public sealed class Cobranca : ValueObject
     /// <summary>
     /// A mesma cobrança, agora devolvida pelo estorno. A já estornada falha com <see cref="ErroCobrancaJaEstornada"/>.
     /// </summary>
-    /// <remarks>Interno porque só a conciliação dos estornos confere que o estorno é desta compra.</remarks>
+    /// <remarks>Interno porque só o <see cref="Services.ConciliacaoEstornosService"/> confere que o estorno é desta compra.</remarks>
     internal Result<Cobranca, Erro> Estornar(IdTransacao idTransacaoEstorno)
     {
         if (FoiEstornada)
@@ -42,6 +42,12 @@ public sealed class Cobranca : ValueObject
 
         return new Cobranca(IdTransacao, Valor, idTransacaoEstorno);
     }
+
+    /// <summary>
+    /// Verdadeiro quando a cobrança foi estornada e a transação é a compra devolvida ou o estorno que a devolveu.
+    /// </summary>
+    public bool TemEstornoCom(IdTransacao idTransacao) =>
+        FoiEstornada && (IdTransacao == idTransacao || IdTransacaoEstorno == idTransacao);
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {

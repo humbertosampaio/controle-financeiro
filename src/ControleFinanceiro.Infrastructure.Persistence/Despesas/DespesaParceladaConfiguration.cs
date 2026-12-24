@@ -27,8 +27,5 @@ internal sealed class DespesaParceladaConfiguration : IEntityTypeConfiguration<D
             .AutoInclude()
             .HasField("_parcelas")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
-
-        // Derivada das parcelas, como na DespesaAdiada.
-        entity.Ignore(d => d.Cobrancas);
     }
 }

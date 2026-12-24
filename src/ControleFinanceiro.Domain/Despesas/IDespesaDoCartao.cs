@@ -12,8 +12,10 @@ public interface IDespesaDoCartao
 {
     IdCartao IdCartao { get; }
 
-    /// <summary>As cobranças da despesa, estornadas ou não: no máximo uma na adiada, e uma por parcela cobrada na parcelada.</summary>
-    IReadOnlyList<Cobranca> Cobrancas { get; }
+    /// <summary>
+    /// Verdadeiro quando uma cobrança estornada da despesa guarda a transação, como a compra devolvida ou como o estorno.
+    /// </summary>
+    bool TemEstornoCom(IdTransacao idTransacao);
 
     /// <summary>
     /// Verdadeiro quando a despesa é de um cartão da fatura e a saída só pagou dela pagamentos que vencem no mês da fatura.
@@ -56,7 +58,8 @@ public interface IDespesaDoCartao
     /// cobrança já estornada, com <see cref="ErroCobrancaJaEstornada"/>; na falha, a despesa fica como está.
     /// </summary>
     /// <remarks>
-    /// Interno, e implementado de forma explícita, porque só a conciliação dos estornos confere que o estorno é da compra.
+    /// Interno, e implementado de forma explícita, porque só o <see cref="Services.ConciliacaoEstornosService"/> confere que
+    /// o estorno é da compra.
     /// </remarks>
     internal UnitResult<Erro> EstornarCobranca(IdTransacao idCompra, IdTransacao idEstorno);
 }
