@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Beneficiarios.Eventos;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
@@ -59,13 +60,34 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarOutbox_Quando_EventosDosAliasesTratadosDeNovo_Deve_NaoDuplicar(
+    public async Task ProcessarOutbox_Quando_ComprasGemeasDeTextosDoMesmoBeneficiario_Deve_CriarECobrarUmaDespesaPorCompra(
         CadastrarUsuarioRequest cadastro,
-        FaturaDeTeste fatura)
+        FaturaDeTeste fatura,
+        TextoObrigatorio outroTexto)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, fatura);
-        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura.Completa());
+        LancamentoCartao gemea = await ImportarGemeasECadastrarAliasesAsync(idUsuario, fatura, outroTexto);
+
+        await _api.ProcessarOutboxAsync();
+
+        Transacao transacaoCompra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
+        Transacao transacaoGemea = await _api.ObterTransacaoAsync(idUsuario, gemea);
+        Cobranca cobrancaCompra = new(transacaoCompra.Id, transacaoCompra.ValorAbsoluto);
+        Cobranca cobrancaGemea = new(transacaoGemea.Id, transacaoGemea.ValorAbsoluto);
+        (await _api.ObterParceladasAsync())
+            .Select(d => d.Parcelas.Single(p => p.TemCobranca))
+            .Select(p => (p.ValorProjetado, p.Cobranca))
+            .Should().BeEquivalentTo([(fatura.CompraParcelada.ValorAbsoluto, cobrancaCompra), (gemea.ValorAbsoluto, cobrancaGemea)]);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_EventosDosAliasesTratadosDeNovo_Deve_NaoDuplicar(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        TextoObrigatorio outroTexto)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ImportarGemeasECadastrarAliasesAsync(idUsuario, fatura, outroTexto);
         await _api.ProcessarOutboxAsync();
         List<Despesa> criadas = await _api.ObterTodosAsync(db => db.Despesas);
 
@@ -99,7 +121,6 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
             .Should().BeEquivalentTo([fatura.Parcela.Numero, fatura.ParcelaSeguinte.Numero]);
     }
 
-    // Pagar a fatura antes exige alguma cobrança: todos os textos têm alias, menos o de uma compra à vista do cartão físico.
     [Theory, ApiAutoData]
     public async Task ProcessarOutbox_Quando_FaturaJaPagaPorUmaSaida_Deve_PagarADespesaNovaPelaMesmaSaida(
         CadastrarUsuarioRequest cadastro,
@@ -108,15 +129,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
-        Fatura completa = fatura.Completa();
-        await _api.ResolverCartoesFaturaAsync(idUsuario, completa);
-        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, fatura.CompraAVista);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, completa);
-        await _api.ProcessarOutboxAsync();
-        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
-        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.Id, fatura.MesVencimento));
+        Transacao saida = await ImportarEPagarFaturaAsync(idUsuario, extrato, fatura, compraSemAlias: fatura.CompraAVista, requisicao);
         await CadastrarAliasAsync(idUsuario, fatura.CompraAVista);
 
         await _api.ProcessarOutboxAsync();
@@ -126,6 +139,79 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         pagamento.IdTransacao.Should().Be(saida.Id);
         pagamento.DataEfetiva.Should().Be(saida.Data);
         pagamento.ValorEfetivo.Should().Be(fatura.CompraAVista.ValorAbsoluto);
+    }
+
+    // Só o evento do outro texto, que está na fatura seguinte: o do texto da fatura paga repetiria o pagamento dela.
+    [Theory, ApiAutoData]
+    public async Task TratarAliasAdicionado_Quando_FaturaPagaTrouxeACompraDeOutroAlias_Deve_PagarAParcelaPelaMesmaSaida(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        TextoObrigatorio outroTexto,
+        PagarFaturaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Transacao saida = await ImportarEPagarFaturaAsync(idUsuario, extrato, fatura, compraSemAlias: fatura.CompraParcelada, requisicao);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte(outroTexto));
+        await CadastrarAliasAsync(idUsuario, fatura.CompraParcelada);
+        await AtribuirAliasBeneficiarioCompraParceladaAsync(idUsuario, fatura, outroTexto);
+        AliasBeneficiarioAdicionadoEvent eventoOutroTexto = (await ListarEventosAliasAsync()).Single(e => e.TextoAlias == outroTexto);
+
+        await TratarAsync(eventoOutroTexto);
+
+        Pagamento pagamento = (await _api.ObterParceladasAsync()).Single().Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).Pagamento;
+        pagamento.Status.Should().Be(StatusPagamento.Pago);
+        pagamento.IdTransacao.Should().Be(saida.Id);
+        pagamento.ValorEfetivo.Should().Be(fatura.CompraParcelada.ValorAbsoluto);
+    }
+
+    /// <summary>
+    /// Importa o extrato e a fatura completa, e paga a fatura com a <see cref="ExtratoDeTeste.Saida"/>. Pagar exige alguma
+    /// cobrança: todos os textos têm alias, menos o da <paramref name="compraSemAlias"/>, do cartão físico.
+    /// </summary>
+    /// <returns>A saída que pagou a fatura.</returns>
+    private async Task<Transacao> ImportarEPagarFaturaAsync(
+        Guid idUsuario,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        LancamentoCartao compraSemAlias,
+        PagarFaturaRequest requisicao)
+    {
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        Fatura completa = fatura.Completa();
+        await _api.ResolverCartoesFaturaAsync(idUsuario, completa);
+        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, compraSemAlias);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, completa);
+        await _api.ProcessarOutboxAsync();
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.Id, fatura.MesVencimento));
+
+        return saida;
+    }
+
+    /// <summary>
+    /// Importa a fatura com as compras gêmeas sem nenhum alias e depois cadastra os textos dela, com os das duas gêmeas no
+    /// mesmo beneficiário.
+    /// </summary>
+    /// <returns>A gêmea da <see cref="FaturaDeTeste.CompraParcelada"/>, com o <paramref name="outroTexto"/>.</returns>
+    private async Task<LancamentoCartao> ImportarGemeasECadastrarAliasesAsync(Guid idUsuario, FaturaDeTeste fatura, TextoObrigatorio outroTexto)
+    {
+        Fatura comGemea = fatura.ComCompraParceladaGemea(outroTexto);
+        LancamentoCartao gemea = comGemea.LancamentosCartao(fatura.SufixoFisico).Single(l => l.Descricao == outroTexto);
+        await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, comGemea);
+        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, comGemea, gemea);
+        await AtribuirAliasBeneficiarioCompraParceladaAsync(idUsuario, fatura, outroTexto);
+
+        return gemea;
+    }
+
+    /// <summary>Dá o <paramref name="outroTexto"/> ao beneficiário que já tem o da <see cref="FaturaDeTeste.CompraParcelada"/>.</summary>
+    private async Task AtribuirAliasBeneficiarioCompraParceladaAsync(Guid idUsuario, FaturaDeTeste fatura, TextoObrigatorio outroTexto)
+    {
+        Beneficiario beneficiario = (await _api.ObterTodosAsync(db => db.Beneficiarios))
+            .Single(b => b.PossuiAlias(fatura.CompraParcelada.AliasTextoBeneficiario!));
+        await _api.AtribuirAliasAsync(idUsuario, beneficiario.Id, outroTexto);
     }
 
     private async Task CadastrarAliasAsync(Guid idUsuario, LancamentoCartao compra)
@@ -140,13 +226,22 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     /// <summary>Entrega de novo ao tratador cada evento de alias gravado, como numa mensagem tratada duas vezes.</summary>
     private async Task TratarDeNovoAsync()
     {
+        foreach (AliasBeneficiarioAdicionadoEvent evento in await ListarEventosAliasAsync())
+            await TratarAsync(evento);
+    }
+
+    private async Task<AliasBeneficiarioAdicionadoEvent[]> ListarEventosAliasAsync()
+    {
         List<MensagemOutbox> mensagens = await _api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "alias-beneficiario-adicionado"));
-        foreach (MensagemOutbox mensagem in mensagens)
-        {
-            await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
-            await escopo.ServiceProvider
-                .GetRequiredService<IEventDispatcher>()
-                .DispatchAsync(JsonSerializer.Deserialize<AliasBeneficiarioAdicionadoEvent>(mensagem.Conteudo)!, CancellationToken.None);
-        }
+
+        return mensagens.Select(m => JsonSerializer.Deserialize<AliasBeneficiarioAdicionadoEvent>(m.Conteudo)!).ToArray();
+    }
+
+    private async Task TratarAsync(AliasBeneficiarioAdicionadoEvent evento)
+    {
+        await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
+        await escopo.ServiceProvider
+            .GetRequiredService<IEventDispatcher>()
+            .DispatchAsync(evento, CancellationToken.None);
     }
 }

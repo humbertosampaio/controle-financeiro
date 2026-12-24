@@ -154,6 +154,18 @@ public sealed class FaturaDeTeste
     public Fatura ComCompraParceladaGemea() =>
         Montar([.. Lancamentos(CompraParcelada), LancamentoFatura.Criar(CompraParcelada, SufixoFisico)]);
 
+    /// <summary>
+    /// Como a outra, com a gêmea no <paramref name="outroTexto"/> e com o dobro do valor da <see cref="CompraParcelada"/>.
+    /// </summary>
+    public Fatura ComCompraParceladaGemea(TextoObrigatorio outroTexto)
+    {
+        LancamentoCartao gemea = CompraParcelada
+            .NoCartaoComValor(CompraParcelada.Valor * 2)
+            .ComTextos(outroTexto, CompraParcelada.Contraparte);
+
+        return Montar([.. Lancamentos(CompraParcelada), LancamentoFatura.Criar(Remontar(gemea), SufixoFisico)]);
+    }
+
     private LancamentoFatura[] Lancamentos(LancamentoCartao parcelada)
     {
         return

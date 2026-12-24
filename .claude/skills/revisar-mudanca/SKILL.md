@@ -83,6 +83,8 @@ sh .githooks/scan-staged.sh --branch origin/main
 
 A terceira linha roda em paralelo as suítes de integração afetadas pelo diff (a `WebApi.Tests`, com o filtro dos endpoints, e a `Mcp.Tests`), que precisam do Docker, e termina com um resumo de cada suíte e o tempo dela.
 
+Com o AppHost aberto, a API e o worker travam a saída do build: rode o build e os testes com `--artifacts-path artifacts/<n>`, e as suítes de integração direto pelo `dotnet test`, porque o `testes-integracao.mjs` não aceita a opção.
+
 O último comando da lista varre os arquivos alterados na branch em busca de secret e de dado financeiro.
 
 Se o diff toca `src/ControleFinanceiro.Domain/**` ou `src/ControleFinanceiro.Infrastructure.Persistence/**`, confira se o modelo do EF mudou sem migration:

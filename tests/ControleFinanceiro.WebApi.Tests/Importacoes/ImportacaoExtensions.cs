@@ -127,9 +127,12 @@ internal static class ImportacaoExtensions
         }
 
         /// <summary>A fatura completa importada com os cartões cadastrados e nenhum beneficiário: as compras ficam sem despesa.</summary>
-        public async Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaSemBeneficiariosAsync(Guid idUsuario, FaturaDeTeste cenario)
+        public Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaSemBeneficiariosAsync(Guid idUsuario, FaturaDeTeste cenario) =>
+            api.ImportarFaturaSemBeneficiariosAsync(idUsuario, cenario.Completa());
+
+        /// <summary>Como a outra, com a <paramref name="fatura"/> do caso.</summary>
+        public async Task<SincronizarResponse.ImportacaoFatura> ImportarFaturaSemBeneficiariosAsync(Guid idUsuario, Fatura fatura)
         {
-            Fatura fatura = cenario.Completa();
             await api.ResolverCartoesFaturaAsync(idUsuario, fatura);
 
             return await api.ImportarFaturaComSucessoAsync(idUsuario, fatura);

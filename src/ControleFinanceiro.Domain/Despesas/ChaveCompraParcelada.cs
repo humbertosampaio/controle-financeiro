@@ -28,12 +28,11 @@ public sealed class ChaveCompraParcelada : ValueObject
     /// <param name="transacao">Uma transação parcelada, o que quem chama já conferiu.</param>
     /// <param name="idBeneficiario">O beneficiário a quem o texto da transação foi atribuído.</param>
     internal static ChaveCompraParcelada DaTransacao(TransacaoCartao transacao, IdBeneficiario idBeneficiario) =>
-        DaCompra(transacao.IdCartao, transacao, idBeneficiario);
+        new(transacao.IdCartao, transacao.Data, idBeneficiario, transacao.Parcela!.Total);
 
-    /// <param name="compra">Uma compra parcelada do cartão, o que quem chama já conferiu.</param>
     /// <param name="idBeneficiario">O beneficiário a quem o texto da compra foi atribuído.</param>
-    internal static ChaveCompraParcelada DaCompra(IdCartao idCartao, ICompraCartao compra, IdBeneficiario idBeneficiario) =>
-        new(idCartao, compra.Data, idBeneficiario, compra.Parcela!.Total);
+    internal static ChaveCompraParcelada DaCompra(IdCartao idCartao, CompraParceladaCartao parcelada, IdBeneficiario idBeneficiario) =>
+        new(idCartao, parcelada.Compra.Data, idBeneficiario, parcelada.Parcela.Total);
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {

@@ -7,8 +7,9 @@ namespace ControleFinanceiro.Domain.Services;
 /// <summary>
 /// Decide qual transação paga qual parcela dentro de uma mesma <see cref="ParcelaDaCompra"/>. A chave não inclui o valor:
 /// sem a rodada por valor igual, gêmeas de valores diferentes poderiam trocar de despesa entre meses e registrar o efetivo
-/// errado. O que sobra casa na ordem de valor. O desempate pelo id torna o resultado independente da ordem das listas. O
-/// vínculo desfeito não se refaz: a transação procura outra vaga e, sem nenhuma que a aceite, fica sem parcela.
+/// errado. Antes dela, a de valor e texto iguais evita a mesma troca entre gêmeas de mesmo valor e textos diferentes. O que
+/// sobra casa na ordem de valor. O desempate pelo id torna o resultado independente da ordem das listas. O vínculo desfeito
+/// não se refaz: a transação procura outra vaga e, sem nenhuma que a aceite, fica sem parcela.
 /// </summary>
 internal static class EmparelhamentoParcelasService
 {
@@ -18,36 +19,37 @@ internal static class EmparelhamentoParcelasService
             .OrderBy(v => v.ValorProjetado)
             .ThenBy(v => v.Despesa)
             .ToList();
-        List<TransacaoCartao> semValorIgual = [];
+        List<TransacaoCartao> transacoesLivres = transacoes
+            .OrderBy(t => t.ValorAbsoluto)
+            .ThenBy(t => t)
+            .ToList();
         List<Vinculo> vinculos = [];
 
-        foreach (TransacaoCartao transacao in transacoes.OrderBy(t => t.ValorAbsoluto).ThenBy(t => t))
-        {
-            ReaisPositivo valor = transacao.ValorAbsoluto;
-            if (vagasLivres.Find(v => v.ValorProjetado == valor && v.Aceita(transacao)) is Vaga vaga)
-                Ocupar(vaga, transacao);
-            else
-                semValorIgual.Add(transacao);
-        }
-
-        foreach (TransacaoCartao transacao in semValorIgual)
-        {
-            if (vagasLivres.Find(v => v.Aceita(transacao)) is Vaga vaga)
-                Ocupar(vaga, transacao);
-        }
+        OcuparVagas((vaga, transacao) => vaga.TemMesmoValor(transacao) && vaga.Despesa.TemTextoCompra(transacao));
+        OcuparVagas((vaga, transacao) => vaga.TemMesmoValor(transacao));
+        OcuparVagas((_, _) => true);
 
         return vinculos;
 
-        void Ocupar(Vaga vaga, TransacaoCartao transacao)
+        void OcuparVagas(Func<Vaga, TransacaoCartao, bool> casa)
         {
-            vagasLivres.Remove(vaga);
-            vinculos.Add(new Vinculo(transacao, vaga.Despesa));
+            foreach (TransacaoCartao transacao in transacoesLivres.ToArray())
+            {
+                if (vagasLivres.Find(v => v.Aceita(transacao) && casa(v, transacao)) is not Vaga vaga)
+                    continue;
+
+                vagasLivres.Remove(vaga);
+                transacoesLivres.Remove(transacao);
+                vinculos.Add(new Vinculo(transacao, vaga.Despesa));
+            }
         }
     }
 
     public sealed record Vaga(DespesaParcelada Despesa, ParcelaDespesa Parcela)
     {
         public ReaisPositivo ValorProjetado => Parcela.ValorProjetado;
+
+        public bool TemMesmoValor(TransacaoCartao transacao) => Despesa.ProjetaValorCompra(transacao, Parcela.NumeroParcela);
 
         /// <summary>Falso quando o vínculo da transação com a despesa foi desfeito.</summary>
         public bool Aceita(TransacaoCartao transacao) => !Despesa.VinculoFoiDesfeito(transacao.Id);

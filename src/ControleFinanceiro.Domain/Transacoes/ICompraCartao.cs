@@ -20,4 +20,12 @@ public interface ICompraCartao
 
     /// <summary>Verdadeiro na saída com parcela que menciona o beneficiário, de que a despesa precisa.</summary>
     bool GeraDespesaParcelada { get; }
+
+    /// <returns>Vazio quando a compra não <see cref="GeraDespesaParcelada"/>.</returns>
+    internal Maybe<CompraParceladaCartao> ComoParcelada()
+    {
+        return GeraDespesaParcelada && Parcela is Parcela parcela
+            ? new CompraParceladaCartao(this, parcela)
+            : Maybe<CompraParceladaCartao>.None;
+    }
 }
