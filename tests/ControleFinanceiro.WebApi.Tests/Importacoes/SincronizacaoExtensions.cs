@@ -442,7 +442,7 @@ internal static class SincronizacaoExtensions
         };
     }
 
-    /// <summary>A fatura fechada, com o vencimento e o fechamento como as datas puras da Pluggy.</summary>
+    /// <summary>A fatura fechada, com o total cobrado e o vencimento e o fechamento como as datas puras da Pluggy.</summary>
     private static Bill CriarFatura(FaturaOpenFinance fatura)
     {
         return new Bill
@@ -450,6 +450,7 @@ internal static class SincronizacaoExtensions
             Id = Guid.NewGuid().ToString(),
             DueDate = InstantesPluggy.ObterMeiaNoiteUtc(fatura.Vencimento),
             BillClosingDate = fatura.Fechamento is DateOnly fechamento ? InstantesPluggy.ObterMeiaNoiteUtc(fechamento) : null,
+            TotalAmount = (double?)fatura.TotalCobrado?.Value,
         };
     }
 

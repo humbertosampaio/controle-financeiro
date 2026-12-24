@@ -26,6 +26,9 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes.Sincronizar;
 [Collection(ApiCollection.Nome)]
 public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
 {
+    /// <summary>Quanto o total cobrado passa da soma dos lançamentos, na fatura que não fecha.</summary>
+    private const decimal ValorFaltante = 20m;
+
     private readonly ApiComPostgresFixture _api;
 
     public SincronizarCartoesEndpointTests(ApiComPostgresFixture api)
@@ -324,6 +327,87 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         ObterImportacaoUnica(corpo).AvisoPagamentoFaturaAnterior.Should().Be(
             "A fatura não traz o pagamento da fatura anterior: se não é a primeira fatura do cartão, confira se a fonte mudou a forma do lançamento.");
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(semPagamento.Lancamentos);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaNovaNaoSomaOTotalCobrado_Deve_GravarEAvisarQuantoFalta(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        DateOnly vencimento = fatura.Vencimento;
+        Reais totalCobrado = fatura.TotalLancamentos + ValorFaltante;
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.CompletaComTotal(totalCobrado));
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.FaturasCartao faturas = corpo.Conexoes[1].Cartoes.Single().Faturas!;
+        faturas.Novas.Should().ContainSingle().Which.Importacao.Should().NotBeNull();
+        faturas.Avisos.Should().Equal(
+            $"A fatura que vence em {vencimento:dd'/'MM'/'yyyy} não fecha com o total de {totalCobrado} cobrado pelo banco: faltam R$ 20,00 nos lançamentos gravados.");
+        (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(fatura.Completa().Lancamentos);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaJaImportadaNaoSomaOTotalCobrado_Deve_RepetirOAviso(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Reais totalCobrado = fatura.TotalLancamentos + ValorFaltante;
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.CompletaComTotal(totalCobrado));
+        SincronizarResponse primeira = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse segunda = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.FaturasCartao faturas = segunda.Conexoes[1].Cartoes.Single().Faturas!;
+        faturas.JaImportadas.Should().Be(1);
+        faturas.Novas.Should().BeEmpty();
+        string avisoPrimeira = primeira.Conexoes[1].Cartoes.Single().Faturas!.Avisos.Single();
+        faturas.Avisos.Should().Equal(avisoPrimeira);
+        (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(fatura.Completa().Lancamentos);
+    }
+
+    // As duas faturas vencem em meses diferentes: a que fecha só não ganha aviso se o gravado dos dois meses for lido.
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ApenasUmaDasFaturasNaoSomaOTotalCobrado_Deve_AvisarApenasDela(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        DateOnly vencimento = fatura.Vencimento;
+        Reais totalCobrado = fatura.TotalLancamentos + ValorFaltante;
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(
+            cadastro,
+            idCartaoPluggy,
+            fatura.CompletaComTotal(totalCobrado),
+            fatura.NaFaturaSeguinteComTotal());
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.FaturasCartao faturas = corpo.Conexoes[1].Cartoes.Single().Faturas!;
+        faturas.Novas.Should().HaveCount(2).And.OnlyContain(f => f.Importacao != null);
+        faturas.Avisos.Should().Equal(
+            $"A fatura que vence em {vencimento:dd'/'MM'/'yyyy} não fecha com o total de {totalCobrado} cobrado pelo banco: faltam R$ 20,00 nos lançamentos gravados.");
+        // Da fatura seguinte só se grava a parcela: os outros lançamentos já vieram na primeira.
+        (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveCount(fatura.Completa().Lancamentos.Count + 1);
+    }
+
+    // A fatura tem dois finais, um estorno e o pagamento da anterior: os dois primeiros entram na soma, e o último, não.
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaSomaOTotalCobrado_Deve_GravarSemAviso(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, fatura.CompletaComTotal(fatura.TotalLancamentos));
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        SincronizarResponse.FaturasCartao faturas = corpo.Conexoes[1].Cartoes.Single().Faturas!;
+        faturas.Novas.Should().ContainSingle().Which.Importacao.Should().NotBeNull();
+        faturas.Avisos.Should().BeEmpty();
+        (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(fatura.Completa().Lancamentos);
     }
 
     [Theory, ApiAutoData]

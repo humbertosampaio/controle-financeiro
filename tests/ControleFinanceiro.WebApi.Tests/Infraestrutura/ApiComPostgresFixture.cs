@@ -102,7 +102,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
     /// <summary>
     /// Uma API em memória no ambiente <see cref="AmbienteTestes"/>, no Postgres do container e com a seção da Pluggy
-    /// fictícia; sem o <see cref="PluggyOptions.Url"/>, que só a API da fixture aponta para a <see cref="PluggySimulada"/>.
+    /// fictícia; sem o <see cref="PluggyOptions.Url"/>, que quem chama a Pluggy aponta para a <see cref="PluggySimulada"/>.
     /// O teste que precisa de uma API à parte acrescenta o que é dele pelo <c>WithWebHostBuilder</c> e a descarta.
     /// </summary>
     public WebApplicationFactory<webapi::Program> CriarApi()

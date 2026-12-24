@@ -115,13 +115,27 @@ public sealed class FaturaDeTeste
             sufixoFisico);
     }
 
+    /// <summary>O total que fecha com os lançamentos da <see cref="Completa"/>: as compras menos o <see cref="Estorno"/>.</summary>
+    public Reais TotalLancamentos => Lancamentos(CompraParcelada).Sum(l => l.Lancamento.Valor.Value) * -1;
+
     public FaturaOpenFinance Completa() => Montar(Lancamentos(CompraParcelada));
+
+    /// <summary>A fatura completa com o <paramref name="total"/> cobrado pelo banco, que as outras não informam.</summary>
+    public FaturaOpenFinance CompletaComTotal(Reais total) =>
+        FaturaOpenFinance.Criar(Banco, Vencimento, Fechamento, total, Lancamentos(CompraParcelada), [PagamentoFaturaAnterior]).Value;
 
     /// <summary>
     /// A fatura do mês seguinte ao do <see cref="Vencimento"/>, no mesmo dia, com os lançamentos da completa e a compra
     /// parcelada na <see cref="ParcelaSeguinte"/>, como o banco que repete na fatura seguinte o que a anterior já trazia.
     /// </summary>
     public FaturaOpenFinance NaFaturaSeguinte() => MontarSeguinte(Lancamentos(NaParcelaSeguinte(CompraParcelada)));
+
+    /// <summary>
+    /// A <see cref="NaFaturaSeguinte()"/> com o total que fecha com o que se grava dela depois da completa: só a
+    /// <see cref="ParcelaSeguinte"/>, porque os outros lançamentos já vieram na anterior.
+    /// </summary>
+    public FaturaOpenFinance NaFaturaSeguinteComTotal() =>
+        MontarSeguinte(Lancamentos(NaParcelaSeguinte(CompraParcelada)), CompraParcelada.Valor * -1);
 
     /// <summary>
     /// Como a outra, com o texto da compra parcelada trocado pelo <paramref name="outroTexto"/>, como o banco que troca o
