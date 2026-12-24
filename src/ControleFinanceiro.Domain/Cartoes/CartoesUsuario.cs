@@ -213,6 +213,13 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
             .ToArray();
     }
 
+    /// <summary>
+    /// A fatura lida da fonte com os cartões do usuário que constam nela: os já cadastrados que a importação dela usaria
+    /// (<see cref="ListarCadastradosFatura"/>) e os da mesma fatura que eles, com o vencimento exato que ela traz.
+    /// </summary>
+    public FaturaCartao ObterFaturaCartao(Fatura fatura) =>
+        FaturaCartao.Importada(fatura.Banco, ListarCadastradosFatura(fatura), this, fatura.Vencimento);
+
     public IEnumerator<Cartao> GetEnumerator() => _cartoes.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

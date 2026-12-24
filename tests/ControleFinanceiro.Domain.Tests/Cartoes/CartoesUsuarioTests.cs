@@ -622,6 +622,23 @@ public sealed class CartoesUsuarioTests
         result.Should().Equal(adicional);
     }
 
+    // O outro final não tem compra na fatura e entra por ter o mesmo ciclo do que tem.
+    [Theory, DomainAutoData]
+    public void ObterFaturaCartao_Deve_JuntarOsFinaisDaMesmaFaturaComOVencimentoLido(
+        Cartao cartao,
+        SufixoCartao outroSufixo,
+        VencimentoFatura vencimento,
+        LancamentoCartao lancamento)
+    {
+        Cartao outroFinal = cartao.OutroFinal(outroSufixo);
+        CartoesUsuario sut = cartao.MontarCartoesUsuario(outroFinal, cartao.EmOutroBanco());
+
+        FaturaCartao result = sut.ObterFaturaCartao(cartao.FaturaCom(vencimento, lancamento));
+
+        result.Cartoes.Should().BeEquivalentTo([cartao.Id, outroFinal.Id]);
+        result.Vencimento.Should().Be(vencimento);
+    }
+
     [Theory, DomainAutoData]
     public void ObterDoFinal_Quando_CartaoDoFinalNoMesmoBanco_Deve_RetornarOCartao(
         [Frozen] Banco banco,
