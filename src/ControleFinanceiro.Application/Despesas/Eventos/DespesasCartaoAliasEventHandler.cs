@@ -32,10 +32,11 @@ public sealed class DespesasCartaoAliasEventHandler : IEventHandler<AliasBenefic
             ct);
 
         _logger.LogInformation(
-            "Despesas do cartão criadas pelo alias novo do beneficiário: {Adiadas} adiadas, {Parceladas} parceladas, {ParcelasLigadas} parcelas ligadas, {Pagas} pagas pela fatura.",
+            "Despesas do cartão criadas pelo alias novo do beneficiário: {Adiadas} adiadas, {Parceladas} parceladas, {ParcelasLigadas} parcelas ligadas, {EstornosLigados} estornos ligados, {Pagas} pagas pela fatura.",
             criadas.DespesasAdiadas,
             criadas.DespesasParceladas,
             criadas.ParcelasLigadas,
+            criadas.EstornosLigados,
             criadas.PagamentosFatura.DespesasPagas);
     }
 }

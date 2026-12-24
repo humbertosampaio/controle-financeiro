@@ -71,6 +71,7 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
             inteira.Pagamento.IdTransacao?.Value,
             adiada?.Cobranca?.IdTransacao.Value,
             adiada?.Cobranca?.Valor.Value,
+            adiada?.Cobranca?.IdTransacaoEstorno?.Value,
             Parcela: null);
     }
 
@@ -93,6 +94,7 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
             parcela.Pagamento.IdTransacao?.Value,
             parcela.Cobranca?.IdTransacao.Value,
             parcela.Cobranca?.Valor.Value,
+            parcela.Cobranca?.IdTransacaoEstorno?.Value,
             new ListarDespesasDoMesResponse.ParcelaDoMes(parcela.Id, parcela.NumeroParcela, parcelada.Parcelas.Count));
     }
 }

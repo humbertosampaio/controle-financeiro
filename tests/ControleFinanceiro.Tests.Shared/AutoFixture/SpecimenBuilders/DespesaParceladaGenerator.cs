@@ -26,7 +26,7 @@ public sealed class DespesaParceladaGenerator : ISpecimenBuilder
         LancamentoCartao compra = LancamentoCartao.Criar(
             context.Create<DateOnly>(),
             hora: null,
-            valor: -(Math.Abs(context.Create<int>()) + 1m),
+            valor: (Math.Abs(context.Create<int>()) + 1m) * -1,
             descricao,
             contraparte: null,
             context.Create<Parcela>(),

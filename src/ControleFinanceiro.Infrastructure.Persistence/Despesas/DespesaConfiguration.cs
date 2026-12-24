@@ -48,6 +48,17 @@ internal sealed class DespesaConfiguration : IEntityTypeConfiguration<Despesa>
             tabela.HasCheckConstraint(
                 "CK_despesas_adiada_paga_cobrada",
                 $"tipo <> '{TipoAdiada}' OR status_pagamento <> {StatusPagamento.Pago.Value} OR id_transacao_cobranca IS NOT NULL");
+            tabela.HasCheckConstraint(
+                "CK_despesas_estorno_cobrada",
+                "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");
+            tabela.HasCheckConstraint(
+                "CK_despesas_estorno",
+                $"(status_pagamento = {StatusPagamento.Estornado.Value}) = (id_transacao_estorno IS NOT NULL)");
+
+            // Só a parcela é cancelada.
+            tabela.HasCheckConstraint(
+                "CK_despesas_nunca_cancelada",
+                $"status_pagamento <> {StatusPagamento.Cancelado.Value}");
 
             // Nas linhas da parcelada, as duas colunas são nulas, e o CHECK com nulo passa.
             tabela.HasCheckConstraint(

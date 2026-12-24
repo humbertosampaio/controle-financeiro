@@ -26,7 +26,10 @@ public sealed record DespesaParaModelo : ISaidaModelo
     [JsonPropertyName("dataOcorrencia")]
     public DateOnly DataOcorrencia { get; }
 
-    /// <summary>O valor efetivo quando paga, o projetado quando pendente.</summary>
+    /// <summary>
+    /// O valor efetivo quando paga, o cobrado quando a fatura a cobrou, senão o projetado. Na estornada, é o valor cobrado e
+    /// devolvido, que não é gasto.
+    /// </summary>
     [JsonPropertyName("valor")]
     public decimal Valor { get; }
 

@@ -10,6 +10,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -194,6 +195,50 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         lida.IdTransacao.Should().BeNull();
     }
 
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_AdiadaEstornada_Deve_TrazerOEstornoEACobranca(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverEImportarFaturaAsync(idUsuario, fatura.ComEstornoIntegral(fatura.CompraAVista));
+        await _api.ConciliarEstornosComSucessoAsync(idUsuario);
+        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
+        Transacao estorno = await _api.ObterTransacaoAsync(idUsuario, FaturaDeTeste.MontarEstornoIntegral(fatura.CompraAVista));
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, despesa.MesReferencia.Mes, despesa.MesReferencia.Ano);
+
+        ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle(d => d.Id == despesa.Id.Value).Subject;
+        lida.StatusPagamento.Should().Be(StatusPagamento.Estornado);
+        lida.IdTransacaoCobranca.Should().Be(compra.Id.Value);
+        lida.IdTransacaoEstorno.Should().Be(estorno.Id.Value);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_ParcelaEstornada_Deve_TrazerOEstornoNoMesDelaEASeguinteCancelada(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverEImportarFaturaAsync(idUsuario, fatura.ComEstornoIntegral(fatura.CompraParcelada));
+        DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
+        MesReferencia mesParcelaFatura = parcelada.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).MesReferencia;
+        MesReferencia mesSeguinte = mesParcelaFatura.Posterior();
+        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
+        Transacao estorno = await _api.ObterTransacaoAsync(idUsuario, FaturaDeTeste.MontarEstornoIntegral(fatura.CompraParcelada));
+        await _api.VincularComSucessoAsync(idUsuario, parcelada.Id.Value, compra.Id.Value);
+
+        using HttpResponseMessage respostaMesParcela = await ListarAsync(idUsuario, mesParcelaFatura.Mes, mesParcelaFatura.Ano);
+        using HttpResponseMessage respostaMesSeguinte = await ListarAsync(idUsuario, mesSeguinte.Mes, mesSeguinte.Ano);
+
+        ListarDespesasDoMesResponse? corpo = await respostaMesParcela.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        ListarDespesasDoMesResponse.Despesa despesaEstornada = corpo!.Despesas.Should().ContainSingle(d => d.Id == parcelada.Id.Value).Subject;
+        despesaEstornada.StatusPagamento.Should().Be(StatusPagamento.Estornado);
+        despesaEstornada.IdTransacaoEstorno.Should().Be(estorno.Id.Value);
+        ListarDespesasDoMesResponse? corpoSeguinte = await respostaMesSeguinte.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        ListarDespesasDoMesResponse.Despesa despesaCancelada = corpoSeguinte!.Despesas.Should().ContainSingle().Subject;
+        despesaCancelada.StatusPagamento.Should().Be(StatusPagamento.Cancelado);
+        despesaCancelada.IdTransacaoEstorno.Should().BeNull();
+    }
+
     [Fact]
     public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
     {
@@ -260,6 +305,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
             IdTransacao: null,
             IdTransacaoCobranca: null,
             ValorCobrado: null,
+            IdTransacaoEstorno: null,
             Parcela: null);
     }
 

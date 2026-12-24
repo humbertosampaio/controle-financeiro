@@ -156,6 +156,7 @@ public sealed class DespesasCartaoCicloTests : IAsyncLifetime
             await escopo.ServiceProvider
                 .GetRequiredService<IEventDispatcher>()
                 .DispatchAsync(JsonSerializer.Deserialize<CicloFaturaCartaoAlteradoEvent>(mensagem.Conteudo)!, CancellationToken.None);
+            await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().CommitAsync(CancellationToken.None);
         }
     }
 }

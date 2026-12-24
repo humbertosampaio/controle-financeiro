@@ -1,5 +1,8 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
@@ -110,5 +113,54 @@ public sealed class FaturaCartaoTests
         result.Should().BeEquivalentTo([
             FaturaCartao.DoCartao(cartao.Id, cartoes, mesVencimento),
             FaturaCartao.DoCartao(cartaoOutroBanco.Id, cartoes, mesVencimento)]);
+    }
+
+    [Theory, DomainAutoData]
+    public void CalcularTotal_Quando_CompraEEstorno_Deve_DescontarOEstornoDaCompra(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] VencimentoFatura vencimento,
+        Cartao cartao,
+        TransacoesDeTeste transacoes,
+        LancamentoCartao linha)
+    {
+        CartoesUsuario cartoesUsuario = new(idUsuario, [cartao]);
+        FaturaCartao sut = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario, vencimento);
+        TransacaoCartao compra = transacoes.DoCartao(cartao, linha.NoCartaoComValor(-150m));
+        TransacaoCartao estorno = transacoes.DoCartao(cartao, linha.NoCartaoComValor(20m));
+
+        Reais result = sut.CalcularTotal([compra, estorno]);
+
+        result.Should().Be((Reais)130m);
+    }
+
+    [Theory, DomainAutoData]
+    public void CalcularTotal_Quando_TransacaoDeOutroMesOuDeOutroCartao_Deve_IgnorarATransacao(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] VencimentoFatura vencimento,
+        Cartao cartao,
+        TransacoesDeTeste transacoes,
+        LancamentoCartao linha)
+    {
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+        CartoesUsuario cartoesUsuario = new(idUsuario, [cartao, cartaoOutroBanco]);
+        FaturaCartao sut = FaturaCartao.Importada(cartao.Banco, [cartao], cartoesUsuario, vencimento);
+        LancamentoCartao linhaCompra = linha.NoCartaoComValor(-150m);
+        TransacaoCartao compra = transacoes.DoCartao(cartao, linhaCompra);
+        TransacaoCartao compraFaturaSeguinte = transacoes.CopiarParaFaturaSeguinte().DoCartao(cartao, linhaCompra);
+        TransacaoCartao compraOutroCartao = transacoes.DoCartao(cartaoOutroBanco, linhaCompra);
+
+        Reais result = sut.CalcularTotal([compra, compraFaturaSeguinte, compraOutroCartao]);
+
+        result.Should().Be((Reais)150m);
+    }
+
+    [Theory, DomainAutoData]
+    public void CalcularTotal_Quando_SemTransacoes_Deve_SerZero(Cartao cartao, MesReferencia mesVencimento)
+    {
+        FaturaCartao sut = FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), mesVencimento);
+
+        Reais result = sut.CalcularTotal([]);
+
+        result.Should().Be((Reais)0m);
     }
 }

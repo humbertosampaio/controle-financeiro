@@ -1,4 +1,3 @@
-using ControleFinanceiro.Domain.Shared.Extensions;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 
@@ -18,7 +17,7 @@ public sealed class FaturaCartaoAberta : ValueObject
 
     /// <summary>
     /// O que a fatura cobra: as compras, as parcelas, os estornos e as tarifas dos cartões dela, sem o pagamento da
-    /// anterior, pelo <see cref="TransacaoCartao.CompoeTotalFatura"/>.
+    /// anterior, pelo <see cref="FaturaCartao.CalcularTotal"/>.
     /// </summary>
     public ReaisPositivo Total { get; }
 
@@ -30,19 +29,19 @@ public sealed class FaturaCartaoAberta : ValueObject
     }
 
     /// <summary>
-    /// A fatura aberta com o total das <paramref name="transacoes"/> que a compõem, com o sinal invertido; vazia quando a
-    /// fatura não cobra nada, ou quando os estornos passam das compras.
+    /// A fatura aberta com o total dela nas <paramref name="transacoes"/> (<see cref="FaturaCartao.CalcularTotal"/>); vazia
+    /// quando a fatura não cobra nada, ou quando os estornos passam das compras.
     /// </summary>
     /// <remarks>Interno porque só o <see cref="Services.CandidatosPagamentoFaturaService"/> sabe que a fatura ainda não foi paga.</remarks>
     /// <param name="vencimento">O vencimento real, de uma importação da fatura.</param>
     internal static Maybe<FaturaCartaoAberta> Abrir(FaturaCartao fatura, VencimentoFatura vencimento, IEnumerable<TransacaoCartao> transacoes)
     {
-        Reais cobrado = -transacoes.Where(transacao => transacao.CompoeTotalFatura(fatura)).Sum(transacao => transacao.Valor);
+        Reais total = fatura.CalcularTotal(transacoes);
 
-        if (cobrado <= 0)
+        if (total <= 0)
             return Maybe<FaturaCartaoAberta>.None;
 
-        return new FaturaCartaoAberta(fatura, vencimento, cobrado.ComoPositivo());
+        return new FaturaCartaoAberta(fatura, vencimento, total.ComoPositivo());
     }
 
     /// <summary>Se o pagamento pode ser o desta fatura: o valor é exatamente o total e a data cai na janela do vencimento.</summary>

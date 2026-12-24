@@ -45,7 +45,7 @@ internal sealed class FontePluggy : IFonteOpenFinance
             .Bind(transacoes => ExtratoPluggy.Criar(conta, periodo, transacoes));
     }
 
-    public async Task<Result<IReadOnlyList<Fatura>, FalhaOpenFinance>> LerFaturasFechadasAsync(
+    public async Task<Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance>> LerFaturasFechadasAsync(
         CartaoOpenFinance cartao,
         Periodo periodo,
         CancellationToken cancellationToken)
@@ -57,7 +57,7 @@ internal sealed class FontePluggy : IFonteOpenFinance
             return transacoes.Error;
 
         if (!FaturasPluggy.TemFaturaFechada(periodo, transacoes.Value))
-            return Array.Empty<Fatura>();
+            return Array.Empty<FaturaOpenFinance>();
 
         return await _pluggyClient
             .ListarFaturasAsync(idCartao, cancellationToken)

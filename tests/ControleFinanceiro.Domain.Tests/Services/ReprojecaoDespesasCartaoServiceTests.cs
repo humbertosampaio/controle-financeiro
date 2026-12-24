@@ -94,6 +94,26 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     }
 
     [Theory, ReprojecaoAutoData]
+    public void Reprojetar_Quando_ParcelaCancelada_Deve_ManterAParcela(
+        Cartao cartao,
+        CompraDeTeste compra,
+        CenarioEstorno cenario,
+        CicloFatura novoCiclo)
+    {
+        LancamentoCartao linhaTerceiraParcela = compra.Parcela();
+        DespesaParcelada despesa = compra.Despesas(linhaTerceiraParcela).Single();
+        cenario.CobrarEEstornar(despesa, linhaTerceiraParcela);
+        ParcelaDespesa parcelaCancelada = despesa.Parcelas[^1];
+        Pagamento antes = parcelaCancelada.Pagamento;
+        cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
+
+        Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);
+
+        parcelaCancelada.FoiCancelada.Should().BeTrue();
+        parcelaCancelada.Pagamento.Should().Be(antes);
+    }
+
+    [Theory, ReprojecaoAutoData]
     public void Reprojetar_Quando_ParcelaNasceuPaga_Deve_ManterAParcela(Cartao cartao, CompraDeTeste compra, CicloFatura novoCiclo)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();

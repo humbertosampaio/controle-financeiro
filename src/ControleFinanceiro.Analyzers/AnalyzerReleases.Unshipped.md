@@ -22,3 +22,4 @@ CF0008 | Convencoes | Warning | UsingDirectiveOrderAnalyzer
 CF0015 | Convencoes | Disabled | PrimitiveIdAnalyzer
 CF0016 | Convencoes | Warning | SelectAsteriskAnalyzer
 CF0017 | Convencoes | Warning | MaybeCoalesceThrowAnalyzer
+CF0018 | Convencoes | Warning | UnaryMinusAnalyzer

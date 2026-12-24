@@ -108,7 +108,7 @@ public sealed class DespesaSimples : DespesaInteira
 
     private UnitResult<Erro> PagarComCore(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisPositivo valorEfetivo)
     {
-        if (Pagamento.IdTransacao is not null)
+        if (Pagamento.FoiPagoPorTransacao)
             return ErroDespesaJaPaga.Instancia;
 
         Pagamento = Pagamento.PagarCom(idTransacao, dataEfetiva, valorEfetivo);

@@ -81,6 +81,38 @@ public sealed class BalancoMensalServiceTests
         result.TotalPendente.Should().Be(saida.ValorPago);
     }
 
+    [Theory, DespesasDoUsuarioAutoData]
+    public void Calcular_Quando_DespesaEstornada_Deve_FicarForaDosDoisTotais(
+        Usuario usuario,
+        DespesaAdiada despesa,
+        CenarioEstorno cenario,
+        VinculoTransacaoServiceTests.SaidaDeTeste saida)
+    {
+        cenario.CobrarEEstornar(despesa, saida.AVista());
+
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, [despesa], despesa.MesReferencia);
+
+        result.TotalPago.Should().Be(ReaisPositivo.Zero);
+        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
+    }
+
+    [Theory, DespesasDoUsuarioAutoData]
+    public void Calcular_Quando_ParcelaCancelada_Deve_FicarForaDosDoisTotais(
+        Usuario usuario,
+        CenarioEstorno cenario,
+        VinculoTransacaoServiceTests.SaidaDeTeste saida,
+        Fixture fixture)
+    {
+        fixture.Inject((Parcela)(1, 10));
+        DespesaParcelada despesa = fixture.Create<DespesaParcelada>();
+        cenario.CobrarEEstornar(despesa, saida.DaCompra(despesa, numero: 1));
+
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, [despesa], despesa.Parcelas[1].MesReferencia);
+
+        result.TotalPago.Should().Be(ReaisPositivo.Zero);
+        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
+    }
+
     // A despesa vale um real a mais que a renda líquida, em módulo: o saldo fica negativo qualquer que seja a renda gerada.
     [Theory, DespesasDoUsuarioAutoData]
     public void Calcular_Quando_DespesasPassamDaRendaLiquida_Deve_TerSaldoNegativo(Usuario usuario, Fixture fixture)

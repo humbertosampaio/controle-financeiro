@@ -13,6 +13,11 @@ public interface IDespesaDoCartao
     IdCartao IdCartao { get; }
 
     /// <summary>
+    /// Verdadeiro quando uma cobrança estornada da despesa guarda a transação, como a compra devolvida ou como o estorno.
+    /// </summary>
+    bool TemEstornoCom(IdTransacao idTransacao);
+
+    /// <summary>
     /// Verdadeiro quando a despesa é de um cartão da fatura e a saída só pagou dela pagamentos que vencem no mês da fatura.
     /// </summary>
     bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida);
@@ -46,4 +51,15 @@ public interface IDespesaDoCartao
     /// </summary>
     /// <remarks>Interno, e implementado de forma explícita, porque só o <see cref="Services.PagamentoFaturaService"/> confere a saída.</remarks>
     internal UnitResult<Erro> DesfazerPagamento(IdTransacao idSaida);
+
+    /// <summary>
+    /// Estorna a cobrança da compra: o pagamento dela, pendente ou já pago pela fatura, fica estornado e deixa de apontar
+    /// para a saída. A compra que não cobrou esta despesa falha com <see cref="ErroTransacaoNaoCobrouADespesa"/>, e a
+    /// cobrança já estornada, com <see cref="ErroCobrancaJaEstornada"/>; na falha, a despesa fica como está.
+    /// </summary>
+    /// <remarks>
+    /// Interno, e implementado de forma explícita, porque só o <see cref="Services.ConciliacaoEstornosService"/> confere que
+    /// o estorno é da compra.
+    /// </remarks>
+    internal UnitResult<Erro> EstornarCobranca(IdTransacao idCompra, IdTransacao idEstorno);
 }

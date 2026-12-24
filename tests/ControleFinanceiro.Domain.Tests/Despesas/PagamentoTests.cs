@@ -95,6 +95,19 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
+    public void PagarPelaFatura_Quando_Estornado_Deve_RetornarNada(
+        ReaisPositivo valor,
+        DateOnly dataProjetada,
+        Cobranca cobranca,
+        IdTransacao idSaida,
+        DateOnly dataPagamento)
+    {
+        Maybe<Pagamento> result = Pagamento.Pendente(valor, dataProjetada).Estornar().PagarPelaFatura(cobranca, idSaida, dataPagamento);
+
+        result.Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
     public void Pago_Deve_CriarPagamentoPago(ReaisPositivo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
     {
         Pagamento pagamento = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
@@ -137,6 +150,52 @@ public sealed class PagamentoTests
         Pagamento pagamento = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
 
         pagamento.EstaPago.Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void EstaPendente_Quando_PagamentoPendente_Deve_SerVerdadeiro(ReaisPositivo valor, DateOnly dataProjetada)
+    {
+        Pagamento.Pendente(valor, dataProjetada).EstaPendente.Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void EstaPendente_Quando_PagamentoPago_Deve_SerFalso(ReaisPositivo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
+    {
+        Pagamento.Pago(valor, dataProjetada, dataEfetiva).EstaPendente.Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void Estornar_Quando_PagoPorTransacao_Deve_FicarEstornadoSemOsEfetivosEPreservarOPrevisto(
+        ReaisPositivo valor,
+        DateOnly dataProjetada,
+        IdTransacao idTransacao,
+        DateOnly dataEfetiva,
+        ReaisPositivo valorEfetivo)
+    {
+        Pagamento pago = Pagamento.Pendente(valor, dataProjetada).PagarCom(idTransacao, dataEfetiva, valorEfetivo);
+
+        Pagamento result = pago.Estornar();
+
+        result.FoiEstornado.Should().BeTrue();
+        result.EstaPago.Should().BeFalse();
+        result.EstaPendente.Should().BeFalse();
+        result.DataEfetiva.Should().BeNull();
+        result.ValorEfetivo.Should().BeNull();
+        result.IdTransacao.Should().BeNull();
+        result.Reabrir().Should().Be(Pagamento.Pendente(valor, dataProjetada));
+    }
+
+    [Theory, DomainAutoData]
+    public void Cancelar_Quando_Pendente_Deve_FicarCanceladoEPreservarOPrevisto(ReaisPositivo valor, DateOnly dataProjetada)
+    {
+        Pagamento pendente = Pagamento.Pendente(valor, dataProjetada);
+
+        Pagamento result = pendente.Cancelar();
+
+        result.FoiCancelado.Should().BeTrue();
+        result.EstaPago.Should().BeFalse();
+        result.EstaPendente.Should().BeFalse();
+        result.Reabrir().Should().Be(pendente);
     }
 
     [Theory, DomainAutoData]
@@ -273,6 +332,26 @@ public sealed class PagamentoTests
         Pagamento pago = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
 
         Action act = () => pago.ReprojetarPara(dataProjetada);
+
+        act.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    [Theory, DomainAutoData]
+    public void ReprojetarPara_Quando_Estornado_Deve_LancarExcecao(ReaisPositivo valor, DateOnly dataProjetada)
+    {
+        Pagamento estornado = Pagamento.Pendente(valor, dataProjetada).Estornar();
+
+        Action act = () => estornado.ReprojetarPara(dataProjetada);
+
+        act.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    [Theory, DomainAutoData]
+    public void ReprojetarPara_Quando_Cancelado_Deve_LancarExcecao(ReaisPositivo valor, DateOnly dataProjetada)
+    {
+        Pagamento cancelado = Pagamento.Pendente(valor, dataProjetada).Cancelar();
+
+        Action act = () => cancelado.ReprojetarPara(dataProjetada);
 
         act.Should().ThrowExactly<InvalidOperationException>();
     }

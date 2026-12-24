@@ -9,8 +9,7 @@ namespace ControleFinanceiro.Application.IA.Saida;
 internal static class ResumoAprovado
 {
     /// <summary>
-    /// O texto com espaços comuns e sem espaços nas pontas. O <see cref="Domain.Shared.ValueObjects.Reais"/> formata com
-    /// espaço não separável, e o cliente pode trocar um espaço por outro.
+    /// O texto com espaços comuns e sem espaços nas pontas: o cliente pode trocar um espaço por outro ao devolvê-lo.
     /// </summary>
     public static string Normalizar(string texto)
     {

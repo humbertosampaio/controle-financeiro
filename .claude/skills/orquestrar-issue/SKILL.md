@@ -50,7 +50,7 @@ Grave a resposta em **Respostas por etapa** (seção 7) antes de iniciar a sess�
 Uma de cada vez: as etapas de uma sub-issue na mesma branch, e todas as sessões na mesma pasta. As filhas herdam a pasta desta sessão, por isso a orquestradora precisa rodar na pasta da issue: o worktree dela, quando houver, ou o checkout original. Inicie-a no turno da resposta do dono, por `mcp__ccd_session__start_session`:
 
 - `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: false` (numa sessão em worktree, a filha nasce nesse mesmo worktree);
-- `title`: `#<m> etapa <k>` ou `#<m> fechamento`;
+- `title`: `#<m> etapa <k>/<total de etapas>, passos <p>-<total de passos>/<total de passos>` ou `#<m> fechamento`, também no cartão. O intervalo são os passos que a sessão vai fazer, e o número depois da barra é sempre o total: `#352 etapa 2/3, passos 1-4/4` no começo, `#352 etapa 1/3, passos 2-5/5` na retomada, `#352 etapa 1/3, passo 5/5` quando só falta o último e `#352 etapa 1/3, gates` quando os passos acabaram e faltam só os gates e o relatório. O total de etapas é o da sub-issue, com as acrescentadas depois do plano;
 - `prompt`, e nada além dele:
   - etapa: `/implementar-issue <m> etapa <k> orquestradora <id>`;
   - fechamento: `/revisar-mudanca <m> orquestradora <id>`;
@@ -89,6 +89,8 @@ Do relatório, leia a conclusão, os gates, os desvios, as perguntas ao dono e o
 
 Algo errado volta **para a mesma sessão**, por `SendMessage` com o id `local_…` dela, dizendo o que não bateu. A orquestradora não corrige: a sessão corrige, atualiza o relatório e manda outra mensagem curta.
 
+Com a conferência em ordem e a etapa registrada na Execução, arquive a sessão filha (`mcp__ccd_session_mgmt__archive_session`, com o id `local_…` dela): o dono pediu isso em regra, e o relatório já está no arquivo e no plano. Se ela roda num worktree, copie antes os relatórios dele (`.claude/relatorios/<m>-*.md`) para a mesma pasta do checkout original: eles estão fora do git e podem se perder ao arquivar. Se o app não deixar arquivar agora (a sessão ainda está trabalhando, ou a chamada é recusada), arquive-a no turno em que iniciar a próxima sessão, antes do `start_session`.
+
 ## 7. Registrar na Execução
 
 Na Execução do comentário do plano só a orquestradora escreve, e o desenho acima dela nunca muda. Edite só o que vem depois de `## Execução`, num arquivo do diretório temporário da sessão:
@@ -114,7 +116,7 @@ O relatório do fechamento fica em `.claude/relatorios/<m>-fechamento.md`. Com o
 gh pr view <p> --json state,mergeCommit --jq '.state, .mergeCommit.oid'
 ```
 
-Com `MERGED` e o hash do relatório, marque o fechamento na Execução, troque os commits das etapas pelos que o relatório lista como entraram na `main` (casando pelo assunto), acrescente aos Desvios os que ele traz, registre os commits da seção Refino dele e siga para a próxima sub-issue.
+Com `MERGED` e o hash do relatório, marque o fechamento na Execução, troque os commits das etapas pelos que o relatório lista como entraram na `main` (casando pelo assunto), acrescente aos Desvios os que ele traz, registre os commits da seção Refino dele, arquive a sessão de fechamento como na seção 6 e siga para a próxima sub-issue.
 
 Com o fechamento `parado em <passo>`, confira em `list_sessions` (`linked: true`) que a sessão anterior parou (ela grava o relatório também enquanto espera o dono) e inicie outra sessão de fechamento como na seção 5, com o mesmo prompt: ela retoma pelo relatório, como no [Estado do fechamento](../revisar-mudanca/SKILL.md#estado-do-fechamento).
 

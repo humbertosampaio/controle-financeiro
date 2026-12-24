@@ -94,18 +94,26 @@ internal static class VinculoExtensions
         /// despesa para ela, e a compra fica livre para o vínculo. As demais compras à vista ganham uma adiada já cobrada.
         /// </summary>
         /// <returns>A adiada prevista, pendente e sem cobrança.</returns>
+        public Task<DespesaAdiada> ImportarFaturaComPrevisaoAsync(
+            Guid idUsuario,
+            FaturaDeTeste cenario,
+            LancamentoCartao compraPrevista,
+            CadastrarDespesaRecorrenteRequest recorrente,
+            GerarDespesasDoMesRequest geracao) =>
+            api.ImportarFaturaComPrevisaoAsync(idUsuario, cenario.Completa(), compraPrevista, recorrente, geracao);
+
+        /// <summary>Como o outro, com a fatura do caso no lugar da completa.</summary>
         public async Task<DespesaAdiada> ImportarFaturaComPrevisaoAsync(
             Guid idUsuario,
-            FaturaDeTeste fatura,
+            FaturaOpenFinance fatura,
             LancamentoCartao compraPrevista,
             CadastrarDespesaRecorrenteRequest recorrente,
             GerarDespesasDoMesRequest geracao)
         {
-            Fatura completa = fatura.Completa();
-            await api.ResolverPendenciasFaturaAsync(idUsuario, completa);
+            await api.ResolverPendenciasFaturaAsync(idUsuario, fatura);
 
             Cartao fisico = (await api.ObterTodosAsync(db => db.Cartoes))
-                .Single(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.Sufixo == fatura.SufixoFisico);
+                .Single(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.EhPrincipal);
             Beneficiario beneficiario = (await api.ObterTodosAsync(db => db.Beneficiarios))
                 .Single(b => b.IdUsuario == IdUsuario.From(idUsuario) && b.PossuiAlias(compraPrevista.AliasTextoBeneficiario!));
             Guid idOutros = (await api.ObterTodosAsync(db => db.Categorias))
@@ -118,9 +126,9 @@ internal static class VinculoExtensions
                 IdBeneficiario = beneficiario.Id.Value,
                 IdCategoria = idOutros,
             });
-            MesReferencia vencimento = fatura.MesVencimento;
+            MesReferencia vencimento = fatura.Vencimento.Mes;
             await api.GerarDoMesAsync(idUsuario, geracao with { Ano = vencimento.Ano, Mes = vencimento.Mes });
-            await api.ImportarFaturaComSucessoAsync(idUsuario, completa);
+            await api.ImportarFaturaComSucessoAsync(idUsuario, fatura);
 
             return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
                 .Single(d => d.IdUsuario == IdUsuario.From(idUsuario) && d.IdDespesaRecorrente is not null);

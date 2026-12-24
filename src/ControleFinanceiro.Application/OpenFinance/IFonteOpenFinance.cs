@@ -32,13 +32,14 @@ public interface IFonteOpenFinance
 
     /// <summary>
     /// As faturas fechadas do cartão cujos lançamentos efetivados caem no período, uma por fatura, com o vencimento
-    /// exato, em ordem de vencimento. Vazia quando nenhum lançamento do período é de fatura fechada.
+    /// exato e, quando a fonte o informa, o total que o banco cobrou, em ordem de vencimento. Vazia quando nenhum lançamento
+    /// do período é de fatura fechada.
     /// </summary>
     /// <remarks>
     /// Cada fatura vem inteira: a que fechou ou começou antes do início do período fica de fora, e quem chama não precisa
     /// alinhar o início com um fechamento.
     /// </remarks>
-    Task<Result<IReadOnlyList<Fatura>, FalhaOpenFinance>> LerFaturasFechadasAsync(
+    Task<Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance>> LerFaturasFechadasAsync(
         CartaoOpenFinance cartao,
         Periodo periodo,
         CancellationToken cancellationToken);

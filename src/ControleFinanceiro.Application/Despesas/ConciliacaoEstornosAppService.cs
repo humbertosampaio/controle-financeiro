@@ -1,0 +1,49 @@
+using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Usuarios;
+
+namespace ControleFinanceiro.Application.Despesas;
+
+/// <summary>
+/// Liga os estornos de todas as faturas já importadas às cobranças que eles devolveram, pelo
+/// <see cref="ConciliacaoEstornosService"/>. Só as despesas mudam, e chamar de novo não muda o que já foi ligado.
+/// </summary>
+public sealed class ConciliacaoEstornosAppService
+{
+    private readonly IDespesaRepository _despesaRepository;
+    private readonly IImportacaoFaturaRepository _importacaoFaturaRepository;
+    private readonly ITransacaoCartaoRepository _transacaoCartaoRepository;
+
+    public ConciliacaoEstornosAppService(
+        IDespesaRepository despesaRepository,
+        IImportacaoFaturaRepository importacaoFaturaRepository,
+        ITransacaoCartaoRepository transacaoCartaoRepository)
+    {
+        _despesaRepository = despesaRepository;
+        _importacaoFaturaRepository = importacaoFaturaRepository;
+        _transacaoCartaoRepository = transacaoCartaoRepository;
+    }
+
+    /// <param name="despesasNovas">As despesas criadas no mesmo processo, que o banco ainda não tem.</param>
+    public async Task<ConciliacaoEstornos> ConciliarAsync(IdUsuario idUsuario, IReadOnlyCollection<Despesa> despesasNovas, CancellationToken ct)
+    {
+        IReadOnlyList<ImportacaoFatura> importacoes = await _importacaoFaturaRepository.ListarAsync(ct);
+
+        List<TransacaoCartao> transacoesFaturas = [];
+        foreach (MesReferencia mes in importacoes.Select(i => i.MesVencimento).Distinct())
+            transacoesFaturas.AddRange(await _transacaoCartaoRepository.ListarFaturaEmAsync(mes, ct));
+
+        // Todas, e não só as que o banco tem como cobradas: a cobrança feita antes, no mesmo processo, ainda está só em memória.
+        IReadOnlyList<DespesaAdiada> adiadas = await _despesaRepository.ListarAdiadasAsync(ct);
+        IReadOnlyList<DespesaParcelada> parceladas = await _despesaRepository.ListarParceladasAsync(ct);
+        Despesa[] despesas = adiadas
+            .Concat<Despesa>(parceladas)
+            .Concat(despesasNovas)
+            .ToArray();
+
+        return ConciliacaoEstornosService.Conciliar(idUsuario, transacoesFaturas, despesas);
+    }
+}

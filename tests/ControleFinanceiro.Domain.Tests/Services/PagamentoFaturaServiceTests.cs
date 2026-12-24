@@ -410,6 +410,95 @@ public sealed class PagamentoFaturaServiceTests
     }
 
     [Theory, PagamentoFaturaAutoData]
+    public void Pagar_Quando_TarifaEstornadaNaFatura_Deve_SomarSoACompraNoTotal(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesaCompra,
+        DespesaAdiada despesaTarifa,
+        CenarioEstorno cenario,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste linhaCompra,
+        SaidaDeTeste linhaTarifa,
+        SaidaDeTeste pagamento)
+    {
+        cenario.Cobrar(despesaCompra, cenario.Importar(linhaCompra.ComValor(-100m)));
+        cenario.CobrarEEstornar(despesaTarifa, linhaTarifa.ComValor(-20m));
+
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.ComValor(-100m)), cartao, despesaCompra.MesReferencia, cartao.MontarCartoesUsuario(), [despesaCompra, despesaTarifa], despesasPagasPelaSaida: []);
+
+        result.Should().Succeed().Which.Total.Value.Should().Be(100m);
+        despesaTarifa.Pagamento.FoiEstornado.Should().BeTrue();
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void Pagar_Quando_TodasAsDespesasEstornadas_Deve_RetornarFaturaSemCobrancaPendente(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        CenarioEstorno cenario,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compra,
+        SaidaDeTeste pagamento)
+    {
+        cenario.CobrarEEstornar(despesa, compra.AVista());
+
+        Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(transacoes.DaConta(pagamento.AVista()), cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: []);
+
+        result.Should().Fail().Which.Should().Be(ErroFaturaSemCobrancaPendente.Instancia);
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void Pagar_Quando_EstornoChegaDepoisDoPagamento_Deve_SoltarASaidaSoDaEstornada(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesaDevolvida,
+        DespesaAdiada despesaMantida,
+        CenarioEstorno cenario,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compraDevolvida,
+        SaidaDeTeste compraMantida,
+        SaidaDeTeste pagamento)
+    {
+        cenario.Cobrar(despesaDevolvida, cenario.Importar(compraDevolvida.AVista()));
+        cenario.Cobrar(despesaMantida, cenario.Importar(compraMantida.AVista()));
+        Transacao saida = transacoes.DaConta(pagamento.AVista());
+        PagamentoFaturaService.Pagar(saida, cartao, despesaMantida.MesReferencia, cartao.MontarCartoesUsuario(), [despesaDevolvida, despesaMantida], despesasPagasPelaSaida: []).Should().Succeed();
+        cenario.Importar(compraDevolvida.AVista().MontarEstorno());
+
+        cenario.Conciliar(despesaDevolvida, despesaMantida);
+
+        despesaDevolvida.Pagamento.FoiEstornado.Should().BeTrue();
+        despesaDevolvida.Pagamento.IdTransacao.Should().BeNull();
+        despesaDevolvida.Pagamento.DataEfetiva.Should().BeNull();
+        despesaDevolvida.Pagamento.ValorEfetivo.Should().BeNull();
+        despesaMantida.Pagamento.IdTransacao.Should().Be(saida.Id);
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void Desfazer_Quando_FaturaTemDespesaEstornada_Deve_PreservarOEstornoAoDesfazerEAoPagarDeNovo(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesaEstornada,
+        DespesaAdiada despesaMantida,
+        CenarioEstorno cenario,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste compraEstornada,
+        SaidaDeTeste compraMantida,
+        SaidaDeTeste pagamento)
+    {
+        cenario.CobrarEEstornar(despesaEstornada, compraEstornada.AVista());
+        cenario.Cobrar(despesaMantida, cenario.Importar(compraMantida.AVista()));
+        Cobranca cobrancaEstornada = despesaEstornada.Cobranca!;
+        Transacao saida = transacoes.DaConta(pagamento.AVista());
+        Result<PagamentoFatura, Erro> PagarFatura() => PagamentoFaturaService.Pagar(saida, cartao, despesaMantida.MesReferencia, cartao.MontarCartoesUsuario(), [despesaEstornada, despesaMantida], despesasPagasPelaSaida: []);
+        PagarFatura().Should().Succeed();
+
+        UnitResult<Erro> result = PagamentoFaturaService.Desfazer(saida, [despesaMantida]);
+
+        result.Should().Succeed();
+        despesaMantida.Pagamento.EstaPendente.Should().BeTrue();
+        PagarFatura().Should().Succeed().Which.Pagas.Should().Equal(despesaMantida);
+        despesaEstornada.Cobranca.Should().Be(cobrancaEstornada);
+        despesaEstornada.Pagamento.FoiEstornado.Should().BeTrue();
+    }
+
+    [Theory, PagamentoFaturaAutoData]
     public void Desfazer_Quando_AdiadaPagaPelaSaida_Deve_VoltarAPendenteComACobranca(
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
