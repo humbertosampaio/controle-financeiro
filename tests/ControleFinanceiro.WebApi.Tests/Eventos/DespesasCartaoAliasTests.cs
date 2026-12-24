@@ -129,7 +129,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        Transacao saida = await ImportarEPagarFaturaAsync(idUsuario, extrato, fatura, compraSemAlias: fatura.CompraAVista, requisicao);
+        Transacao saida = await ImportarEPagarFaturaAsync(idUsuario, extrato, fatura, fatura.Completa(), compraSemAlias: fatura.CompraAVista, requisicao);
         await CadastrarAliasAsync(idUsuario, fatura.CompraAVista);
 
         await _api.ProcessarOutboxAsync();
@@ -139,6 +139,51 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         pagamento.IdTransacao.Should().Be(saida.Id);
         pagamento.DataEfetiva.Should().Be(saida.Data);
         pagamento.ValorEfetivo.Should().Be(fatura.CompraAVista.ValorAbsoluto);
+    }
+
+    // A fatura já está paga: sem o estorno antes, a repetição do pagamento pagaria a despesa nova pela mesma saída.
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_FaturaJaPagaComEstornoDaCompra_Deve_CriarADespesaEstornadaSemPagar(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ImportarEPagarFaturaAsync(idUsuario, extrato, fatura, fatura.ComEstornoIntegral(fatura.CompraAVista), compraSemAlias: fatura.CompraAVista, requisicao);
+        Transacao estorno = await _api.ObterTransacaoAsync(idUsuario, FaturaDeTeste.MontarEstornoIntegral(fatura.CompraAVista));
+        await CadastrarAliasAsync(idUsuario, fatura.CompraAVista);
+
+        await _api.ProcessarOutboxAsync();
+
+        DespesaAdiada criada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        criada.Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
+        criada.Pagamento.Status.Should().Be(StatusPagamento.Estornado);
+        criada.Pagamento.IdTransacao.Should().BeNull();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_FaturaJaPagaComEstornoDaParcela_Deve_CriarAParceladaEstornadaECancelarAsSeguintes(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ImportarEPagarFaturaAsync(idUsuario, extrato, fatura, fatura.ComEstornoIntegral(fatura.CompraParcelada), compraSemAlias: fatura.CompraParcelada, requisicao);
+        Transacao estorno = await _api.ObterTransacaoAsync(idUsuario, FaturaDeTeste.MontarEstornoIntegral(fatura.CompraParcelada));
+        await CadastrarAliasAsync(idUsuario, fatura.CompraParcelada);
+
+        await _api.ProcessarOutboxAsync();
+
+        IReadOnlyList<ParcelaDespesa> parcelas = (await _api.ObterParceladasAsync()).Single().Parcelas;
+        ParcelaDespesa parcelaEstornada = parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
+        parcelaEstornada.Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
+        parcelaEstornada.Pagamento.Status.Should().Be(StatusPagamento.Estornado);
+        parcelaEstornada.Pagamento.IdTransacao.Should().BeNull();
+        parcelas
+            .Where(p => p.NumeroParcela > fatura.Parcela.Numero)
+            .Should().OnlyContain(p => p.Pagamento.Status == StatusPagamento.Cancelado);
     }
 
     // Só o evento do outro texto, que está na fatura seguinte: o do texto da fatura paga repetiria o pagamento dela.
@@ -151,7 +196,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        Transacao saida = await ImportarEPagarFaturaAsync(idUsuario, extrato, fatura, compraSemAlias: fatura.CompraParcelada, requisicao);
+        Transacao saida = await ImportarEPagarFaturaAsync(idUsuario, extrato, fatura, fatura.Completa(), compraSemAlias: fatura.CompraParcelada, requisicao);
         await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte(outroTexto));
         await CadastrarAliasAsync(idUsuario, fatura.CompraParcelada);
         await AtribuirAliasBeneficiarioCompraParceladaAsync(idUsuario, fatura, outroTexto);
@@ -166,26 +211,27 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Importa o extrato e a fatura completa, e paga a fatura com a <see cref="ExtratoDeTeste.Saida"/>. Pagar exige alguma
-    /// cobrança: todos os textos têm alias, menos o da <paramref name="compraSemAlias"/>, do cartão físico.
+    /// Importa o extrato e a <paramref name="fatura"/> do <paramref name="cenario"/>, e a paga com a
+    /// <see cref="ExtratoDeTeste.Saida"/>. Pagar exige alguma cobrança: todos os textos têm alias, menos o da
+    /// <paramref name="compraSemAlias"/>, do cartão físico.
     /// </summary>
     /// <returns>A saída que pagou a fatura.</returns>
     private async Task<Transacao> ImportarEPagarFaturaAsync(
         Guid idUsuario,
         ExtratoDeTeste extrato,
-        FaturaDeTeste fatura,
+        FaturaDeTeste cenario,
+        Fatura fatura,
         LancamentoCartao compraSemAlias,
         PagarFaturaRequest requisicao)
     {
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
-        Fatura completa = fatura.Completa();
-        await _api.ResolverCartoesFaturaAsync(idUsuario, completa);
-        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, compraSemAlias);
-        await _api.ImportarFaturaComSucessoAsync(idUsuario, completa);
+        await _api.ResolverCartoesFaturaAsync(idUsuario, fatura);
+        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura, compraSemAlias);
+        await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura);
         await _api.ProcessarOutboxAsync();
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
-        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.Id, fatura.MesVencimento));
+        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == cenario.SufixoFisico);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.Id, cenario.MesVencimento));
 
         return saida;
     }

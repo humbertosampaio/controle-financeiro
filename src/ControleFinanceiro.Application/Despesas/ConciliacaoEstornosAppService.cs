@@ -27,7 +27,8 @@ public sealed class ConciliacaoEstornosAppService
         _transacaoCartaoRepository = transacaoCartaoRepository;
     }
 
-    public async Task<ConciliacaoEstornos> ConciliarAsync(IdUsuario idUsuario, CancellationToken ct)
+    /// <param name="despesasNovas">As despesas criadas no mesmo processo, que o banco ainda não tem.</param>
+    public async Task<ConciliacaoEstornos> ConciliarAsync(IdUsuario idUsuario, IReadOnlyCollection<Despesa> despesasNovas, CancellationToken ct)
     {
         IReadOnlyList<ImportacaoFatura> importacoes = await _importacaoFaturaRepository.ListarAsync(ct);
 
@@ -38,7 +39,10 @@ public sealed class ConciliacaoEstornosAppService
         // Todas, e não só as que o banco tem como cobradas: a cobrança feita antes, no mesmo processo, ainda está só em memória.
         IReadOnlyList<DespesaAdiada> adiadas = await _despesaRepository.ListarAdiadasAsync(ct);
         IReadOnlyList<DespesaParcelada> parceladas = await _despesaRepository.ListarParceladasAsync(ct);
-        Despesa[] despesas = adiadas.Concat<Despesa>(parceladas).ToArray();
+        Despesa[] despesas = adiadas
+            .Concat<Despesa>(parceladas)
+            .Concat(despesasNovas)
+            .ToArray();
 
         return ConciliacaoEstornosService.Conciliar(idUsuario, transacoesFaturas, despesas);
     }

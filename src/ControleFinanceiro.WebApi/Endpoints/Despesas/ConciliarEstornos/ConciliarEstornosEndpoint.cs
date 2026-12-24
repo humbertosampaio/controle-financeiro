@@ -29,7 +29,7 @@ public sealed class ConciliarEstornosEndpoint : Endpoint<ConciliarEstornosReques
 
     public override async Task HandleAsync(ConciliarEstornosRequest req, CancellationToken ct)
     {
-        ConciliacaoEstornos conciliacao = await _conciliacaoEstornosAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), ct);
+        ConciliacaoEstornos conciliacao = await _conciliacaoEstornosAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), despesasNovas: [], ct);
 
         await _unitOfWork.CommitAsync(ct);
         await Send.OkAsync(new ConciliarEstornosResponse(conciliacao.Ligados, conciliacao.SemCobranca), ct);

@@ -30,7 +30,7 @@ public sealed class ConciliacaoFaturaEventHandler : IEventHandler<FaturaCartaoIm
     public async Task HandleAsync(FaturaCartaoImportadaEvent evento, CancellationToken ct)
     {
         ConciliacaoParcelas conciliacaoParcelas = await _conciliacaoParcelasAppService.ConciliarAsync(evento.IdUsuario, ct);
-        ConciliacaoEstornos conciliacaoEstornos = await _conciliacaoEstornosAppService.ConciliarAsync(evento.IdUsuario, ct);
+        ConciliacaoEstornos conciliacaoEstornos = await _conciliacaoEstornosAppService.ConciliarAsync(evento.IdUsuario, despesasNovas: [], ct);
 
         _logger.LogInformation(
             "Conciliação da fatura: {ParcelasVinculadas} parcelas vinculadas, {SemParcela} sem parcela, {EstornosLigados} estornos ligados, {SemCobranca} sem cobrança.",
