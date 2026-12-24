@@ -96,9 +96,12 @@ internal static class ImportacaoExtensions
         }
 
         /// <summary>A fatura completa importada depois de cadastrados os cartões e os beneficiários dela.</summary>
-        public async Task<SincronizarResponse.ImportacaoFatura> ResolverEImportarFaturaAsync(Guid idUsuario, FaturaDeTeste cenario)
+        public Task<SincronizarResponse.ImportacaoFatura> ResolverEImportarFaturaAsync(Guid idUsuario, FaturaDeTeste cenario) =>
+            api.ResolverEImportarFaturaAsync(idUsuario, cenario.Completa());
+
+        /// <summary>A fatura do caso importada depois de cadastrados os cartões e os beneficiários dela.</summary>
+        public async Task<SincronizarResponse.ImportacaoFatura> ResolverEImportarFaturaAsync(Guid idUsuario, Fatura fatura)
         {
-            Fatura fatura = cenario.Completa();
             await api.ResolverPendenciasFaturaAsync(idUsuario, fatura);
 
             return await api.ImportarFaturaComSucessoAsync(idUsuario, fatura);

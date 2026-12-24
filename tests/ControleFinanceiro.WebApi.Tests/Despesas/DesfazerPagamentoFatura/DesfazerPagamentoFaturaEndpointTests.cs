@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
@@ -68,6 +69,30 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
         IReadOnlyList<ParcelaDespesa> gravadas = (await _api.ObterParceladasAsync()).Single().Parcelas;
         gravadas.Should().BeEquivalentTo(cobrada.Parcelas);
         gravadas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).Cobranca!.IdTransacao.Should().Be(compra.Id);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Delete_Quando_DespesaPagaFoiEstornada_Deve_ManterOEstorno(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        await _api.ResolverEImportarFaturaAsync(idUsuario, fatura.ComEstornoIntegral(fatura.CompraAVista));
+        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, despesa.IdCartao, despesa.MesReferencia));
+        await _api.ConciliarEstornosComSucessoAsync(idUsuario);
+        DespesaAdiada despesaEstornada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+
+        using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saida.Id.Value);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        List<DespesaAdiada> gravadas = await LerAdiadasAsync();
+        gravadas.Single(d => d.Id == despesa.Id).Should().BeEquivalentTo(despesaEstornada);
+        gravadas.Where(d => d.Id != despesa.Id).Should().OnlyContain(d => d.Pagamento.Status == StatusPagamento.Pendente);
     }
 
     [Theory, ApiAutoData]
