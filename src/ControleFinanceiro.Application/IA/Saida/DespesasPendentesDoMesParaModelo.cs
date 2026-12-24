@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace ControleFinanceiro.Application.IA.Saida;
 
 /// <summary>As despesas que aguardam vínculo num mês, ou só o erro que impediu de listá-las.</summary>
-public sealed record DespesasPendentesDoMesParaModelo : ISaidaModelo
+public sealed record DespesasPendentesDoMesParaModelo : IEnvelopeParaModelo
 {
     /// <summary>As chaves do JSON que o agente lê da resposta do servidor.</summary>
     public static class Campos

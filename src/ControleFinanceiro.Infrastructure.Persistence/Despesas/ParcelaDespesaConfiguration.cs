@@ -34,6 +34,15 @@ internal sealed class ParcelaDespesaConfiguration : IEntityTypeConfiguration<Par
             tabela.HasCheckConstraint(
                 "CK_parcelas_despesa_paga_cobrada",
                 "id_transacao_pagamento IS NULL OR id_transacao_cobranca IS NOT NULL");
+            tabela.HasCheckConstraint(
+                "CK_parcelas_despesa_estorno_cobrada",
+                "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");
+            tabela.HasCheckConstraint(
+                "CK_parcelas_despesa_estorno",
+                $"(status_pagamento = {StatusPagamento.Estornado.Value}) = (id_transacao_estorno IS NOT NULL)");
+            tabela.HasCheckConstraint(
+                "CK_parcelas_despesa_cancelada_sem_cobranca",
+                $"status_pagamento <> {StatusPagamento.Cancelado.Value} OR id_transacao_cobranca IS NULL");
         });
         entity.HasKey(p => p.Id);
 
@@ -84,6 +93,9 @@ internal sealed class ParcelaDespesaConfiguration : IEntityTypeConfiguration<Par
 
             cobranca.Property(c => c.Valor)
                 .HasColumnName("valor_cobrado");
+
+            cobranca.Property(c => c.IdTransacaoEstorno)
+                .HasColumnName("id_transacao_estorno");
         });
 
         entity.HasIndex("id_despesa", nameof(ParcelaDespesa.NumeroParcela))

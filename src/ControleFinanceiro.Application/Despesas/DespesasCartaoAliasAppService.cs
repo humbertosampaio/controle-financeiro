@@ -1,4 +1,3 @@
-using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
@@ -18,10 +17,11 @@ namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
 /// Cria as despesas do cartão que esperavam o alias de um beneficiário, como a importação as teria criado, liga às
-/// parcelas as saídas parceladas que ainda não têm vínculo e repete o pagamento das faturas já pagas, pelo
-/// <see cref="RepeticaoPagamentoFaturaAppService"/>, num commit só. As adiadas são as das compras do alias, e as
-/// parceladas, as das compras de todos os aliases do beneficiário. Tudo altera só despesas. Chamar de novo não duplica: só
-/// entra a compra ainda sem despesa.
+/// parcelas as saídas parceladas que ainda não têm vínculo, liga às cobranças os estornos que esperavam a despesa, pelo
+/// <see cref="ConciliacaoEstornosAppService"/>, e repete o pagamento das faturas já pagas, pelo
+/// <see cref="RepeticaoPagamentoFaturaAppService"/>. O estorno vem antes do pagamento, que não paga a despesa estornada.
+/// As adiadas são as das compras do alias, e as parceladas, as das compras de todos os aliases do beneficiário. Tudo altera
+/// só despesas. Chamar de novo não duplica: só entra a compra ainda sem despesa.
 /// </summary>
 public sealed class DespesasCartaoAliasAppService
 {
@@ -31,8 +31,8 @@ public sealed class DespesasCartaoAliasAppService
     private readonly IDespesaRepository _despesaRepository;
     private readonly IImportacaoFaturaRepository _importacaoFaturaRepository;
     private readonly ITransacaoCartaoRepository _transacaoCartaoRepository;
+    private readonly ConciliacaoEstornosAppService _conciliacaoEstornosAppService;
     private readonly RepeticaoPagamentoFaturaAppService _repeticaoPagamentoFaturaAppService;
-    private readonly IUnitOfWork _unitOfWork;
 
     public DespesasCartaoAliasAppService(
         IBeneficiarioRepository beneficiarioRepository,
@@ -41,8 +41,8 @@ public sealed class DespesasCartaoAliasAppService
         IDespesaRepository despesaRepository,
         IImportacaoFaturaRepository importacaoFaturaRepository,
         ITransacaoCartaoRepository transacaoCartaoRepository,
-        RepeticaoPagamentoFaturaAppService repeticaoPagamentoFaturaAppService,
-        IUnitOfWork unitOfWork)
+        ConciliacaoEstornosAppService conciliacaoEstornosAppService,
+        RepeticaoPagamentoFaturaAppService repeticaoPagamentoFaturaAppService)
     {
         _beneficiarioRepository = beneficiarioRepository;
         _categoriaDespesaRepository = categoriaDespesaRepository;
@@ -50,8 +50,8 @@ public sealed class DespesasCartaoAliasAppService
         _despesaRepository = despesaRepository;
         _importacaoFaturaRepository = importacaoFaturaRepository;
         _transacaoCartaoRepository = transacaoCartaoRepository;
+        _conciliacaoEstornosAppService = conciliacaoEstornosAppService;
         _repeticaoPagamentoFaturaAppService = repeticaoPagamentoFaturaAppService;
-        _unitOfWork = unitOfWork;
     }
 
     /// <summary>Não faz nada quando o beneficiário não existe mais ou não tem mais o alias.</summary>
@@ -88,15 +88,19 @@ public sealed class DespesasCartaoAliasAppService
             ct);
 
         Despesa[] despesasNovas = adiadasNovas.Concat<Despesa>(parceladasCriadas.Novas).ToArray();
+        ConciliacaoEstornos conciliacaoEstornos = await _conciliacaoEstornosAppService.ConciliarAsync(idUsuario, despesasNovas, ct);
         RepeticaoPagamentoFaturaDto pagamentosFatura = await _repeticaoPagamentoFaturaAppService.RepetirAsync(
             cartoes,
             saidasAlias.Union(parceladasCriadas.ComprasNovas),
             despesasNovas,
             ct);
 
-        await _unitOfWork.CommitAsync(ct);
-
-        return new DespesasCartaoAliasDto(adiadasNovas.Count, parceladasCriadas.Novas.Count, parceladasCriadas.ParcelasLigadas, pagamentosFatura);
+        return new DespesasCartaoAliasDto(
+            adiadasNovas.Count,
+            parceladasCriadas.Novas.Count,
+            parceladasCriadas.ParcelasLigadas,
+            conciliacaoEstornos.Ligados,
+            pagamentosFatura);
     }
 
     /// <summary>

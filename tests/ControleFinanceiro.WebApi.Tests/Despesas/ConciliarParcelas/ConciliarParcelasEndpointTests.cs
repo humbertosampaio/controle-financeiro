@@ -112,7 +112,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
         Pagamento[] pagamentos = (await _api.ObterParceladasAsync())
             .Single()
             .Parcelas
-            .OrderBy(p => p.NumeroParcela)
+            .Order()
             .Select(p => p.Pagamento)
             .ToArray();
 
@@ -122,7 +122,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
         (await _api.ObterParceladasAsync())
             .Single()
             .Parcelas
-            .OrderBy(p => p.NumeroParcela)
+            .Order()
             .Select(p => p.Pagamento)
             .Should().Equal(pagamentos);
     }

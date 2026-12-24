@@ -10,14 +10,14 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// O vínculo de uma transação a uma despesa, já aplicado pelo domínio, ou só o erro que o impediu. É também a prévia que
 /// o usuário aprova antes de gravar: a confirmação só grava se o vínculo recalculado tiver o mesmo resumo que ele leu.
 /// </summary>
-public sealed record VinculoParaModelo : ISaidaModelo
+public sealed record VinculoParaModelo : IEnvelopeParaModelo
 {
     [JsonPropertyName("transacao")]
     public TransacaoParaModelo? Transacao { get; }
 
     /// <summary>
     /// A despesa no mês que a transação pagou ou cobrou. A do cartão, cobrada pela compra, continua pendente, com o valor
-    /// cobrado.
+    /// cobrado, ou fica estornada quando a fatura já devolveu a compra.
     /// </summary>
     [JsonPropertyName("despesa")]
     public DespesaParaModelo? Despesa { get; }
@@ -48,12 +48,14 @@ public sealed record VinculoParaModelo : ISaidaModelo
         MesReferencia mes,
         DocumentoMascarado sujeito,
         DocumentoMascarado efeito,
+        bool compraFoiEstornada,
+        bool cancelouParcelasSeguintes,
         bool refazVinculoDesfeito)
     {
         Transacao = transacao;
         Despesa = despesa;
         ValorProjetado = valorProjetado;
-        Resumo = MontarResumo(dataTransacao, valorTransacao, descricaoTransacao, contraparteTransacao, descricaoDespesa, mes, valorProjetado, sujeito, efeito, refazVinculoDesfeito);
+        Resumo = MontarResumo(dataTransacao, valorTransacao, descricaoTransacao, contraparteTransacao, descricaoDespesa, mes, valorProjetado, sujeito, efeito, compraFoiEstornada, cancelouParcelasSeguintes, refazVinculoDesfeito);
     }
 
     private VinculoParaModelo(ErroParaModelo erro)
@@ -87,6 +89,8 @@ public sealed record VinculoParaModelo : ISaidaModelo
             pagamento.MesReferencia,
             sujeito,
             efeito,
+            compraFoiEstornada: pagamento.FoiEstornado,
+            cancelouParcelasSeguintes: pagamento.FoiEstornado && TemParcelaSeguinteCancelada(despesa, transacao.Id),
             refazVinculoDesfeito);
     }
 
@@ -94,6 +98,16 @@ public sealed record VinculoParaModelo : ISaidaModelo
 
     /// <summary>Se o resumo que o usuário aprovou é o deste vínculo, pelo <see cref="ResumoAprovado.Confere"/>.</summary>
     public bool ConfereResumo(string resumo) => ResumoAprovado.Confere(Resumo, resumo);
+
+    /// <summary>Verdadeiro na parcelada em que alguma parcela depois da cobrada pela compra está cancelada.</summary>
+    private static bool TemParcelaSeguinteCancelada(Despesa despesa, IdTransacao idCompra)
+    {
+        return despesa is DespesaParcelada parcelada
+            && parcelada
+                .ParcelaCobradaPor(idCompra)
+                .Map(cobrada => parcelada.Parcelas.Any(p => p.FoiCancelada && p.NumeroParcela > cobrada.NumeroParcela))
+                .GetValueOrDefault(defaultValue: false);
+    }
 
     private static string MontarResumo(
         DateOnly dataTransacao,
@@ -105,14 +119,18 @@ public sealed record VinculoParaModelo : ISaidaModelo
         Reais valorProjetado,
         DocumentoMascarado sujeito,
         DocumentoMascarado efeito,
+        bool compraFoiEstornada,
+        bool cancelouParcelasSeguintes,
         bool refazVinculoDesfeito)
     {
         string contraparte = contraparteTransacao.TemConteudo ? $" ({contraparteTransacao})" : string.Empty;
+        string estorno = compraFoiEstornada ? " A compra foi estornada na mesma fatura, e a despesa fica estornada." : string.Empty;
+        string cancelamento = cancelouParcelasSeguintes ? " As parcelas seguintes ainda sem cobrança ficam canceladas." : string.Empty;
         string aviso = refazVinculoDesfeito ? " Atenção: este vínculo já tinha sido desfeito e está sendo refeito." : string.Empty;
 
         return ResumoAprovado.Normalizar(
             $"{sujeito} de {valorTransacao} em {dataTransacao.ToStringPtBr()}, "
             + $"\"{descricaoTransacao.ConteudoOuVazio}\"{contraparte}, {efeito} a despesa \"{descricaoDespesa.ConteudoOuVazio}\" "
-            + $"de {mes}, com valor previsto de {valorProjetado}.{aviso}");
+            + $"de {mes}, com valor previsto de {valorProjetado}.{estorno}{cancelamento}{aviso}");
     }
 }

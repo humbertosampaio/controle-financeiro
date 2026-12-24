@@ -77,6 +77,20 @@ public sealed class PreverPagamentoFaturaToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Prever_Quando_CobrancaEstornada_Deve_DeixarAEstornadaForaDoTotalSemAviso(Fixture fixture)
+    {
+        (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);
+        await _fatura.GravarAdiadaEstornadaAsync(fixture, cartao);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia);
+
+        PagamentoFaturaLido pagamento = new(resultado.Json);
+        pagamento.Despesas.Should().ContainSingle().Which.Id.Should().Be(adiada.Id.Value);
+        pagamento.Total.Should().Be(adiada.Cobranca!.Valor);
+        pagamento.Resumo.Should().NotContain("estorno");
+    }
+
+    [Theory, DomainAutoData]
     public async Task Prever_Quando_OutroMes_Deve_DevolverFaturaSemCobrancaPendente(Fixture fixture)
     {
         (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);

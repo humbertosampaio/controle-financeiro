@@ -430,6 +430,23 @@ public sealed class VinculoTransacaoServiceTests
     }
 
     [Theory, VinculoAutoData]
+    public void Vincular_Quando_ParcelaCancelada_Deve_ReabrirSoEla(
+        [Frozen] Cartao cartao,
+        DespesaParcelada despesa,
+        CenarioEstorno cenario,
+        SaidaDeTeste saida)
+    {
+        cenario.CobrarEEstornar(despesa, saida.DaCompra(despesa, numero: 3));
+        TransacaoCartao compraQuartaParcela = cenario.ImportarNaFaturaSeguinte(saida.DaCompra(despesa, numero: 4));
+
+        Result<VinculoTransacao, Erro> result = VinculoTransacaoService.Vincular(compraQuartaParcela, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false);
+
+        result.Should().Succeed();
+        despesa.Parcelas[3].Pagamento.EstaPendente.Should().BeTrue();
+        despesa.Parcelas.Skip(4).Should().OnlyContain(p => p.FoiCancelada);
+    }
+
+    [Theory, VinculoAutoData]
     public void DesfazerVinculo_Quando_SimplesPagaPelaSaida_Deve_VoltarParaPendente(
         DespesaSimples despesa,
         TransacoesDeTeste transacoes,
@@ -461,6 +478,54 @@ public sealed class VinculoTransacaoServiceTests
         result.Should().Succeed();
         despesa.Cobranca.Should().BeNull();
         despesa.Pagamento.Should().Be(original);
+    }
+
+    [Theory, VinculoCartaoUnicoAutoData]
+    public void DesfazerVinculo_Quando_AdiadaEstornada_Deve_VoltarAPendenteSemCobranca(
+        DespesaAdiada despesa,
+        CenarioEstorno cenario,
+        SaidaDeTeste saida)
+    {
+        Pagamento original = despesa.Pagamento;
+        TransacaoCartao compra = cenario.CobrarEEstornar(despesa, saida.AVista());
+
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(compra, despesa);
+
+        result.Should().Succeed();
+        despesa.Cobranca.Should().BeNull();
+        despesa.Pagamento.Should().Be(original);
+    }
+
+    [Theory, VinculoCartaoUnicoAutoData]
+    public void DesfazerVinculo_Quando_ParcelaEstornada_Deve_ReabrirElaEAsCanceladas(
+        DespesaParcelada despesa,
+        CenarioEstorno cenario,
+        SaidaDeTeste saida)
+    {
+        Pagamento[] originais = despesa.Parcelas.Select(p => p.Pagamento).ToArray();
+        TransacaoCartao compra = cenario.CobrarEEstornar(despesa, saida.DaCompra(despesa, numero: 3));
+
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(compra, despesa);
+
+        result.Should().Succeed();
+        despesa.Parcelas[2].Cobranca.Should().BeNull();
+        despesa.Parcelas.Select(p => p.Pagamento).Should().Equal(originais);
+    }
+
+    [Theory, VinculoCartaoUnicoAutoData]
+    public void DesfazerVinculo_Quando_CobrancaReabriuParcelaCancelada_Deve_CancelarDeNovo(
+        DespesaParcelada despesa,
+        CenarioEstorno cenario,
+        SaidaDeTeste saida)
+    {
+        cenario.CobrarEEstornar(despesa, saida.DaCompra(despesa, numero: 3));
+        TransacaoCartao compraQuartaParcela = cenario.Cobrar(despesa, cenario.ImportarNaFaturaSeguinte(saida.DaCompra(despesa, numero: 4)));
+
+        UnitResult<Erro> result = VinculoTransacaoService.DesfazerVinculo(compraQuartaParcela, despesa);
+
+        result.Should().Succeed();
+        despesa.Parcelas[2].FoiEstornada.Should().BeTrue();
+        despesa.Parcelas.Skip(3).Should().OnlyContain(p => p.FoiCancelada);
     }
 
     [Theory, VinculoAutoData]
@@ -1163,6 +1228,20 @@ public sealed class VinculoTransacaoServiceTests
             : base(fixture =>
             {
                 fixture.Freeze<IdUsuario>();
+                fixture.Register(() => _parcelaDaCompra);
+            })
+        {
+        }
+    }
+
+    /// <summary>Como o <see cref="VinculoAutoDataAttribute"/>, com tudo do mesmo cartão, sem o teste precisar dele.</summary>
+    private sealed class VinculoCartaoUnicoAutoDataAttribute : DomainAutoDataAttribute
+    {
+        public VinculoCartaoUnicoAutoDataAttribute()
+            : base(fixture =>
+            {
+                fixture.Freeze<IdUsuario>();
+                fixture.Freeze<Cartao>();
                 fixture.Register(() => _parcelaDaCompra);
             })
         {

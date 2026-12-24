@@ -100,6 +100,33 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_EstornoSemCobranca_Deve_GravarComOAvisoDaPrevia(Fixture fixture)
+    {
+        (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);
+        await _fatura.GravarEstornoSemCobrancaAsync(fixture, cartao);
+        string resumo = await PreverAsync(saida, cartao, adiada.MesReferencia);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia, resumo);
+
+        new PagamentoFaturaLido(resultado.Json).Resumo.Should().Be(resumo).And.Contain("A fatura tem 1 estorno não ligado a nenhuma cobrança");
+        await _fatura.DeveEstarPagaPelaSaidaAsync(adiada, saida);
+    }
+
+    // O usuário aprovou um resumo sem o aviso do estorno.
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_EstornoChegaDepoisDaPrevia_Deve_DevolverResumoDivergenteSemGravar(Fixture fixture)
+    {
+        (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);
+        string resumo = await PreverAsync(saida, cartao, adiada.MesReferencia);
+        await _fatura.GravarEstornoSemCobrancaAsync(fixture, cartao);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia, resumo);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.ResumoDivergente.Mensagem);
+        await _fatura.DeveEstarPendenteAsync(adiada);
+    }
+
+    [Theory, DomainAutoData]
     public async Task Confirmar_Quando_DuasVezes_Deve_DevolverFaturaSemCobrancaPendente(Fixture fixture)
     {
         (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);

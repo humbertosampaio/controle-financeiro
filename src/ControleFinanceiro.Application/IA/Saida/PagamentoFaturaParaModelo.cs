@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.Extensions;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using System.Text.Json.Serialization;
@@ -11,7 +12,7 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// a prévia que o usuário aprova antes de gravar: a confirmação só grava se o pagamento recalculado tiver o mesmo resumo
 /// que ele leu.
 /// </summary>
-public sealed record PagamentoFaturaParaModelo : ISaidaModelo
+public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
 {
     /// <summary>A saída da conta que paga a fatura.</summary>
     [JsonPropertyName("transacao")]
@@ -30,7 +31,8 @@ public sealed record PagamentoFaturaParaModelo : ISaidaModelo
 
     /// <summary>
     /// O pagamento em uma frase, só com texto mascarado, o nome do banco, o final do cartão informado e o mês de
-    /// vencimento, sem ids e com espaços comuns, para o usuário ler no pedido de aprovação da confirmação.
+    /// vencimento, sem ids e com espaços comuns, para o usuário ler no pedido de aprovação da confirmação. Com estornos
+    /// sem cobrança na fatura, uma segunda frase diz quantos são e o total deles, que o pagamento não descontou.
     /// </summary>
     [JsonPropertyName("resumo")]
     public string? Resumo { get; }
@@ -45,12 +47,24 @@ public sealed record PagamentoFaturaParaModelo : ISaidaModelo
         DocumentoMascarado contraparteSaida,
         Banco banco,
         SufixoCartao finalCartao,
-        MesReferencia mesVencimento)
+        MesReferencia mesVencimento,
+        int quantidadeEstornosSemCobranca,
+        Reais totalEstornosSemCobranca)
     {
         Transacao = transacao;
         Despesas = despesas;
         Total = total;
-        Resumo = MontarResumo(dataSaida, valorSaida, descricaoSaida, contraparteSaida, banco, finalCartao, mesVencimento, despesas.Count, total);
+        Resumo = MontarResumo(
+            dataSaida,
+            valorSaida,
+            descricaoSaida,
+            contraparteSaida,
+            banco,
+            finalCartao,
+            mesVencimento,
+            despesas.Count,
+            total,
+            MontarAvisoEstornos(quantidadeEstornosSemCobranca, totalEstornosSemCobranca));
     }
 
     private PagamentoFaturaParaModelo(ErroParaModelo erro)
@@ -61,7 +75,12 @@ public sealed record PagamentoFaturaParaModelo : ISaidaModelo
     /// <param name="saida">A saída que pagou a fatura.</param>
     /// <param name="cartao">O cartão da fatura que o modelo informou.</param>
     /// <param name="pagamento">O que a saída pagou na fatura.</param>
-    public static PagamentoFaturaParaModelo De(Transacao saida, Cartao cartao, PagamentoFatura pagamento)
+    /// <param name="estornosSemCobranca">Os estornos da fatura que nenhuma despesa guarda: só a quantidade e o total saem.</param>
+    public static PagamentoFaturaParaModelo De(
+        Transacao saida,
+        Cartao cartao,
+        PagamentoFatura pagamento,
+        IReadOnlyCollection<TransacaoCartao> estornosSemCobranca)
     {
         return new PagamentoFaturaParaModelo(
             saida.ParaModelo(),
@@ -73,7 +92,9 @@ public sealed record PagamentoFaturaParaModelo : ISaidaModelo
             (DocumentoMascarado)saida.Contraparte,
             cartao.Banco,
             cartao.Sufixo,
-            pagamento.MesVencimento);
+            pagamento.MesVencimento,
+            estornosSemCobranca.Count,
+            estornosSemCobranca.Sum(estorno => estorno.ValorAbsoluto));
     }
 
     public static PagamentoFaturaParaModelo Falha(ErroParaModelo erro) => new(erro);
@@ -90,7 +111,8 @@ public sealed record PagamentoFaturaParaModelo : ISaidaModelo
         SufixoCartao finalCartao,
         MesReferencia mesVencimento,
         int quantidadeDespesas,
-        Reais total)
+        Reais total,
+        string avisoEstornos)
     {
         string contraparte = contraparteSaida.TemConteudo ? $" ({contraparteSaida})" : string.Empty;
         string despesas = quantidadeDespesas == 1 ? "1 despesa" : $"{quantidadeDespesas} despesas";
@@ -99,6 +121,17 @@ public sealed record PagamentoFaturaParaModelo : ISaidaModelo
             $"A saída de {valorSaida} em {dataSaida.ToStringPtBr()}, "
             + $"\"{descricaoSaida.ConteudoOuVazio}\"{contraparte}, paga a fatura do {banco.Name} em que sai o cartão final {finalCartao}, "
             + $"com vencimento em {mesVencimento}: "
-            + $"{despesas}, no total de {total}.");
+            + $"{despesas}, no total de {total}.{avisoEstornos}");
+    }
+
+    /// <summary>A frase dos estornos sem cobrança, começando pelo espaço que a separa da anterior; vazia quando não há nenhum.</summary>
+    private static string MontarAvisoEstornos(int quantidade, Reais total)
+    {
+        return quantidade switch
+        {
+            0 => string.Empty,
+            1 => $" A fatura tem 1 estorno não ligado a nenhuma cobrança, no total de {total}, que não foi descontado.",
+            _ => $" A fatura tem {quantidade} estornos não ligados a nenhuma cobrança, no total de {total}, que não foram descontados.",
+        };
     }
 }

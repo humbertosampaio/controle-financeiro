@@ -129,7 +129,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// Verdadeiro quando a despesa está pendente e nenhuma compra da fatura a cobrou: o vencimento dela ainda é o projetado
     /// pelo ciclo do cartão.
     /// </summary>
-    public bool AguardaCobranca => Cobranca is null && !Pagamento.EstaPago;
+    public bool AguardaCobranca => Cobranca is null && Pagamento.EstaPendente;
 
     /// <summary>
     /// Leva a despesa gerada pela recorrente ao <paramref name="ciclo"/>, como a geração do mês a criaria com ele: o
@@ -182,18 +182,26 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         return UnitResult.Success<Erro>();
     }
 
-    /// <summary>Tira a cobrança. A despesa já paga pela fatura falha com <see cref="ErroDespesaJaPaga"/>.</summary>
+    /// <summary>
+    /// Tira a cobrança, e com ela o estorno: a estornada volta a pendente. A despesa já paga pela fatura falha com
+    /// <see cref="ErroDespesaJaPaga"/>.
+    /// </summary>
     protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao)
     {
         if (Cobranca?.IdTransacao != idTransacao)
             return ErroTransacaoNaoCobrouADespesa.Instancia;
 
-        if (Pagamento.IdTransacao is not null)
+        if (Pagamento.FoiPagoPorTransacao)
             return ErroDespesaJaPaga.Instancia;
+
+        if (Pagamento.FoiEstornado)
+            Pagamento = Pagamento.Reabrir();
 
         Cobranca = null;
         return UnitResult.Success<Erro>();
     }
+
+    public bool TemEstornoCom(IdTransacao idTransacao) => Cobranca is not null && Cobranca.TemEstornoCom(idTransacao);
 
     public bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida)
     {
@@ -218,6 +226,16 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     }
 
     UnitResult<Erro> IDespesaDoCartao.DesfazerPagamento(IdTransacao idSaida) => Pagamento.Reabrir(idSaida).Map(p => Pagamento = p);
+
+    UnitResult<Erro> IDespesaDoCartao.EstornarCobranca(IdTransacao idCompra, IdTransacao idEstorno)
+    {
+        if (Cobranca is null || Cobranca.IdTransacao != idCompra)
+            return ErroTransacaoNaoCobrouADespesa.Instancia;
+
+        return Cobranca.Estornar(idEstorno)
+            .Tap(estornada => Cobranca = estornada)
+            .Tap(() => Pagamento = Pagamento.Estornar());
+    }
 
     /// <summary>A adiada paga pela fatura volta a pendente, para a cobrança poder sair; a que não foi paga fica como está.</summary>
     protected override UnitResult<Erro> DesfazerPagamentoFaturaCore()

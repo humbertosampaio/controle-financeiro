@@ -15,11 +15,13 @@ DELETE FROM despesas
 WHERE tipo = 'parcelada'
    OR (tipo = 'adiada' AND id_despesa_recorrente IS NULL);
 
--- Adiadas geradas pelas recorrentes: sem cobrança e com o pagamento reaberto (Pagamento.Reabrir: pendente, sem data
--- e valor efetivos nem transação). As duas mudanças vão juntas por causa do CK_despesas_adiada_paga_cobrada.
+-- Adiadas geradas pelas recorrentes: sem cobrança nem estorno e com o pagamento reaberto (Pagamento.Reabrir: pendente,
+-- sem data e valor efetivos nem transação). As mudanças vão juntas por causa do CK_despesas_adiada_paga_cobrada e do
+-- CK_despesas_estorno.
 UPDATE despesas
 SET id_transacao_cobranca = NULL,
     valor_cobrado = NULL,
+    id_transacao_estorno = NULL,
     status_pagamento = 0,
     data_pagamento_efetiva = NULL,
     valor_pagamento_efetivo = NULL,

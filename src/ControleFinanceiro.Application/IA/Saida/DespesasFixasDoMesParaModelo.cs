@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace ControleFinanceiro.Application.IA.Saida;
 
 /// <summary>As despesas fixas de um mês, ou só o erro que impediu de listá-las.</summary>
-public sealed record DespesasFixasDoMesParaModelo : ISaidaModelo
+public sealed record DespesasFixasDoMesParaModelo : IEnvelopeParaModelo
 {
     /// <summary>O mês, como <c>03/2026</c>.</summary>
     [JsonPropertyName("mes")]

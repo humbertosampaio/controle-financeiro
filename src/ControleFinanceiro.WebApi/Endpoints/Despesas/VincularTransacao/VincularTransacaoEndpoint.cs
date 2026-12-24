@@ -1,9 +1,11 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
@@ -12,23 +14,27 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 /// <summary>
 /// Liga uma saída a uma despesa do usuário: a da conta paga a despesa simples, e a compra do cartão cobra a despesa
 /// adiada, também de outro cartão da mesma fatura, ou uma parcela, sem pagá-la. Na parcelada, a parcela vem do número informado na transação, e não da requisição.
+/// A compra que a fatura já estornou deixa a despesa estornada.
 /// </summary>
 public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoRequest, VincularTransacaoResponse>
 {
     private readonly IDespesaRepository _despesaRepository;
     private readonly ITransacaoRepository _transacaoRepository;
     private readonly ICartaoRepository _cartaoRepository;
+    private readonly ConciliacaoEstornosAppService _conciliacaoEstornosAppService;
     private readonly IUnitOfWork _unitOfWork;
 
     public VincularTransacaoEndpoint(
         IDespesaRepository despesaRepository,
         ITransacaoRepository transacaoRepository,
         ICartaoRepository cartaoRepository,
+        ConciliacaoEstornosAppService conciliacaoEstornosAppService,
         IUnitOfWork unitOfWork)
     {
         _despesaRepository = despesaRepository;
         _transacaoRepository = transacaoRepository;
         _cartaoRepository = cartaoRepository;
+        _conciliacaoEstornosAppService = conciliacaoEstornosAppService;
         _unitOfWork = unitOfWork;
     }
 
@@ -64,6 +70,10 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
             return;
         }
 
+        // Só a compra do cartão tem estorno: a saída da conta não muda nada para a conciliação.
+        if (transacao.Value is TransacaoCartao)
+            await _conciliacaoEstornosAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), despesasNovas: [], ct);
+
         await _unitOfWork.CommitAsync(ct);
         await Send.OkAsync(Ler(despesa.Value, idTransacao), ct);
     }
@@ -93,7 +103,8 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
             pagamento.ValorProjetado,
             pagamento.ValorEfetivo?.Value,
             pagamento.DataEfetiva,
-            cobranca?.Valor.Value);
+            cobranca?.Valor.Value,
+            cobranca?.IdTransacaoEstorno?.Value);
     }
 
     private async Task EnviarErroAsync(Erro erro, CancellationToken ct)

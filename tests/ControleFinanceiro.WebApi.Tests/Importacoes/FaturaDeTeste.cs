@@ -166,6 +166,39 @@ public sealed class FaturaDeTeste
         return Montar([.. Lancamentos(CompraParcelada), LancamentoFatura.Criar(Remontar(gemea), SufixoFisico)]);
     }
 
+    /// <summary>
+    /// A fatura completa com o <see cref="MontarEstornoIntegral"/> da <paramref name="compra"/>, uma das que não se repetem,
+    /// no cartão dela. O <see cref="Estorno"/> da completa, sem relação com compra nenhuma, continua sem cobrança.
+    /// </summary>
+    public Fatura ComEstornoIntegral(LancamentoCartao compra)
+    {
+        LancamentoFatura[] lancamentos = Lancamentos(CompraParcelada);
+        SufixoCartao sufixoCompra = lancamentos.Single(l => l.Lancamento == compra).SufixoCartao;
+
+        return Montar([.. lancamentos, LancamentoFatura.Criar(MontarEstornoIntegral(compra), sufixoCompra)]);
+    }
+
+    /// <summary>
+    /// A <see cref="NaFaturaSeguinte()"/> com mais uma compra do cartão físico, a <paramref name="compra"/>, e o
+    /// <see cref="MontarEstornoIntegral"/> dela.
+    /// </summary>
+    public Fatura NaFaturaSeguinteComCompraEstornada(LancamentoCartao compra)
+    {
+        LancamentoFatura[] lancamentos = Lancamentos(NaParcelaSeguinte(CompraParcelada));
+
+        return MontarSeguinte([.. lancamentos, LancamentoFatura.Criar(compra, SufixoFisico), LancamentoFatura.Criar(MontarEstornoIntegral(compra), SufixoFisico)]);
+    }
+
+    /// <summary>Uma compra como a <see cref="CompraAVista"/>, com o <paramref name="outroTexto"/>.</summary>
+    public LancamentoCartao MontarCompraAVista(TextoObrigatorio outroTexto) =>
+        Remontar(CompraAVista.ComTextos(outroTexto, CompraAVista.Contraparte));
+
+    /// <summary>
+    /// O estorno integral da <paramref name="compra"/>, com o prefixo no texto: a descrição distingue as duas transações.
+    /// </summary>
+    public static LancamentoCartao MontarEstornoIntegral(LancamentoCartao compra) =>
+        Remontar(compra.MontarEstorno().ComTextos((TextoObrigatorio)$"ESTORNO {compra.Descricao}", compra.Contraparte));
+
     private LancamentoFatura[] Lancamentos(LancamentoCartao parcelada)
     {
         return

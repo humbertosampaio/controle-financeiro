@@ -7,7 +7,7 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// O relato da sincronização com o Open Finance, só com contagens, períodos, vencimentos, banco, finais, avisos de texto
 /// fixo e códigos de recusa, ou só o erro que impediu a sincronização inteira, sem nada gravado.
 /// </summary>
-public sealed record SincronizacaoParaModelo : ISaidaModelo
+public sealed record SincronizacaoParaModelo : IEnvelopeParaModelo
 {
     /// <summary>As conexões configuradas, na ordem da fonte.</summary>
     [JsonPropertyName("conexoes")]

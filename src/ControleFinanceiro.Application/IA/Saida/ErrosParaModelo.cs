@@ -50,7 +50,7 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo FaturaPagaPorOutraSaida = Fixo("A fatura já foi paga por outra saída, e cada fatura é paga por uma saída só: desfaça esse pagamento antes de trocar a saída.");
 
-        public static readonly ErroParaModelo FaturaSemCobrancaPendente = Fixo("A fatura não tem cobrança pendente nesse mês de vencimento: confira o cartão e o mês em que a fatura vence, e se a fatura já foi importada.");
+        public static readonly ErroParaModelo FaturaSemCobrancaPendente = Fixo("A fatura não tem cobrança pendente nesse mês de vencimento: confira o cartão e o mês em que a fatura vence, e se a fatura já foi importada. Se todas as compras dela foram estornadas, não há o que pagar.");
 
         public static readonly ErroParaModelo ResumoDivergente = Fixo($"O resumo não corresponde ao pagamento da fatura com essa saída, esse cartão e esse mês, e nada foi gravado: chame {Tools.PreverPagamentoFatura} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
     }

@@ -124,6 +124,12 @@ public static class LancamentoDeTeste
     extension(LancamentoCartao lancamento)
     {
         /// <summary>
+        /// O estorno integral da compra, como o banco o lança: a mesma linha, com o valor de volta. O caso que muda uma das
+        /// condições parte dele.
+        /// </summary>
+        public LancamentoCartao MontarEstorno() => lancamento.NoCartaoComValor(decimal.Abs(lancamento.Valor));
+
+        /// <summary>
         /// A mesma linha na fatura, na data e com a parcela do caso, para o caso cujo assunto é a data da compra diante do
         /// vencimento.
         /// </summary>
