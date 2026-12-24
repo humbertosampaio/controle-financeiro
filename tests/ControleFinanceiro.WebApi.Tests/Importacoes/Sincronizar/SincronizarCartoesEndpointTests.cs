@@ -133,7 +133,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         mensagens.Should().HaveCount(FaturaDeTeste.QuantidadeCartoes);
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_FaturasDoCartaoFalham_Deve_RecusarApenasOCartaoComoIndisponivelEGravarAConta(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,

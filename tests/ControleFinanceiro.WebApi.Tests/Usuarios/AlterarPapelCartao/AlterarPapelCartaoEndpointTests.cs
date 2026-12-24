@@ -42,7 +42,8 @@ public sealed class AlterarPapelCartaoEndpointTests : IAsyncLifetime
         gravado.OrigemPapel.Should().Be(OrigemPapelCartao.Usuario);
         gravado.Should().BeEquivalentTo(original, options => options
             .ComparingByMembers<Cartao>()
-            .Excluding(c => c.Papel));
+            .Excluding(c => c.Papel)
+            .Excluding(c => c.EhPrincipal));
     }
 
     [Theory, ApiAutoData]

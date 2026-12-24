@@ -7,6 +7,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using CSharpFunctionalExtensions;
 using System.Text.Json.Nodes;
@@ -76,7 +77,7 @@ public sealed class VinculoParaModeloTests
         ErroLido.DoEnvelope(json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.ResumoDivergente.Mensagem);
     }
 
-    [Theory, UsuarioUnicoAutoData]
+    [Theory, UsuarioUnicoTextoSemDocumentoAutoData]
     public void Resumo_Deve_DescreverATransacaoEADespesaSemOsIds(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
         Transacao transacao = Vincular(despesa, transacoes, lancamento);
@@ -238,5 +239,13 @@ public sealed class VinculoParaModeloTests
         Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
         return transacao;
+    }
+
+    private sealed class UsuarioUnicoTextoSemDocumentoAutoDataAttribute : DomainAutoDataAttribute
+    {
+        public UsuarioUnicoTextoSemDocumentoAutoDataAttribute()
+            : base(fixture => fixture.Customize(new CompositeCustomization(new UsuarioUnicoCustomization(), new TextoSemDocumentoCustomization())))
+        {
+        }
     }
 }

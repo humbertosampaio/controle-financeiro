@@ -32,7 +32,6 @@ updates:
         patterns:
           - "xunit*"
           - "AutoFixture*"
-          - "Ardalis.SmartEnum.AutoFixture"
           - "coverlet.*"
           - "Microsoft.NET.Test.Sdk"
           - "FluentAssertions*"

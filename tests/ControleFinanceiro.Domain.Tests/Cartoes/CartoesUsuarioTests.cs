@@ -547,6 +547,7 @@ public sealed class CartoesUsuarioTests
         PagamentoFaturaAnterior pagamento)
     {
         CartoesUsuario sut = cartao.MontarCartoesUsuario();
+        sut.AlterarPapel(cartao, PapelCartao.Adicional);
         Fatura fatura = FaturaCom(cartao.Banco, [pagamento], lancamento, cartao.Sufixo);
 
         Result<CartoesFatura, Erro> result = sut.ObterOuCriarCartoesFatura(SemFinais(cartao.Banco, referencia), fatura, CicloCartoesNovos);

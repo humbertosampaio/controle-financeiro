@@ -60,7 +60,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         (ferramenta.ProtocolTool.Meta?.ContainsKey(ServidorMcpFixture.MetaInteracaoDoUsuario) ?? false).Should().BeFalse();
     }
 
-    [Theory, DomainAutoData]
+    [Theory, TextoSemDocumentoAutoData]
     public async Task Prever_Deve_DevolverOVinculoComOResumo(MesReferencia mes, Fixture fixture)
     {
         (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);

@@ -55,7 +55,7 @@ public sealed class BeneficiarioTests
         beneficiario.Aliases.Should().Equal(antes);
     }
 
-    [Theory, DomainAutoData]
+    [Theory, TextoSemDocumentoAutoData]
     public void NomesSemDocumentos_Deve_TrazerONomeEOsAliasesNaFormaDeComparar([Frozen] Alias alias, Beneficiario beneficiario)
     {
         IReadOnlyList<TextoNormalizado> result = beneficiario.NomesSemDocumentos();
@@ -63,7 +63,7 @@ public sealed class BeneficiarioTests
         result.Should().Equal((TextoNormalizado)beneficiario.Nome, (TextoNormalizado)alias.TextoOriginal);
     }
 
-    [Theory, DomainAutoData]
+    [Theory, TextoSemDocumentoAutoData]
     public void NomesSemDocumentos_Quando_NomeComDocumento_Deve_TirarODocumento(
         Beneficiario beneficiario,
         TextoObrigatorio nome,
@@ -76,7 +76,7 @@ public sealed class BeneficiarioTests
         result[0].Should().Be((TextoNormalizado)nome);
     }
 
-    [Theory, DomainAutoData]
+    [Theory, TextoSemDocumentoAutoData]
     public void NomesSemDocumentos_Quando_AliasApenasDocumento_Deve_DeixarOAliasDeFora(DocumentosDeTeste documentos, Fixture fixture)
     {
         fixture.Inject((Alias)documentos.Em(FormaDocumento.CpfMascaradoBanco));

@@ -33,7 +33,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_PrimeiraSincronizacao_Deve_CriarAContaEGravarOsDozeMesesAteHoje(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -58,7 +58,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .And.OnlyContain(t => t.IdConta == conta.Id && t.IdImportacao == IdImportacao.From(importacao.IdImportacao));
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_SegundaSincronizacao_Deve_RelerDesdeSeteDiasAntesDoFimEGravarApenasAsNovas(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -88,7 +88,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().HaveSameCount(releitura.Lancamentos);
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_ContaSemLancamentosNoPeriodo_Deve_RegistrarAImportacaoSemLidas(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -104,7 +104,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Transacoes)).Should().BeEmpty();
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_LancamentosIdenticosNoMesmoDia_Deve_GravarUmaTransacaoParaCadaSemDuplicarNaRessincronizacao(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -122,7 +122,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .HaveSameCount(completo.Lancamentos.Where(l => l == extrato.TarifaRepetida));
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_ContaJaCadastrada_Deve_UsarAContaSemCriarOutra(CadastrarUsuarioRequest cadastro, ExtratoDeTeste extrato)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
@@ -142,7 +142,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Contas)).Should().ContainSingle();
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_ContaCadastradaApenasPorOutroUsuario_Deve_CriarAContaDoUsuario(
         CadastrarUsuarioRequest cadastro,
         CadastrarUsuarioRequest cadastroOutroUsuario,
@@ -167,7 +167,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .Which.IdUsuario.Value.Should().Be(idUsuario);
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_GravadaNoPeriodoQueAFonteNaoTrazMais_Deve_AvisarASomaDoPeriodo(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -184,7 +184,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         corpo.Conexoes[0].Contas.Single().Importacao!.AvisoSomaPeriodo.Should().NotBeNull();
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_NovaNoPeriodoJaSincronizado_Deve_FecharASomaDoPeriodo(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -201,7 +201,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         corpo.Conexoes[0].Contas.Single().Importacao!.AvisoSomaPeriodo.Should().BeNull();
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_DiasSemImportacaoDesdeAAnterior_Deve_AvisarOPeriodoNaoImportado(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
@@ -223,7 +223,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .Be(new SincronizarResponse.Periodo(fimAnterior.AddDays(1), fimAnterior.AddDays(diasSemImportacao)));
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_BeneficiariosSemAlias_Deve_ContarOsTextosQueAsPendenciasListam(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -237,7 +237,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         corpo.Conexoes[0].Contas.Single().Importacao!.BeneficiariosSemAlias.Should().Be(pendencias.Pendencias.Count);
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_ConsentimentoVenceEmTrintaDias_Deve_AvisarDoVencimentoEGravarAConta(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -256,7 +256,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         conexao.Contas.Single().Importacao!.Novas.Should().Be(extrato.Completo().Lancamentos.Count);
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_ConsentimentoVenceDepoisDeTrintaDias_Deve_SincronizarSemAviso(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
@@ -271,8 +271,8 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineSincronizacaoAutoData(ItemStatus.OUTDATED, EstadoConexaoDeTeste.ExecucaoSucesso)]
-    [InlineSincronizacaoAutoData(ItemStatus.UPDATED, "PARTIAL_SUCCESS")]
+    [InlineApiAutoData(ItemStatus.OUTDATED, EstadoConexaoDeTeste.ExecucaoSucesso)]
+    [InlineApiAutoData(ItemStatus.UPDATED, "PARTIAL_SUCCESS")]
     public async Task Post_Quando_UltimaAtualizacaoIncompleta_Deve_AvisarDaAtualizacaoEGravarAConta(
         ItemStatus status,
         string execucao,
@@ -290,7 +290,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         conexao.Contas.Single().Importacao!.Novas.Should().Be(extrato.Completo().Lancamentos.Count);
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_AutorizacaoExpirada_Deve_ResponderAFalhaSemLerAsContasDelaEGravarAOutraConexao(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste expirado,
@@ -312,7 +312,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .And.OnlyContain(t => t.IdConta == IdConta.From(importacao.IdConta));
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_ContaCadastradaComOutroTipo_Deve_RecusarApenasElaEGravarAOutra(
         CadastrarUsuarioRequest cadastro,
         [Frozen] Banco banco,
@@ -342,7 +342,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .And.OnlyContain(t => t.IdConta == IdConta.From(importacao.IdConta) && t.IdConta != IdConta.From(idContaOutroTipo));
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_TransacoesDeUmaContaFalham_Deve_RecusarApenasElaComoIndisponivelDepoisDasRepeticoes(
         CadastrarUsuarioRequest cadastro,
         [Frozen] Banco banco,
@@ -374,7 +374,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .And.OnlyContain(t => t.IdConta == IdConta.From(importacao.IdConta));
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_PeriodoEscolhido_Deve_PedirOPeriodoEscolhidoEmCadaContaTambemNaJaImportada(
         CadastrarUsuarioRequest cadastro,
         [Frozen] Banco banco,
@@ -397,7 +397,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         (await _api.ListarPeriodosPedidosAsync(idsContas[1])).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaACadaLado);
     }
 
-    [Theory, SincronizacaoAutoData]
+    [Theory, ApiAutoData]
     public async Task Post_Quando_PeriodoEscolhidoForaDoHistorico_Deve_RetornarErroNoInicioSemChamarAPluggy(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
