@@ -102,6 +102,30 @@ public sealed class ConciliacaoParcelasServiceTests
     }
 
     [Theory, UsuarioUnicoAutoData]
+    public void Conciliar_Quando_GemeasDeMesmoValorETextosDiferentes_Deve_CasarPeloTexto(CompraDeTeste compra, TextoObrigatorio outroTexto)
+    {
+        DespesaParcelada[] gemeas = compra.GemeasDeTextosDiferentes(outroTexto);
+        TransacaoCartao[] transacoes = compra.TransacoesMesmosTextosEmOrdemInversa(gemeas);
+
+        compra.Conciliar(gemeas, transacoes);
+
+        gemeas[0].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[0].Id);
+        gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[1].Id);
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void Conciliar_Quando_GemeasDeMesmoValorETextosDiferentesEmListasInvertidas_Deve_CasarPeloTexto(CompraDeTeste compra, TextoObrigatorio outroTexto)
+    {
+        DespesaParcelada[] gemeas = compra.GemeasDeTextosDiferentes(outroTexto);
+        TransacaoCartao[] transacoes = compra.TransacoesMesmosTextosEmOrdemInversa(gemeas);
+
+        compra.Conciliar(gemeas.Reverse().ToArray(), transacoes.Reverse().ToArray());
+
+        gemeas[0].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[0].Id);
+        gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[1].Id);
+    }
+
+    [Theory, UsuarioUnicoAutoData]
     public void Conciliar_Quando_SoATransacaoDoValorMaior_Deve_CasarPeloValorENaoPelaOrdem(CompraDeTeste compra)
     {
         (DespesaParcelada menor, DespesaParcelada maior) = compra.GemeasDeValoresDiferentes();
@@ -451,6 +475,33 @@ public sealed class ConciliacaoParcelasServiceTests
             while (gemeas[0].CompareTo(gemeas[1]) > 0);
 
             return (Menor: gemeas[1], Maior: gemeas[0]);
+        }
+
+        /// <summary>
+        /// Duas gêmeas de mesmo valor, na ordem do id, uma com o texto da compra e a outra com o
+        /// <paramref name="outroTexto"/>, também alias do beneficiário.
+        /// </summary>
+        public DespesaParcelada[] GemeasDeTextosDiferentes(TextoObrigatorio outroTexto)
+        {
+            CriarBeneficiario(_descricao);
+            AtribuirAliasBeneficiarioCompra(outroTexto);
+
+            return Despesas(Parcela(), Parcela(descricao: outroTexto)).Order().ToArray();
+        }
+
+        /// <summary>
+        /// Uma transação com o texto de cada uma das <paramref name="gemeas"/>, na mesma posição. A da primeira tem sempre o
+        /// maior id, para o desempate pelo id não imitar o texto.
+        /// </summary>
+        /// <param name="gemeas">As <see cref="GemeasDeTextosDiferentes"/>, na ordem do id.</param>
+        public TransacaoCartao[] TransacoesMesmosTextosEmOrdemInversa(IReadOnlyList<DespesaParcelada> gemeas)
+        {
+            TransacaoCartao[] transacoes;
+            do
+                transacoes = gemeas.Select(d => Transacao(Parcela(descricao: d.Descricao))).ToArray();
+            while (transacoes[0].CompareTo(transacoes[1]) < 0);
+
+            return transacoes;
         }
 
         /// <summary>

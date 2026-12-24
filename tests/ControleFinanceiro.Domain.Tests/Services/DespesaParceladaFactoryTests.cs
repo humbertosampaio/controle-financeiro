@@ -287,6 +287,22 @@ public sealed class DespesaParceladaFactoryTests
     }
 
     [Theory, CompraAutoData]
+    public void CriarDaFatura_Quando_GemeaDeMesmoValorComDespesaVemDepoisNaFatura_Deve_CriarADoOutroTexto(
+        [Frozen] IdUsuario idUsuario,
+        Cartao cartao,
+        LancamentoCartao compra)
+    {
+        _beneficiarios.AddRange(BeneficiariosResolvidos.Dos(idUsuario, [compra]));
+        BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, _beneficiarios.Single(), OutroTextoCompra);
+        LancamentoCartao gemeaComDespesa = Compra(compra.Identidade, descricao: OutroTextoCompra);
+        DespesaParcelada existente = CriarDaFatura(idUsuario, cartao, parceladas: [], gemeaComDespesa).Single();
+
+        IReadOnlyList<DespesaParcelada> result = CriarDaFatura(idUsuario, cartao, [existente], compra, gemeaComDespesa);
+
+        result.Should().ContainSingle().Which.Descricao.Should().Be(compra.Descricao);
+    }
+
+    [Theory, CompraAutoData]
     public void CriarDaFatura_Quando_EmpateEntreNumeros_Deve_UsarOMenor([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
         IReadOnlyList<DespesaParcelada> result = CriarDaFatura(

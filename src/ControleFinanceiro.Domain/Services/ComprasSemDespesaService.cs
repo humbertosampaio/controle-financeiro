@@ -5,8 +5,8 @@ namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
 /// Decide quais linhas de uma mesma <see cref="ChaveCompraParcelada"/> ainda não têm despesa. Cada despesa existente cobre
-/// uma linha: primeiro a que a cobrou, depois a do valor que ela projeta e, sem nenhuma das duas, a de menor valor, como na
-/// ordem de valor do <see cref="EmparelhamentoParcelasService"/>.
+/// uma linha: primeiro a que a cobrou, depois a do valor que ela projeta, de preferência com o mesmo texto, e, sem nenhuma
+/// delas, a de menor valor, como nas rodadas do <see cref="EmparelhamentoParcelasService"/>.
 /// </summary>
 internal static class ComprasSemDespesaService
 {
@@ -23,12 +23,16 @@ internal static class ComprasSemDespesaService
         List<DespesaParcelada> existentes = parceladas.Where(d => d.EhDaCompra(chave)).ToList();
 
         Descontar(linhas, existentes, (despesa, linha) => despesa.FoiCobradaPor(linha));
-        Descontar(linhas, existentes, (despesa, linha) => despesa.ProjetaValorCompra(linha));
+        Descontar(linhas, existentes, (despesa, linha) => ProjetaValor(despesa, linha) && despesa.TemTextoCompra(linha.Compra));
+        Descontar(linhas, existentes, ProjetaValor);
 
         foreach (CompraParceladaCartao linha in linhas.OrderBy(l => l.Compra.ValorAbsoluto).Take(existentes.Count).ToArray())
             linhas.Remove(linha);
 
         return linhas;
+
+        static bool ProjetaValor(DespesaParcelada despesa, CompraParceladaCartao linha) =>
+            despesa.ProjetaValorCompra(linha.Compra, linha.Parcela.Numero);
     }
 
     /// <summary>

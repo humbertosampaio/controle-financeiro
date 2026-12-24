@@ -134,9 +134,16 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         parcelada.Compra is TransacaoCartao transacao && ParcelaCobradaPor(transacao.Id).HasValue;
 
     /// <summary>Verdadeiro quando a compra tem o valor projetado da parcela de mesmo número.</summary>
-    /// <param name="parcelada">Uma linha desta compra, o que quem chama já conferiu pelo <see cref="EhDaCompra"/>.</param>
-    internal bool ProjetaValorCompra(CompraParceladaCartao parcelada) =>
-        ParcelaNumero(parcelada.Parcela.Numero).ValorProjetado == parcelada.Compra.ValorAbsoluto;
+    /// <param name="compra">Uma linha desta compra, o que quem chama já conferiu pelo <see cref="EhDaCompra"/>.</param>
+    /// <param name="numeroParcela">O número da parcela que a <paramref name="compra"/> traz.</param>
+    internal bool ProjetaValorCompra(ICompraCartao compra, int numeroParcela) =>
+        ParcelaNumero(numeroParcela).ValorProjetado == compra.ValorAbsoluto;
+
+    /// <summary>
+    /// Verdadeiro quando a descrição da despesa é o texto da compra, comparados como <see cref="Alias"/>. Só desempata
+    /// gêmeas: o banco pode mudar o texto entre as parcelas da mesma compra.
+    /// </summary>
+    internal bool TemTextoCompra(ICompraCartao compra) => Alias.DoTextoOuNulo(Descricao) == compra.AliasTextoBeneficiario;
 
     /// <summary>
     /// A parcela informada, quando é desta compra e ainda não tem cobrança. A que nasceu paga também serve: recebe a
