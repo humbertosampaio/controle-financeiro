@@ -17,7 +17,7 @@ internal sealed class ConfirmarPagamentoFaturaTool
 {
     [McpServerTool(Name = Tools.ConfirmarPagamentoFatura, ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [McpMeta("anthropic/requiresUserInteraction", true)]
-    [Description($"Grava o pagamento da fatura do cartão por uma saída da conta, depois de {Tools.PreverPagamentoFatura}. O usuário aprova a chamada no cliente, lendo o resumo; sem a aprovação, nada é gravado. Use os mesmos argumentos da prévia e o resumo dela sem alteração: se o pagamento recalculado não tiver esse resumo, por exemplo porque uma cobrança chegou depois da prévia, nada é gravado. Devolve a saída, as despesas pagas, o total e o resumo, ou o erro.")]
+    [Description($"Grava o pagamento da fatura do cartão por uma saída da conta, depois de {Tools.PreverPagamentoFatura}. O usuário aprova a chamada no cliente, lendo o resumo; sem a aprovação, nada é gravado. Use os mesmos argumentos da prévia e o resumo dela sem alteração: se o pagamento recalculado não tiver esse resumo, por exemplo porque uma cobrança ou um estorno chegou depois da prévia, nada é gravado. O aviso dos estornos não ligados a nenhuma cobrança faz parte do resumo. Devolve a saída, as despesas pagas, o total e o resumo, ou o erro.")]
     public static async Task<PagamentoFaturaParaModelo> Confirmar(
         PagamentoFaturaParaModeloService pagamento,
         IUnitOfWork unitOfWork,
