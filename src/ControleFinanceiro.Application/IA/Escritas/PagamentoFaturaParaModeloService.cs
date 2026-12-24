@@ -2,8 +2,10 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 
@@ -20,17 +22,20 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 public sealed class PagamentoFaturaParaModeloService
 {
     private readonly ITransacaoRepository _transacoes;
+    private readonly ITransacaoCartaoRepository _transacoesCartao;
     private readonly IDespesaRepository _despesas;
     private readonly ICartaoRepository _cartoes;
     private readonly ILogger<PagamentoFaturaParaModeloService> _logger;
 
     public PagamentoFaturaParaModeloService(
         ITransacaoRepository transacoes,
+        ITransacaoCartaoRepository transacoesCartao,
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
         ILogger<PagamentoFaturaParaModeloService> logger)
     {
         _transacoes = transacoes;
+        _transacoesCartao = transacoesCartao;
         _despesas = despesas;
         _cartoes = cartoes;
         _logger = logger;
@@ -99,10 +104,30 @@ public sealed class PagamentoFaturaParaModeloService
         IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarDoMesAsync(mesVencimento, cancellationToken);
         IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesas.ListarPeloPagamentoAsync(saida.Value.Id, cancellationToken);
 
-        return PagamentoFaturaService
-            .Pagar(saida.Value, cartao.Value, mesVencimento, cartoesDoUsuario, despesasDoMes, despesasPagasPelaSaida)
-            .MapError(ErrosParaModelo.De)
-            .Map(pagamento => PagamentoFaturaParaModelo.De(saida.Value, cartao.Value, pagamento));
+        Result<PagamentoFatura, Erro> pagamento = PagamentoFaturaService
+            .Pagar(saida.Value, cartao.Value, mesVencimento, cartoesDoUsuario, despesasDoMes, despesasPagasPelaSaida);
+        if (pagamento.IsFailure)
+            return ErrosParaModelo.De(pagamento.Error);
+
+        FaturaCartao fatura = FaturaCartao.DoCartao(cartao.Value.Id, cartoesDoUsuario, mesVencimento);
+        IReadOnlyList<TransacaoCartao> estornosSemCobranca = await ListarEstornosSemCobrancaAsync(saida.Value.IdUsuario, fatura, cancellationToken);
+
+        return PagamentoFaturaParaModelo.De(saida.Value, cartao.Value, pagamento.Value, estornosSemCobranca);
+    }
+
+    private async Task<IReadOnlyList<TransacaoCartao>> ListarEstornosSemCobrancaAsync(
+        IdUsuario idUsuario,
+        FaturaCartao fatura,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<TransacaoCartao> transacoes = await _transacoesCartao.ListarFaturaEmAsync(fatura.Vencimento.Mes, cancellationToken);
+        IdTransacao[] idsCompras = transacoes
+            .Where(transacao => transacao.EhSaida)
+            .Select(transacao => transacao.Id)
+            .ToArray();
+        IReadOnlyList<Despesa> despesasCobradas = await _despesas.ListarCobradasPorAsync(idsCompras, cancellationToken);
+
+        return ConciliacaoEstornosService.ListarEstornosSemCobranca(idUsuario, fatura, transacoes, despesasCobradas);
     }
 
     private async Task<Maybe<Transacao>> ObterTransacaoAsync(Guid idTransacao, CancellationToken cancellationToken)
