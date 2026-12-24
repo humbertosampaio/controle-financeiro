@@ -21,11 +21,13 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
 {
     private readonly ServidorMcpFixture _servidor;
     private readonly VinculoDeTeste _vinculo;
+    private readonly PagamentoFaturaDeTeste _fatura;
 
     public PreverVinculoToolTests(ServidorMcpFixture servidor)
     {
         _servidor = servidor;
         _vinculo = new VinculoDeTeste(servidor);
+        _fatura = new PagamentoFaturaDeTeste(servidor);
     }
 
     public Task InitializeAsync() => _servidor.ResetarBancoAsync();
@@ -83,6 +85,19 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
 
         await _vinculo.DeveEstarPendenteAsync(despesa, mes);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_CompraEstornada_Deve_DevolverADespesaEstornadaSemGravar(Fixture fixture)
+    {
+        (TransacaoCartao compra, _, DespesaAdiada adiada) = await _fatura.GravarCompraEstornadaEDespesaPrevistaAsync(fixture);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(compra.Id.Value, adiada.Id.Value);
+
+        VinculoLido vinculo = new(resultado.Json);
+        vinculo.Despesa.Status.Should().Be(StatusPagamento.Estornado.Name);
+        vinculo.Resumo.Should().EndWith("A compra foi estornada na mesma fatura, e a despesa fica estornada.");
+        await _fatura.DeveEstarPendenteAsync(adiada);
     }
 
     [Theory, DomainAutoData]

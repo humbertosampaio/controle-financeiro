@@ -25,12 +25,14 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
     private readonly ServidorMcpFixture _servidor;
     private readonly BancoDeTeste _banco;
     private readonly VinculoDeTeste _vinculo;
+    private readonly PagamentoFaturaDeTeste _fatura;
 
     public ConfirmarVinculoToolTests(ServidorMcpFixture servidor)
     {
         _servidor = servidor;
         _banco = new BancoDeTeste(servidor);
         _vinculo = new VinculoDeTeste(servidor);
+        _fatura = new PagamentoFaturaDeTeste(servidor);
     }
 
     public Task InitializeAsync() => _servidor.ResetarBancoAsync();
@@ -72,6 +74,21 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
         vinculo.Resumo.Should().Be(resumo);
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
         gravada.PagamentosRealizadosPor(transacao.Id).Should().ContainSingle().Which.MesReferencia.Should().Be(mes);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_CompraEstornada_Deve_GravarADespesaEstornada(Fixture fixture)
+    {
+        (TransacaoCartao compra, TransacaoCartao estorno, DespesaAdiada adiada) = await _fatura.GravarCompraEstornadaEDespesaPrevistaAsync(fixture);
+        string resumo = await PreverAsync(compra, adiada);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(compra.Id.Value, adiada.Id.Value, resumo);
+
+        new VinculoLido(resultado.Json).Resumo.Should().Be(resumo);
+        DespesaAdiada gravada = (DespesaAdiada)await _banco.LerDespesaAsync(adiada);
+        gravada.Pagamento.FoiEstornado.Should().BeTrue();
+        gravada.Cobranca!.IdTransacao.Should().Be(compra.Id);
+        gravada.Cobranca.IdTransacaoEstorno.Should().Be(estorno.Id);
     }
 
     [Theory, DomainAutoData]

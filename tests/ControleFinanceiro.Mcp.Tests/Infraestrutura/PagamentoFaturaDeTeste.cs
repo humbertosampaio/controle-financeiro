@@ -63,14 +63,27 @@ internal sealed class PagamentoFaturaDeTeste
     /// </summary>
     public async Task<DespesaAdiada> GravarAdiadaEstornadaAsync(IFixture fixture, Cartao cartao)
     {
-        LancamentoCartao linha = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida().NoCartao();
-        TransacaoCartao compra = await GravarLinhaAsync(fixture, cartao, linha);
-        TransacaoCartao estorno = await GravarLinhaAsync(fixture, cartao, linha.MontarEstorno().ComIdentidade(fixture.Create<IdentidadeLancamento>()));
+        (TransacaoCartao compra, TransacaoCartao estorno) = await GravarCompraEEstornoAsync(fixture, cartao);
         (DespesaAdiada adiada, Beneficiario beneficiario) = CobrarAdiada(fixture, cartao, compra);
         ConciliacaoEstornosService.Conciliar(cartao.IdUsuario, [compra, estorno], [adiada]).Ligados.Should().Be(1);
 
         await _banco.GravarDespesaAsync(adiada, beneficiario);
         return adiada;
+    }
+
+    /// <summary>
+    /// Um cartão do usuário do servidor, uma compra à vista nele, o estorno integral dela na mesma fatura e uma adiada
+    /// pendente que ainda espera a compra.
+    /// </summary>
+    public async Task<(TransacaoCartao Compra, TransacaoCartao Estorno, DespesaAdiada Adiada)> GravarCompraEstornadaEDespesaPrevistaAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        Cartao cartao = fixture.Create<Cartao>();
+        (TransacaoCartao compra, TransacaoCartao estorno) = await GravarCompraEEstornoAsync(fixture, cartao);
+        (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compra);
+
+        await _banco.GravarDespesaAsync(adiada, beneficiario);
+        return (compra, estorno, adiada);
     }
 
     /// <summary>Uma entrada na fatura do cartão que não devolve nenhuma compra dela.</summary>
@@ -79,6 +92,15 @@ internal sealed class PagamentoFaturaDeTeste
 
     /// <summary>Uma adiada do cartão, com beneficiário próprio, cobrada pela compra. Nada é gravado.</summary>
     private static (DespesaAdiada Adiada, Beneficiario Beneficiario) CobrarAdiada(IFixture fixture, Cartao cartao, TransacaoCartao compra)
+    {
+        (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compra);
+        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+
+        return (adiada, beneficiario);
+    }
+
+    /// <summary>Uma adiada do cartão, com beneficiário próprio, na data e na fatura da compra, sem cobrança. Nada é gravado.</summary>
+    private static (DespesaAdiada Adiada, Beneficiario Beneficiario) MontarAdiada(IFixture fixture, Cartao cartao, TransacaoCartao compra)
     {
         TextoObrigatorio descricao = fixture.Create<TextoObrigatorio>();
         Beneficiario beneficiario = BeneficiarioFactory
@@ -94,7 +116,6 @@ internal sealed class PagamentoFaturaDeTeste
             cartao.Id,
             cartao.ObterVencimentoNoMes(compra.Data),
             idDespesaRecorrente: null);
-        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         return (adiada, beneficiario);
     }
@@ -202,6 +223,16 @@ internal sealed class PagamentoFaturaDeTeste
     /// <summary>Uma compra à vista no cartão, gravada como uma fatura importada, com o vencimento do mês dela.</summary>
     private async Task<TransacaoCartao> GravarCompraAVistaAsync(IFixture fixture, Cartao cartao) =>
         await GravarLinhaAsync(fixture, cartao, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida().NoCartao());
+
+    /// <summary>Uma compra à vista no cartão e o estorno integral dela, gravados na mesma fatura.</summary>
+    private async Task<(TransacaoCartao Compra, TransacaoCartao Estorno)> GravarCompraEEstornoAsync(IFixture fixture, Cartao cartao)
+    {
+        LancamentoCartao linha = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida().NoCartao();
+        TransacaoCartao compra = await GravarLinhaAsync(fixture, cartao, linha);
+        TransacaoCartao estorno = await GravarLinhaAsync(fixture, cartao, linha.MontarEstorno().ComIdentidade(fixture.Create<IdentidadeLancamento>()));
+
+        return (compra, estorno);
+    }
 
     /// <summary>A linha no cartão, gravada como uma fatura importada, com o vencimento do mês dela.</summary>
     private async Task<TransacaoCartao> GravarLinhaAsync(IFixture fixture, Cartao cartao, LancamentoCartao linha)

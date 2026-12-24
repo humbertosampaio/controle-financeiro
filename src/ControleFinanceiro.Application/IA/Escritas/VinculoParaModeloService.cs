@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
@@ -11,11 +12,12 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 
 /// <summary>
 /// O vínculo que o modelo pede, já como tipo de saída, em duas etapas. A regra é a do <see cref="VinculoTransacaoService"/>,
-/// aplicada em memória nas duas: a confirmação, chamada depois que o usuário aprova o resumo no cliente, refaz o vínculo
-/// do zero e falha se o resumo recalculado não for o que ele aprovou. Nenhuma das duas grava: quem commita é a ferramenta
-/// de confirmação, quando ela não falhou, e sem o commit as mudanças em memória morrem com o escopo da requisição. Os
-/// repositórios enxergam só o usuário atual, então despesa ou transação de outro usuário é tratada como inexistente. A
-/// confirmação recusada vai ao log, e a prévia recusada, não.
+/// aplicada em memória nas duas, e a compra do cartão que a fatura já estornou deixa a despesa estornada. A confirmação,
+/// chamada depois que o usuário aprova o resumo no cliente, refaz o vínculo do zero e falha se o resumo recalculado não
+/// for o que ele aprovou. Nenhuma das duas grava: quem commita é a ferramenta de confirmação, quando ela não falhou, e sem
+/// o commit as mudanças em memória morrem com o escopo da requisição. Os repositórios enxergam só o usuário atual, então
+/// despesa ou transação de outro usuário é tratada como inexistente. A confirmação recusada vai ao log, e a prévia
+/// recusada, não.
 /// </summary>
 public sealed class VinculoParaModeloService
 {
@@ -23,6 +25,7 @@ public sealed class VinculoParaModeloService
     private readonly IDespesaRepository _despesas;
     private readonly ICartaoRepository _cartoes;
     private readonly IVisaoConciliacao _visaoConciliacao;
+    private readonly ConciliacaoEstornosAppService _conciliacaoEstornosAppService;
     private readonly ILogger<VinculoParaModeloService> _logger;
 
     public VinculoParaModeloService(
@@ -30,12 +33,14 @@ public sealed class VinculoParaModeloService
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
         IVisaoConciliacao visaoConciliacao,
+        ConciliacaoEstornosAppService conciliacaoEstornosAppService,
         ILogger<VinculoParaModeloService> logger)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _cartoes = cartoes;
         _visaoConciliacao = visaoConciliacao;
+        _conciliacaoEstornosAppService = conciliacaoEstornosAppService;
         _logger = logger;
     }
 
@@ -94,7 +99,7 @@ public sealed class VinculoParaModeloService
         Maybe<Despesa> despesaQueUsaATransacao = _visaoConciliacao.PrepararVinculo(transacao.Value, despesa.Value, despesaQueUsaGravada);
         CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
 
-        return VinculoTransacaoService
+        return await VinculoTransacaoService
             .Vincular(
                 transacao.Value,
                 despesa.Value,
@@ -102,7 +107,15 @@ public sealed class VinculoParaModeloService
                 cartoesDoUsuario,
                 refazerVinculoDesfeito || _visaoConciliacao.IgnoraVinculosDesfeitos)
             .MapError(ErrosParaModelo.De)
+            .Tap(() => ConciliarEstornosAsync(transacao.Value, cancellationToken))
             .Map(vinculo => VinculoParaModelo.De(transacao.Value, despesa.Value, vinculo.RefezVinculoDesfeito));
+    }
+
+    /// <summary>Só a compra do cartão tem estorno: a saída da conta não muda nada para a conciliação.</summary>
+    private async Task ConciliarEstornosAsync(Transacao transacao, CancellationToken cancellationToken)
+    {
+        if (transacao is TransacaoCartao)
+            await _conciliacaoEstornosAppService.ConciliarAsync(transacao.IdUsuario, despesasNovas: [], cancellationToken);
     }
 
     private async Task<Maybe<Transacao>> ObterTransacaoAsync(Guid idTransacao, CancellationToken cancellationToken)
