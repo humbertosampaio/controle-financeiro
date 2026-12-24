@@ -51,7 +51,8 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
             despesa.Pagamento.ValorProjetado,
             transacao.ValorAbsoluto,
             transacao.Data,
-            ValorCobrado: null));
+            ValorCobrado: null,
+            IdTransacaoEstorno: null));
         Pagamento gravado = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>())).Single().Pagamento;
         gravado.Status.Should().Be(StatusPagamento.Pago);
         gravado.IdTransacao.Should().Be(transacao.Id);
@@ -82,7 +83,8 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
             despesa.Pagamento.ValorProjetado,
             ValorEfetivo: null,
             DataEfetiva: null,
-            transacao.ValorAbsoluto));
+            transacao.ValorAbsoluto,
+            IdTransacaoEstorno: null));
         DespesaAdiada gravada = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
             .Single(d => d.Id == despesa.Id);
         gravada.Cobranca.Should().Be(new Cobranca(transacao.Id, transacao.ValorAbsoluto));
@@ -109,6 +111,35 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         DespesaAdiada gravada = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
             .Single(d => d.Id == despesa.Id);
         gravada.Cobranca.Should().Be(new Cobranca(doOutroFinal.Id, doOutroFinal.ValorAbsoluto));
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_CompraJaEstornada_Deve_CobrarEEstornarADespesa(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        GerarDespesasDoMesRequest geracao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        DespesaAdiada despesa = await _api.ImportarFaturaComPrevisaoAsync(
+            idUsuario,
+            fatura.ComEstornoIntegral(fatura.CompraAVista),
+            fatura.CompraAVista,
+            recorrente,
+            geracao);
+        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
+        Transacao estorno = await _api.ObterTransacaoAsync(idUsuario, FaturaDeTeste.MontarEstornoIntegral(fatura.CompraAVista));
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa.Id.Value, new VincularTransacaoRequest { IdTransacao = compra.Id.Value });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        VincularTransacaoResponse? corpo = await resposta.Content.ReadFromJsonAsync<VincularTransacaoResponse>();
+        corpo!.IdTransacaoEstorno.Should().Be(estorno.Id.Value);
+        DespesaAdiada gravada = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
+            .Single(d => d.Id == despesa.Id);
+        gravada.Pagamento.Status.Should().Be(StatusPagamento.Estornado);
+        gravada.Cobranca!.IdTransacao.Should().Be(compra.Id);
+        gravada.Cobranca.IdTransacaoEstorno.Should().Be(estorno.Id);
     }
 
     [Theory, ApiAutoData]
@@ -150,7 +181,8 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
             daFatura.ValorProjetado,
             ValorEfetivo: null,
             DataEfetiva: null,
-            transacao.ValorAbsoluto));
+            transacao.ValorAbsoluto,
+            IdTransacaoEstorno: null));
         DespesaParcelada gravada = (await _api.ObterParceladasAsync()).Single();
         gravada.Parcelas.Should().HaveCount(fatura.Parcela.Total);
         gravada.Parcelas.Single(p => p.TemCobranca).Cobranca.Should().Be(new Cobranca(transacao.Id, transacao.ValorAbsoluto));

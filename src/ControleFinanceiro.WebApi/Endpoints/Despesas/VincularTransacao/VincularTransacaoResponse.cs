@@ -5,6 +5,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 /// <param name="ValorEfetivo">O que de fato saiu, só quando está paga: a simples paga pela saída.</param>
 /// <param name="DataEfetiva">A data em que saiu, só quando está paga.</param>
 /// <param name="ValorCobrado">O valor da compra da fatura, só na despesa do cartão, que a compra cobra sem pagar.</param>
+/// <param name="IdTransacaoEstorno">A entrada da fatura que devolveu a compra, só na despesa do cartão estornada.</param>
 public sealed record class VincularTransacaoResponse(
     Guid IdDespesa,
     Guid? IdParcela,
@@ -12,4 +13,5 @@ public sealed record class VincularTransacaoResponse(
     decimal ValorProjetado,
     decimal? ValorEfetivo,
     DateOnly? DataEfetiva,
-    decimal? ValorCobrado);
+    decimal? ValorCobrado,
+    Guid? IdTransacaoEstorno);
