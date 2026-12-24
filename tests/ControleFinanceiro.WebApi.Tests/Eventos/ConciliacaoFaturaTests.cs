@@ -76,7 +76,7 @@ public sealed class ConciliacaoFaturaTests : IAsyncLifetime
     /// </summary>
     private async Task<Guid> ImportarComEstornoDaParcelaAsync(CadastrarUsuarioRequest cadastro, FaturaDeTeste cenario)
     {
-        Fatura fatura = cenario.ComEstornoIntegral(cenario.CompraParcelada);
+        FaturaOpenFinance fatura = cenario.ComEstornoIntegral(cenario.CompraParcelada);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverPendenciasFaturaAsync(idUsuario, fatura);
         await _api.ProcessarOutboxAsync();

@@ -20,9 +20,9 @@ public sealed class FaturasNaoImportadasServiceTests
         DiaVencimentoCartao dia,
         LancamentoCartao lancamento)
     {
-        Fatura fatura = cartao.FaturaCom(VencimentoFatura.Projetado(outroMes, dia), lancamento);
+        FaturaOpenFinance fatura = cartao.FaturaCom(VencimentoFatura.Projetado(outroMes, dia), lancamento);
 
-        IReadOnlyList<Fatura> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacao]);
+        IReadOnlyList<FaturaOpenFinance> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacao]);
 
         result.Should().Equal(fatura);
     }
@@ -33,9 +33,9 @@ public sealed class FaturasNaoImportadasServiceTests
         ImportacaoFatura importacao,
         LancamentoCartao lancamento)
     {
-        Fatura fatura = cartao.FaturaCom(importacao.Vencimento, lancamento);
+        FaturaOpenFinance fatura = cartao.FaturaCom(importacao.Vencimento, lancamento);
 
-        IReadOnlyList<Fatura> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacao]);
+        IReadOnlyList<FaturaOpenFinance> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacao]);
 
         result.Should().BeEmpty();
     }
@@ -49,9 +49,9 @@ public sealed class FaturasNaoImportadasServiceTests
         LancamentoCartao lancamento)
     {
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
-        Fatura fatura = outroFinal.FaturaCom(importacao.Vencimento, lancamento);
+        FaturaOpenFinance fatura = outroFinal.FaturaCom(importacao.Vencimento, lancamento);
 
-        IReadOnlyList<Fatura> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(outroFinal), [importacao]);
+        IReadOnlyList<FaturaOpenFinance> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(outroFinal), [importacao]);
 
         result.Should().BeEmpty();
     }
@@ -64,9 +64,9 @@ public sealed class FaturasNaoImportadasServiceTests
         DiaVencimentoCartao outroDia,
         LancamentoCartao lancamento)
     {
-        Fatura fatura = cartao.FaturaCom(VencimentoFatura.Projetado(mes, outroDia), lancamento);
+        FaturaOpenFinance fatura = cartao.FaturaCom(VencimentoFatura.Projetado(mes, outroDia), lancamento);
 
-        IReadOnlyList<Fatura> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacao]);
+        IReadOnlyList<FaturaOpenFinance> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacao]);
 
         result.Should().Equal(fatura);
     }
@@ -79,9 +79,9 @@ public sealed class FaturasNaoImportadasServiceTests
     {
         CartoesUsuario cartoesUsuario = cartao.MontarCartoesUsuario();
         cartoesUsuario.AlterarPapel(cartao, PapelCartao.Principal);
-        Fatura fatura = Fatura.Criar(cartao.Banco, importacao.Vencimento, fechamento: null, lancamentos: [], [pagamento]).Value;
+        FaturaOpenFinance fatura = FaturaOpenFinance.Criar(cartao.Banco, importacao.Vencimento, fechamento: null, lancamentos: [], [pagamento]).Value;
 
-        IReadOnlyList<Fatura> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartoesUsuario, [importacao]);
+        IReadOnlyList<FaturaOpenFinance> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartoesUsuario, [importacao]);
 
         result.Should().BeEmpty();
     }
@@ -94,15 +94,15 @@ public sealed class FaturasNaoImportadasServiceTests
         SufixoCartao sufixoSemCartao,
         LancamentoCartao lancamento)
     {
-        Fatura fatura = cartao.OutroFinal(sufixoSemCartao).FaturaCom(importacao.Vencimento, lancamento);
+        FaturaOpenFinance fatura = cartao.OutroFinal(sufixoSemCartao).FaturaCom(importacao.Vencimento, lancamento);
 
-        IReadOnlyList<Fatura> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacao]);
+        IReadOnlyList<FaturaOpenFinance> result = FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacao]);
 
         result.Should().Equal(fatura);
     }
 
     [Theory, VencimentoCicloCartaoAutoData]
-    public void Listar_Quando_ImportacaoDeOutroUsuario_Deve_LancarExcecao(Cartao cartao, ImportacaoFatura importacaoOutroUsuario, Fatura fatura)
+    public void Listar_Quando_ImportacaoDeOutroUsuario_Deve_LancarExcecao(Cartao cartao, ImportacaoFatura importacaoOutroUsuario, FaturaOpenFinance fatura)
     {
         Action act = () => FaturasNaoImportadasService.Listar(cartao.IdUsuario, [fatura], cartao.MontarCartoesUsuario(), [importacaoOutroUsuario]);
 
@@ -110,7 +110,7 @@ public sealed class FaturasNaoImportadasServiceTests
     }
 
     [Theory, VencimentoCicloCartaoAutoData]
-    public void Listar_Quando_CartoesDeOutroUsuario_Deve_LancarExcecao(Cartao cartaoOutroUsuario, Fatura fatura)
+    public void Listar_Quando_CartoesDeOutroUsuario_Deve_LancarExcecao(Cartao cartaoOutroUsuario, FaturaOpenFinance fatura)
     {
         Action act = () => FaturasNaoImportadasService.Listar(IdUsuario.FromNewVersion7Guid(), [fatura], cartaoOutroUsuario.MontarCartoesUsuario(), importacoesFatura: []);
 

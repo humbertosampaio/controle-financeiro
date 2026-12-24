@@ -54,9 +54,9 @@ public sealed class CicloFaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void Estimar_Deve_SerODiaMaisFrequenteDeCadaDataComOrigemOpenFinance(Fatura modelo)
+    public void Estimar_Deve_SerODiaMaisFrequenteDeCadaDataComOrigemOpenFinance(FaturaOpenFinance modelo)
     {
-        Fatura[] faturas =
+        FaturaOpenFinance[] faturas =
         [
             modelo.Em(new DateOnly(2026, 03, 10), new DateOnly(2026, 03, 02)),
             modelo.Em(new DateOnly(2026, 04, 13), new DateOnly(2026, 04, 03)),
@@ -71,9 +71,9 @@ public sealed class CicloFaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void Estimar_Quando_Empate_Deve_SerODiaDaDataMaisRecente(Fatura modelo)
+    public void Estimar_Quando_Empate_Deve_SerODiaDaDataMaisRecente(FaturaOpenFinance modelo)
     {
-        Fatura[] faturas =
+        FaturaOpenFinance[] faturas =
         [
             modelo.Em(new DateOnly(2026, 05, 12), new DateOnly(2026, 04, 28)),
             modelo.Em(new DateOnly(2026, 03, 10), new DateOnly(2026, 02, 28)),
@@ -87,9 +87,9 @@ public sealed class CicloFaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void Estimar_Quando_VencimentoDepoisDoDia28_Deve_SerODiaComoVeio(Fatura modelo)
+    public void Estimar_Quando_VencimentoDepoisDoDia28_Deve_SerODiaComoVeio(FaturaOpenFinance modelo)
     {
-        Fatura[] faturas = [modelo.Em(new DateOnly(2026, 03, 30), new DateOnly(2026, 03, 21))];
+        FaturaOpenFinance[] faturas = [modelo.Em(new DateOnly(2026, 03, 30), new DateOnly(2026, 03, 21))];
 
         CicloEstimado result = CicloFatura.Estimar(faturas);
 
@@ -97,9 +97,9 @@ public sealed class CicloFaturaTests
     }
 
     [Theory, DomainAutoData]
-    public void Estimar_Quando_FaturaSemFechamento_Deve_SerOPadrao(Fatura modelo)
+    public void Estimar_Quando_FaturaSemFechamento_Deve_SerOPadrao(FaturaOpenFinance modelo)
     {
-        Fatura[] faturas =
+        FaturaOpenFinance[] faturas =
         [
             modelo.Em(new DateOnly(2026, 03, 10), new DateOnly(2026, 03, 02)),
             modelo.Em(new DateOnly(2026, 04, 10), fechamento: null),
@@ -131,12 +131,12 @@ public sealed class CicloFaturaTests
 
 file static class FaturasCicloDeTeste
 {
-    extension(Fatura modelo)
+    extension(FaturaOpenFinance modelo)
     {
         /// <summary>A fatura com os lançamentos do modelo, no vencimento e no fechamento pedidos.</summary>
-        public Fatura Em(DateOnly vencimento, DateOnly? fechamento)
+        public FaturaOpenFinance Em(DateOnly vencimento, DateOnly? fechamento)
         {
-            return Fatura
+            return FaturaOpenFinance
                 .Criar(modelo.Banco, (VencimentoFatura)vencimento, fechamento, modelo.Lancamentos, pagamentosAnteriores: [])
                 .Value;
         }

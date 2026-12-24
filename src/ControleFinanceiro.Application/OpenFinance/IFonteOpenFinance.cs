@@ -38,7 +38,7 @@ public interface IFonteOpenFinance
     /// Cada fatura vem inteira: a que fechou ou começou antes do início do período fica de fora, e quem chama não precisa
     /// alinhar o início com um fechamento.
     /// </remarks>
-    Task<Result<IReadOnlyList<Fatura>, FalhaOpenFinance>> LerFaturasFechadasAsync(
+    Task<Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance>> LerFaturasFechadasAsync(
         CartaoOpenFinance cartao,
         Periodo periodo,
         CancellationToken cancellationToken);

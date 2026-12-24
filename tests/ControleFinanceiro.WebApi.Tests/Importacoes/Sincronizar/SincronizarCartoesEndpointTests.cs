@@ -79,7 +79,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
 
         SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
@@ -101,10 +101,10 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
         await _api.SincronizarComSucessoAsync(idUsuario);
-        Fatura seguinte = fatura.NaFaturaSeguinte();
+        FaturaOpenFinance seguinte = fatura.NaFaturaSeguinte();
         await _api.PluggySimulada.ResetarAsync();
         await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, completa, seguinte);
 
@@ -140,7 +140,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extrato);
         await _api.ResponderCartaoAsync(SincronizacaoExtensions.CriarCartaoOpenFinance(idCartaoPluggy, fatura.Banco, completa), completa);
@@ -193,7 +193,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         Guid idCartaoPluggy,
         Guid idOutroCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
         await _api.SincronizarComSucessoAsync(idUsuario);
         CartaoOpenFinance comPrincipalNovo = CartaoOpenFinance.Criar(
@@ -201,7 +201,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
             (ReferenciaOpenFinance)idCartaoPluggy.ToString(),
             sufixoPrincipalNovo,
             sufixosAdicionais: [fatura.SufixoVirtual]);
-        Fatura outroCartao = faturaOutroCartao.SemPagamentoFaturaAnterior();
+        FaturaOpenFinance outroCartao = faturaOutroCartao.SemPagamentoFaturaAnterior();
         CartaoOpenFinance outroCartaoSemPrincipal = CartaoOpenFinance.Criar(
             banco,
             (ReferenciaOpenFinance)idOutroCartaoPluggy.ToString(),
@@ -227,7 +227,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa);
         CartaoOpenFinance semPrincipal = CartaoOpenFinance.Criar(
@@ -254,7 +254,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         EstadoConexaoDeTeste autorizacaoExpirada = EstadoConexaoDeTeste.Atualizada with { Status = ItemStatus.LOGIN_ERROR };
         await _api.ResponderConexoesSemContasAsync(fatura.Banco);
@@ -293,7 +293,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura apenasVirtual = fatura.ApenasLancamentosFinal(fatura.SufixoVirtual);
+        FaturaOpenFinance apenasVirtual = fatura.ApenasLancamentosFinal(fatura.SufixoVirtual);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverBeneficiariosFaturaAsync(idUsuario, apenasVirtual);
         await _api.ResponderConexoesSemContasAsync(fatura.Banco);
@@ -316,7 +316,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura semPagamento = fatura.SemPagamentoFaturaAnterior();
+        FaturaOpenFinance semPagamento = fatura.SemPagamentoFaturaAnterior();
         Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, semPagamento);
 
         SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
@@ -358,7 +358,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
         await _api.SincronizarComSucessoAsync(idUsuario);
         CartaoOpenFinance comVirtualPrincipal = CartaoOpenFinance.Criar(
@@ -384,7 +384,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, completa);
 
@@ -421,7 +421,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
         await _api.SincronizarComSucessoAsync(idUsuario);
         Pagamento[] pagamentosAntes = ObterPagamentos((await _api.ObterParceladasAsync()).Single());
@@ -467,7 +467,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura comGemea = fatura.ComCompraParceladaGemea();
+        FaturaOpenFinance comGemea = fatura.ComCompraParceladaGemea();
         Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, comGemea);
 
         await _api.SincronizarComSucessoAsync(idUsuario);
@@ -483,7 +483,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         Guid idCartaoPluggy)
     {
-        Fatura completa = fatura.Completa();
+        FaturaOpenFinance completa = fatura.Completa();
         Guid idUsuario = await CadastrarEResponderCartaoAsync(cadastro, idCartaoPluggy, completa);
         Guid idOutroUsuario = await _api.CadastrarUsuarioAsync(cadastroOutroUsuario);
         await _api.ResolverBeneficiariosFaturaAsync(idOutroUsuario, completa);
@@ -554,10 +554,10 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
     /// O usuário cadastrado, com os beneficiários das <paramref name="faturas"/> e a Pluggy simulada trazendo o cartão
     /// delas, o físico como principal e o virtual como adicional.
     /// </summary>
-    private async Task<Guid> CadastrarEResponderCartaoAsync(CadastrarUsuarioRequest cadastro, Guid idCartaoPluggy, params Fatura[] faturas)
+    private async Task<Guid> CadastrarEResponderCartaoAsync(CadastrarUsuarioRequest cadastro, Guid idCartaoPluggy, params FaturaOpenFinance[] faturas)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        foreach (Fatura fatura in faturas)
+        foreach (FaturaOpenFinance fatura in faturas)
             await _api.ResolverBeneficiariosFaturaAsync(idUsuario, fatura);
 
         await _api.ResponderApenasCartaoAsync(idCartaoPluggy, faturas[0].Banco, faturas);

@@ -21,9 +21,9 @@ public static class FaturasNaoImportadasService
     /// importação, e a fatura que só tem finais assim é nova.
     /// </remarks>
     /// <exception cref="ArgumentException">Quando os cartões ou uma importação são de outro usuário.</exception>
-    public static IReadOnlyList<Fatura> Listar(
+    public static IReadOnlyList<FaturaOpenFinance> Listar(
         IdUsuario idUsuario,
-        IEnumerable<Fatura> faturas,
+        IEnumerable<FaturaOpenFinance> faturas,
         CartoesUsuario cartoesUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura)
     {

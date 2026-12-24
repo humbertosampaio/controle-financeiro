@@ -213,7 +213,7 @@ public sealed class CartoesUsuarioTests
     [Theory, DomainAutoData]
     public void AlterarCicloFatura_Quando_FinaisDaMesmaFaturaDaFonte_Deve_TrocarOCicloEAOrigemEmTodos(
         IdUsuario idUsuario,
-        Fatura fatura,
+        FaturaOpenFinance fatura,
         ReferenciaOpenFinance referencia,
         SufixoCartao sufixoPrincipal,
         CicloFatura outroCiclo)
@@ -369,7 +369,7 @@ public sealed class CartoesUsuarioTests
     {
         Cartao segundo = primeiro.OutroFinal(outroSufixo);
         CartoesUsuario sut = segundo.MontarCartoesUsuario(primeiro);
-        Fatura fatura = FaturaCom(primeiro.Banco, lancamento, primeiro.Sufixo, segundo.Sufixo, primeiro.Sufixo);
+        FaturaOpenFinance fatura = FaturaCom(primeiro.Banco, lancamento, primeiro.Sufixo, segundo.Sufixo, primeiro.Sufixo);
 
         Result<CartoesFatura, Erro> result = sut.ObterOuCriarCartoesFatura(SemFinais(primeiro.Banco, referencia), fatura, CicloCartoesNovos);
 
@@ -492,7 +492,7 @@ public sealed class CartoesUsuarioTests
         LancamentoCartao lancamento)
     {
         CartoesUsuario sut = new(idUsuario, cartoes: []);
-        Fatura fatura = FaturaCom(banco, lancamento, sufixo);
+        FaturaOpenFinance fatura = FaturaCom(banco, lancamento, sufixo);
         Cartao cartao = sut.ObterOuCriarCartoesFatura(SemFinais(banco, referencia), fatura, CicloCartoesNovos).Value.Cartoes[0];
         CartaoOpenFinance fonte = CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal: null, [sufixo]);
 
@@ -513,7 +513,7 @@ public sealed class CartoesUsuarioTests
         Cartao adicional = principal.OutroFinal(sufixoAdicional);
         CartoesUsuario sut = principal.MontarCartoesUsuario(adicional);
         sut.AlterarPapel(principal, PapelCartao.Principal);
-        Fatura fatura = FaturaCom(principal.Banco, [pagamento], lancamento, sufixoAdicional);
+        FaturaOpenFinance fatura = FaturaCom(principal.Banco, [pagamento], lancamento, sufixoAdicional);
 
         Result<CartoesFatura, Erro> result = sut.ObterOuCriarCartoesFatura(SemFinais(principal.Banco, referencia), fatura, CicloCartoesNovos);
 
@@ -532,7 +532,7 @@ public sealed class CartoesUsuarioTests
     {
         CartoesUsuario sut = principal.MontarCartoesUsuario();
         sut.AlterarPapel(principal, PapelCartao.Principal);
-        Fatura fatura = FaturaCom(principal.Banco, [pagamento], lancamento, principal.Sufixo);
+        FaturaOpenFinance fatura = FaturaCom(principal.Banco, [pagamento], lancamento, principal.Sufixo);
 
         Result<CartoesFatura, Erro> result = sut.ObterOuCriarCartoesFatura(SemFinais(principal.Banco, referencia), fatura, CicloCartoesNovos);
 
@@ -548,7 +548,7 @@ public sealed class CartoesUsuarioTests
     {
         CartoesUsuario sut = cartao.MontarCartoesUsuario();
         sut.AlterarPapel(cartao, PapelCartao.Adicional);
-        Fatura fatura = FaturaCom(cartao.Banco, [pagamento], lancamento, cartao.Sufixo);
+        FaturaOpenFinance fatura = FaturaCom(cartao.Banco, [pagamento], lancamento, cartao.Sufixo);
 
         Result<CartoesFatura, Erro> result = sut.ObterOuCriarCartoesFatura(SemFinais(cartao.Banco, referencia), fatura, CicloCartoesNovos);
 
@@ -598,7 +598,7 @@ public sealed class CartoesUsuarioTests
         Cartao adicional = principal.OutroFinal(sufixoAdicional);
         CartoesUsuario sut = principal.MontarCartoesUsuario(adicional);
         sut.AlterarPapel(principal, PapelCartao.Principal);
-        Fatura fatura = FaturaCom(principal.Banco, [pagamento], lancamento, sufixoAdicional, sufixoSemCartao);
+        FaturaOpenFinance fatura = FaturaCom(principal.Banco, [pagamento], lancamento, sufixoAdicional, sufixoSemCartao);
 
         IReadOnlyList<Cartao> result = sut.ListarCadastradosFatura(fatura);
 
@@ -615,7 +615,7 @@ public sealed class CartoesUsuarioTests
         Cartao adicional = principal.OutroFinal(sufixoAdicional);
         CartoesUsuario sut = principal.MontarCartoesUsuario(adicional);
         sut.AlterarPapel(principal, PapelCartao.Principal);
-        Fatura fatura = FaturaCom(principal.Banco, lancamento, sufixoAdicional);
+        FaturaOpenFinance fatura = FaturaCom(principal.Banco, lancamento, sufixoAdicional);
 
         IReadOnlyList<Cartao> result = sut.ListarCadastradosFatura(fatura);
 
@@ -671,16 +671,16 @@ public sealed class CartoesUsuarioTests
         CartaoOpenFinance.Criar(banco, referencia, sufixoPrincipal, sufixosAdicionais: []);
 
     /// <summary>A fatura com a compra em cada final, sem pagamento da fatura anterior.</summary>
-    private static Fatura FaturaCom(Banco banco, LancamentoCartao lancamento, params SufixoCartao[] sufixos) =>
+    private static FaturaOpenFinance FaturaCom(Banco banco, LancamentoCartao lancamento, params SufixoCartao[] sufixos) =>
         FaturaCom(banco, pagamentosAnteriores: [], lancamento, sufixos);
 
-    private static Fatura FaturaCom(
+    private static FaturaOpenFinance FaturaCom(
         Banco banco,
         PagamentoFaturaAnterior[] pagamentosAnteriores,
         LancamentoCartao lancamento,
         params SufixoCartao[] sufixos)
     {
-        return Fatura
+        return FaturaOpenFinance
             .Criar(
                 banco,
                 VencimentoFatura,

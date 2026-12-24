@@ -8,7 +8,7 @@ using Pluggy.SDK.Model;
 
 namespace ControleFinanceiro.Infrastructure.Pluggy;
 
-/// <summary>As <see cref="Fatura"/>s fechadas de um cartão, a partir das transações e das faturas que a Pluggy devolveu.</summary>
+/// <summary>As <see cref="FaturaOpenFinance"/>s fechadas de um cartão, a partir das transações e das faturas que a Pluggy devolveu.</summary>
 /// <remarks>
 /// O que se viu nas transações e nas faturas reais dos cartões do MeuPluggy (#29), e de que a leitura depende:
 /// <list type="bullet">
@@ -25,7 +25,7 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// adicionais.</item>
 /// <item>A identidade é composta, pela data, o valor, o <c>descriptionRaw</c> e a parcela.</item>
 /// <item>Toda fatura trouxe o <c>billClosingDate</c>, em UTC e com hora, e o dia dele vira o fechamento da
-/// <see cref="Fatura"/>, de onde a importação estima o ciclo dos cartões novos (<see cref="CicloFatura.Estimar"/>). A
+/// <see cref="FaturaOpenFinance"/>, de onde a importação estima o ciclo dos cartões novos (<see cref="CicloFatura.Estimar"/>). A
 /// fatura sem ele fica sem fechamento, e basta uma assim para o ciclo cair no padrão.</item>
 /// <item>O <c>/bills</c> lista as faturas fechadas do cartão sem filtro de data, numa página de 500 por padrão. A fatura começa
 /// no dia seguinte ao fechamento da anterior, a de maior fechamento antes do dela na lista: quando esse dia é antes do
@@ -48,14 +48,14 @@ public static class FaturasPluggy
     /// fatura que fechou ou começou antes do início do período fica de fora. Falha quando um <c>billId</c> não está nas
     /// <paramref name="faturas"/>, quando a fatura não tem vencimento ou quando uma transação não se lê.
     /// </summary>
-    public static Result<IReadOnlyList<Fatura>, FalhaOpenFinance> Criar(
+    public static Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> Criar(
         CartaoOpenFinance cartao,
         Periodo periodo,
         IEnumerable<Transaction> transacoes,
         IEnumerable<Bill> faturas)
     {
         Dictionary<string, Bill> faturasPorId = faturas.ToDictionary(f => f.Id);
-        List<Fatura> lidas = [];
+        List<FaturaOpenFinance> lidas = [];
 
         foreach (IGrouping<string, Transaction> transacoesFatura in TransacoesFaturasFechadas(periodo, transacoes).GroupBy(t => t.IdFatura))
         {
@@ -65,7 +65,7 @@ public static class FaturasPluggy
             if (fatura.FechouAntes(periodo) || fatura.ComecouAntes(periodo, faturasPorId.Values))
                 continue;
 
-            Result<Fatura, FalhaOpenFinance> lida = CriarFatura(cartao.Banco, fatura, transacoesFatura);
+            Result<FaturaOpenFinance, FalhaOpenFinance> lida = CriarFatura(cartao.Banco, fatura, transacoesFatura);
 
             if (lida.IsFailure)
                 return lida.Error;
@@ -79,7 +79,7 @@ public static class FaturasPluggy
     private static IEnumerable<Transaction> TransacoesFaturasFechadas(Periodo periodo, IEnumerable<Transaction> transacoes) =>
         transacoes.Where(t => t.EhEfetivada && t.PertenceFaturaFechada && t.LancadaEm(periodo));
 
-    private static Result<Fatura, FalhaOpenFinance> CriarFatura(Banco banco, Bill fatura, IEnumerable<Transaction> transacoes)
+    private static Result<FaturaOpenFinance, FalhaOpenFinance> CriarFatura(Banco banco, Bill fatura, IEnumerable<Transaction> transacoes)
     {
         if (fatura.DataVencimento is not DateOnly vencimento)
             return FalhasPluggy.RespostaInvalida("Uma fatura fechada da Pluggy não tem vencimento.");
@@ -108,7 +108,7 @@ public static class FaturasPluggy
             lancamentos.Add(lancamento.Value);
         }
 
-        return Fatura
+        return FaturaOpenFinance
             .Criar(banco, (VencimentoFatura)vencimento, fatura.DataFechamento, lancamentos, pagamentosAnteriores)
             .MapError(FalhasPluggy.RespostaInvalida);
     }

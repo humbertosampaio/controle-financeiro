@@ -23,9 +23,9 @@ public static class CartoesDeTeste
         public Cartao OutroFinal(SufixoCartao sufixo, CicloFatura ciclo) => cartao.Copiar(cartao.Banco, sufixo, ciclo, PapelCartao.Adicional);
 
         /// <summary>A fatura do banco do cartão, com o vencimento e os lançamentos pedidos, todos no final dele.</summary>
-        public Fatura FaturaCom(VencimentoFatura vencimento, params LancamentoCartao[] lancamentos)
+        public FaturaOpenFinance FaturaCom(VencimentoFatura vencimento, params LancamentoCartao[] lancamentos)
         {
-            return Fatura
+            return FaturaOpenFinance
                 .Criar(
                     cartao.Banco,
                     vencimento,

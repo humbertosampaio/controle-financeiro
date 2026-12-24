@@ -10,7 +10,7 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes;
 /// Uma fatura de dois cartões, montada pelo AutoFixture a partir de lançamentos gerados, com um papel para cada um. O
 /// cartão físico, o principal, traz duas compras à vista e uma compra parcelada; o virtual, uma compra à vista, uma compra
 /// que se repete e um estorno. À parte, o pagamento da fatura anterior, no final do físico. O construtor só ajusta o que a fatura exige: o sinal de cada papel e as
-/// datas, para que o vencimento feche com as compras (<see cref="Fatura.ConferirVencimento"/>), e tira a categoria do banco,
+/// datas, para que o vencimento feche com as compras (<see cref="FaturaOpenFinance.ConferirVencimento"/>), e tira a categoria do banco,
 /// que a Pluggy não traz.
 /// </summary>
 /// <remarks>
@@ -115,19 +115,19 @@ public sealed class FaturaDeTeste
             sufixoFisico);
     }
 
-    public Fatura Completa() => Montar(Lancamentos(CompraParcelada));
+    public FaturaOpenFinance Completa() => Montar(Lancamentos(CompraParcelada));
 
     /// <summary>
     /// A fatura do mês seguinte ao do <see cref="Vencimento"/>, no mesmo dia, com os lançamentos da completa e a compra
     /// parcelada na <see cref="ParcelaSeguinte"/>, como o banco que repete na fatura seguinte o que a anterior já trazia.
     /// </summary>
-    public Fatura NaFaturaSeguinte() => MontarSeguinte(Lancamentos(NaParcelaSeguinte(CompraParcelada)));
+    public FaturaOpenFinance NaFaturaSeguinte() => MontarSeguinte(Lancamentos(NaParcelaSeguinte(CompraParcelada)));
 
     /// <summary>
     /// Como a outra, com o texto da compra parcelada trocado pelo <paramref name="outroTexto"/>, como o banco que troca o
     /// texto da mesma compra entre faturas.
     /// </summary>
-    public Fatura NaFaturaSeguinte(TextoObrigatorio outroTexto)
+    public FaturaOpenFinance NaFaturaSeguinte(TextoObrigatorio outroTexto)
     {
         LancamentoCartao comOutroTexto = CompraParcelada.ComTextos(outroTexto, CompraParcelada.Contraparte);
 
@@ -135,29 +135,29 @@ public sealed class FaturaDeTeste
     }
 
     /// <summary>A fatura completa sem o <see cref="PagamentoFaturaAnterior"/>, como a primeira fatura do cartão.</summary>
-    public Fatura SemPagamentoFaturaAnterior() => Fatura.Criar(Banco, Vencimento, Fechamento, Lancamentos(CompraParcelada), pagamentosAnteriores: []).Value;
+    public FaturaOpenFinance SemPagamentoFaturaAnterior() => FaturaOpenFinance.Criar(Banco, Vencimento, Fechamento, Lancamentos(CompraParcelada), pagamentosAnteriores: []).Value;
 
     /// <summary>A fatura só com o <see cref="PagamentoFaturaAnterior"/>, sem compras, como a de um mês sem uso do cartão.</summary>
-    public Fatura ApenasPagamentoFaturaAnterior() => Montar([]);
+    public FaturaOpenFinance ApenasPagamentoFaturaAnterior() => Montar([]);
 
     /// <summary>
     /// A fatura completa vencendo no <see cref="VencimentoEmpurrado"/>, como o banco que empurra o vencimento de um fim de
     /// semana ou feriado para o dia útil seguinte.
     /// </summary>
-    public Fatura ComVencimentoEmpurrado() => Fatura.Criar(Banco, VencimentoEmpurrado, Fechamento, Lancamentos(CompraParcelada), [PagamentoFaturaAnterior]).Value;
+    public FaturaOpenFinance ComVencimentoEmpurrado() => FaturaOpenFinance.Criar(Banco, VencimentoEmpurrado, Fechamento, Lancamentos(CompraParcelada), [PagamentoFaturaAnterior]).Value;
 
     /// <summary>A fatura só com os lançamentos de um cartão, como a de um cartão importada à parte.</summary>
-    public Fatura ApenasLancamentosFinal(SufixoCartao sufixo) =>
+    public FaturaOpenFinance ApenasLancamentosFinal(SufixoCartao sufixo) =>
         Montar(Lancamentos(CompraParcelada).Where(l => l.SufixoCartao == sufixo));
 
     /// <summary>A fatura com duas compras idênticas parceladas: a <see cref="CompraParcelada"/> vem duas vezes.</summary>
-    public Fatura ComCompraParceladaGemea() =>
+    public FaturaOpenFinance ComCompraParceladaGemea() =>
         Montar([.. Lancamentos(CompraParcelada), LancamentoFatura.Criar(CompraParcelada, SufixoFisico)]);
 
     /// <summary>
     /// Como a outra, com a gêmea no <paramref name="outroTexto"/> e com o dobro do valor da <see cref="CompraParcelada"/>.
     /// </summary>
-    public Fatura ComCompraParceladaGemea(TextoObrigatorio outroTexto)
+    public FaturaOpenFinance ComCompraParceladaGemea(TextoObrigatorio outroTexto)
     {
         LancamentoCartao gemea = CompraParcelada
             .NoCartaoComValor(CompraParcelada.Valor * 2)
@@ -170,7 +170,7 @@ public sealed class FaturaDeTeste
     /// A fatura completa com o <see cref="MontarEstornoIntegral"/> da <paramref name="compra"/>, uma das que não se repetem,
     /// no cartão dela. O <see cref="Estorno"/> da completa, sem relação com compra nenhuma, continua sem cobrança.
     /// </summary>
-    public Fatura ComEstornoIntegral(LancamentoCartao compra)
+    public FaturaOpenFinance ComEstornoIntegral(LancamentoCartao compra)
     {
         LancamentoFatura[] lancamentos = Lancamentos(CompraParcelada);
         SufixoCartao sufixoCompra = lancamentos.Single(l => l.Lancamento == compra).SufixoCartao;
@@ -182,7 +182,7 @@ public sealed class FaturaDeTeste
     /// A <see cref="NaFaturaSeguinte()"/> com mais uma compra do cartão físico, a <paramref name="compra"/>, e o
     /// <see cref="MontarEstornoIntegral"/> dela.
     /// </summary>
-    public Fatura NaFaturaSeguinteComCompraEstornada(LancamentoCartao compra)
+    public FaturaOpenFinance NaFaturaSeguinteComCompraEstornada(LancamentoCartao compra)
     {
         LancamentoFatura[] lancamentos = Lancamentos(NaParcelaSeguinte(CompraParcelada));
 
@@ -213,10 +213,10 @@ public sealed class FaturaDeTeste
         ];
     }
 
-    private Fatura Montar(IEnumerable<LancamentoFatura> lancamentos) => Fatura.Criar(Banco, Vencimento, Fechamento, lancamentos, [PagamentoFaturaAnterior]).Value;
+    private FaturaOpenFinance Montar(IEnumerable<LancamentoFatura> lancamentos) => FaturaOpenFinance.Criar(Banco, Vencimento, Fechamento, lancamentos, [PagamentoFaturaAnterior]).Value;
 
-    private Fatura MontarSeguinte(IEnumerable<LancamentoFatura> lancamentos) =>
-        Fatura.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Fechamento.AddMonths(1), lancamentos, [PagamentoFaturaAnterior]).Value;
+    private FaturaOpenFinance MontarSeguinte(IEnumerable<LancamentoFatura> lancamentos) =>
+        FaturaOpenFinance.Criar(Banco, (VencimentoFatura)Vencimento.Value.AddMonths(1), Fechamento.AddMonths(1), lancamentos, [PagamentoFaturaAnterior]).Value;
 
     private LancamentoCartao NaParcelaSeguinte(LancamentoCartao parcelada) =>
         Remontar(parcelada.NaFatura(parcelada.Data, ParcelaSeguinte));

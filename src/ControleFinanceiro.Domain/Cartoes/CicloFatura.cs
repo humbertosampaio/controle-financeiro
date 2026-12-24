@@ -40,7 +40,7 @@ public sealed class CicloFatura : ValueObject
     /// faturas, ou com alguma sem o fechamento, é o <see cref="Padrao"/>.
     /// </summary>
     /// <param name="faturas">As faturas do cartão, sem repetidas.</param>
-    public static CicloEstimado Estimar(IReadOnlyCollection<Fatura> faturas)
+    public static CicloEstimado Estimar(IReadOnlyCollection<FaturaOpenFinance> faturas)
     {
         if (faturas.Count == 0 || faturas.Any(fatura => fatura.Fechamento is null))
             return new CicloEstimado(Padrao, OrigemCicloFatura.Padrao);

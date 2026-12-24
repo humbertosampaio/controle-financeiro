@@ -6,16 +6,18 @@ using ControleFinanceiro.Domain.Transacoes;
 namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
-/// A fatura fechada de um cartão: o banco, a data de vencimento e a de fechamento, os lançamentos na ordem da fonte, cada um com o
-/// final do cartão que fez a compra, e o pagamento da fatura anterior, à parte. Uma fatura traz vários finais (o cartão
-/// físico e o virtual), e cada final é um cartão. Do cartão, só o final: o número completo e o titular não entram nela.
+/// A fatura fechada de um cartão como o Open Finance a informa: o banco, a data de vencimento e a de fechamento, os
+/// lançamentos na ordem da fonte, cada um com o final do cartão que fez a compra, e o pagamento da fatura anterior, à
+/// parte. Uma fatura traz vários finais (o cartão físico e o virtual), e cada final é um cartão. Do cartão, só o final: o
+/// número completo e o titular não entram nela. A fatura com os cartões cadastrados do usuário é a
+/// <see cref="FaturaCartao"/> (<see cref="CartoesUsuario.ObterFaturaCartao"/>).
 /// </summary>
 /// <remarks>
 /// O vencimento vem da fonte. A fatura não declara período nem saldo. O período de cada cartão, e o da fatura inteira,
 /// vai da menor à maior data de compra, e a parcela de uma compra antiga traz a data da compra original, então ele pode
 /// cobrir vários meses.
 /// </remarks>
-public sealed class Fatura : ValueObject
+public sealed class FaturaOpenFinance : ValueObject
 {
     /// <summary>
     /// Quantos meses, no máximo, a parcela de uma compra que a fatura traz vence depois do mês da compra, contada a partir
@@ -46,7 +48,7 @@ public sealed class Fatura : ValueObject
     /// </summary>
     public IReadOnlyList<SufixoCartao> Sufixos => _sufixos;
 
-    private Fatura(
+    private FaturaOpenFinance(
         Banco banco,
         VencimentoFatura vencimento,
         DateOnly? fechamento,
@@ -68,7 +70,7 @@ public sealed class Fatura : ValueObject
     /// Falha quando a fatura não traz lançamento nem pagamento da fatura anterior. A que só traz o pagamento, de um mês
     /// sem compras, é uma fatura.
     /// </summary>
-    public static Result<Fatura> Criar(
+    public static Result<FaturaOpenFinance> Criar(
         Banco banco,
         VencimentoFatura vencimento,
         DateOnly? fechamento,
@@ -80,7 +82,7 @@ public sealed class Fatura : ValueObject
 
         return Result.SuccessIf(
             lancamentosFatura.Count > 0 || pagamentosFatura.Count > 0,
-            value: new Fatura(banco, vencimento, fechamento, lancamentosFatura, pagamentosFatura),
+            value: new FaturaOpenFinance(banco, vencimento, fechamento, lancamentosFatura, pagamentosFatura),
             "A fatura não traz lançamentos nem o pagamento da fatura anterior.");
     }
 

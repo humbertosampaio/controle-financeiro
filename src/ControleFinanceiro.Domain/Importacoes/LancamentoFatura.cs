@@ -4,7 +4,7 @@ using ControleFinanceiro.Domain.Transacoes;
 namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
-/// Um lançamento da fatura com o final do cartão que fez a compra. O final só serve para a <see cref="Fatura"/>
+/// Um lançamento da fatura com o final do cartão que fez a compra. O final só serve para a <see cref="FaturaOpenFinance"/>
 /// separar os lançamentos por cartão e não é gravado na transação, que guarda o id do cartão.
 /// </summary>
 public sealed class LancamentoFatura : ValueObject

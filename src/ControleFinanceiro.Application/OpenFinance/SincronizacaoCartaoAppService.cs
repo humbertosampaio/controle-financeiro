@@ -68,15 +68,15 @@ public sealed class SincronizacaoCartaoAppService
         IdUsuario idUsuario,
         CartaoOpenFinance cartao,
         Periodo periodo,
-        IReadOnlyList<Fatura> faturas,
+        IReadOnlyList<FaturaOpenFinance> faturas,
         CancellationToken ct)
     {
         CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
         IReadOnlyList<ImportacaoFatura> importacoesFatura = await _importacaoFaturaRepository.ListarAsync(ct);
-        IReadOnlyList<Fatura> novas = FaturasNaoImportadasService.Listar(idUsuario, faturas, cartoes, importacoesFatura);
+        IReadOnlyList<FaturaOpenFinance> novas = FaturasNaoImportadasService.Listar(idUsuario, faturas, cartoes, importacoesFatura);
         List<FaturaSincronizadaDto> sincronizadas = [];
 
-        foreach (Fatura fatura in novas)
+        foreach (FaturaOpenFinance fatura in novas)
         {
             Result<FaturaImportadaDto, RecusaOrigemDto> importacao = await ImportarFaturaAsync(idUsuario, cartao, faturas, fatura, ct);
             sincronizadas.Add(new FaturaSincronizadaDto(fatura.Vencimento, importacao));
@@ -89,8 +89,8 @@ public sealed class SincronizacaoCartaoAppService
     private async Task<Result<FaturaImportadaDto, RecusaOrigemDto>> ImportarFaturaAsync(
         IdUsuario idUsuario,
         CartaoOpenFinance cartao,
-        IReadOnlyList<Fatura> faturas,
-        Fatura fatura,
+        IReadOnlyList<FaturaOpenFinance> faturas,
+        FaturaOpenFinance fatura,
         CancellationToken ct)
     {
         await using IUnitOfWorkTransaction transacao = await _unitOfWork.BeginTransactionAsync(ct);

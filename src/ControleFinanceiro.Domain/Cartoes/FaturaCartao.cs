@@ -6,7 +6,8 @@ namespace ControleFinanceiro.Domain.Cartoes;
 
 /// <summary>
 /// A fatura de um mês de vencimento: os cartões que saem nela, pela regra do <see cref="Cartao.EhDaMesmaFaturaQue"/>,
-/// como os finais do C6, o banco e o vencimento, que são os mesmos para todos eles.
+/// como os finais do C6, o banco e o vencimento, que são os mesmos para todos eles. Existe também sem importação, com o
+/// vencimento projetado, e não traz lançamentos: quem os traz é a <see cref="Importacoes.FaturaOpenFinance"/>, lida da fonte.
 /// </summary>
 public sealed class FaturaCartao : ValueObject
 {

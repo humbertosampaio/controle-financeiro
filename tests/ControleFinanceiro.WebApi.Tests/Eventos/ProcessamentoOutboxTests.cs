@@ -336,7 +336,7 @@ public sealed class ProcessamentoOutboxTests : IAsyncLifetime
     /// </summary>
     private async Task<Guid[]> ImportarFaturasAsync(FaturaDeTeste cenario, params CadastrarUsuarioRequest[] cadastros)
     {
-        Fatura fatura = cenario.Completa();
+        FaturaOpenFinance fatura = cenario.Completa();
         List<Guid> idsUsuarios = [];
         foreach (CadastrarUsuarioRequest cadastro in cadastros)
         {
