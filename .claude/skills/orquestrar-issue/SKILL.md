@@ -89,6 +89,8 @@ Do relatório, leia a conclusão, os gates, os desvios, as perguntas ao dono e o
 
 Algo errado volta **para a mesma sessão**, por `SendMessage` com o id `local_…` dela, dizendo o que não bateu. A orquestradora não corrige: a sessão corrige, atualiza o relatório e manda outra mensagem curta.
 
+Com a conferência em ordem e a etapa registrada na Execução, arquive a sessão filha (`mcp__ccd_session_mgmt__archive_session`, com o id `local_…` dela): o dono pediu isso em regra, e o relatório já está no arquivo e no plano. Se ela roda num worktree, copie antes os relatórios dele (`.claude/relatorios/<m>-*.md`) para a mesma pasta do checkout original: eles estão fora do git e podem se perder ao arquivar. Se o app não deixar arquivar agora (a sessão ainda está trabalhando, ou a chamada é recusada), arquive-a no turno em que iniciar a próxima sessão, antes do `start_session`.
+
 ## 7. Registrar na Execução
 
 Na Execução do comentário do plano só a orquestradora escreve, e o desenho acima dela nunca muda. Edite só o que vem depois de `## Execução`, num arquivo do diretório temporário da sessão:
@@ -114,7 +116,7 @@ O relatório do fechamento fica em `.claude/relatorios/<m>-fechamento.md`. Com o
 gh pr view <p> --json state,mergeCommit --jq '.state, .mergeCommit.oid'
 ```
 
-Com `MERGED` e o hash do relatório, marque o fechamento na Execução, troque os commits das etapas pelos que o relatório lista como entraram na `main` (casando pelo assunto), acrescente aos Desvios os que ele traz, registre os commits da seção Refino dele e siga para a próxima sub-issue.
+Com `MERGED` e o hash do relatório, marque o fechamento na Execução, troque os commits das etapas pelos que o relatório lista como entraram na `main` (casando pelo assunto), acrescente aos Desvios os que ele traz, registre os commits da seção Refino dele, arquive a sessão de fechamento como na seção 6 e siga para a próxima sub-issue.
 
 Com o fechamento `parado em <passo>`, confira em `list_sessions` (`linked: true`) que a sessão anterior parou (ela grava o relatório também enquanto espera o dono) e inicie outra sessão de fechamento como na seção 5, com o mesmo prompt: ela retoma pelo relatório, como no [Estado do fechamento](../revisar-mudanca/SKILL.md#estado-do-fechamento).
 
