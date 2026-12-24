@@ -224,7 +224,7 @@ public sealed class VinculoParaModeloTests
         resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"LOJA {documentos.Mascarado(forma)}");
     }
 
-    // O Reais formata com espaço não separável, e o resumo volta ao servidor nos argumentos da confirmação.
+    // O resumo volta ao servidor nos argumentos da confirmação, e o cliente pode trocar um espaço por outro.
     [Theory, UsuarioUnicoAutoData]
     public void Resumo_Deve_TerSoEspacosComuns(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
