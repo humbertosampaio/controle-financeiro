@@ -35,7 +35,7 @@ public sealed class DiferencaTotalFatura : ValueObject
     public bool EhFalta => Valor > 0;
 
     /// <summary>O tamanho da diferença, sem o sentido, que é do <see cref="EhFalta"/>.</summary>
-    public ReaisPositivo ValorAbsoluto => (ReaisPositivo)decimal.Abs(Valor);
+    public ReaisPositivo ValorAbsoluto => Valor.Absoluto;
 
     /// <summary>O aviso para o usuário e para o modelo, com o total cobrado e a diferença.</summary>
     public string Aviso =>

@@ -139,6 +139,22 @@ public sealed class ReaisTests
     }
 
     [Theory, DomainAutoData]
+    public void Absoluto_Quando_ValorPositivo_Deve_SerOMesmoValor(ReaisPositivo valor)
+    {
+        Reais reais = valor.Value;
+
+        reais.Absoluto.Should().Be(valor);
+    }
+
+    [Theory, DomainAutoData]
+    public void Absoluto_Quando_ValorNegativo_Deve_TirarOSinal(ReaisPositivo valor)
+    {
+        Reais negativo = -valor;
+
+        negativo.Absoluto.Should().Be(valor);
+    }
+
+    [Theory, DomainAutoData]
     public void ComoPositivo_Quando_ValorNaoNegativo_Deve_TerOMesmoValor(ReaisPositivo valor)
     {
         Reais reais = valor.Value;
