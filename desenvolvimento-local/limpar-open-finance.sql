@@ -1,10 +1,11 @@
 -- Apaga o que o Open Finance traz e o que nasce dele, para sincronizar do zero: como rodar em ambiente-local.md.
--- Sai: contas, importações, transações, os vínculos e as cobranças ligados a elas, as despesas adiadas e parceladas
--- nascidas das faturas e as mensagens do outbox.
+-- Sai: contas, importações, transações, os vínculos e as cobranças ligados a elas, as transferências próprias entre elas,
+-- inclusive as desfeitas, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox.
 -- Fica: usuários e descontos salariais, cartões, beneficiários e categorias com os aliases, despesas recorrentes e as
 -- despesas geradas por elas, pendentes de novo, sem vínculo nem cobrança.
 -- Ordem pelas FKs da Persistence: as despesas deixam de apontar para transacoes antes de as transações saírem;
--- transacoes sai antes de importacoes e de contas; pagamentos_fatura_anterior sai antes de importacoes.
+-- transacoes sai antes de importacoes e de contas, e leva as transferencias_proprias pela FK em cascata;
+-- pagamentos_fatura_anterior sai antes de importacoes.
 -- Rodar com psql -v ON_ERROR_STOP=1: qualquer erro desfaz tudo.
 
 BEGIN;

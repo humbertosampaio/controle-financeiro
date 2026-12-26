@@ -56,7 +56,7 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
 
 ## Recomeçar do zero
 
-Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, os vínculos e as cobranças ligados a elas, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox. Ficam o usuário, os cartões, os beneficiários e as categorias com os aliases, as despesas recorrentes e as geradas por elas, pendentes de novo. A sincronização acha os cartões cadastrados pelo final e só cria os que faltam. Os comandos rodam da raiz do repositório.
+Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, os vínculos e as cobranças ligados a elas, as transferências próprias entre elas, inclusive as desfeitas, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox. Ficam o usuário, os cartões, os beneficiários e as categorias com os aliases, as despesas recorrentes e as geradas por elas, pendentes de novo. A sincronização acha os cartões cadastrados pelo final e só cria os que faltam. Os comandos rodam da raiz do repositório.
 
 1. **Backup do banco** em `dados/`, com o AppHost rodando (o container do Postgres se chama `database`):
 
@@ -94,7 +94,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
    docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD pg_restore -U postgres -d controlefinanceiro --clean --if-exists --single-transaction /tmp/$arquivo"
    ```
 
-5. **Worker** de pé (o AppHost o sobe), para tratar as mensagens do outbox que a sincronização deixou, entre elas a conciliação das parcelas e dos estornos das faturas.
+5. **Worker** de pé (o AppHost o sobe), para tratar as mensagens do outbox que a sincronização deixou, entre elas a conciliação das parcelas e dos estornos das faturas e a identificação das transferências próprias.
 6. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta, inclusive os candidatos a pagamento da fatura sincronizada.
 
 O gabarito da [avaliação do agente](../docs/agente-conciliacao.md#avaliar-a-taxa-de-acerto) são os vínculos confirmados, que a limpeza apaga: refaça os vínculos das despesas geradas pelas recorrentes antes de avaliar de novo.
