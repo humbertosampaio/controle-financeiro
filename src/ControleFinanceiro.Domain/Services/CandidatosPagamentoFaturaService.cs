@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -104,16 +105,13 @@ public static class CandidatosPagamentoFaturaService
     /// <summary>Os pares em que a fatura aceita só aquela saída e a saída só cabe naquela fatura.</summary>
     private static CandidatoPagamentoFatura[] Emparelhar(FaturaCartaoAberta[] faturas, TransacaoConta[] saidas)
     {
-        (FaturaCartaoAberta Fatura, TransacaoConta Saida)[] pares = faturas
+        IEnumerable<(FaturaCartaoAberta Fatura, TransacaoConta Saida)> paresPossiveis = faturas
             .SelectMany(fatura => saidas
                 .Where(saida => fatura.AceitaPagamento(saida.ValorAbsoluto, saida.Data))
-                .Select(saida => (Fatura: fatura, Saida: saida)))
-            .ToArray();
+                .Select(saida => (Fatura: fatura, Saida: saida)));
 
-        return pares
-            .Where(par => pares.Count(outro => outro.Fatura == par.Fatura) == 1)
-            .Where(par => pares.Count(outro => outro.Saida.Id == par.Saida.Id) == 1)
-            .Select(par => new CandidatoPagamentoFatura(par.Saida.Id, par.Fatura))
+        return new ParesUnicos<FaturaCartaoAberta, TransacaoConta>(paresPossiveis)
+            .Select(((FaturaCartaoAberta Fatura, TransacaoConta Saida) par) => new CandidatoPagamentoFatura(par.Saida.Id, par.Fatura))
             .ToArray();
     }
 }
