@@ -1,0 +1,70 @@
+using ControleFinanceiro.Domain.Contas;
+using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
+using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared;
+
+namespace ControleFinanceiro.Domain.Tests.Transferencias;
+
+/// <summary>
+/// As transações de duas contas de um usuário, as transferências dele e o <see cref="CandidatosTransferenciaPropriaService"/>
+/// sobre elas. A mesma linha enviada e recebida é a mesma transferência, vista pelos dois bancos.
+/// </summary>
+public sealed class CenarioTransferencia
+{
+    private readonly Usuario _usuario;
+    private readonly TransacoesDeTeste _contaOrigem;
+    private readonly TransacoesDeTeste _contaDestino;
+    private readonly List<TransacaoConta> _importadas = [];
+
+    public TransferenciasProprias Transferencias { get; }
+
+    public CenarioTransferencia(Usuario usuario, TransacoesDeTeste contaOrigem, ContaBancaria contaDestino)
+    {
+        _usuario = usuario;
+        _contaOrigem = contaOrigem;
+        _contaDestino = contaOrigem.CopiarParaConta(contaDestino);
+        Transferencias = new TransferenciasProprias(usuario.Id, transferencias: []);
+    }
+
+    /// <summary>A mesma linha com o nome do usuário no texto.</summary>
+    public LancamentoConta Nomear(LancamentoConta linha) =>
+        linha.ComTextos((TextoObrigatorio)$"PIX {_usuario.Nome}", contraparte: null);
+
+    /// <summary>A mesma linha com o nome do usuário apenas na contraparte.</summary>
+    public LancamentoConta NomearContraparte(LancamentoConta linha) => linha.ComTextos(linha.Descricao, _usuario.Nome);
+
+    /// <summary>Importa a linha como saída da conta de origem.</summary>
+    public TransacaoConta Enviar(LancamentoConta linha) => Guardar(_contaOrigem.DaConta(MontarSaida(linha)));
+
+    /// <summary>Importa, na conta de destino, a entrada da linha enviada, na mesma data.</summary>
+    public TransacaoConta Receber(LancamentoConta linha) => Receber(linha, diasDepois: 0);
+
+    /// <summary>Como o outro, com a entrada tantos dias depois da linha enviada.</summary>
+    public TransacaoConta Receber(LancamentoConta linha, int diasDepois) =>
+        Guardar(_contaDestino.DaConta(MontarSaida(linha).MontarEntradaTransferencia(diasDepois)));
+
+    /// <summary>Envia e recebe a linha com o nome do usuário, e registra a transferência, a única conclusiva.</summary>
+    public TransferenciaPropria Transferir(LancamentoConta linha)
+    {
+        LancamentoConta linhaComNome = Nomear(linha);
+        Enviar(linhaComNome);
+        Receber(linhaComNome);
+
+        return Transferencias.RegistrarConclusivas(Apontar()).Single();
+    }
+
+    public IReadOnlyList<CandidatoTransferenciaPropria> Apontar(params Despesa[] despesasPagas) =>
+        CandidatosTransferenciaPropriaService.Apontar(_usuario, _importadas, despesasPagas, Transferencias);
+
+    private static LancamentoConta MontarSaida(LancamentoConta linha) => linha.SemCategoria().ComoSaida();
+
+    private TransacaoConta Guardar(TransacaoConta transacao)
+    {
+        _importadas.Add(transacao);
+        return transacao;
+    }
+}

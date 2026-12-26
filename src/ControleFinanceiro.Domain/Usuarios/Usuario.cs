@@ -11,6 +11,9 @@ public readonly partial struct IdUsuario
 
 public sealed class Usuario : AggregateRoot<IdUsuario>
 {
+    /// <summary>Com menos palavras, o nome não identifica o usuário: um primeiro nome sozinho pode ser de qualquer pessoa.</summary>
+    private const int QuantidadeMinimaPalavrasNome = 2;
+
     public TextoObrigatorio Nome { get; private set; } = null!;
     public ReaisPositivo RendaBruta { get; private set; } = null!;
 
@@ -41,5 +44,17 @@ public sealed class Usuario : AggregateRoot<IdUsuario>
         IEnumerable<DescontoSalarial> descontosSalariais)
     {
         return new(IdUsuario.FromNewVersion7Guid(), nome, rendaBruta, descontosSalariais);
+    }
+
+    /// <summary>
+    /// Verdadeiro quando o <paramref name="texto"/> traz todas as palavras do <see cref="Nome"/>, inteiras e em qualquer
+    /// ordem. O nome de uma palavra só nunca é reconhecido.
+    /// </summary>
+    public bool EhMencionadoEm(TextoNormalizado texto)
+    {
+        TextoNormalizado nome = (TextoNormalizado)Nome;
+
+        return nome.QuantidadePalavras >= QuantidadeMinimaPalavrasNome
+            && texto.ContemPalavras(nome);
     }
 }

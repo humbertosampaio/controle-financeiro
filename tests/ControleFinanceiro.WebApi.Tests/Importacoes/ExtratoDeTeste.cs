@@ -47,6 +47,12 @@ public sealed class ExtratoDeTeste
 
     public Extrato Completo() => Montar(Lancamentos());
 
+    /// <summary>O extrato completo com outra linha no lugar da <see cref="Saida"/>.</summary>
+    public Extrato ComSaida(LancamentoConta saida) => Montar(Lancamentos().Select(l => l == Saida ? saida : l));
+
+    /// <summary>O extrato completo com outra linha no lugar da <see cref="Entrada"/>.</summary>
+    public Extrato ComEntrada(LancamentoConta entrada) => Montar(Lancamentos().Select(l => l == Entrada ? entrada : l));
+
     /// <summary>O extrato completo sem a <see cref="Saida"/>, como o que a conta trazia antes de ela entrar.</summary>
     public Extrato SemSaida() => Montar(Lancamentos().Where(l => l != Saida));
 

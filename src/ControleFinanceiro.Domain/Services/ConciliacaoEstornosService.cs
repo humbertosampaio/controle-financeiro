@@ -80,18 +80,14 @@ public static class ConciliacaoEstornosService
     }
 
     /// <summary>Os pares em que o estorno só devolve aquela compra e a compra só é devolvida por aquele estorno.</summary>
-    private static ParEstorno[] Emparelhar(TransacaoCartao[] transacoesSemEstornoLigado)
+    private static ParesUnicos<TransacaoCartao, TransacaoCartao> Emparelhar(TransacaoCartao[] transacoesSemEstornoLigado)
     {
-        ParEstorno[] pares = transacoesSemEstornoLigado
+        IEnumerable<ParEstorno> paresPossiveis = transacoesSemEstornoLigado
             .SelectMany(estorno => transacoesSemEstornoLigado
                 .Where(estorno.EhEstornoDe)
-                .Select(compra => (Estorno: estorno, Compra: compra)))
-            .ToArray();
+                .Select(compra => (Estorno: estorno, Compra: compra)));
 
-        return pares
-            .Where(par => pares.Count(outro => outro.Estorno == par.Estorno) == 1)
-            .Where(par => pares.Count(outro => outro.Compra == par.Compra) == 1)
-            .ToArray();
+        return new ParesUnicos<TransacaoCartao, TransacaoCartao>(paresPossiveis);
     }
 
     /// <summary>A despesa que a compra cobrou, vazia quando o texto dela ainda não é alias de nenhum beneficiário.</summary>

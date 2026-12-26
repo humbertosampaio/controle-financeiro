@@ -95,9 +95,6 @@ public sealed class TransacaoCartao : Transacao, ICompraCartao
     /// <summary>Verdadeiro quando as faturas que trouxeram as duas vencem no mesmo mês.</summary>
     private bool VeioEmFaturaDoMesmoMesQue(TransacaoCartao outra) => MesVencimentoFatura == outra.MesVencimentoFatura;
 
-    /// <summary>Verdadeiro quando o valor sem sinal é o mesmo: o estorno parcial não devolve a compra inteira.</summary>
-    private bool TemMesmoValorQue(TransacaoCartao outra) => ValorAbsoluto == outra.ValorAbsoluto;
-
     /// <summary>Verdadeiro quando a data não é anterior: a devolução pode vir dias depois da compra, e nunca antes.</summary>
     private bool OcorreuNaDataOuDepoisDe(TransacaoCartao outra) => Data >= outra.Data;
 

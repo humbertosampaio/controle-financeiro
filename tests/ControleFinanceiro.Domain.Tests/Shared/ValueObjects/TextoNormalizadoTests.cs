@@ -61,4 +61,58 @@ public sealed class TextoNormalizadoTests
 
         sut.Contem((TextoNormalizado)outro).Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("PIX ENVIADO FULANO FICTICIO SILVA", "Fulano Fictício Silva")]
+    [InlineData("SILVA, FULANO FICTICIO", "Fulano Fictício Silva")]
+    [InlineData("PIX-FULANO/SILVA", "Fulano Silva")]
+    [InlineData("FULANO FICTICIO SILVA", "Fulano Silva")]
+    [InlineData("FULANO SILVA", "")]
+    public void ContemPalavras_Quando_TodasNoTexto_Deve_SerVerdadeiro(string texto, string outro)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.ContemPalavras((TextoNormalizado)outro).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("PIX ENVIADO FULANO", "Fulano Silva")]
+    [InlineData("FULANO SILVANO", "Fulano Silva")]
+    [InlineData("FULANOSILVA", "Fulano Silva")]
+    [InlineData("FULANO SILVA2", "Fulano Silva")]
+    [InlineData("", "Fulano")]
+    public void ContemPalavras_Quando_FaltaPalavraInteira_Deve_SerFalso(string texto, string outro)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.ContemPalavras((TextoNormalizado)outro).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" - / ")]
+    public void QuantidadePalavras_Quando_SemLetraNemNumero_Deve_SerZero(string texto)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.QuantidadePalavras.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("Fulano")]
+    [InlineData("Fulano FULANO")]
+    public void QuantidadePalavras_Quando_MesmaPalavra_Deve_ContarUmaVez(string texto)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.QuantidadePalavras.Should().Be(1);
+    }
+
+    [Fact]
+    public void QuantidadePalavras_Quando_PontuacaoEntrePalavras_Deve_ContarCadaUma()
+    {
+        TextoNormalizado sut = (TextoNormalizado)"Fulano Fictício-Silva";
+
+        sut.QuantidadePalavras.Should().Be(3);
+    }
 }
