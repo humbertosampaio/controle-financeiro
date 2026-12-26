@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using CSharpFunctionalExtensions;
 using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
@@ -42,15 +43,22 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
     /// <exception cref="InvalidOperationException">Quando o tipo da despesa não tem resposta mapeada.</exception>
     private static ListarDespesasDoMesResponse.Despesa Ler(Despesa despesa, MesReferencia mesReferencia)
     {
+        ListarDespesasDoMesResponse.VinculoAutomatico? vinculoAutomatico = despesa
+            .VinculoAutomaticoDoMes(mesReferencia)
+            .Map(Ler)
+            .GetValueOrDefault();
+
         return despesa switch
         {
-            DespesaInteira inteira => Ler(inteira),
-            DespesaParcelada parcelada => Ler(parcelada, parcelada.ParcelaDoMes(mesReferencia).Value),
+            DespesaInteira inteira => Ler(inteira, vinculoAutomatico),
+            DespesaParcelada parcelada => Ler(parcelada, parcelada.ParcelaDoMes(mesReferencia).Value, vinculoAutomatico),
             _ => throw new InvalidOperationException($"Despesa sem resposta mapeada: {despesa.GetType().Name}"),
         };
     }
 
-    private static ListarDespesasDoMesResponse.Despesa Ler(DespesaInteira inteira)
+    private static ListarDespesasDoMesResponse.Despesa Ler(
+        DespesaInteira inteira,
+        ListarDespesasDoMesResponse.VinculoAutomatico? vinculoAutomatico)
     {
         DespesaAdiada? adiada = inteira as DespesaAdiada;
 
@@ -72,10 +80,14 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
             adiada?.Cobranca?.IdTransacao.Value,
             adiada?.Cobranca?.Valor.Value,
             adiada?.Cobranca?.IdTransacaoEstorno?.Value,
+            vinculoAutomatico,
             Parcela: null);
     }
 
-    private static ListarDespesasDoMesResponse.Despesa Ler(DespesaParcelada parcelada, ParcelaDespesa parcela)
+    private static ListarDespesasDoMesResponse.Despesa Ler(
+        DespesaParcelada parcelada,
+        ParcelaDespesa parcela,
+        ListarDespesasDoMesResponse.VinculoAutomatico? vinculoAutomatico)
     {
         return new(
             parcelada.Id,
@@ -95,6 +107,15 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
             parcela.Cobranca?.IdTransacao.Value,
             parcela.Cobranca?.Valor.Value,
             parcela.Cobranca?.IdTransacaoEstorno?.Value,
+            vinculoAutomatico,
             new ListarDespesasDoMesResponse.ParcelaDoMes(parcela.Id, parcela.NumeroParcela, parcelada.Parcelas.Count));
+    }
+
+    private static ListarDespesasDoMesResponse.VinculoAutomatico Ler(VinculoAutomatico vinculo)
+    {
+        return new(
+            vinculo.Confianca,
+            vinculo.Criterios.Order().Select(criterio => criterio.Value).ToArray(),
+            vinculo.RegistradoEm);
     }
 }
