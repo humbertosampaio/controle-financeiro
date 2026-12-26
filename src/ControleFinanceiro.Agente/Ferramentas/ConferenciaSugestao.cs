@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
+using System.Diagnostics.CodeAnalysis;
 
 namespace ControleFinanceiro.Agente.Ferramentas;
 
@@ -33,16 +34,14 @@ public static class ConferenciaSugestao
             return MotivoRecusaSugestao.DespesaJaSugerida;
         if (!NivelConfianca.TryFromName(confianca, ignoreCase: true, out NivelConfianca nivel))
             return MotivoRecusaSugestao.ConfiancaInvalida;
-        if (!LerCriterios(criterios, out CriterioSugestao[] criteriosLidos))
+        if (!LerCriterios(criterios, out CriteriosSugestao? criteriosLidos))
             return MotivoRecusaSugestao.CriterioInvalido;
 
         Result<TextoObrigatorio> motivoLido = TextoObrigatorio.Criar(motivo);
         if (motivoLido.IsFailure)
             return MotivoRecusaSugestao.MotivoVazio;
 
-        // Os critérios e o motivo já foram conferidos acima: uma falha aqui é de uma regra nova da sugestão.
-        return SugestaoVinculo.Criar(transacao, despesa, nivel, criteriosLidos, motivoLido.Value)
-            .MapError(_ => MotivoRecusaSugestao.SugestaoInvalida);
+        return new SugestaoVinculo(transacao, despesa, nivel, criteriosLidos, motivoLido.Value);
     }
 
     public static Result<TransacaoSemSugestao, MotivoRecusaSugestao> ConferirSemSugestao(
@@ -62,9 +61,9 @@ public static class ConferenciaSugestao
     }
 
     /// <summary>Os critérios pelo nome, sem diferenciar maiúsculas; falha sem critério ou com um nome fora da lista.</summary>
-    private static bool LerCriterios(IReadOnlyCollection<string>? nomes, out CriterioSugestao[] criterios)
+    private static bool LerCriterios(IReadOnlyCollection<string>? nomes, [NotNullWhen(true)] out CriteriosSugestao? criterios)
     {
-        criterios = [];
+        criterios = null;
         if (nomes is null || nomes.Count == 0)
             return false;
 
@@ -77,7 +76,7 @@ public static class ConferenciaSugestao
             lidos.Add(criterio);
         }
 
-        criterios = lidos.ToArray();
+        criterios = (CriteriosSugestao)lidos.ToArray();
         return true;
     }
 }

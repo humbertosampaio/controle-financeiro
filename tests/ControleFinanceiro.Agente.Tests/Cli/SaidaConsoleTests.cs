@@ -24,9 +24,8 @@ public sealed class SaidaConsoleTests
         NivelConfianca confianca,
         TextoObrigatorio motivo)
     {
-        SugestaoVinculo sugestao = SugestaoVinculo
-            .Criar(idTransacao, idDespesa, confianca, [CriterioSugestao.Data, CriterioSugestao.Beneficiario], motivo)
-            .Value;
+        CriteriosSugestao criterios = CriteriosSugestao.Criar([CriterioSugestao.Data, CriterioSugestao.Beneficiario]).Value;
+        SugestaoVinculo sugestao = new(idTransacao, idDespesa, confianca, criterios, motivo);
 
         string linha = SaidaConsole.Linha(sugestao);
 

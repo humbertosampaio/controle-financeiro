@@ -25,7 +25,7 @@ public sealed class VinculoAutomaticoGenerator : ISpecimenBuilder
             .Criar(
                 context.Create<IdTransacao>(),
                 Random.Shared.GetItems(_confiancas, length: 1)[0],
-                context.CreateMany<CriterioSugestao>(),
+                context.Create<CriteriosSugestao>(),
                 registradoEm.AddTicks(registradoEm.Ticks % TimeSpan.TicksPerMicrosecond * -1))
             .Value;
     }

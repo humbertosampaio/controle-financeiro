@@ -115,7 +115,7 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
     {
         return new(
             vinculo.Confianca,
-            vinculo.Criterios.Order().Select(criterio => criterio.Value).ToArray(),
+            vinculo.Criterios.Itens.Select(criterio => criterio.Value).ToArray(),
             vinculo.RegistradoEm);
     }
 }

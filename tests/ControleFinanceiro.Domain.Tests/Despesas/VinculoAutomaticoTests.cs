@@ -9,32 +9,15 @@ namespace ControleFinanceiro.Domain.Tests.Despesas;
 public sealed class VinculoAutomaticoTests
 {
     [Theory, DomainAutoData]
-    public void Criar_Quando_ConfiancaPermiteEComCriterio_Deve_GuardarOsCampos(VinculoAutomatico modelo, CriterioSugestao criterio)
+    public void Criar_Quando_ConfiancaPermite_Deve_GuardarOsCampos(VinculoAutomatico modelo, CriteriosSugestao criterios)
     {
-        Result<VinculoAutomatico> result = VinculoAutomatico.Criar(modelo.IdTransacao, modelo.Confianca, [criterio], modelo.RegistradoEm);
+        Result<VinculoAutomatico> result = VinculoAutomatico.Criar(modelo.IdTransacao, modelo.Confianca, criterios, modelo.RegistradoEm);
 
         VinculoAutomatico vinculo = result.Should().Succeed().Subject;
         vinculo.IdTransacao.Should().Be(modelo.IdTransacao);
         vinculo.Confianca.Should().Be(modelo.Confianca);
-        vinculo.Criterios.Should().Equal(criterio);
+        vinculo.Criterios.Should().Be(criterios);
         vinculo.RegistradoEm.Should().Be(modelo.RegistradoEm);
-    }
-
-    [Theory, DomainAutoData]
-    public void Criar_Quando_CriterioRepetido_Deve_GuardarUmaVez(VinculoAutomatico modelo, CriterioSugestao criterio)
-    {
-        Result<VinculoAutomatico> result =
-            VinculoAutomatico.Criar(modelo.IdTransacao, modelo.Confianca, [criterio, criterio], modelo.RegistradoEm);
-
-        result.Should().Succeed().Which.Criterios.Should().Equal(criterio);
-    }
-
-    [Theory, DomainAutoData]
-    public void Criar_Quando_SemCriterio_Deve_RetornarFalha(VinculoAutomatico modelo)
-    {
-        Result<VinculoAutomatico> result = VinculoAutomatico.Criar(modelo.IdTransacao, modelo.Confianca, criterios: [], modelo.RegistradoEm);
-
-        result.Should().FailWith("O vínculo automático precisa de ao menos um critério.");
     }
 
     [Theory, DomainAutoData]
@@ -44,22 +27,6 @@ public sealed class VinculoAutomaticoTests
             VinculoAutomatico.Criar(modelo.IdTransacao, NivelConfianca.Baixa, modelo.Criterios, modelo.RegistradoEm);
 
         result.Should().FailWith("A confiança não basta para um vínculo automático.");
-    }
-
-    [Theory, DomainAutoData]
-    public void Equals_Quando_CriteriosEmOutraOrdem_Deve_SerIgual(VinculoAutomatico modelo)
-    {
-        VinculoAutomatico vinculo = CriarComCriterios(modelo, CriterioSugestao.Beneficiario, CriterioSugestao.Valor);
-
-        CriarComCriterios(modelo, CriterioSugestao.Valor, CriterioSugestao.Beneficiario).Should().Be(vinculo);
-    }
-
-    [Theory, DomainAutoData]
-    public void Equals_Quando_CriterioAMais_Deve_SerDiferente(VinculoAutomatico modelo)
-    {
-        VinculoAutomatico vinculo = CriarComCriterios(modelo, CriterioSugestao.Beneficiario);
-
-        CriarComCriterios(modelo, CriterioSugestao.Beneficiario, CriterioSugestao.Valor).Should().NotBe(vinculo);
     }
 
     [Theory, DomainAutoData]
@@ -82,6 +49,13 @@ public sealed class VinculoAutomaticoTests
         VinculoAutomatico.Criar(modelo.IdTransacao, modelo.Confianca, modelo.Criterios, outroMomento).Value.Should().NotBe(modelo);
     }
 
-    private static VinculoAutomatico CriarComCriterios(VinculoAutomatico modelo, params CriterioSugestao[] criterios) =>
-        VinculoAutomatico.Criar(modelo.IdTransacao, modelo.Confianca, criterios, modelo.RegistradoEm).Value;
+    [Theory, DomainAutoData]
+    public void Equals_Quando_OutrosCriterios_Deve_SerDiferente(IdTransacao idTransacao, DateTimeOffset registradoEm)
+    {
+        CriteriosSugestao apenasValor = CriteriosSugestao.Criar([CriterioSugestao.Valor]).Value;
+        CriteriosSugestao apenasData = CriteriosSugestao.Criar([CriterioSugestao.Data]).Value;
+        VinculoAutomatico vinculo = VinculoAutomatico.Criar(idTransacao, NivelConfianca.Alta, apenasValor, registradoEm).Value;
+
+        VinculoAutomatico.Criar(idTransacao, NivelConfianca.Alta, apenasData, registradoEm).Value.Should().NotBe(vinculo);
+    }
 }

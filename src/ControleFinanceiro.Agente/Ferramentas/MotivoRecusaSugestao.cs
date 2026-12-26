@@ -27,11 +27,8 @@ public sealed class MotivoRecusaSugestao : SmartEnum<MotivoRecusaSugestao>
     /// <summary>A prévia do vínculo no servidor recusou o par, como a despesa já paga ou a origem que não serve a ela.</summary>
     public static readonly MotivoRecusaSugestao VinculoIncompativel = new("VinculoIncompativel", 7);
 
-    /// <summary>A sugestão falhou numa regra dela que a ferramenta não conferiu antes.</summary>
-    public static readonly MotivoRecusaSugestao SugestaoInvalida = new("SugestaoInvalida", 8);
-
     /// <summary>O servidor falhou na prévia do vínculo: o par não foi conferido, e a transação fica sem avaliação.</summary>
-    public static readonly MotivoRecusaSugestao PreviaIndisponivel = new("PreviaIndisponivel", 9);
+    public static readonly MotivoRecusaSugestao PreviaIndisponivel = new("PreviaIndisponivel", 8);
 
     private MotivoRecusaSugestao(string name, int value) : base(name, value)
     {

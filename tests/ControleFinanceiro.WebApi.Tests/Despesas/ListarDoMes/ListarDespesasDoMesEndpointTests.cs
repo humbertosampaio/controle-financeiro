@@ -172,7 +172,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle().Subject;
         lida.IdTransacao.Should().Be(transacao.Id.Value);
         lida.VinculoAutomatico!.Confianca.Should().Be(registro.Confianca);
-        lida.VinculoAutomatico.Criterios.Should().Equal(registro.Criterios.Select(c => c.Value).Order());
+        lida.VinculoAutomatico.Criterios.Should().Equal(registro.Criterios.Itens.Select(c => c.Value));
         lida.VinculoAutomatico.RegistradoEm.Should().Be(registro.RegistradoEm);
     }
 

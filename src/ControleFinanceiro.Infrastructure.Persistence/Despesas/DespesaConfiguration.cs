@@ -5,9 +5,7 @@ using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System.Collections.Immutable;
 
 namespace ControleFinanceiro.Infrastructure.Persistence.Despesas;
 
@@ -160,16 +158,11 @@ internal sealed class DespesaConfiguration : IEntityTypeConfiguration<Despesa>
             automaticos.Property(v => v.Confianca)
                 .HasColumnName("confianca");
 
-            // O conjunto é imutável: a comparação é pelo conteúdo, e a cópia guardada pelo EF é ele mesmo.
             automaticos.Property(v => v.Criterios)
                 .HasColumnName("criterios")
                 .HasConversion(
-                    criterios => criterios.Order().Select(c => (int)c).ToArray(),
-                    valores => valores.Select(v => (CriterioSugestao)v).ToImmutableHashSet(),
-                    new ValueComparer<IReadOnlySet<CriterioSugestao>>(
-                        (esquerda, direita) => esquerda!.SetEquals(direita!),
-                        criterios => criterios.Order().Aggregate(seed: 0, (hash, c) => HashCode.Combine(hash, c)),
-                        criterios => criterios));
+                    criterios => criterios.Itens.Select(c => (int)c).ToArray(),
+                    valores => (CriteriosSugestao)valores.Select(v => (CriterioSugestao)v).ToArray());
 
             automaticos.Property(v => v.RegistradoEm)
                 .HasColumnName("registrado_em");

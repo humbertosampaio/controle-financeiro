@@ -33,7 +33,7 @@ public sealed class ConferenciaSugestaoTests
         sugestao.IdTransacao.Should().Be(IdTransacao.From(idTransacao));
         sugestao.IdDespesa.Should().Be(IdDespesa.From(idDespesa));
         sugestao.Confianca.Should().Be(confianca);
-        sugestao.Criterios.Should().BeEquivalentTo([criterio]);
+        sugestao.Criterios.Itens.Should().Equal(criterio);
         sugestao.Motivo.Value.Should().Be(Motivo);
     }
 
