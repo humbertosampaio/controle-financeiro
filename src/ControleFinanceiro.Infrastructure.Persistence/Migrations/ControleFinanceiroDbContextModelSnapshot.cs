@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226032553_VinculosAutomaticos";
+    public override string LastMigrationId => "20261226063023_TransferenciasProprias";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -574,6 +574,50 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                 b.HasDiscriminator<string>("tipo").HasValue("Transacao");
 
                 b.UseTphMappingStrategy();
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Transferencias.TransferenciaPropria", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<bool>("FoiDesfeita")
+                    .HasColumnType("boolean")
+                    .HasColumnName("desfeita");
+
+                b.Property<Guid>("IdEntrada")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id_transacao_entrada");
+
+                b.Property<Guid>("IdSaida")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id_transacao_saida");
+
+                b.Property<Guid>("IdUsuario")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id_usuario");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IdEntrada")
+                    .IsUnique()
+                    .HasFilter("NOT desfeita");
+
+                b.HasIndex("IdSaida")
+                    .IsUnique()
+                    .HasFilter("NOT desfeita");
+
+                b.HasIndex("IdUsuario");
+
+                b.HasIndex("IdSaida", "IdEntrada")
+                    .IsUnique()
+                    .HasDatabaseName("IX_transferencias_proprias_par");
+
+                b.ToTable("transferencias_proprias", t =>
+                    {
+                        t.HasCheckConstraint("CK_transferencias_proprias_pontas", "id_transacao_saida <> id_transacao_entrada");
+                    });
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Usuarios.DescontoSalarial", b =>
@@ -1319,6 +1363,27 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("IdImportacao")
                     .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.HasOne("ControleFinanceiro.Domain.Usuarios.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("IdUsuario")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Transferencias.TransferenciaPropria", b =>
+            {
+                b.HasOne("ControleFinanceiro.Domain.Transacoes.TransacaoConta", null)
+                    .WithMany()
+                    .HasForeignKey("IdEntrada")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("ControleFinanceiro.Domain.Transacoes.TransacaoConta", null)
+                    .WithMany()
+                    .HasForeignKey("IdSaida")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.HasOne("ControleFinanceiro.Domain.Usuarios.Usuario", null)
