@@ -16,6 +16,7 @@ public readonly partial struct IdDespesa
 public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
 {
     private readonly List<VinculoDesfeito> _vinculosDesfeitos = [];
+    private readonly List<VinculoAutomatico> _vinculosAutomaticos = [];
 
     public IdUsuario IdUsuario { get; protected set; }
     public IdBeneficiario IdBeneficiario { get; protected set; }
@@ -29,6 +30,12 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
 
     /// <summary>As transações cujo vínculo com esta despesa foi desfeito e não foi refeito à mão.</summary>
     public IReadOnlyList<VinculoDesfeito> VinculosDesfeitos => _vinculosDesfeitos.AsReadOnly();
+
+    /// <summary>
+    /// Os vínculos que o agente fez com esta despesa sem perguntar. O desfeito continua aqui, para o erro do agente poder
+    /// ser medido; o refeito à mão sai, porque a decisão passou a ser do usuário.
+    /// </summary>
+    public IReadOnlyList<VinculoAutomatico> VinculosAutomaticos => _vinculosAutomaticos.AsReadOnly();
 
     protected Despesa()
     {
@@ -138,9 +145,46 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// <summary>Verdadeiro quando o vínculo da transação com esta despesa foi desfeito, e só um vínculo manual o refaz.</summary>
     public bool VinculoFoiDesfeito(IdTransacao idTransacao) => _vinculosDesfeitos.Contains((VinculoDesfeito)idTransacao);
 
+    /// <summary>Verdadeiro quando o vínculo que liga hoje a transação a esta despesa foi feito pelo agente, sem perguntar.</summary>
+    public bool VinculoEhAutomatico(IdTransacao idTransacao) =>
+        _vinculosAutomaticos.Exists(v => v.IdTransacao == idTransacao) && UsaTransacao(idTransacao);
+
+    /// <summary>
+    /// O registro do vínculo automático com a transação que pagou ou cobrou o pagamento do mês, ou nada quando não foi o
+    /// agente que a vinculou, ou quando não há vínculo.
+    /// </summary>
+    public Maybe<VinculoAutomatico> VinculoAutomaticoDoMes(MesReferencia mesReferencia) =>
+        _vinculosAutomaticos.TryFirst(v => UsaTransacaoNoMes(v.IdTransacao, mesReferencia));
+
+    /// <summary>Verdadeiro quando a transação pagou ou cobrou o pagamento desta despesa que cai no mês.</summary>
+    private bool UsaTransacaoNoMes(IdTransacao idTransacao, MesReferencia mesReferencia)
+    {
+        return PagamentosRealizadosPor(idTransacao).Any(p => p.MesReferencia == mesReferencia)
+            || PagamentoCobradoPor(idTransacao).Where(p => p.MesReferencia == mesReferencia).HasValue;
+    }
+
+    /// <summary>
+    /// Registra que o agente fez o vínculo sem perguntar. Interno porque só vale logo depois do vínculo feito, e quem o faz é
+    /// um serviço de domínio.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Quando a despesa não usa a transação ou já tem o registro dela: é bug de quem chama.
+    /// </exception>
+    internal void RegistrarVinculoAutomatico(VinculoAutomatico vinculoAutomatico)
+    {
+        if (!UsaTransacao(vinculoAutomatico.IdTransacao))
+            throw new InvalidOperationException("A despesa não usa a transação do vínculo automático.");
+
+        if (VinculoEhAutomatico(vinculoAutomatico.IdTransacao))
+            throw new InvalidOperationException("O vínculo automático com a transação já está registrado.");
+
+        _vinculosAutomaticos.Add(vinculoAutomatico);
+    }
+
     /// <summary>
     /// Vincula a transação à despesa. O vínculo já desfeito falha com <see cref="ErroVinculoDesfeito"/>, a não ser que quem
-    /// chama o refaça: aí ele deixa de constar como desfeito. Na falha, nada muda.
+    /// chama o refaça: aí ele deixa de constar como desfeito. O registro de um vínculo automático anterior do par sai. Na
+    /// falha, nada muda.
     /// </summary>
     /// <param name="vincularCore">O passo da filha: o pagamento da simples ou a cobrança da despesa do cartão.</param>
     protected Result<VinculoTransacao, Erro> Vincular(
@@ -154,6 +198,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
 
         return vincularCore()
             .Tap(() => _vinculosDesfeitos.Remove((VinculoDesfeito)idTransacao))
+            .Tap(() => _vinculosAutomaticos.RemoveAll(v => v.IdTransacao == idTransacao))
             .Map(() => new VinculoTransacao(RefezVinculoDesfeito: vinculoFoiDesfeito));
     }
 

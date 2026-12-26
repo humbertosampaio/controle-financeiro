@@ -1,10 +1,13 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using System.Collections.Immutable;
 
 namespace ControleFinanceiro.Infrastructure.Persistence.Despesas;
 
@@ -140,6 +143,46 @@ internal sealed class DespesaConfiguration : IEntityTypeConfiguration<Despesa>
 
         entity.Navigation(d => d.VinculosDesfeitos)
             .HasField("_vinculosDesfeitos")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        entity.OwnsMany(d => d.VinculosAutomaticos, automaticos =>
+        {
+            automaticos.ToTable("vinculos_automaticos");
+
+            automaticos.WithOwner()
+                .HasForeignKey("id_despesa");
+
+            automaticos.Property(v => v.IdTransacao)
+                .HasColumnName("id_transacao");
+
+            automaticos.HasKey("id_despesa", nameof(VinculoAutomatico.IdTransacao));
+
+            automaticos.Property(v => v.Confianca)
+                .HasColumnName("confianca");
+
+            // O conjunto é imutável: a comparação é pelo conteúdo, e a cópia guardada pelo EF é ele mesmo.
+            automaticos.Property(v => v.Criterios)
+                .HasColumnName("criterios")
+                .HasConversion(
+                    criterios => criterios.Order().Select(c => (int)c).ToArray(),
+                    valores => valores.Select(v => (CriterioSugestao)v).ToImmutableHashSet(),
+                    new ValueComparer<IReadOnlySet<CriterioSugestao>>(
+                        (esquerda, direita) => esquerda!.SetEquals(direita!),
+                        criterios => criterios.Order().Aggregate(seed: 0, (hash, c) => HashCode.Combine(hash, c)),
+                        criterios => criterios));
+
+            automaticos.Property(v => v.RegistradoEm)
+                .HasColumnName("registrado_em");
+
+            // Cascata, exceção entre agregados: o registro do vínculo não tem sentido sem a transação.
+            automaticos.HasOne<Transacao>()
+                .WithMany()
+                .HasForeignKey(v => v.IdTransacao)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        entity.Navigation(d => d.VinculosAutomaticos)
+            .HasField("_vinculosAutomaticos")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
