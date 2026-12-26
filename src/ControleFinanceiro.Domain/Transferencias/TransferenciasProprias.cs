@@ -63,6 +63,37 @@ public sealed class TransferenciasProprias : IReadOnlyCollection<TransferenciaPr
     public bool FoiDesfeita(ParTransferenciaPropria par) =>
         _transferencias.Exists(t => t.FoiDesfeita && t.Par == par);
 
+    /// <summary>
+    /// Registra os candidatos conclusivos (<see cref="CandidatoTransferenciaPropria.EhConclusivo"/>), que entram na coleção.
+    /// Os outros ficam de fora.
+    /// </summary>
+    /// <returns>As transferências criadas, que quem chama ainda precisa gravar.</returns>
+    /// <exception cref="ArgumentException">
+    /// Quando um candidato é de outro usuário, uma ponta já está numa transferência vigente ou o usuário já desfez o par: o
+    /// candidato foi apontado sem esta coleção, e é bug de quem chama.
+    /// </exception>
+    public IReadOnlyList<TransferenciaPropria> RegistrarConclusivas(IReadOnlyCollection<CandidatoTransferenciaPropria> candidatos)
+    {
+        candidatos.ConferirDono(IdUsuario, nameof(candidatos));
+
+        List<TransferenciaPropria> transferenciasCriadas = [];
+
+        foreach (CandidatoTransferenciaPropria candidato in candidatos.Where(c => c.EhConclusivo))
+        {
+            if (UsaTransacao(candidato.Par.IdSaida) || UsaTransacao(candidato.Par.IdEntrada))
+                throw new ArgumentException("Uma ponta do candidato já está numa transferência vigente.", nameof(candidatos));
+
+            if (FoiDesfeita(candidato.Par))
+                throw new ArgumentException("O usuário já desfez a transferência do candidato.", nameof(candidatos));
+
+            TransferenciaPropria transferencia = TransferenciaPropria.Criar(IdUsuario, candidato.Par);
+            _transferencias.Add(transferencia);
+            transferenciasCriadas.Add(transferencia);
+        }
+
+        return transferenciasCriadas;
+    }
+
     public IEnumerator<TransferenciaPropria> GetEnumerator() => _transferencias.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
