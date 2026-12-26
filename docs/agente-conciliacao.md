@@ -46,11 +46,11 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 ```
 
 ```json
-{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Media","criterios":["Beneficiario","AliasExtrato","Data"],"motivo":"…"}
+{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Média","criterios":["Beneficiario","AliasExtrato","Data"],"motivo":"…"}
 {"tipo":"relato","aceitas":1,"semSugestao":[{"idTransacao":"…","motivo":"…"}],"naoAvaliadas":[],"tokensEntrada":14180,"tokensSaida":3539}
 ```
 
-- `confianca`: `Baixa`, `Media` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
+- `confianca`: `Baixa`, `Média` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
 - `naoAvaliadas`: transações listadas que o modelo não tratou ou cuja prévia o servidor não fez, sem dizer qual dos dois. Vazio é o esperado.
 - Código de saída: `0` com o relato, `1` com configuração inválida, servidor que não anuncia as ferramentas esperadas, listagem ou gabarito que falhou ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados, ano sem quatro dígitos ou mês inválido, antes de subir o servidor. O motivo vai ao stderr. O [processo que termina com exceção](#como-funciona) não usa nenhum deles.
 
@@ -82,7 +82,7 @@ A saída é JSON Lines, só com ids, resultados e números: uma linha por transa
 
 ```json
 {"tipo":"transacaoAvaliada","idTransacao":"…","idDespesaEsperada":"…","idDespesaSugerida":"…","confianca":"Alta","grupo":"ComVinculoNoMes","resultado":"Acerto","apenasDocumento":false}
-{"tipo":"avaliacao","taxaAcerto":1,"comVinculoNoMes":{"acerto":1,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":1},"semVinculo":{…},"foraDoMes":{…},"porConfianca":{"Baixa":{…},"Media":{…},"Alta":{…}},"apenasDocumento":{…},"taxaAcertoApenasDocumento":null,"despesasComTransacaoForaDoMes":0,"tokensEntrada":23294,"tokensSaida":4463}
+{"tipo":"avaliacao","taxaAcerto":1,"comVinculoNoMes":{"acerto":1,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":1},"semVinculo":{…},"foraDoMes":{…},"porConfianca":{"Baixa":{…},"Média":{…},"Alta":{…}},"apenasDocumento":{…},"taxaAcertoApenasDocumento":null,"despesasComTransacaoForaDoMes":0,"tokensEntrada":23294,"tokensSaida":4463}
 ```
 
 - `porConfianca`: os grupos `ComVinculoNoMes` e `SemVinculo` por nível da sugestão; sem sugestão e não avaliada não têm nível.

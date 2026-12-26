@@ -196,7 +196,7 @@ public sealed class SaidaConsoleTests
               "comVinculoNoMes": {{UmAcertoUmErro}},
               "semVinculo": { "acerto": 0, "erro": 0, "semSugestao": 1, "naoAvaliada": 0, "sugestaoIndevida": 0, "total": 1 },
               "foraDoMes": {{Vazia}},
-              "porConfianca": { "Baixa": {{Vazia}}, "Media": {{Vazia}}, "Alta": {{UmAcertoUmErro}} },
+              "porConfianca": { "Baixa": {{Vazia}}, "Média": {{Vazia}}, "Alta": {{UmAcertoUmErro}} },
               "apenasDocumento": {{Vazia}},
               "taxaAcertoApenasDocumento": null,
               "despesasComTransacaoForaDoMes": 2,
