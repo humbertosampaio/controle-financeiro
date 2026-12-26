@@ -1,4 +1,6 @@
 using AutoFixture;
+using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
@@ -9,6 +11,7 @@ using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.Respostas;
+using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol.Protocol;
 
@@ -35,6 +38,17 @@ internal sealed class VinculoDeTeste
         Despesa despesa = await GravarDespesaAsync(fixture, mes);
         Transacao saida = await GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
         return (saida, despesa);
+    }
+
+    /// <summary>
+    /// Uma saída da conta do usuário do servidor e uma despesa Pix dele, pendente no mês dela, como o vínculo automático
+    /// exige.
+    /// </summary>
+    public async Task<(Transacao Transacao, Despesa Despesa)> GravarSaidaEDespesaDoMesmoMesAsync(IFixture fixture)
+    {
+        LancamentoConta saida = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();
+        Despesa despesa = await GravarDespesaAsync(fixture, saida.Data);
+        return (await GravarExtratoAsync(fixture, saida), despesa);
     }
 
     /// <summary>Uma despesa Pix do usuário do servidor, pendente no mês.</summary>
@@ -84,11 +98,51 @@ internal sealed class VinculoDeTeste
     public async Task GravarVinculoDesfeitoAsync(Transacao transacao, Despesa despesa)
     {
         await GravarVinculoAsync(transacao, despesa);
+        await DesfazerVinculoAsync(transacao, despesa);
+    }
 
+    /// <summary>Desfaz pelo domínio, como a API faria, o vínculo já gravado.</summary>
+    public async Task DesfazerVinculoAsync(Transacao transacao, Despesa despesa)
+    {
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
         Despesa vinculada = await dbContext.Despesas.SingleAsync(d => d.Id == despesa.Id);
         VinculoTransacaoService.DesfazerVinculo(transacao, vinculada).Should().Succeed();
         await dbContext.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Grava o vínculo como o agente o faz sem perguntar, pelo domínio: o texto da transação passa a ser alias do
+    /// beneficiário da despesa, e as duas, do mesmo mês, são o par único dele.
+    /// </summary>
+    /// <returns>O registro que a despesa guarda.</returns>
+    public async Task<VinculoAutomatico> GravarVinculoAutomaticoAsync(IFixture fixture, Transacao transacao, Despesa despesa)
+    {
+        fixture.Inject(transacao.Id);
+        VinculoAutomatico registro = fixture.Create<VinculoAutomatico>();
+        Alias alias = transacao.AliasTextoBeneficiario!;
+
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
+        Beneficiario[] beneficiarios = await dbContext.Beneficiarios.ToArrayAsync();
+        beneficiarios.Single(b => b.PossuiAlias(alias)).RemoverAlias(alias);
+        await dbContext.SaveChangesAsync();
+
+        Beneficiario beneficiario = beneficiarios.Single(b => b.Id == despesa.IdBeneficiario);
+        BeneficiariosResolvidos.AtribuirAlias(beneficiarios, beneficiario, alias.TextoOriginal);
+        Despesa pendente = await dbContext.Despesas.SingleAsync(d => d.Id == despesa.Id);
+        VinculoAutomaticoService
+            .Vincular(
+                transacao,
+                pendente,
+                beneficiario,
+                saidasLivresMes: [transacao],
+                despesasPendentesMes: [pendente],
+                despesaQueUsaATransacao: Maybe<Despesa>.None,
+                cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+                registro)
+            .Should().Succeed();
+        await dbContext.SaveChangesAsync();
+
+        return registro;
     }
 
     public async Task DeveEstarPendenteAsync(Despesa despesa, MesReferencia mes)

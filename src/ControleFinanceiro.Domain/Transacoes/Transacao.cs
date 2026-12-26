@@ -34,6 +34,9 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     public DateOnly Data { get; private set; }
     public TimeOnly? Hora { get; private set; }
 
+    /// <summary>O mês da despesa que a transação pagaria ou cobraria, em que ela disputa as despesas com as outras.</summary>
+    public abstract MesReferencia MesDespesa { get; }
+
     /// <summary>
     /// Com sinal, <b>do ponto de vista do usuário</b>: negativo é saída. O adaptador de uma fatura que traz as
     /// compras como positivas inverte o sinal ao ler.

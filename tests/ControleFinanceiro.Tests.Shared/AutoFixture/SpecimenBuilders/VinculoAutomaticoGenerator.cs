@@ -7,7 +7,8 @@ namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 
 /// <summary>
 /// Monta o <see cref="VinculoAutomatico"/> pelo <see cref="VinculoAutomatico.Criar"/>, com uma das confianças que o
-/// permitem. O resto vem do contexto: um <c>[Frozen] IdTransacao</c> no teste chega até ele.
+/// permitem. O resto vem do contexto: um <c>[Frozen] IdTransacao</c> no teste chega até ele. O momento vai até os
+/// microssegundos, a precisão do Postgres, para o registro lido de volta ser igual ao gravado.
 /// </summary>
 public sealed class VinculoAutomaticoGenerator : ISpecimenBuilder
 {
@@ -18,12 +19,14 @@ public sealed class VinculoAutomaticoGenerator : ISpecimenBuilder
         if (request is not Type t || t != typeof(VinculoAutomatico))
             return new NoSpecimen();
 
+        DateTimeOffset registradoEm = context.Create<DateTimeOffset>().ToUniversalTime();
+
         return VinculoAutomatico
             .Criar(
                 context.Create<IdTransacao>(),
                 Random.Shared.GetItems(_confiancas, length: 1)[0],
                 context.CreateMany<CriterioSugestao>(),
-                context.Create<DateTimeOffset>().ToUniversalTime())
+                registradoEm.AddTicks(registradoEm.Ticks % TimeSpan.TicksPerMicrosecond * -1))
             .Value;
     }
 }

@@ -60,7 +60,11 @@ public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsu
 
     public void Renomear(TextoObrigatorio nome) => Nome = nome;
 
-    public bool PossuiAlias(Alias alias) => _aliases.Exists(a => a.Alias == alias);
+    /// <summary>
+    /// Verdadeiro quando o alias é um dos do beneficiário. O alias nulo, do lançamento cujo texto não serve de alias, não é
+    /// de ninguém.
+    /// </summary>
+    public bool PossuiAlias(Alias? alias) => _aliases.Exists(a => a.Alias == alias);
 
     /// <summary>
     /// O nome e os aliases mascarados e sem os CPF e CNPJ, na forma de comparar. Fica de fora o que era só documento.
