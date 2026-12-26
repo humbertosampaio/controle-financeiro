@@ -97,7 +97,7 @@ public static class CandidatosPagamentoFaturaService
     {
         return saidasConta
             .Where(transacao => transacao.EhSaida)
-            .Where(saida => despesasPagasSaidas.All(despesa => despesa.PagamentosRealizadosPor(saida.Id).Count == 0))
+            .Where(saida => !despesasPagasSaidas.Any(despesa => despesa.UsaTransacao(saida.Id)))
             .DistinctBy(saida => saida.Id)
             .ToArray();
     }
