@@ -181,6 +181,8 @@ git commit --fixup <sha-do-commit-de-origem>
 
 Um commit de fixup por commit de origem, juntando os achados que caem nele. Trecho sem commit de origem na branch (veio da `main`) vai num commit semântico próprio. O autosquash fica para o ok do passo 11 e segue o [Estado do fechamento](#estado-do-fechamento).
 
+Nome que a correção cria ou troca segue a seção "Nomes" do `src/CLAUDE.md`: confira o termo no `docs/modelo-de-dominio.md` antes de escolher, e leve o escolhido a todas as camadas na mesma correção.
+
 A correção muda só o necessário, mas o trecho tocado tem de ficar coerente com o que está em volta, como se a regra tivesse nascido ali: ajuste a frase ou o parágrafo em vez de pendurar cláusula ou exceção, e deixe o resto como está. Regra usada em mais de um lugar fica numa fonte só, e os outros lugares remetem a ela. Ao trocar texto por ponteiro, o que o texto dizia e a fonte não diz (o quando, o porquê) vai para a fonte ou fica junto do ponteiro.
 
 ## 9. Conferir as correções
