@@ -25,7 +25,7 @@ internal static class ServidorDeTeste
     }
 
     /// <summary>O gabarito com um par por item, com as marcas de cada um.</summary>
-    public static JsonObject VinculosConciliados(params (Guid IdTransacao, Guid IdDespesa, bool DespesaNoMes, bool TransacaoNoMes, bool ApenasDocumento)[] pares)
+    public static JsonObject VinculosConfirmados(params (Guid IdTransacao, Guid IdDespesa, bool DespesaNoMes, bool TransacaoNoMes, bool ApenasDocumento)[] pares)
     {
         JsonNode[] vinculos = pares
             .Select(par => (JsonNode)new JsonObject

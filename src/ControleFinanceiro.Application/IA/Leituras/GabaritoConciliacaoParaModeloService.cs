@@ -30,11 +30,11 @@ public sealed class GabaritoConciliacaoParaModeloService
         _beneficiarios = beneficiarios;
     }
 
-    public async Task<VinculosConciliadosDoMesParaModelo> ListarAsync(int mes, int ano, CancellationToken cancellationToken)
+    public async Task<VinculosConfirmadosDoMesParaModelo> ListarAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
         if (mesValido.IsFailure)
-            return VinculosConciliadosDoMesParaModelo.Falha(ErrosParaModelo.Consulta.MesInvalido);
+            return VinculosConfirmadosDoMesParaModelo.Falha(ErrosParaModelo.Consulta.MesInvalido);
 
         MesReferencia mesReferencia = mesValido.Value;
 
@@ -47,31 +47,31 @@ public sealed class GabaritoConciliacaoParaModeloService
         IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarios.ListarAsync(cancellationToken);
         Dictionary<IdBeneficiario, Beneficiario> beneficiariosPorId = beneficiarios.ToDictionary(beneficiario => beneficiario.Id);
 
-        IEnumerable<VinculoConciliadoParaModelo> vinculosTransacaoNoMes = despesasQueUsam
+        IEnumerable<VinculoConfirmadoParaModelo> vinculosTransacaoNoMes = despesasQueUsam
             .Where(despesa => despesa.TemVinculoConfirmado && saidasPorId.ContainsKey(despesa.TransacaoVinculoConfirmado.Value))
             .Select(despesa => VinculoTransacaoMes(
                 saidasPorId[despesa.TransacaoVinculoConfirmado.Value],
                 despesa,
                 beneficiariosPorId[despesa.IdBeneficiario],
                 mesReferencia));
-        IEnumerable<VinculoConciliadoParaModelo> vinculosTransacaoOutroMes = despesasMes
+        IEnumerable<VinculoConfirmadoParaModelo> vinculosTransacaoOutroMes = despesasMes
             .Where(despesa => despesa.TemVinculoConfirmado && !saidasPorId.ContainsKey(despesa.TransacaoVinculoConfirmado.Value))
-            .Select(despesa => VinculoConciliadoParaModelo.De(
+            .Select(despesa => VinculoConfirmadoParaModelo.De(
                 despesa.TransacaoVinculoConfirmado.Value,
                 despesa.Id,
                 despesaNoMes: true,
                 transacaoNoMes: false,
                 apenasDocumento: false));
 
-        return VinculosConciliadosDoMesParaModelo.De(mesReferencia, vinculosTransacaoNoMes.Concat(vinculosTransacaoOutroMes).ToArray());
+        return VinculosConfirmadosDoMesParaModelo.De(mesReferencia, vinculosTransacaoNoMes.Concat(vinculosTransacaoOutroMes).ToArray());
     }
 
     /// <remarks>O elo pelo documento só se mede quando a despesa também é do mês, o grupo que entra na taxa de acerto.</remarks>
-    private static VinculoConciliadoParaModelo VinculoTransacaoMes(Transacao saida, Despesa despesa, Beneficiario beneficiario, MesReferencia mesReferencia)
+    private static VinculoConfirmadoParaModelo VinculoTransacaoMes(Transacao saida, Despesa despesa, Beneficiario beneficiario, MesReferencia mesReferencia)
     {
         bool despesaNoMes = despesa.TemPagamentoNoMes(mesReferencia);
 
-        return VinculoConciliadoParaModelo.De(
+        return VinculoConfirmadoParaModelo.De(
             saida.Id,
             despesa.Id,
             despesaNoMes,

@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
 
-public sealed class VinculosConciliadosDoMesParaModeloTests
+public sealed class VinculosConfirmadosDoMesParaModeloTests
 {
     [Theory, DomainAutoData]
     public void Serializar_Deve_TerOMesEOsVinculos(MesReferencia mes, IdTransacao idTransacao, IdDespesa idDespesa)
@@ -16,7 +16,7 @@ public sealed class VinculosConciliadosDoMesParaModeloTests
         JsonObject json = Serializar(mes, idTransacao, idDespesa);
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "vinculos");
-        VinculosConciliadosDoMesLidos lidos = new(json);
+        VinculosConfirmadosDoMesLidos lidos = new(json);
         lidos.Mes.Should().Be(mes.ToString());
         lidos.Vinculos.Should().ContainSingle();
     }
@@ -37,7 +37,7 @@ public sealed class VinculosConciliadosDoMesParaModeloTests
     {
         JsonObject json = Serializar(mes, idTransacao, idDespesa);
 
-        VinculoConciliadoLido lido = new VinculosConciliadosDoMesLidos(json).Vinculos.Single();
+        VinculoConfirmadoLido lido = new VinculosConfirmadosDoMesLidos(json).Vinculos.Single();
         lido.IdTransacao.Should().Be(idTransacao.Value);
         lido.IdDespesa.Should().Be(idDespesa.Value);
         lido.DespesaNoMes.Should().BeTrue();
@@ -48,7 +48,7 @@ public sealed class VinculosConciliadosDoMesParaModeloTests
     [Fact]
     public void Serializar_Quando_Falha_Deve_TerApenasOErro()
     {
-        JsonObject json = VinculosConciliadosDoMesParaModelo.Falha(ErrosParaModelo.Consulta.MesInvalido).Serializar();
+        JsonObject json = VinculosConfirmadosDoMesParaModelo.Falha(ErrosParaModelo.Consulta.MesInvalido).Serializar();
 
         json.Select(campo => campo.Key).Should().Equal("erro");
         ErroLido.DoEnvelope(json).Mensagem.Should().Be(ErrosParaModelo.Consulta.MesInvalido.Mensagem);
@@ -56,13 +56,13 @@ public sealed class VinculosConciliadosDoMesParaModeloTests
 
     private static JsonObject Serializar(MesReferencia mes, IdTransacao idTransacao, IdDespesa idDespesa)
     {
-        VinculoConciliadoParaModelo vinculo = VinculoConciliadoParaModelo.De(
+        VinculoConfirmadoParaModelo vinculo = VinculoConfirmadoParaModelo.De(
             idTransacao,
             idDespesa,
             despesaNoMes: true,
             transacaoNoMes: false,
             apenasDocumento: true);
 
-        return VinculosConciliadosDoMesParaModelo.De(mes, [vinculo]).Serializar();
+        return VinculosConfirmadosDoMesParaModelo.De(mes, [vinculo]).Serializar();
     }
 }

@@ -32,7 +32,7 @@ public static class DependencyInjection
                 .ComFerramentasPrevia();
 
             if (modoAvaliacao)
-                servidor.ComFerramenta<ListarVinculosConciliadosTool>();
+                servidor.ComFerramenta<ListarVinculosConfirmadosTool>();
             else
                 servidor.ComFerramentasQueGravam();
 

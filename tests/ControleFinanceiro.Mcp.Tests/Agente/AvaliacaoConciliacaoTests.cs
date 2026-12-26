@@ -94,7 +94,7 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
             })
             .OfType<string>();
         textosEnviados.Should().NotContain(texto => texto.Contains("vinculos", StringComparison.Ordinal)
-            || texto.Contains(Tools.ListarVinculosConciliados, StringComparison.Ordinal));
+            || texto.Contains(Tools.ListarVinculosConfirmados, StringComparison.Ordinal));
     }
 
     [Theory, DomainAutoData]
@@ -121,7 +121,7 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
             .GetRequiredService<AvaliacaoConciliacao>()
             .AvaliarAsync(mes, CancellationToken.None);
 
-        result.Should().FailWith("A ferramenta listar_vinculos_conciliados do servidor MCP falhou; veja o log do servidor.");
+        result.Should().FailWith("A ferramenta listar_vinculos_confirmados do servidor MCP falhou; veja o log do servidor.");
         modelo.ReceivedCalls().Should().BeEmpty();
     }
 

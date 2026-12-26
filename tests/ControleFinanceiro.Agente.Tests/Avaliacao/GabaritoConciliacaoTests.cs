@@ -15,7 +15,7 @@ public sealed class GabaritoConciliacaoTests
     [Theory, AutoData]
     public async Task Ler_Deve_DevolverOsParesComAsMarcas(Guid idTransacao, Guid idDespesa)
     {
-        JsonObject gabarito = ServidorDeTeste.VinculosConciliados((idTransacao, idDespesa, DespesaNoMes: true, TransacaoNoMes: false, ApenasDocumento: true));
+        JsonObject gabarito = ServidorDeTeste.VinculosConfirmados((idTransacao, idDespesa, DespesaNoMes: true, TransacaoNoMes: false, ApenasDocumento: true));
 
         Result<IReadOnlyList<VinculoEsperado>> result = GabaritoConciliacao.Ler(await ChamarAsync(gabarito));
 
@@ -26,7 +26,7 @@ public sealed class GabaritoConciliacaoTests
     [Fact]
     public async Task Ler_Quando_Vazio_Deve_DevolverListaVazia()
     {
-        Result<IReadOnlyList<VinculoEsperado>> result = GabaritoConciliacao.Ler(await ChamarAsync(ServidorDeTeste.VinculosConciliados()));
+        Result<IReadOnlyList<VinculoEsperado>> result = GabaritoConciliacao.Ler(await ChamarAsync(ServidorDeTeste.VinculosConfirmados()));
 
         result.Should().Succeed().Which.Should().BeEmpty();
     }
@@ -38,9 +38,9 @@ public sealed class GabaritoConciliacaoTests
 
         Result<IReadOnlyList<VinculoEsperado>> result = GabaritoConciliacao.Ler(await ChamarAsync(erro));
 
-        result.Should().FailWith("A ferramenta listar_vinculos_conciliados do servidor MCP devolveu erro: O mês é inválido.");
+        result.Should().FailWith("A ferramenta listar_vinculos_confirmados do servidor MCP devolveu erro: O mês é inválido.");
     }
 
     private static async Task<object?> ChamarAsync(JsonObject conteudo) =>
-        await ServidorDeTeste.Ferramenta(Tools.ListarVinculosConciliados, conteudo).InvokeAsync(new AIFunctionArguments());
+        await ServidorDeTeste.Ferramenta(Tools.ListarVinculosConfirmados, conteudo).InvokeAsync(new AIFunctionArguments());
 }

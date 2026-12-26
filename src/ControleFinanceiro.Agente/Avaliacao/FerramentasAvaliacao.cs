@@ -7,7 +7,7 @@ namespace ControleFinanceiro.Agente.Avaliacao;
 public sealed class FerramentasAvaliacao
 {
     /// <param name="conciliacao">As mesmas da conciliação de verdade: a conversa com o modelo não muda.</param>
-    /// <param name="gabarito">Os vínculos conciliados do mês, que só o agente chama: o resultado não vai ao modelo.</param>
+    /// <param name="gabarito">Os vínculos confirmados do mês, que só o agente chama: o resultado não vai ao modelo.</param>
     public FerramentasAvaliacao(FerramentasConciliacao conciliacao, AIFunction gabarito)
     {
         Conciliacao = conciliacao;

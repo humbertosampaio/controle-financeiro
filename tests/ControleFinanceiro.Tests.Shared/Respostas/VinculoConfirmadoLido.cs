@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace ControleFinanceiro.Tests.Shared.Respostas;
 
 /// <summary>Um par do gabarito da avaliação, como o agente o lê.</summary>
-public sealed class VinculoConciliadoLido
+public sealed class VinculoConfirmadoLido
 {
     public Guid IdTransacao { get; }
     public Guid IdDespesa { get; }
@@ -11,7 +11,7 @@ public sealed class VinculoConciliadoLido
     public bool TransacaoNoMes { get; }
     public bool ApenasDocumento { get; }
 
-    public VinculoConciliadoLido(JsonObject json)
+    public VinculoConfirmadoLido(JsonObject json)
     {
         IdTransacao = json["idTransacao"]!.GetValue<Guid>();
         IdDespesa = json["idDespesa"]!.GetValue<Guid>();

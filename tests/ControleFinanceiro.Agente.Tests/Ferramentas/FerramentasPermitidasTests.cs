@@ -61,7 +61,7 @@ public sealed class FerramentasPermitidasTests
     [Fact]
     public void Leitura_Deve_NaoTerOGabarito()
     {
-        FerramentasPermitidas.Leitura.Should().NotContain(Tools.ListarVinculosConciliados);
+        FerramentasPermitidas.Leitura.Should().NotContain(Tools.ListarVinculosConfirmados);
     }
 
     [Fact]
@@ -72,14 +72,14 @@ public sealed class FerramentasPermitidasTests
             ApenasLeitura(Tools.ListarTransacoesSemVinculo),
             ApenasLeitura(Tools.ListarDespesasPendentes),
             ApenasLeitura(Tools.PreverVinculo),
-            ApenasLeitura(Tools.ListarVinculosConciliados),
+            ApenasLeitura(Tools.ListarVinculosConfirmados),
             ApenasLeitura(Tools.ListarTransacoes),
         ];
 
         Result<FerramentasAvaliacao> result = FerramentasPermitidas.SelecionarParaAvaliacao(anunciadas);
 
         FerramentasAvaliacao ferramentas = result.Should().Succeed().Subject;
-        ferramentas.Gabarito.Name.Should().Be(Tools.ListarVinculosConciliados);
+        ferramentas.Gabarito.Name.Should().Be(Tools.ListarVinculosConfirmados);
         ferramentas.Conciliacao.Leitura.Select(ferramenta => ferramenta.Name).Should().Equal(Tools.ListarTransacoesSemVinculo, Tools.ListarDespesasPendentes);
         ferramentas.Conciliacao.PreverVinculo.Name.Should().Be(Tools.PreverVinculo);
     }
@@ -96,7 +96,7 @@ public sealed class FerramentasPermitidasTests
 
         Result<FerramentasAvaliacao> result = FerramentasPermitidas.SelecionarParaAvaliacao(anunciadas);
 
-        result.Should().FailWith("O servidor MCP não anuncia a ferramenta listar_vinculos_conciliados.");
+        result.Should().FailWith("O servidor MCP não anuncia a ferramenta listar_vinculos_confirmados.");
     }
 
     [Fact]
@@ -107,12 +107,12 @@ public sealed class FerramentasPermitidasTests
             ApenasLeitura(Tools.ListarTransacoesSemVinculo),
             ApenasLeitura(Tools.ListarDespesasPendentes),
             ApenasLeitura(Tools.PreverVinculo),
-            Ferramenta(Tools.ListarVinculosConciliados, somenteLeitura: false),
+            Ferramenta(Tools.ListarVinculosConfirmados, somenteLeitura: false),
         ];
 
         Result<FerramentasAvaliacao> result = FerramentasPermitidas.SelecionarParaAvaliacao(anunciadas);
 
-        result.Should().FailWith("O servidor MCP não anuncia a ferramenta listar_vinculos_conciliados como só leitura.");
+        result.Should().FailWith("O servidor MCP não anuncia a ferramenta listar_vinculos_confirmados como só leitura.");
     }
 
     private McpClientTool ApenasLeitura(string nome) => Ferramenta(nome, somenteLeitura: true);
