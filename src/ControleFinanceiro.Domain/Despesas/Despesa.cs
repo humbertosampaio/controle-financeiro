@@ -107,17 +107,18 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     public bool PassaPelaConciliacao => IdDespesaRecorrente is not null;
 
     /// <summary>
-    /// A transação que o usuário vinculou à despesa prevista pela recorrente: a saída que pagou a simples ou a compra que
-    /// cobrou a adiada. Nada quando a despesa não <see cref="PassaPelaConciliacao"/>, ainda não tem vínculo ou o vínculo é
-    /// automático: a avaliação lê daqui o gabarito, e o agente não pode ser medido contra as próprias decisões.
+    /// A transação do vínculo confirmado, o que o usuário fez com a despesa prevista pela recorrente: a saída que pagou a
+    /// simples ou a compra que cobrou a adiada. Nada quando a despesa não <see cref="PassaPelaConciliacao"/>, ainda não
+    /// tem vínculo ou o vínculo é automático: a avaliação lê daqui o gabarito, e o agente não pode ser medido contra as
+    /// próprias decisões.
     /// </summary>
-    public Maybe<IdTransacao> TransacaoConciliada =>
+    public Maybe<IdTransacao> TransacaoVinculoConfirmado =>
         PassaPelaConciliacao ? TransacaoVinculada.Where(id => !VinculoEhAutomatico(id)) : Maybe<IdTransacao>.None;
 
     /// <summary>
-    /// Verdadeiro quando o usuário já vinculou a despesa prevista a uma transação (<see cref="TransacaoConciliada"/>).
+    /// Verdadeiro quando o usuário já vinculou a despesa prevista a uma transação, a <see cref="TransacaoVinculoConfirmado"/>.
     /// </summary>
-    public bool FoiConciliada => TransacaoConciliada.HasValue;
+    public bool TemVinculoConfirmado => TransacaoVinculoConfirmado.HasValue;
 
     /// <summary>
     /// A transação vinculada à despesa inteira, viesse ela ou não de uma recorrente. A parcelada, vinculada parcela a
@@ -125,24 +126,25 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// </summary>
     protected abstract Maybe<IdTransacao> TransacaoVinculada { get; }
 
-    /// <summary>Verdadeiro quando a transação é a <see cref="TransacaoConciliada"/> da despesa.</summary>
-    public bool UsaTransacaoConciliada(IdTransacao idTransacao) => TransacaoConciliada == idTransacao;
+    /// <summary>Verdadeiro quando a transação é a <see cref="TransacaoVinculoConfirmado"/> da despesa.</summary>
+    public bool VinculoFoiConfirmado(IdTransacao idTransacao) => TransacaoVinculoConfirmado == idTransacao;
 
     /// <summary>
     /// Verdadeiro quando a despesa usa a transação por outro caminho que não o vínculo do usuário com a despesa prevista:
     /// o pagamento da fatura, a cobrança de uma parcela, o vínculo da despesa lançada avulsa ou o vínculo automático.
     /// </summary>
-    public bool UsaTransacaoForaConciliacao(IdTransacao idTransacao) => UsaTransacao(idTransacao) && !UsaTransacaoConciliada(idTransacao);
+    public bool UsaTransacaoSemVinculoConfirmado(IdTransacao idTransacao) =>
+        UsaTransacao(idTransacao) && !VinculoFoiConfirmado(idTransacao);
 
     /// <summary>Verdadeiro quando a despesa tem um pagamento que cai no mês de referência.</summary>
     public bool TemPagamentoNoMes(MesReferencia mesReferencia) => PagamentoDoMes(mesReferencia).HasValue;
 
     /// <summary>
     /// O <see cref="AguardaVinculo"/> do mês como se o usuário não tivesse vinculado a despesa prevista: verdadeiro
-    /// também quando a despesa <see cref="TemPagamentoNoMes"/> e <see cref="FoiConciliada"/>.
+    /// também quando a despesa <see cref="TemPagamentoNoMes"/> e <see cref="TemVinculoConfirmado"/>.
     /// </summary>
     public bool AguardaVinculoReaberto(MesReferencia mesReferencia) =>
-        AguardaVinculo(mesReferencia) || (TemPagamentoNoMes(mesReferencia) && FoiConciliada);
+        AguardaVinculo(mesReferencia) || (TemPagamentoNoMes(mesReferencia) && TemVinculoConfirmado);
 
     /// <summary>Verdadeiro quando o vínculo da transação com esta despesa foi desfeito, e só um vínculo manual o refaz.</summary>
     public bool VinculoFoiDesfeito(IdTransacao idTransacao) => _vinculosDesfeitos.Contains((VinculoDesfeito)idTransacao);
@@ -218,23 +220,25 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     protected abstract UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao);
 
     /// <summary>
-    /// Desfaz o vínculo com a <see cref="TransacaoConciliada"/>, para a avaliação do agente ler o mês como se ele ainda
-    /// estivesse aberto. Não registra o vínculo como desfeito, porque ninguém o desfez de fato. Só para uso em memória:
-    /// quem chama nunca grava o resultado.
+    /// Desfaz o vínculo com a <see cref="TransacaoVinculoConfirmado"/>, para a avaliação do agente ler o mês como se ele
+    /// ainda estivesse aberto. Não registra o vínculo como desfeito, porque ninguém o desfez de fato. Só para uso em
+    /// memória: quem chama nunca grava o resultado.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Quando a despesa não <see cref="FoiConciliada"/>: é bug de quem chama.</exception>
-    public UnitResult<Erro> ReabrirConciliacao()
+    /// <exception cref="InvalidOperationException">
+    /// Quando a despesa não <see cref="TemVinculoConfirmado"/>: é bug de quem chama.
+    /// </exception>
+    public UnitResult<Erro> ReabrirVinculo()
     {
-        if (!FoiConciliada)
-            throw new InvalidOperationException("A despesa não tem vínculo da conciliação para reabrir.");
+        if (!TemVinculoConfirmado)
+            throw new InvalidOperationException("A despesa não tem vínculo confirmado para reabrir.");
 
-        IdTransacao idTransacaoConciliada = TransacaoConciliada.Value;
-        return DesfazerPagamentoFaturaCore().Bind(() => DesfazerVinculoCore(idTransacaoConciliada));
+        IdTransacao idTransacaoVinculada = TransacaoVinculoConfirmado.Value;
+        return DesfazerPagamentoFaturaCore().Bind(() => DesfazerVinculoCore(idTransacaoVinculada));
     }
 
     /// <summary>
     /// Desfaz o pagamento da fatura, que impede o vínculo de sair. Por padrão, nada: a simples não é paga pela fatura, e a
-    /// parcelada nunca <see cref="FoiConciliada"/>, então não passa pela reabertura.
+    /// parcelada nunca <see cref="TemVinculoConfirmado"/>, então não passa pela reabertura.
     /// </summary>
     protected virtual UnitResult<Erro> DesfazerPagamentoFaturaCore() => UnitResult.Success<Erro>();
 }

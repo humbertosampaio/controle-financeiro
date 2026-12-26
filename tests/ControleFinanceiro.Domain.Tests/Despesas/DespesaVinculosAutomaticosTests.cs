@@ -170,15 +170,15 @@ public sealed class DespesaVinculosAutomaticosTests
     }
 
     [Theory, VinculoAutomaticoAutoData]
-    public void TransacaoConciliada_Quando_SimplesPagaPeloAgente_Deve_SerVazia(DespesaSimples sut, CenarioVinculoAutomatico cenario)
+    public void TransacaoVinculoConfirmado_Quando_SimplesPagaPeloAgente_Deve_SerVazia(DespesaSimples sut, CenarioVinculoAutomatico cenario)
     {
         cenario.Vincular(cenario.Saida, sut);
 
-        sut.TransacaoConciliada.Should().HaveNoValue();
+        sut.TransacaoVinculoConfirmado.Should().HaveNoValue();
     }
 
     [Theory, VinculoAutomaticoAutoData]
-    public void TransacaoConciliada_Quando_AdiadaCobradaPeloAgente_Deve_SerVazia(
+    public void TransacaoVinculoConfirmado_Quando_AdiadaCobradaPeloAgente_Deve_SerVazia(
         [Frozen] Cartao cartao,
         DespesaAdiada modelo,
         IdDespesaRecorrente idDespesaRecorrente,
@@ -187,11 +187,11 @@ public sealed class DespesaVinculosAutomaticosTests
         DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
         cenario.Vincular(cenario.CriarCompra(cartao), sut, cartao);
 
-        sut.TransacaoConciliada.Should().HaveNoValue();
+        sut.TransacaoVinculoConfirmado.Should().HaveNoValue();
     }
 
     [Theory, VinculoAutomaticoAutoData]
-    public void TransacaoConciliada_Quando_AutomaticoDesfeitoERefeitoAMao_Deve_SerASaida(
+    public void TransacaoVinculoConfirmado_Quando_AutomaticoDesfeitoERefeitoAMao_Deve_SerASaida(
         DespesaSimples sut,
         CenarioVinculoAutomatico cenario)
     {
@@ -200,12 +200,12 @@ public sealed class DespesaVinculosAutomaticosTests
 
         CenarioVinculoAutomatico.VincularAMao(cenario.Saida, sut);
 
-        sut.TransacaoConciliada.Should().HaveValue(cenario.Saida.Id);
+        sut.TransacaoVinculoConfirmado.Should().HaveValue(cenario.Saida.Id);
     }
 
     // O registro da saída desfeita continua na despesa e não esconde o vínculo do usuário com a outra.
     [Theory, VinculoAutomaticoAutoData]
-    public void TransacaoConciliada_Quando_AutomaticoDesfeitoEOutraSaidaVinculadaAMao_Deve_SerAOutraSaida(
+    public void TransacaoVinculoConfirmado_Quando_AutomaticoDesfeitoEOutraSaidaVinculadaAMao_Deve_SerAOutraSaida(
         DespesaSimples sut,
         CenarioVinculoAutomatico cenario)
     {
@@ -214,17 +214,17 @@ public sealed class DespesaVinculosAutomaticosTests
 
         CenarioVinculoAutomatico.VincularAMao(cenario.OutraSaida, sut);
 
-        sut.TransacaoConciliada.Should().HaveValue(cenario.OutraSaida.Id);
+        sut.TransacaoVinculoConfirmado.Should().HaveValue(cenario.OutraSaida.Id);
     }
 
     [Theory, VinculoAutomaticoAutoData]
-    public void UsaTransacaoForaConciliacao_Quando_VinculoAutomatico_Deve_SerVerdadeiro(
+    public void UsaTransacaoSemVinculoConfirmado_Quando_VinculoAutomatico_Deve_SerVerdadeiro(
         DespesaSimples sut,
         CenarioVinculoAutomatico cenario)
     {
         cenario.Vincular(cenario.Saida, sut);
 
-        sut.UsaTransacaoForaConciliacao(cenario.Saida.Id).Should().BeTrue();
+        sut.UsaTransacaoSemVinculoConfirmado(cenario.Saida.Id).Should().BeTrue();
     }
 
     [Theory, VinculoAutomaticoAutoData]

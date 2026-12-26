@@ -9,8 +9,8 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.IA.Leituras;
 
 /// <summary>
-/// O gabarito da avaliação do agente num mês: os vínculos do usuário com as despesas previstas, pela
-/// <see cref="Despesa.TransacaoConciliada"/>. Entram as saídas do mês vinculadas assim e as despesas do mês cuja
+/// O gabarito da avaliação do agente num mês: os vínculos confirmados das despesas previstas, pela
+/// <see cref="Despesa.TransacaoVinculoConfirmado"/>. Entram as saídas do mês vinculadas assim e as despesas do mês cuja
 /// transação vinculada cai em outro mês. O agente o chama e nunca o manda ao modelo. Os repositórios enxergam só o
 /// usuário atual. O mês pode ser inválido: a falha volta no envelope, com mensagem fixa.
 /// </summary>
@@ -48,16 +48,16 @@ public sealed class GabaritoConciliacaoParaModeloService
         Dictionary<IdBeneficiario, Beneficiario> beneficiariosPorId = beneficiarios.ToDictionary(beneficiario => beneficiario.Id);
 
         IEnumerable<VinculoConciliadoParaModelo> vinculosTransacaoNoMes = despesasQueUsam
-            .Where(despesa => despesa.FoiConciliada && saidasPorId.ContainsKey(despesa.TransacaoConciliada.Value))
+            .Where(despesa => despesa.TemVinculoConfirmado && saidasPorId.ContainsKey(despesa.TransacaoVinculoConfirmado.Value))
             .Select(despesa => VinculoTransacaoMes(
-                saidasPorId[despesa.TransacaoConciliada.Value],
+                saidasPorId[despesa.TransacaoVinculoConfirmado.Value],
                 despesa,
                 beneficiariosPorId[despesa.IdBeneficiario],
                 mesReferencia));
         IEnumerable<VinculoConciliadoParaModelo> vinculosTransacaoOutroMes = despesasMes
-            .Where(despesa => despesa.FoiConciliada && !saidasPorId.ContainsKey(despesa.TransacaoConciliada.Value))
+            .Where(despesa => despesa.TemVinculoConfirmado && !saidasPorId.ContainsKey(despesa.TransacaoVinculoConfirmado.Value))
             .Select(despesa => VinculoConciliadoParaModelo.De(
-                despesa.TransacaoConciliada.Value,
+                despesa.TransacaoVinculoConfirmado.Value,
                 despesa.Id,
                 despesaNoMes: true,
                 transacaoNoMes: false,

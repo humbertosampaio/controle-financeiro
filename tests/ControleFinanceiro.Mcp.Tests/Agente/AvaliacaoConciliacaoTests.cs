@@ -104,8 +104,8 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
 
         await AvaliarAsync(conciliado, mes);
 
-        (await _banco.LerDespesaAsync(conciliado.DespesaCerta)).TransacaoConciliada.Should().HaveValue(conciliado.SaidaCerta.Id);
-        (await _banco.LerDespesaAsync(conciliado.DespesaDaErrada)).TransacaoConciliada.Should().HaveValue(conciliado.SaidaErrada.Id);
+        (await _banco.LerDespesaAsync(conciliado.DespesaCerta)).TransacaoVinculoConfirmado.Should().HaveValue(conciliado.SaidaCerta.Id);
+        (await _banco.LerDespesaAsync(conciliado.DespesaDaErrada)).TransacaoVinculoConfirmado.Should().HaveValue(conciliado.SaidaErrada.Id);
         await _vinculo.DeveEstarPendenteAsync(conciliado.DespesaLivre, mes);
     }
 
@@ -126,7 +126,7 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Duas saídas da conta no mês, cada uma conciliada com uma despesa Pix do mês, e uma terceira despesa pendente, que o
+    /// Duas saídas da conta no mês, cada uma vinculada a uma despesa Pix do mês, e uma terceira despesa pendente, que o
     /// modelo roteirizado sugere por engano para a segunda saída.
     /// </summary>
     private async Task<MesConciliado> GravarMesConciliadoAsync(Fixture fixture, MesReferencia mes)

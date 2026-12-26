@@ -9,7 +9,7 @@ namespace ControleFinanceiro.Application.Conciliacao;
 /// <summary>
 /// A visão da avaliação do agente: o mês como se o usuário não tivesse vinculado as despesas previstas. O resto do que
 /// está gravado vale (o pagamento da fatura, as parcelas, a despesa lançada avulsa e o vínculo automático), porque a ordem
-/// real do mês não fica registrada. A reabertura é só em memória, pelo <see cref="Despesa.ReabrirConciliacao"/>:
+/// real do mês não fica registrada. A reabertura é só em memória, pelo <see cref="Despesa.ReabrirVinculo"/>:
 /// o servidor nesse modo não tem ferramenta que grave.
 /// </summary>
 public sealed class VisaoConciliacaoReaberta : IVisaoConciliacao
@@ -18,25 +18,25 @@ public sealed class VisaoConciliacaoReaberta : IVisaoConciliacao
     public bool IgnoraVinculosDesfeitos => true;
 
     public bool TransacaoAguardaVinculo(Transacao saida, IReadOnlyCollection<Despesa> despesasQueUsam) =>
-        !despesasQueUsam.Any(despesa => despesa.UsaTransacaoForaConciliacao(saida.Id));
+        !despesasQueUsam.Any(despesa => despesa.UsaTransacaoSemVinculoConfirmado(saida.Id));
 
     public bool DespesaAguardaVinculo(Despesa despesa, MesReferencia mesReferencia) => despesa.AguardaVinculoReaberto(mesReferencia);
 
     /// <summary>
-    /// Reabre a despesa, se a conciliação já a vinculou, e a despesa que usa a transação, se a usa pela conciliação. A
-    /// despesa que a usa por outro caminho continua a usá-la.
+    /// Reabre a despesa, se ela tem vínculo confirmado, e a despesa que usa a transação, se a usa por ele. A despesa que a
+    /// usa por outro caminho continua a usá-la.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// Quando a reabertura falha: a transação reaberta é sempre a <see cref="Despesa.TransacaoConciliada"/>, então a falha
-    /// é bug, e não um caso que a prévia devolva ao modelo.
+    /// Quando a reabertura falha: a transação reaberta é sempre a <see cref="Despesa.TransacaoVinculoConfirmado"/>,
+    /// então a falha é bug, e não um caso que a prévia devolva ao modelo.
     /// </exception>
     public Maybe<Despesa> PrepararVinculo(Transacao transacao, Despesa despesa, Maybe<Despesa> despesaQueUsaATransacao)
     {
-        if (despesa.FoiConciliada)
+        if (despesa.TemVinculoConfirmado)
             Reabrir(despesa);
 
         Maybe<Despesa> outraDespesa = despesaQueUsaATransacao.Where(d => d.Id != despesa.Id);
-        if (outraDespesa.HasValue && outraDespesa.Value.UsaTransacaoConciliada(transacao.Id))
+        if (outraDespesa.HasValue && outraDespesa.Value.VinculoFoiConfirmado(transacao.Id))
             Reabrir(outraDespesa.Value);
 
         return despesaQueUsaATransacao
@@ -46,8 +46,8 @@ public sealed class VisaoConciliacaoReaberta : IVisaoConciliacao
 
     private static void Reabrir(Despesa despesa)
     {
-        UnitResult<Erro> reaberta = despesa.ReabrirConciliacao();
+        UnitResult<Erro> reaberta = despesa.ReabrirVinculo();
         if (reaberta.IsFailure)
-            throw new InvalidOperationException($"A reabertura da conciliação falhou: {reaberta.Error}");
+            throw new InvalidOperationException($"A reabertura do vínculo falhou: {reaberta.Error}");
     }
 }
