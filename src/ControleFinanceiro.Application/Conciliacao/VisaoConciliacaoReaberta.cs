@@ -7,10 +7,10 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.Conciliacao;
 
 /// <summary>
-/// A visão da avaliação do agente: o mês como se a conciliação da despesa prevista não tivesse acontecido. O resto do que
-/// está gravado vale (o pagamento da fatura, as parcelas e a despesa lançada avulsa), porque a ordem real do mês não fica
-/// registrada. A reabertura é só em memória, pelo <see cref="Despesa.ReabrirConciliacao"/>: o servidor nesse modo não
-/// tem ferramenta que grave.
+/// A visão da avaliação do agente: o mês como se o usuário não tivesse vinculado as despesas previstas. O resto do que
+/// está gravado vale (o pagamento da fatura, as parcelas, a despesa lançada avulsa e o vínculo automático), porque a ordem
+/// real do mês não fica registrada. A reabertura é só em memória, pelo <see cref="Despesa.ReabrirConciliacao"/>:
+/// o servidor nesse modo não tem ferramenta que grave.
 /// </summary>
 public sealed class VisaoConciliacaoReaberta : IVisaoConciliacao
 {

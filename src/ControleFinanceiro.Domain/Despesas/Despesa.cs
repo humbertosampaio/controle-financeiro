@@ -107,13 +107,15 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     public bool PassaPelaConciliacao => IdDespesaRecorrente is not null;
 
     /// <summary>
-    /// A transação vinculada à despesa prevista pela recorrente: a saída que pagou a simples ou a compra que cobrou a
-    /// adiada. Nada quando a despesa não <see cref="PassaPelaConciliacao"/> ou ainda não tem vínculo.
+    /// A transação que o usuário vinculou à despesa prevista pela recorrente: a saída que pagou a simples ou a compra que
+    /// cobrou a adiada. Nada quando a despesa não <see cref="PassaPelaConciliacao"/>, ainda não tem vínculo ou o vínculo é
+    /// automático: a avaliação lê daqui o gabarito, e o agente não pode ser medido contra as próprias decisões.
     /// </summary>
-    public Maybe<IdTransacao> TransacaoConciliada => PassaPelaConciliacao ? TransacaoVinculada : Maybe<IdTransacao>.None;
+    public Maybe<IdTransacao> TransacaoConciliada =>
+        PassaPelaConciliacao ? TransacaoVinculada.Where(id => !VinculoEhAutomatico(id)) : Maybe<IdTransacao>.None;
 
     /// <summary>
-    /// Verdadeiro quando a conciliação da despesa prevista já a vinculou a uma transação (<see cref="TransacaoConciliada"/>).
+    /// Verdadeiro quando o usuário já vinculou a despesa prevista a uma transação (<see cref="TransacaoConciliada"/>).
     /// </summary>
     public bool FoiConciliada => TransacaoConciliada.HasValue;
 
@@ -127,8 +129,8 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     public bool UsaTransacaoConciliada(IdTransacao idTransacao) => TransacaoConciliada == idTransacao;
 
     /// <summary>
-    /// Verdadeiro quando a despesa usa a transação por outro caminho que não o vínculo da despesa prevista: o pagamento
-    /// da fatura, a cobrança de uma parcela ou o vínculo da despesa lançada avulsa.
+    /// Verdadeiro quando a despesa usa a transação por outro caminho que não o vínculo do usuário com a despesa prevista:
+    /// o pagamento da fatura, a cobrança de uma parcela, o vínculo da despesa lançada avulsa ou o vínculo automático.
     /// </summary>
     public bool UsaTransacaoForaConciliacao(IdTransacao idTransacao) => UsaTransacao(idTransacao) && !UsaTransacaoConciliada(idTransacao);
 

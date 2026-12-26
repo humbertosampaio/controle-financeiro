@@ -9,7 +9,7 @@ using CSharpFunctionalExtensions;
 namespace ControleFinanceiro.Application.IA.Leituras;
 
 /// <summary>
-/// O gabarito da avaliação do agente num mês: os vínculos que a conciliação da despesa prevista gravou, pela
+/// O gabarito da avaliação do agente num mês: os vínculos do usuário com as despesas previstas, pela
 /// <see cref="Despesa.TransacaoConciliada"/>. Entram as saídas do mês vinculadas assim e as despesas do mês cuja
 /// transação vinculada cai em outro mês. O agente o chama e nunca o manda ao modelo. Os repositórios enxergam só o
 /// usuário atual. O mês pode ser inválido: a falha volta no envelope, com mensagem fixa.
