@@ -15,30 +15,23 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 /// aplicada em memória nas duas, e a compra do cartão que a fatura já estornou deixa a despesa estornada. A confirmação,
 /// chamada depois que o usuário aprova o resumo no cliente, refaz o vínculo do zero e falha se o resumo recalculado não
 /// for o que ele aprovou. Nenhuma das duas grava: quem commita é a ferramenta de confirmação, quando ela não falhou, e sem
-/// o commit as mudanças em memória morrem com o escopo da requisição. Os repositórios enxergam só o usuário atual, então
-/// despesa ou transação de outro usuário é tratada como inexistente. A confirmação recusada vai ao log, e a prévia
+/// o commit as mudanças em memória morrem com o escopo da requisição. A confirmação recusada vai ao log, e a prévia
 /// recusada, não.
 /// </summary>
 public sealed class VinculoParaModeloService
 {
-    private readonly ITransacaoRepository _transacoes;
-    private readonly IDespesaRepository _despesas;
-    private readonly ICartaoRepository _cartoes;
+    private readonly CargaVinculoParaModeloService _cargaVinculoParaModeloService;
     private readonly IVisaoConciliacao _visaoConciliacao;
     private readonly ConciliacaoEstornosAppService _conciliacaoEstornosAppService;
     private readonly ILogger<VinculoParaModeloService> _logger;
 
     public VinculoParaModeloService(
-        ITransacaoRepository transacoes,
-        IDespesaRepository despesas,
-        ICartaoRepository cartoes,
+        CargaVinculoParaModeloService cargaVinculoParaModeloService,
         IVisaoConciliacao visaoConciliacao,
         ConciliacaoEstornosAppService conciliacaoEstornosAppService,
         ILogger<VinculoParaModeloService> logger)
     {
-        _transacoes = transacoes;
-        _despesas = despesas;
-        _cartoes = cartoes;
+        _cargaVinculoParaModeloService = cargaVinculoParaModeloService;
         _visaoConciliacao = visaoConciliacao;
         _conciliacaoEstornosAppService = conciliacaoEstornosAppService;
         _logger = logger;
@@ -87,28 +80,29 @@ public sealed class VinculoParaModeloService
         bool refazerVinculoDesfeito,
         CancellationToken cancellationToken)
     {
-        Maybe<Transacao> transacao = await ObterTransacaoAsync(idTransacao, cancellationToken);
-        if (transacao.HasNoValue)
-            return ErrosParaModelo.Consulta.TransacaoNaoEncontrada;
+        return await _cargaVinculoParaModeloService
+            .CarregarAsync(idTransacao, idDespesa, cancellationToken)
+            .Bind(agregados => VincularAsync(agregados, refazerVinculoDesfeito, cancellationToken));
+    }
 
-        Maybe<Despesa> despesa = await ObterDespesaAsync(idDespesa, cancellationToken);
-        if (despesa.HasNoValue)
-            return ErrosParaModelo.Consulta.DespesaNaoEncontrada;
-
-        Maybe<Despesa> despesaQueUsaGravada = await _despesas.ObterQueUsaAsync(transacao.Value, cancellationToken);
-        Maybe<Despesa> despesaQueUsaATransacao = _visaoConciliacao.PrepararVinculo(transacao.Value, despesa.Value, despesaQueUsaGravada);
-        CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
+    private async Task<Result<VinculoParaModelo, ErroParaModelo>> VincularAsync(
+        AgregadosVinculo agregados,
+        bool refazerVinculoDesfeito,
+        CancellationToken cancellationToken)
+    {
+        (Transacao transacao, Despesa despesa, Maybe<Despesa> despesaQueUsaGravada, CartoesUsuario cartoesUsuario) = agregados;
+        Maybe<Despesa> despesaQueUsaATransacao = _visaoConciliacao.PrepararVinculo(transacao, despesa, despesaQueUsaGravada);
 
         return await VinculoTransacaoService
             .Vincular(
-                transacao.Value,
-                despesa.Value,
+                transacao,
+                despesa,
                 despesaQueUsaATransacao,
-                cartoesDoUsuario,
+                cartoesUsuario,
                 refazerVinculoDesfeito || _visaoConciliacao.IgnoraVinculosDesfeitos)
             .MapError(ErrosParaModelo.De)
-            .Tap(() => ConciliarEstornosAsync(transacao.Value, cancellationToken))
-            .Map(vinculo => VinculoParaModelo.De(transacao.Value, despesa.Value, vinculo.RefezVinculoDesfeito));
+            .Tap(() => ConciliarEstornosAsync(transacao, cancellationToken))
+            .Map(vinculo => VinculoParaModelo.De(transacao, despesa, vinculo.RefezVinculoDesfeito));
     }
 
     /// <summary>Só a compra do cartão tem estorno: a saída da conta não muda nada para a conciliação.</summary>
@@ -116,21 +110,5 @@ public sealed class VinculoParaModeloService
     {
         if (transacao is TransacaoCartao)
             await _conciliacaoEstornosAppService.ConciliarAsync(transacao.IdUsuario, despesasNovas: [], cancellationToken);
-    }
-
-    private async Task<Maybe<Transacao>> ObterTransacaoAsync(Guid idTransacao, CancellationToken cancellationToken)
-    {
-        if (!IdTransacao.TryFrom(idTransacao, out IdTransacao id))
-            return Maybe<Transacao>.None;
-
-        return await _transacoes.ObterAsync(id, cancellationToken);
-    }
-
-    private async Task<Maybe<Despesa>> ObterDespesaAsync(Guid idDespesa, CancellationToken cancellationToken)
-    {
-        if (!IdDespesa.TryFrom(idDespesa, out IdDespesa id))
-            return Maybe<Despesa>.None;
-
-        return await _despesas.ObterAsync(id, cancellationToken);
     }
 }
