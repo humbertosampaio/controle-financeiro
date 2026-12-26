@@ -143,7 +143,7 @@ Quem pede a aprovação é o cliente, por duas travas na `confirmar_vinculo`, na
 
 Em `dontAsk` e com `--permission-prompt-tool`, o Claude Code nega a chamada, e o vínculo não acontece.
 
-**Modo de avaliação.** Com a feature flag `FeatureManagement:ModoAvaliacao` ligada (do `Microsoft.FeatureManagement`, desligada no `appsettings.json`), o servidor sobe só de leitura, sem nenhuma ferramenta que grava (as `confirmar_*` e a `sincronizar_open_finance`), lê a conciliação do mês como reaberta em memória, ignora os vínculos desfeitos (barrar esses pares inflaria a taxa de acerto) e anuncia a `listar_vinculos_conciliados`, o gabarito. Só o agente o liga, pela variável de ambiente do processo que ele inicia, para [avaliar a taxa de acerto](agente-conciliacao.md#avaliar-a-taxa-de-acerto); nunca o ponha na configuração do servidor que o Claude Code usa.
+**Modo de avaliação.** Com a feature flag `FeatureManagement:ModoAvaliacao` ligada (do `Microsoft.FeatureManagement`, desligada no `appsettings.json`), o servidor sobe só de leitura, sem nenhuma ferramenta que grava (as `confirmar_*` e a `sincronizar_open_finance`), lê o mês com os vínculos do usuário com as despesas previstas reabertos em memória, ignora os vínculos desfeitos (barrar esses pares inflaria a taxa de acerto) e anuncia a `listar_vinculos_conciliados`, o gabarito. Só o agente o liga, pela variável de ambiente do processo que ele inicia, para [avaliar a taxa de acerto](agente-conciliacao.md#avaliar-a-taxa-de-acerto); nunca o ponha na configuração do servidor que o Claude Code usa.
 
 ## Pagamento da fatura em duas etapas
 

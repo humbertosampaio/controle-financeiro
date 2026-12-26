@@ -138,7 +138,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     public bool TemPagamentoNoMes(MesReferencia mesReferencia) => PagamentoDoMes(mesReferencia).HasValue;
 
     /// <summary>
-    /// O <see cref="AguardaVinculo"/> do mês como se a conciliação da despesa prevista não tivesse acontecido: verdadeiro
+    /// O <see cref="AguardaVinculo"/> do mês como se o usuário não tivesse vinculado a despesa prevista: verdadeiro
     /// também quando a despesa <see cref="TemPagamentoNoMes"/> e <see cref="FoiConciliada"/>.
     /// </summary>
     public bool AguardaVinculoReaberto(MesReferencia mesReferencia) =>
