@@ -39,6 +39,10 @@ public sealed class TransacoesDeTeste
     public TransacoesDeTeste CopiarParaFatura(VencimentoFatura vencimentoFatura) =>
         new(_idUsuario, _conta, _periodo, vencimentoFatura, _importadaEm);
 
+    /// <summary>As mesmas origens, com as transações da conta vindas do extrato de outra.</summary>
+    public TransacoesDeTeste CopiarParaConta(ContaBancaria outraConta) =>
+        new(_idUsuario, outraConta, _periodo, _vencimentoFatura, _importadaEm);
+
     /// <param name="linha">Vira uma linha de extrato: os casos de origem incompatível usam a mesma saída na conta e no cartão.</param>
     public TransacaoConta DaConta(Lancamento linha)
     {

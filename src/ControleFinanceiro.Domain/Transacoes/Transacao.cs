@@ -112,4 +112,7 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
         AliasTextoBeneficiario = lancamento.AliasTextoBeneficiario;
         Chave = chave;
     }
+
+    /// <summary>Verdadeiro quando o valor sem sinal é o mesmo, seja cada uma entrada ou saída.</summary>
+    protected bool TemMesmoValorQue(Transacao outra) => ValorAbsoluto == outra.ValorAbsoluto;
 }

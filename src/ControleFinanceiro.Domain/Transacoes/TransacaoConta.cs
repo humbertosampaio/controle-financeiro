@@ -8,6 +8,10 @@ namespace ControleFinanceiro.Domain.Transacoes;
 /// <summary>Uma transação vinda do extrato de uma conta, como a saída que paga uma despesa ou a fatura do cartão.</summary>
 public sealed class TransacaoConta : Transacao
 {
+    /// <summary>Quantos dias corridos podem separar a saída e a entrada de uma transferência, para cada lado.</summary>
+    /// <remarks>Cobre a saída da sexta que o outro banco lança na segunda.</remarks>
+    private const int ToleranciaDiasTransferenciaPropria = 3;
+
     public IdConta IdConta { get; private set; }
 
     /// <summary>O mês da data: a saída da conta paga a despesa na hora.</summary>
@@ -31,6 +35,26 @@ public sealed class TransacaoConta : Transacao
     {
         IdConta = idConta;
     }
+
+    /// <summary>
+    /// Verdadeiro quando a transação é uma saída que pode ser a mesma transferência que a <paramref name="entrada"/>: de
+    /// outra conta, com o mesmo valor e em data próxima, antes ou depois. Compara só as duas: duas entradas iguais aceitam
+    /// a mesma saída, e quem chama confere o empate.
+    /// </summary>
+    public bool PodeSerTransferenciaPropriaPara(TransacaoConta entrada)
+    {
+        return EhSaida
+            && entrada.EhEntrada
+            && EhDeOutraContaQue(entrada)
+            && TemMesmoValorQue(entrada)
+            && OcorreuEmDataProximaDe(entrada);
+    }
+
+    private bool EhDeOutraContaQue(TransacaoConta outra) => IdConta != outra.IdConta;
+
+    /// <summary>Verdadeiro até <see cref="ToleranciaDiasTransferenciaPropria"/> dias antes ou depois, com as duas pontas.</summary>
+    private bool OcorreuEmDataProximaDe(TransacaoConta outra) =>
+        Math.Abs(Data.DayNumber - outra.Data.DayNumber) <= ToleranciaDiasTransferenciaPropria;
 
     /// <remarks>
     /// Interno pois a <paramref name="chave"/> precisa vir de <see cref="ChaveDeduplicacao.CalcularLote(Shared.ValueObjects.Banco, Contas.IdConta, IEnumerable{IdentidadeLancamento})"/>, com a mesma conta e o lote do
