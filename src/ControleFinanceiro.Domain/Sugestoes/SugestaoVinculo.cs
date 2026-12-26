@@ -1,7 +1,7 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using System.Collections.Frozen;
+using System.Collections.Immutable;
 
 namespace ControleFinanceiro.Domain.Sugestoes;
 
@@ -41,7 +41,7 @@ public sealed class SugestaoVinculo : ValueObject
         IEnumerable<CriterioSugestao> criterios,
         TextoObrigatorio motivo)
     {
-        FrozenSet<CriterioSugestao> distintos = criterios.ToFrozenSet();
+        ImmutableHashSet<CriterioSugestao> distintos = criterios.ToImmutableHashSet();
         if (distintos.Count == 0)
             return Result.Failure<SugestaoVinculo>(ErroSemCriterio);
 
