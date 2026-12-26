@@ -51,6 +51,28 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Delete_Quando_VinculadaPeloAgente_Deve_VoltarParaPendenteEManterORegistroAutomatico(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        VinculoAutomatico modelo)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        DespesaSimples despesa = await _api.GerarSimplesBeneficiarioIdentificadoAsync(idUsuario, transacao, recorrente);
+        VinculoAutomatico registro = await _api.VincularAutomaticamenteAsync(transacao, despesa, modelo);
+
+        using HttpResponseMessage resposta = await _api.DesfazerVinculoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        DespesaSimples gravada = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>())).Single();
+        gravada.Pagamento.Should().Be(despesa.Pagamento);
+        gravada.VinculosDesfeitos.Should().Equal((VinculoDesfeito)transacao.Id);
+        gravada.VinculosAutomaticos.Should().Equal(registro);
+    }
+
+    [Theory, ApiAutoData]
     public async Task Delete_Quando_ParcelaCobrada_Deve_TirarSoACobrancaDelaERegistrarOVinculoDesfeito(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
