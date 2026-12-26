@@ -96,6 +96,12 @@ dotnet ef migrations has-pending-model-changes --project src/ControleFinanceiro.
 
 Saída diferente de "No changes have been made to the model since the last migration." (o comando sai com código 1) é vermelho: gere a migration ou desfaça a mudança no mapeamento. Sem essa conferência, o problema só aparece nos testes de integração, como falha no `MigrateAsync` que não aponta a causa.
 
+Se o diff toca `src/ControleFinanceiro.Domain/**`, meça também a cobertura mínima, que o CI cobra:
+
+```bash
+dotnet test tests/ControleFinanceiro.Domain.Tests --no-build -p:CollectCoverage=true -p:CoverletOutput=<diretório temporário>/
+```
+
 Algum vermelho: **pare e corrija antes de seguir.**
 
 ## 3. Checagens rápidas no diff
@@ -212,7 +218,7 @@ Mostre o resultado e termine perguntando se pode abrir o PR:
 
 ```
 ## Gates
-build ✅ | unidade ✅ (N) | integração: WebApi ✅ (N, filtro, tempo), Mcp ✅ (N, tempo) | modelo do EF ✅ (ou "não se aplica") | guardrail ✅ | varredura ✅
+build ✅ | unidade ✅ (N) | integração: WebApi ✅ (N, filtro, tempo), Mcp ✅ (N, tempo) | modelo do EF ✅ (ou "não se aplica") | cobertura do domínio ✅ (ou "não se aplica") | guardrail ✅ | varredura ✅
 
 ## Rodada
 <cada revisor: o resumo dele e a cobertura em contagem (inteiros / parciais / não lidos do foco)>
