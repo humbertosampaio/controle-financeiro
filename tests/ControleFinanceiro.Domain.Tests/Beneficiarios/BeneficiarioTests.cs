@@ -27,6 +27,14 @@ public sealed class BeneficiarioTests
     }
 
     [Theory, DomainAutoData]
+    public void PossuiAlias_Quando_AliasNulo_Deve_RetornarFalso(Beneficiario beneficiario)
+    {
+        bool result = beneficiario.PossuiAlias(alias: null);
+
+        result.Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
     public void RemoverAlias_Quando_PossuiOAlias_Deve_Remover([Frozen] Alias alias, Beneficiario beneficiario)
     {
         beneficiario.RemoverAlias(alias);

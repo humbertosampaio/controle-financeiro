@@ -441,7 +441,7 @@ public sealed class DespesaParceladaTests
     }
 
     [Theory, PagaPelaFaturaAutoData]
-    public void TransacaoConciliada_Quando_ParcelaCobradaEPaga_Deve_SerVazia(
+    public void TransacaoVinculoConfirmado_Quando_ParcelaCobradaEPaga_Deve_SerVazia(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
         TransacoesDeTeste transacoes,
@@ -450,11 +450,11 @@ public sealed class DespesaParceladaTests
     {
         CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
 
-        sut.TransacaoConciliada.Should().HaveNoValue();
+        sut.TransacaoVinculoConfirmado.Should().HaveNoValue();
     }
 
     [Theory, PagaPelaFaturaAutoData]
-    public void UsaTransacaoForaConciliacao_Quando_ParcelaCobradaPelaCompra_Deve_SerVerdadeiro(
+    public void UsaTransacaoSemVinculoConfirmado_Quando_ParcelaCobradaPelaCompra_Deve_SerVerdadeiro(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
         TransacoesDeTeste transacoes,
@@ -462,7 +462,7 @@ public sealed class DespesaParceladaTests
     {
         TransacaoCartao parcela = CobrarPrimeira(sut, cartao, transacoes, compra);
 
-        sut.UsaTransacaoForaConciliacao(parcela.Id).Should().BeTrue();
+        sut.UsaTransacaoSemVinculoConfirmado(parcela.Id).Should().BeTrue();
     }
 
     [Theory, PagaPelaFaturaAutoData]

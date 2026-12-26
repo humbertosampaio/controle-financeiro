@@ -7,7 +7,7 @@ namespace ControleFinanceiro.Application.Conciliacao;
 
 /// <summary>
 /// O que conta como já vinculado nas leituras da conciliação e na prévia do vínculo: o estado gravado, na conciliação de
-/// verdade, ou o mês como se a conciliação da despesa prevista não tivesse acontecido, na avaliação do agente.
+/// verdade, ou o mês como se o usuário não tivesse vinculado as despesas previstas, na avaliação do agente.
 /// </summary>
 public interface IVisaoConciliacao
 {

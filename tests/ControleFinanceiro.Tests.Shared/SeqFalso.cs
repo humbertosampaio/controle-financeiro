@@ -27,14 +27,14 @@ public sealed class SeqFalso : IDisposable
     private const byte CampoValue = 0x12;
     private const byte CampoStringValue = 0x0A;
 
-    private readonly HttpListener _listener = new();
+    private const int MaximoTentativas = 10;
+
+    private readonly HttpListener _listener;
     private readonly ConcurrentQueue<RequisicaoSeq> _requisicoes = new();
 
     public SeqFalso()
     {
-        Url = $"http://localhost:{PortaLivre()}";
-        _listener.Prefixes.Add($"{Url}/");
-        _listener.Start();
+        (_listener, Url) = Iniciar();
         _ = ReceberAsync();
     }
 
@@ -101,6 +101,30 @@ public sealed class SeqFalso : IDisposable
 
             contexto.Response.StatusCode = (int)HttpStatusCode.OK;
             contexto.Response.Close();
+        }
+    }
+
+    /// <summary>
+    /// O <see cref="HttpListener"/> não aceita a porta 0, e outro processo pode tomar a porta livre antes do
+    /// <see cref="HttpListener.Start"/>: nesse caso, tenta outra. O listener que falhou fica descartado, e cada tentativa
+    /// cria o seu.
+    /// </summary>
+    private static (HttpListener Listener, string Url) Iniciar()
+    {
+        for (int tentativa = 1; ; tentativa++)
+        {
+            string url = $"http://localhost:{PortaLivre()}";
+            HttpListener listener = new();
+            listener.Prefixes.Add($"{url}/");
+            try
+            {
+                listener.Start();
+                return (listener, url);
+            }
+            catch (HttpListenerException) when (tentativa < MaximoTentativas)
+            {
+                listener.Close();
+            }
         }
     }
 

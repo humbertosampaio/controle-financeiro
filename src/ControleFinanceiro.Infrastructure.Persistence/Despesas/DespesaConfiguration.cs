@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
@@ -140,6 +141,41 @@ internal sealed class DespesaConfiguration : IEntityTypeConfiguration<Despesa>
 
         entity.Navigation(d => d.VinculosDesfeitos)
             .HasField("_vinculosDesfeitos")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        entity.OwnsMany(d => d.VinculosAutomaticos, automaticos =>
+        {
+            automaticos.ToTable("vinculos_automaticos");
+
+            automaticos.WithOwner()
+                .HasForeignKey("id_despesa");
+
+            automaticos.Property(v => v.IdTransacao)
+                .HasColumnName("id_transacao");
+
+            automaticos.HasKey("id_despesa", nameof(VinculoAutomatico.IdTransacao));
+
+            automaticos.Property(v => v.Confianca)
+                .HasColumnName("confianca");
+
+            automaticos.Property(v => v.Criterios)
+                .HasColumnName("criterios")
+                .HasConversion(
+                    criterios => criterios.Itens.Select(c => (int)c).ToArray(),
+                    valores => (CriteriosSugestao)valores.Select(v => (CriterioSugestao)v).ToArray());
+
+            automaticos.Property(v => v.RegistradoEm)
+                .HasColumnName("registrado_em");
+
+            // Cascata, exceção entre agregados: o registro do vínculo não tem sentido sem a transação.
+            automaticos.HasOne<Transacao>()
+                .WithMany()
+                .HasForeignKey(v => v.IdTransacao)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        entity.Navigation(d => d.VinculosAutomaticos)
+            .HasField("_vinculosAutomaticos")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

@@ -33,8 +33,29 @@ public sealed class ConferenciaSugestaoTests
         sugestao.IdTransacao.Should().Be(IdTransacao.From(idTransacao));
         sugestao.IdDespesa.Should().Be(IdDespesa.From(idDespesa));
         sugestao.Confianca.Should().Be(confianca);
-        sugestao.Criterios.Should().BeEquivalentTo([criterio]);
+        sugestao.Criterios.Itens.Should().Equal(criterio);
         sugestao.Motivo.Value.Should().Be(Motivo);
+    }
+
+    [Theory]
+    [InlineAutoData("Média", "Beneficiario")]
+    [InlineAutoData("Media", "Beneficiário")]
+    [InlineAutoData("média", "beneficiario")]
+    [InlineAutoData("MEDIA", "BENEFICIÁRIO")]
+    public void ConferirSugestao_Quando_NomeComOutraGrafia_Deve_LerConfiancaECriterio(
+        string confianca,
+        string criterio,
+        Guid idTransacao,
+        Guid idDespesa)
+    {
+        Listar(idTransacao, idDespesa);
+
+        Result<SugestaoVinculo, MotivoRecusaSugestao> resultado =
+            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca, [criterio], Motivo);
+
+        SugestaoVinculo sugestao = resultado.Should().Succeed().Subject;
+        sugestao.Confianca.Should().Be(NivelConfianca.Media);
+        sugestao.Criterios.Itens.Should().Equal(CriterioSugestao.Beneficiario);
     }
 
     [Theory, AutoData]

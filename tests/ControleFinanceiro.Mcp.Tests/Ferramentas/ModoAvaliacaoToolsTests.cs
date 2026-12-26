@@ -55,7 +55,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
-    public async Task ListarTransacoesSemVinculo_Quando_SaidaConciliada_Deve_TrazerASaida(MesReferencia mes, Fixture fixture)
+    public async Task ListarTransacoesSemVinculo_Quando_SaidaComVinculoConfirmado_Deve_TrazerASaida(MesReferencia mes, Fixture fixture)
     {
         (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         await _vinculo.GravarVinculoAsync(saida, despesa);
@@ -79,7 +79,19 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
-    public async Task ListarDespesasPendentes_Quando_DespesaConciliada_Deve_TrazerADespesa(MesReferencia mes, Fixture fixture)
+    public async Task ListarTransacoesSemVinculo_Quando_SaidaVinculadaPeloAgente_Deve_OmitirASaida(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture);
+        await _vinculo.GravarVinculoAutomaticoAsync(fixture, saida, despesa);
+        MesReferencia mesSaida = saida.MesDespesa;
+
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mesSaida.Mes, mesSaida.Ano);
+
+        new TransacoesDoMesLidas(resultado.Json).Transacoes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ListarDespesasPendentes_Quando_DespesaComVinculoConfirmado_Deve_TrazerADespesa(MesReferencia mes, Fixture fixture)
     {
         (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         await _vinculo.GravarVinculoAsync(saida, despesa);
@@ -90,7 +102,19 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
-    public async Task PreverVinculo_Quando_ParConciliado_Deve_AceitarOParSemGravar(MesReferencia mes, Fixture fixture)
+    public async Task ListarDespesasPendentes_Quando_DespesaVinculadaPeloAgente_Deve_OmitirADespesa(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture);
+        MesReferencia mes = saida.MesDespesa;
+        await _vinculo.GravarVinculoAutomaticoAsync(fixture, saida, despesa);
+
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarDespesasPendentes, mes.Mes, mes.Ano);
+
+        new DespesasPendentesDoMesLidas(resultado.Json).DespesasPendentes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task PreverVinculo_Quando_ParComVinculoConfirmado_Deve_AceitarOParSemGravar(MesReferencia mes, Fixture fixture)
     {
         (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         await _vinculo.GravarVinculoAsync(saida, despesa);
@@ -104,16 +128,16 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
-    public async Task PreverVinculo_Quando_SaidaConciliadaComOutraDespesa_Deve_AceitarOParSemGravar(MesReferencia mes, Fixture fixture)
+    public async Task PreverVinculo_Quando_SaidaComVinculoConfirmadoComOutraDespesa_Deve_AceitarOParSemGravar(MesReferencia mes, Fixture fixture)
     {
-        (Transacao saida, Despesa despesaConciliada) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
-        await _vinculo.GravarVinculoAsync(saida, despesaConciliada);
+        (Transacao saida, Despesa despesaVinculada) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+        await _vinculo.GravarVinculoAsync(saida, despesaVinculada);
         Despesa outraDespesa = await _vinculo.GravarDespesaAsync(fixture, mes);
 
         CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida.Id.Value, outraDespesa.Id.Value);
 
         new VinculoLido(resultado.Json).Despesa.Id.Should().Be(outraDespesa.Id.Value);
-        await DeveContinuarPagaPelaSaidaAsync(despesaConciliada, saida);
+        await DeveContinuarPagaPelaSaidaAsync(despesaVinculada, saida);
         await _vinculo.DeveEstarPendenteAsync(outraDespesa, mes);
     }
 
@@ -140,15 +164,15 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ListarVinculosConciliados_Quando_ModoNormal_Deve_NaoSerAnunciada()
+    public async Task ListarVinculosConfirmados_Quando_ModoNormal_Deve_NaoSerAnunciada()
     {
         IList<McpClientTool> ferramentas = await _servidor.ClienteMcp.ListToolsAsync();
 
-        ferramentas.Select(f => f.Name).Should().NotContain(Tools.ListarVinculosConciliados);
+        ferramentas.Select(f => f.Name).Should().NotContain(Tools.ListarVinculosConfirmados);
     }
 
     [Theory, DomainAutoData]
-    public async Task ListarVinculosConciliados_Quando_ParNoMesApenasPeloDocumento_Deve_TrazerOParComAsMarcas(
+    public async Task ListarVinculosConfirmados_Quando_ParNoMesApenasPeloDocumento_Deve_TrazerOParComAsMarcas(
         MesReferencia mes,
         DocumentosDeTeste documentos,
         Fixture fixture)
@@ -161,7 +185,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         Transacao saida = await _vinculo.GravarExtratoAsync(fixture, linha);
         await _vinculo.GravarVinculoAsync(saida, despesa);
 
-        VinculoConciliadoLido vinculo = (await ListarGabaritoAsync(mes)).Vinculos.Single();
+        VinculoConfirmadoLido vinculo = (await ListarGabaritoAsync(mes)).Vinculos.Single();
 
         vinculo.IdTransacao.Should().Be(saida.Id.Value);
         vinculo.IdDespesa.Should().Be(despesa.Id.Value);
@@ -171,15 +195,15 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
-    public async Task ListarVinculosConciliados_Quando_SaidaEmOutroMes_Deve_TrazerOParForaDoMesNosDoisMeses(MesReferencia mes, Fixture fixture)
+    public async Task ListarVinculosConfirmados_Quando_SaidaEmOutroMes_Deve_TrazerOParForaDoMesNosDoisMeses(MesReferencia mes, Fixture fixture)
     {
         Despesa despesa = await _vinculo.GravarDespesaAsync(fixture, mes);
         MesReferencia mesSaida = mes.Posterior();
         Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().NaContaComValor(mesSaida.Inicio, valor: -100m));
         await _vinculo.GravarVinculoAsync(saida, despesa);
 
-        VinculoConciliadoLido noMesDespesa = (await ListarGabaritoAsync(mes)).Vinculos.Single();
-        VinculoConciliadoLido noMesSaida = (await ListarGabaritoAsync(mesSaida)).Vinculos.Single();
+        VinculoConfirmadoLido noMesDespesa = (await ListarGabaritoAsync(mes)).Vinculos.Single();
+        VinculoConfirmadoLido noMesSaida = (await ListarGabaritoAsync(mesSaida)).Vinculos.Single();
 
         noMesDespesa.IdTransacao.Should().Be(saida.Id.Value);
         noMesDespesa.DespesaNoMes.Should().BeTrue();
@@ -191,32 +215,44 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
 
     // A compra cobrou a adiada lançada sem recorrente: o vínculo não é da conciliação da despesa prevista.
     [Theory, DomainAutoData]
-    public async Task ListarVinculosConciliados_Quando_CompraCobrouDespesaSemRecorrente_Deve_DeixarOParDeFora(Fixture fixture)
+    public async Task ListarVinculosConfirmados_Quando_CompraCobrouDespesaSemRecorrente_Deve_DeixarOParDeFora(Fixture fixture)
     {
         FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);
 
-        VinculosConciliadosDoMesLidos lidos = await ListarGabaritoAsync(fatura.Saida.Data);
+        VinculosConfirmadosDoMesLidos lidos = await ListarGabaritoAsync(fatura.Saida.Data);
+
+        lidos.Vinculos.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ListarVinculosConfirmados_Quando_VinculadoPeloAgente_Deve_DeixarOParDeFora(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture);
+        MesReferencia mes = saida.MesDespesa;
+        await _vinculo.GravarVinculoAutomaticoAsync(fixture, saida, despesa);
+
+        VinculosConfirmadosDoMesLidos lidos = await ListarGabaritoAsync(mes);
 
         lidos.Vinculos.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task ListarVinculosConciliados_Quando_MesInvalido_Deve_DevolverApenasOErro()
+    public async Task ListarVinculosConfirmados_Quando_MesInvalido_Deve_DevolverApenasOErro()
     {
-        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarVinculosConciliados, mes: 13, ano: 2026);
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarVinculosConfirmados, mes: 13, ano: 2026);
 
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
     }
 
-    private async Task<VinculosConciliadosDoMesLidos> ListarGabaritoAsync(MesReferencia mes)
+    private async Task<VinculosConfirmadosDoMesLidos> ListarGabaritoAsync(MesReferencia mes)
     {
-        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarVinculosConciliados, mes.Mes, mes.Ano);
-        return new VinculosConciliadosDoMesLidos(resultado.Json);
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarVinculosConfirmados, mes.Mes, mes.Ano);
+        return new VinculosConfirmadosDoMesLidos(resultado.Json);
     }
 
     private async Task DeveContinuarPagaPelaSaidaAsync(Despesa despesa, Transacao saida)
     {
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
-        gravada.TransacaoConciliada.Should().HaveValue(saida.Id);
+        gravada.TransacaoVinculoConfirmado.Should().HaveValue(saida.Id);
     }
 }

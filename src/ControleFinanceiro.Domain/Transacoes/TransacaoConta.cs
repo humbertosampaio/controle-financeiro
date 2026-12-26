@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Transacoes;
@@ -8,6 +9,9 @@ namespace ControleFinanceiro.Domain.Transacoes;
 public sealed class TransacaoConta : Transacao
 {
     public IdConta IdConta { get; private set; }
+
+    /// <summary>O mês da data: a saída da conta paga a despesa na hora.</summary>
+    public override MesReferencia MesDespesa => Data;
 
     /// <summary>A contraparte na saída, pela regra do <see cref="LancamentoConta.TextoBeneficiario"/>.</summary>
     public override string? TextoBeneficiario => LancamentoConta.TextoBeneficiarioDe(EhSaida, Contraparte);

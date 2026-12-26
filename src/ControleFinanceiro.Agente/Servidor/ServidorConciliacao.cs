@@ -26,8 +26,9 @@ public sealed class ServidorConciliacao
         ConectarAsync(ambiente: new Dictionary<string, string?>(), cancellationToken);
 
     /// <summary>
-    /// Conecta ao servidor em modo de avaliação: só leitura, com a conciliação da despesa prevista reaberta e o gabarito.
-    /// A flag <see cref="Features.ModoAvaliacao"/> vai como variável de ambiente do processo, que herda o resto do ambiente.
+    /// Conecta ao servidor em modo de avaliação: só leitura, com os vínculos do usuário com as despesas previstas
+    /// reabertos e o gabarito. A flag <see cref="Features.ModoAvaliacao"/> vai como variável de ambiente do processo, que
+    /// herda o resto do ambiente.
     /// </summary>
     /// <exception cref="NotSupportedException">Sem a DLL, que a validação das opções já exige na partida.</exception>
     public Task<McpClient> ConectarReabertoAsync(CancellationToken cancellationToken)

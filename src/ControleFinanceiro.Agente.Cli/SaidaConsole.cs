@@ -61,8 +61,7 @@ public static class SaidaConsole
 
     public static string Linha(SugestaoVinculo sugestao)
     {
-        JsonNode[] criterios = sugestao.Criterios
-            .OrderBy(criterio => criterio.Value)
+        JsonNode[] criterios = sugestao.Criterios.Itens
             .Select(criterio => (JsonNode)criterio.Name)
             .ToArray();
 

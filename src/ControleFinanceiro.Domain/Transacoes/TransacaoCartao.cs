@@ -19,6 +19,9 @@ public sealed class TransacaoCartao : Transacao, ICompraCartao
     /// </summary>
     public MesReferencia MesVencimentoFatura { get; private set; } = null!;
 
+    /// <summary>O <see cref="MesVencimentoFatura"/>, e não o da data: a despesa do cartão cai no mês em que a fatura vence.</summary>
+    public override MesReferencia MesDespesa => MesVencimentoFatura;
+
     /// <summary>Preenchida quando o banco informou a parcela; nula na compra à vista.</summary>
     public Parcela? Parcela { get; private set; }
 

@@ -46,11 +46,11 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 ```
 
 ```json
-{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Media","criterios":["Beneficiario","AliasExtrato","Data"],"motivo":"…"}
+{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Média","criterios":["Beneficiario","AliasExtrato","Data"],"motivo":"…"}
 {"tipo":"relato","aceitas":1,"semSugestao":[{"idTransacao":"…","motivo":"…"}],"naoAvaliadas":[],"tokensEntrada":14180,"tokensSaida":3539}
 ```
 
-- `confianca`: `Baixa`, `Media` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
+- `confianca`: `Baixa`, `Média` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
 - `naoAvaliadas`: transações listadas que o modelo não tratou ou cuja prévia o servidor não fez, sem dizer qual dos dois. Vazio é o esperado.
 - Código de saída: `0` com o relato, `1` com configuração inválida, servidor que não anuncia as ferramentas esperadas, listagem ou gabarito que falhou ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados, ano sem quatro dígitos ou mês inválido, antes de subir o servidor. O motivo vai ao stderr. O [processo que termina com exceção](#como-funciona) não usa nenhum deles.
 
@@ -62,9 +62,9 @@ O subcomando `avaliar` mede o agente num mês já conciliado, comparando cada de
 dotnet run --project src/ControleFinanceiro.Agente.Cli -- avaliar <mes> <ano>
 ```
 
-O agente sobe o servidor em **modo de avaliação** (a feature flag `FeatureManagement:ModoAvaliacao`, que ele liga por variável de ambiente no processo): só leitura, sem nenhuma ferramenta `confirmar_*`, e com a conciliação do mês reaberta em memória. As listagens trazem as saídas e as despesas como se os vínculos da conciliação não existissem, e a conversa com o modelo é a mesma da conciliação: as mesmas ferramentas, com o mesmo schema e a mesma descrição. Só a prévia muda: ela aceita o par cujo vínculo o usuário já desfez, porque barrá-lo inflaria a taxa de acerto. **Nada é gravado**, e o banco segue vinculado depois.
+O agente sobe o servidor em **modo de avaliação** (a feature flag `FeatureManagement:ModoAvaliacao`, que ele liga por variável de ambiente no processo): só leitura, sem nenhuma ferramenta `confirmar_*`, e com os vínculos do usuário com as despesas previstas do mês reabertos em memória. As listagens trazem as saídas e as despesas previstas como se esses vínculos não existissem, e a conversa com o modelo é a mesma da conciliação: as mesmas ferramentas, com o mesmo schema e a mesma descrição. Só a prévia muda: ela aceita o par cujo vínculo o usuário já desfez, porque barrá-lo inflaria a taxa de acerto. **Nada é gravado**, e o banco segue vinculado depois.
 
-**O gabarito** é lido na hora, a cada avaliação, pela `listar_vinculos_conciliados`, que só existe no modo de avaliação e que o agente chama sem mandar o resultado ao modelo. Ele traz os vínculos confirmados das despesas geradas pelas recorrentes (a simples paga por uma saída e a adiada cobrada por uma compra). Ficam de fora as parcelas, que a conciliação automática vincula, e as despesas lançadas avulsas. Um vínculo confirmado errado conta como erro do agente. Sem o gabarito ou sem uma das listagens, a avaliação falha com o motivo, sem relatório.
+**O gabarito** é lido na hora, a cada avaliação, pela `listar_vinculos_confirmados`, que só existe no modo de avaliação e que o agente chama sem mandar o resultado ao modelo. Ele traz os vínculos confirmados das despesas geradas pelas recorrentes (a simples paga por uma saída e a adiada cobrada por uma compra). Ficam de fora as parcelas, que a conciliação automática vincula, as despesas lançadas avulsas e os vínculos automáticos do agente, que também não voltam às listagens: ele seria medido contra as próprias decisões. Um vínculo confirmado errado conta como erro do agente. Sem o gabarito ou sem uma das listagens, a avaliação falha com o motivo, sem relatório.
 
 Cada transação listada cai num grupo e ganha um resultado:
 
@@ -82,7 +82,7 @@ A saída é JSON Lines, só com ids, resultados e números: uma linha por transa
 
 ```json
 {"tipo":"transacaoAvaliada","idTransacao":"…","idDespesaEsperada":"…","idDespesaSugerida":"…","confianca":"Alta","grupo":"ComVinculoNoMes","resultado":"Acerto","apenasDocumento":false}
-{"tipo":"avaliacao","taxaAcerto":1,"comVinculoNoMes":{"acerto":1,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":1},"semVinculo":{…},"foraDoMes":{…},"porConfianca":{"Baixa":{…},"Media":{…},"Alta":{…}},"apenasDocumento":{…},"taxaAcertoApenasDocumento":null,"despesasComTransacaoForaDoMes":0,"tokensEntrada":23294,"tokensSaida":4463}
+{"tipo":"avaliacao","taxaAcerto":1,"comVinculoNoMes":{"acerto":1,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":1},"semVinculo":{…},"foraDoMes":{…},"porConfianca":{"Baixa":{…},"Média":{…},"Alta":{…}},"apenasDocumento":{…},"taxaAcertoApenasDocumento":null,"despesasComTransacaoForaDoMes":0,"tokensEntrada":23294,"tokensSaida":4463}
 ```
 
 - `porConfianca`: os grupos `ComVinculoNoMes` e `SemVinculo` por nível da sugestão; sem sugestão e não avaliada não têm nível.

@@ -49,7 +49,7 @@ internal static class ComprasBeneficiarioService
         importacoesFatura.ConferirDono(idUsuario, nameof(importacoesFatura));
 
         TransacaoCartao[] compras = transacoes
-            .Where(t => t.AliasTextoBeneficiario is Alias alias && beneficiario.PossuiAlias(alias))
+            .Where(t => beneficiario.PossuiAlias(t.AliasTextoBeneficiario))
             .ToArray();
         compras.ConferirDono(idUsuario, nameof(transacoes));
         if (compras.Any(t => !importacoesFatura.Any(i => i.Id == t.IdImportacao)))

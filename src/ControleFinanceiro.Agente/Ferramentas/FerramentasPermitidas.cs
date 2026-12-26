@@ -17,7 +17,7 @@ public static class FerramentasPermitidas
     public const string PreverVinculo = Tools.PreverVinculo;
 
     /// <summary>O gabarito da avaliação: só o agente o chama, e ele nunca entra na <see cref="Leitura"/>.</summary>
-    public const string Gabarito = Tools.ListarVinculosConciliados;
+    public const string Gabarito = Tools.ListarVinculosConfirmados;
 
     /// <summary>
     /// Das ferramentas que o servidor anuncia, só as da lista. Falha quando uma delas falta ou não vem marcada como só

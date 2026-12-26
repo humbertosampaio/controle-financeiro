@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223203405_EstornoCobranca";
+    public override string LastMigrationId => "20261226032553_VinculosAutomaticos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1201,6 +1201,44 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.OwnsMany("ControleFinanceiro.Domain.Despesas.VinculoAutomatico", "VinculosAutomaticos", b1 =>
+                    {
+                        b1.Property<Guid>("id_despesa")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid>("IdTransacao")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id_transacao");
+
+                        b1.Property<int>("Confianca")
+                            .HasColumnType("integer")
+                            .HasColumnName("confianca");
+
+                        b1.Property<int[]>("Criterios")
+                            .IsRequired()
+                            .HasColumnType("integer[]")
+                            .HasColumnName("criterios");
+
+                        b1.Property<DateTimeOffset>("RegistradoEm")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("registrado_em");
+
+                        b1.HasKey("id_despesa", "IdTransacao");
+
+                        b1.HasIndex("IdTransacao");
+
+                        b1.ToTable("vinculos_automaticos");
+
+                        b1.HasOne("ControleFinanceiro.Domain.Transacoes.Transacao", null)
+                            .WithMany()
+                            .HasForeignKey("IdTransacao")
+                            .OnDelete(DeleteBehavior.Cascade)
+                            .IsRequired();
+
+                        b1.WithOwner()
+                            .HasForeignKey("id_despesa");
+                    });
+
                 b.OwnsMany("ControleFinanceiro.Domain.Despesas.VinculoDesfeito", "VinculosDesfeitos", b1 =>
                     {
                         b1.Property<Guid>("id_despesa")
@@ -1225,6 +1263,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         b1.WithOwner()
                             .HasForeignKey("id_despesa");
                     });
+
+                b.Navigation("VinculosAutomaticos");
 
                 b.Navigation("VinculosDesfeitos");
             });

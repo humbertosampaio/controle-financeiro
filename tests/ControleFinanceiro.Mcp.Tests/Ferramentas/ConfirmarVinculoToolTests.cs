@@ -122,6 +122,38 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
         gravada.VinculosDesfeitos.Should().BeEmpty();
     }
 
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_TransacaoVinculadaPeloAgente_Deve_DevolverTransacaoJaVinculadaEManterORegistro(Fixture fixture)
+    {
+        (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture);
+        string resumo = await PreverAsync(transacao, despesa);
+        VinculoAutomatico registro = await _vinculo.GravarVinculoAutomaticoAsync(fixture, transacao, despesa);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoJaVinculada.Mensagem);
+        Despesa gravada = await _banco.LerDespesaAsync(despesa);
+        gravada.VinculosAutomaticos.Should().Equal(registro);
+        gravada.VinculoEhAutomatico(transacao.Id).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_VinculoDoAgenteFoiDesfeito_Deve_GravarETirarORegistroAutomatico(Fixture fixture)
+    {
+        (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture);
+        await _vinculo.GravarVinculoAutomaticoAsync(fixture, transacao, despesa);
+        await _vinculo.DesfazerVinculoAsync(transacao, despesa);
+        CallToolResult previa = await _servidor.ClienteMcp.PreverRefazendoVinculoDesfeitoAsync(transacao.Id.Value, despesa.Id.Value);
+        string resumo = new VinculoLido(previa.Json).Resumo;
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
+
+        new VinculoLido(resultado.Json).Resumo.Should().Be(resumo);
+        Despesa gravada = await _banco.LerDespesaAsync(despesa);
+        gravada.UsaTransacao(transacao.Id).Should().BeTrue();
+        gravada.VinculosAutomaticos.Should().BeEmpty();
+    }
+
     // A prévia é de antes de o vínculo ser desfeito: o usuário não leu o aviso.
     [Theory, DomainAutoData]
     public async Task Confirmar_Quando_ResumoSemOAvisoDoVinculoDesfeito_Deve_DevolverResumoDivergenteSemGravar(

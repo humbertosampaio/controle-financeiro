@@ -33,8 +33,11 @@ public sealed class TransacoesDeTeste
     }
 
     /// <summary>As mesmas origens, com as transações do cartão vindas da fatura que vence no mês seguinte.</summary>
-    public TransacoesDeTeste CopiarParaFaturaSeguinte() =>
-        new(_idUsuario, _conta, _periodo, (VencimentoFatura)_vencimentoFatura.Value.AddMonths(1), _importadaEm);
+    public TransacoesDeTeste CopiarParaFaturaSeguinte() => CopiarParaFatura((VencimentoFatura)_vencimentoFatura.Value.AddMonths(1));
+
+    /// <summary>As mesmas origens, com as transações do cartão vindas da fatura com o vencimento do caso.</summary>
+    public TransacoesDeTeste CopiarParaFatura(VencimentoFatura vencimentoFatura) =>
+        new(_idUsuario, _conta, _periodo, vencimentoFatura, _importadaEm);
 
     /// <param name="linha">Vira uma linha de extrato: os casos de origem incompatível usam a mesma saída na conta e no cartão.</param>
     public TransacaoConta DaConta(Lancamento linha)

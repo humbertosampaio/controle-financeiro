@@ -16,7 +16,7 @@ public static class GabaritoConciliacao
         JsonObject? conteudo = ResultadoFerramentaServidor.Ler(resultado);
 
         return ResultadoFerramentaServidor
-            .LerLista(FerramentasPermitidas.Gabarito, conteudo, VinculosConciliadosDoMesParaModelo.Campos.Vinculos)
+            .LerLista(FerramentasPermitidas.Gabarito, conteudo, VinculosConfirmadosDoMesParaModelo.Campos.Vinculos)
             .Map(LerVinculos);
     }
 
@@ -30,10 +30,10 @@ public static class GabaritoConciliacao
     private static VinculoEsperado Vinculo(JsonObject vinculo)
     {
         return new VinculoEsperado(
-            IdTransacao.From(vinculo[VinculoConciliadoParaModelo.Campos.IdTransacao]!.GetValue<Guid>()),
-            IdDespesa.From(vinculo[VinculoConciliadoParaModelo.Campos.IdDespesa]!.GetValue<Guid>()),
-            vinculo[VinculoConciliadoParaModelo.Campos.DespesaNoMes]!.GetValue<bool>(),
-            vinculo[VinculoConciliadoParaModelo.Campos.TransacaoNoMes]!.GetValue<bool>(),
-            vinculo[VinculoConciliadoParaModelo.Campos.ApenasDocumento]!.GetValue<bool>());
+            IdTransacao.From(vinculo[VinculoConfirmadoParaModelo.Campos.IdTransacao]!.GetValue<Guid>()),
+            IdDespesa.From(vinculo[VinculoConfirmadoParaModelo.Campos.IdDespesa]!.GetValue<Guid>()),
+            vinculo[VinculoConfirmadoParaModelo.Campos.DespesaNoMes]!.GetValue<bool>(),
+            vinculo[VinculoConfirmadoParaModelo.Campos.TransacaoNoMes]!.GetValue<bool>(),
+            vinculo[VinculoConfirmadoParaModelo.Campos.ApenasDocumento]!.GetValue<bool>());
     }
 }

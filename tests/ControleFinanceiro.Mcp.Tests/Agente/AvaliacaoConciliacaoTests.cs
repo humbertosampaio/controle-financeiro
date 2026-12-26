@@ -94,7 +94,7 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
             })
             .OfType<string>();
         textosEnviados.Should().NotContain(texto => texto.Contains("vinculos", StringComparison.Ordinal)
-            || texto.Contains(Tools.ListarVinculosConciliados, StringComparison.Ordinal));
+            || texto.Contains(Tools.ListarVinculosConfirmados, StringComparison.Ordinal));
     }
 
     [Theory, DomainAutoData]
@@ -104,8 +104,8 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
 
         await AvaliarAsync(conciliado, mes);
 
-        (await _banco.LerDespesaAsync(conciliado.DespesaCerta)).TransacaoConciliada.Should().HaveValue(conciliado.SaidaCerta.Id);
-        (await _banco.LerDespesaAsync(conciliado.DespesaDaErrada)).TransacaoConciliada.Should().HaveValue(conciliado.SaidaErrada.Id);
+        (await _banco.LerDespesaAsync(conciliado.DespesaCerta)).TransacaoVinculoConfirmado.Should().HaveValue(conciliado.SaidaCerta.Id);
+        (await _banco.LerDespesaAsync(conciliado.DespesaDaErrada)).TransacaoVinculoConfirmado.Should().HaveValue(conciliado.SaidaErrada.Id);
         await _vinculo.DeveEstarPendenteAsync(conciliado.DespesaLivre, mes);
     }
 
@@ -121,12 +121,12 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
             .GetRequiredService<AvaliacaoConciliacao>()
             .AvaliarAsync(mes, CancellationToken.None);
 
-        result.Should().FailWith("A ferramenta listar_vinculos_conciliados do servidor MCP falhou; veja o log do servidor.");
+        result.Should().FailWith("A ferramenta listar_vinculos_confirmados do servidor MCP falhou; veja o log do servidor.");
         modelo.ReceivedCalls().Should().BeEmpty();
     }
 
     /// <summary>
-    /// Duas saídas da conta no mês, cada uma conciliada com uma despesa Pix do mês, e uma terceira despesa pendente, que o
+    /// Duas saídas da conta no mês, cada uma vinculada a uma despesa Pix do mês, e uma terceira despesa pendente, que o
     /// modelo roteirizado sugere por engano para a segunda saída.
     /// </summary>
     private async Task<MesConciliado> GravarMesConciliadoAsync(Fixture fixture, MesReferencia mes)

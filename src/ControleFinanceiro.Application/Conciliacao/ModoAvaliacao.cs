@@ -4,9 +4,10 @@ using Microsoft.FeatureManagement;
 namespace ControleFinanceiro.Application.Conciliacao;
 
 /// <summary>
-/// A feature flag do modo de avaliação do agente: o servidor MCP sobe só de leitura, com a conciliação da despesa prevista
-/// reaberta em memória. Fica desligada no <c>appsettings.json</c> do servidor, que o Claude Code e o Claude Desktop usam;
-/// só o agente a liga, pela variável de ambiente do processo que ele inicia (<see cref="Features.ObterVariavelAmbiente"/>).
+/// A feature flag do modo de avaliação do agente: o servidor MCP sobe só de leitura, com os vínculos do usuário com as
+/// despesas previstas reabertos em memória. Fica desligada no <c>appsettings.json</c> do servidor, que o Claude Code e
+/// o Claude Desktop usam; só o agente a liga, pela variável de ambiente do processo que ele inicia
+/// (<see cref="Features.ObterVariavelAmbiente"/>).
 /// </summary>
 public static class ModoAvaliacao
 {

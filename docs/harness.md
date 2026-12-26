@@ -170,7 +170,7 @@ O comando sai com código 1 quando há mudança pendente. Ele usa a `ControleFin
 
 O CI falha quando a cobertura do `ControleFinanceiro.Domain`, medida só por `tests/ControleFinanceiro.Domain.Tests`, fica abaixo de 95% de linhas ou de 95% de branches. As outras suítes não contam, porque os testes de integração passam pelo código sem necessariamente verificar as regras. Não há mínimo global: as migrations são a maior parte das linhas medidas.
 
-Quem confere é o `coverlet.msbuild`, configurado em `ControleFinanceiro.Domain.Tests.csproj` e ligado pelo CI com `-p:CollectCoverage=true`. A saída mostra os valores medidos e o mínimo descumprido. Se o Domain ficar fora da medição, a cobertura sai 0% e o gate reprova. Ele roda só no CI, fora do `pre-push`, onde `Domain.Tests` segue sem cobertura. O `coverlet.collector` continua no projeto para o relatório local do `CoverageReport.ps1`.
+Quem confere é o `coverlet.msbuild`, configurado em `ControleFinanceiro.Domain.Tests.csproj` e ligado pelo CI com `-p:CollectCoverage=true`. A saída mostra os valores medidos e o mínimo descumprido. Se o Domain ficar fora da medição, a cobertura sai 0% e o gate reprova. Ele roda no CI e na `revisar-mudanca`, fora do `pre-push`, onde `Domain.Tests` segue sem cobertura. O `coverlet.collector` continua no projeto para o relatório local do `CoverageReport.ps1`.
 
 ```powershell
 dotnet test tests/ControleFinanceiro.Domain.Tests -p:CollectCoverage=true -p:CoverletOutput=<diretório temporário>/

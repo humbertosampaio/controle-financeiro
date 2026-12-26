@@ -255,52 +255,52 @@ public sealed class DespesaSimplesTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void TransacaoConciliada_Quando_PagaPelaSaida_Deve_SerASaida(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    public void TransacaoVinculoConfirmado_Quando_PagaPelaSaida_Deve_SerASaida(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
     {
         TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
 
-        sut.TransacaoConciliada.Should().HaveValue(saidaConta.Id);
+        sut.TransacaoVinculoConfirmado.Should().HaveValue(saidaConta.Id);
     }
 
     [Theory, DomainAutoData]
-    public void TransacaoConciliada_Quando_Pendente_Deve_SerVazia(DespesaSimples sut)
+    public void TransacaoVinculoConfirmado_Quando_Pendente_Deve_SerVazia(DespesaSimples sut)
     {
-        sut.TransacaoConciliada.Should().HaveNoValue();
+        sut.TransacaoVinculoConfirmado.Should().HaveNoValue();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void TransacaoConciliada_Quando_SemRecorrente_Deve_SerVazia(DespesaSimples modelo, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    public void TransacaoVinculoConfirmado_Quando_SemRecorrente_Deve_SerVazia(DespesaSimples modelo, TransacoesDeTeste transacoes, SaidaDeTeste saida)
     {
         DespesaSimples sut = modelo.SemRecorrente();
         Pagar(sut, transacoes, saida);
 
-        sut.TransacaoConciliada.Should().HaveNoValue();
+        sut.TransacaoVinculoConfirmado.Should().HaveNoValue();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void FoiConciliada_Quando_PagaPelaSaida_Deve_SerVerdadeiro(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    public void TemVinculoConfirmado_Quando_PagaPelaSaida_Deve_SerVerdadeiro(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
     {
         Pagar(sut, transacoes, saida);
 
-        sut.FoiConciliada.Should().BeTrue();
+        sut.TemVinculoConfirmado.Should().BeTrue();
     }
 
     [Theory, DomainAutoData]
-    public void FoiConciliada_Quando_Pendente_Deve_SerFalso(DespesaSimples sut)
+    public void TemVinculoConfirmado_Quando_Pendente_Deve_SerFalso(DespesaSimples sut)
     {
-        sut.FoiConciliada.Should().BeFalse();
+        sut.TemVinculoConfirmado.Should().BeFalse();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void UsaTransacaoConciliada_Quando_PagaPelaSaida_Deve_SerVerdadeiro(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    public void VinculoFoiConfirmado_Quando_PagaPelaSaida_Deve_SerVerdadeiro(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
     {
         TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
 
-        sut.UsaTransacaoConciliada(saidaConta.Id).Should().BeTrue();
+        sut.VinculoFoiConfirmado(saidaConta.Id).Should().BeTrue();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void UsaTransacaoConciliada_Quando_OutraTransacao_Deve_SerFalso(
+    public void VinculoFoiConfirmado_Quando_OutraTransacao_Deve_SerFalso(
         DespesaSimples sut,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida,
@@ -308,7 +308,7 @@ public sealed class DespesaSimplesTests
     {
         Pagar(sut, transacoes, saida);
 
-        sut.UsaTransacaoConciliada(outraTransacao).Should().BeFalse();
+        sut.VinculoFoiConfirmado(outraTransacao).Should().BeFalse();
     }
 
     [Theory, DomainAutoData]
@@ -324,15 +324,21 @@ public sealed class DespesaSimplesTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void UsaTransacaoForaConciliacao_Quando_PagaPelaSaida_Deve_SerFalso(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    public void UsaTransacaoSemVinculoConfirmado_Quando_PagaPelaSaida_Deve_SerFalso(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
     {
         TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
 
-        sut.UsaTransacaoForaConciliacao(saidaConta.Id).Should().BeFalse();
+        sut.UsaTransacaoSemVinculoConfirmado(saidaConta.Id).Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void UsaTransacaoSemVinculoConfirmado_Quando_NaoUsaATransacao_Deve_SerFalso(DespesaSimples sut, IdTransacao idTransacao)
+    {
+        sut.UsaTransacaoSemVinculoConfirmado(idTransacao).Should().BeFalse();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void UsaTransacaoForaConciliacao_Quando_SemRecorrentePagaPelaSaida_Deve_SerVerdadeiro(
+    public void UsaTransacaoSemVinculoConfirmado_Quando_SemRecorrentePagaPelaSaida_Deve_SerVerdadeiro(
         DespesaSimples modelo,
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
@@ -340,7 +346,7 @@ public sealed class DespesaSimplesTests
         DespesaSimples sut = modelo.SemRecorrente();
         TransacaoConta saidaConta = Pagar(sut, transacoes, saida);
 
-        sut.UsaTransacaoForaConciliacao(saidaConta.Id).Should().BeTrue();
+        sut.UsaTransacaoSemVinculoConfirmado(saidaConta.Id).Should().BeTrue();
     }
 
     [Theory, DomainAutoData]
@@ -378,32 +384,32 @@ public sealed class DespesaSimplesTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void ReabrirConciliacao_Quando_PagaPelaSaida_Deve_VoltarAPendente(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    public void ReabrirVinculo_Quando_PagaPelaSaida_Deve_VoltarAPendente(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
     {
         Pagamento pendente = sut.Pagamento;
         Pagar(sut, transacoes, saida);
 
-        UnitResult<Erro> result = sut.ReabrirConciliacao();
+        UnitResult<Erro> result = sut.ReabrirVinculo();
 
         result.Should().Succeed();
         sut.Pagamento.Should().Be(pendente);
-        sut.FoiConciliada.Should().BeFalse();
+        sut.TemVinculoConfirmado.Should().BeFalse();
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void ReabrirConciliacao_Deve_NaoRegistrarOVinculoDesfeito(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
+    public void ReabrirVinculo_Deve_NaoRegistrarOVinculoDesfeito(DespesaSimples sut, TransacoesDeTeste transacoes, SaidaDeTeste saida)
     {
         Pagar(sut, transacoes, saida);
 
-        sut.ReabrirConciliacao().Should().Succeed();
+        sut.ReabrirVinculo().Should().Succeed();
 
         sut.VinculosDesfeitos.Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]
-    public void ReabrirConciliacao_Quando_NaoConciliada_Deve_LancarExcecao(DespesaSimples sut)
+    public void ReabrirVinculo_Quando_SemVinculoConfirmado_Deve_LancarExcecao(DespesaSimples sut)
     {
-        Action act = () => sut.ReabrirConciliacao();
+        Action act = () => sut.ReabrirVinculo();
 
         act.Should().ThrowExactly<InvalidOperationException>();
     }

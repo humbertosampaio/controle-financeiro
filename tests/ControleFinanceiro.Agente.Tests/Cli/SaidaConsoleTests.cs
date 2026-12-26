@@ -24,9 +24,8 @@ public sealed class SaidaConsoleTests
         NivelConfianca confianca,
         TextoObrigatorio motivo)
     {
-        SugestaoVinculo sugestao = SugestaoVinculo
-            .Criar(idTransacao, idDespesa, confianca, [CriterioSugestao.Data, CriterioSugestao.Beneficiario], motivo)
-            .Value;
+        CriteriosSugestao criterios = CriteriosSugestao.Criar([CriterioSugestao.Data, CriterioSugestao.Beneficiario]).Value;
+        SugestaoVinculo sugestao = new(idTransacao, idDespesa, confianca, criterios, motivo);
 
         string linha = SaidaConsole.Linha(sugestao);
 
@@ -196,7 +195,7 @@ public sealed class SaidaConsoleTests
               "comVinculoNoMes": {{UmAcertoUmErro}},
               "semVinculo": { "acerto": 0, "erro": 0, "semSugestao": 1, "naoAvaliada": 0, "sugestaoIndevida": 0, "total": 1 },
               "foraDoMes": {{Vazia}},
-              "porConfianca": { "Baixa": {{Vazia}}, "Media": {{Vazia}}, "Alta": {{UmAcertoUmErro}} },
+              "porConfianca": { "Baixa": {{Vazia}}, "Média": {{Vazia}}, "Alta": {{UmAcertoUmErro}} },
               "apenasDocumento": {{Vazia}},
               "taxaAcertoApenasDocumento": null,
               "despesasComTransacaoForaDoMes": 2,

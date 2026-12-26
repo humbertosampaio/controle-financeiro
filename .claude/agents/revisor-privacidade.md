@@ -49,7 +49,7 @@ A régua é o `src/ControleFinanceiro.Application/IA/CLAUDE.md`: o que pode sair
 
 ### 5. Autorização e isolamento por usuário (ALTO)
 O produto ainda tem um usuário só, mas cada dado pertence a um `Usuario`, e o isolamento tem que valer desde já. O isolamento vem do filtro global `FiltroUsuario`, aplicado a toda raiz que implementa `IPertenceAoUsuario` ([padrões de domínio, §8](../../docs/padroes-de-dominio.md), e o `CLAUDE.md` da Persistence): o repositório não repete o `Where` por usuário, e isso não é achado. É achado o que escapa do filtro:
-- `IgnoreQueryFilters()` fora da leitura de volta dos testes de integração; SQL cru (`FromSql`, `ExecuteSql`) sem o usuário.
+- `IgnoreQueryFilters()` fora dos testes de integração, que o usam na leitura de volta e no cenário que nenhuma rota cria; SQL cru (`FromSql`, `ExecuteSql`) sem o usuário.
 - Agregado novo com dono que não implementa `IPertenceAoUsuario`.
 - O usuário atual (`IUsuarioAtual`, o escopo do Worker) alimentado pela entrada de quem chama.
 - Operação que recebe ids de mais de um recurso (vincular transação a despesa, pagar fatura com uma transação) sem conferir que todos são do mesmo usuário.

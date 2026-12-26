@@ -211,7 +211,7 @@ Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada
 - **um** 400 com todos os campos inválidos, que prova que o validator está ligado e que cada erro sai no campo certo;
 - o que é risco do mapeamento do EF, visto pela API: entidade nova num agregado carregado, conversão de tipo.
 
-Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio.
+Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio. A exceção é o cenário que nenhuma rota cria: ele é montado pelo serviço de domínio que o criaria e gravado pelo `DbContext`, como o `VincularAutomaticamenteAsync` da `VinculoExtensions`.
 
 **O extrato e a fatura entram pela API.** O teste que parte de transações sincroniza pelo `POST usuarios/{idUsuario}/sincronizacoes`, com a Pluggy simulada no container trazendo o `ExtratoDeTeste` ou a `FaturaDeTeste` que o AutoFixture monta e o relógio da API trocado, para a janela da sincronização cair nas datas do AutoFixture. No extrato, os beneficiários entram depois, pela fila de pendências e pelo cadastro em lote; na fatura, os cartões e os beneficiários entram antes de sincronizar, para as despesas nascerem na importação. O `ResolverEImportarExtratoAsync` e o `ResolverEImportarFaturaAsync` da `ImportacaoExtensions` fazem isso.
 

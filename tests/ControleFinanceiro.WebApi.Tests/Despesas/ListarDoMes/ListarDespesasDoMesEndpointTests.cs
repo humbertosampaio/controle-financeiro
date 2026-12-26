@@ -150,6 +150,54 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle().Subject;
         lida.ValorEfetivo.Should().Be(transacao.ValorAbsoluto);
         lida.IdTransacao.Should().Be(transacao.Id.Value);
+        lida.VinculoAutomatico.Should().BeNull();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_VinculadaPeloAgente_Deve_TrazerOVinculoAutomatico(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        VinculoAutomatico modelo)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        DespesaSimples despesa = await _api.GerarSimplesBeneficiarioIdentificadoAsync(idUsuario, transacao, recorrente);
+        VinculoAutomatico registro = await _api.VincularAutomaticamenteAsync(transacao, despesa, modelo);
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, despesa.MesReferencia.Mes, despesa.MesReferencia.Ano);
+
+        ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle().Subject;
+        lida.IdTransacao.Should().Be(transacao.Id.Value);
+        lida.VinculoAutomatico!.Confianca.Should().Be(registro.Confianca);
+        lida.VinculoAutomatico.Criterios.Should().Equal(registro.Criterios.Itens.Select(c => c.Value));
+        lida.VinculoAutomatico.RegistradoEm.Should().Be(registro.RegistradoEm);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_ParcelaVinculadaPeloAgente_Deve_TrazerOVinculoAutomaticoSoNoMesDela(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        VinculoAutomatico modelo)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
+        Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
+        VinculoAutomatico registro = await _api.VincularAutomaticamenteAsync(transacao, parcelada, modelo);
+        MesReferencia mesParcela = transacao.MesDespesa;
+        MesReferencia mesSeguinte = mesParcela.Posterior();
+
+        using HttpResponseMessage noMes = await ListarAsync(idUsuario, mesParcela.Mes, mesParcela.Ano);
+        using HttpResponseMessage noMesSeguinte = await ListarAsync(idUsuario, mesSeguinte.Mes, mesSeguinte.Ano);
+
+        ListarDespesasDoMesResponse? corpo = await noMes.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        // A parcela da fatura vence com as compras à vista dela, que também viram despesas do mês.
+        ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle(d => d.Id == parcelada.Id.Value).Subject;
+        lida.VinculoAutomatico!.RegistradoEm.Should().Be(registro.RegistradoEm);
+        ListarDespesasDoMesResponse? corpoSeguinte = await noMesSeguinte.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        corpoSeguinte!.Despesas.Should().ContainSingle().Which.VinculoAutomatico.Should().BeNull();
     }
 
     [Theory, ApiAutoData]
@@ -306,6 +354,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
             IdTransacaoCobranca: null,
             ValorCobrado: null,
             IdTransacaoEstorno: null,
+            VinculoAutomatico: null,
             Parcela: null);
     }
 

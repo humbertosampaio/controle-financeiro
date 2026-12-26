@@ -1,7 +1,6 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using System.Collections.Frozen;
 
 namespace ControleFinanceiro.Domain.Sugestoes;
 
@@ -11,19 +10,17 @@ namespace ControleFinanceiro.Domain.Sugestoes;
 /// </summary>
 public sealed class SugestaoVinculo : ValueObject
 {
-    private const string ErroSemCriterio = "A sugestão precisa de ao menos um critério.";
-
     public IdTransacao IdTransacao { get; }
     public IdDespesa IdDespesa { get; }
     public NivelConfianca Confianca { get; }
-    public IReadOnlySet<CriterioSugestao> Criterios { get; }
+    public CriteriosSugestao Criterios { get; }
     public TextoObrigatorio Motivo { get; }
 
-    private SugestaoVinculo(
+    public SugestaoVinculo(
         IdTransacao idTransacao,
         IdDespesa idDespesa,
         NivelConfianca confianca,
-        IReadOnlySet<CriterioSugestao> criterios,
+        CriteriosSugestao criterios,
         TextoObrigatorio motivo)
     {
         IdTransacao = idTransacao;
@@ -33,28 +30,12 @@ public sealed class SugestaoVinculo : ValueObject
         Motivo = motivo;
     }
 
-    /// <summary>A sugestão, ou a falha quando não há critério. Critério repetido conta uma vez.</summary>
-    public static Result<SugestaoVinculo> Criar(
-        IdTransacao idTransacao,
-        IdDespesa idDespesa,
-        NivelConfianca confianca,
-        IEnumerable<CriterioSugestao> criterios,
-        TextoObrigatorio motivo)
-    {
-        FrozenSet<CriterioSugestao> distintos = criterios.ToFrozenSet();
-        if (distintos.Count == 0)
-            return Result.Failure<SugestaoVinculo>(ErroSemCriterio);
-
-        return new SugestaoVinculo(idTransacao, idDespesa, confianca, distintos, motivo);
-    }
-
     protected override IEnumerable<object?> GetEqualityComponents()
     {
         yield return IdTransacao;
         yield return IdDespesa;
         yield return Confianca;
-        foreach (CriterioSugestao criterio in Criterios.OrderBy(criterio => criterio.Value))
-            yield return criterio;
+        yield return Criterios;
         yield return Motivo;
     }
 }

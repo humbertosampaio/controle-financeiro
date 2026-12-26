@@ -2,15 +2,19 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using CSharpFunctionalExtensions;
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -52,10 +56,61 @@ internal static class VinculoExtensions
             CadastrarDespesaRecorrenteRequest recorrente,
             GerarDespesasDoMesRequest geracao)
         {
-            await api.CadastrarRecorrenteEGerarAsync(idUsuario, beneficiarios, recorrente with { FormaPagamento = FormaPagamento.Pix, IdCartao = null }, geracao);
+            IReadOnlyList<Guid> idsBeneficiarios = await api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
 
-            return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>()))
-                .Single(d => d.IdUsuario == IdUsuario.From(idUsuario));
+            return await api.GerarSimplesAsync(idUsuario, idsBeneficiarios[0], recorrente, geracao);
+        }
+
+        /// <summary>
+        /// A despesa do mês gerada de uma recorrente no Pix, pendente, do beneficiário que o texto da
+        /// <paramref name="saida"/> identifica e do mês dela, como o vínculo automático exige.
+        /// </summary>
+        public async Task<DespesaSimples> GerarSimplesBeneficiarioIdentificadoAsync(
+            Guid idUsuario,
+            Transacao saida,
+            CadastrarDespesaRecorrenteRequest recorrente)
+        {
+            Beneficiario beneficiario = (await api.ObterTodosAsync(db => db.Beneficiarios))
+                .Single(b => b.IdUsuario == IdUsuario.From(idUsuario) && b.PossuiAlias(saida.AliasTextoBeneficiario));
+
+            GerarDespesasDoMesRequest geracao = new() { Ano = saida.MesDespesa.Ano, Mes = saida.MesDespesa.Mes };
+
+            return await api.GerarSimplesAsync(idUsuario, beneficiario.Id.Value, recorrente, geracao);
+        }
+
+        /// <summary>
+        /// Grava o vínculo como o agente o faz sem perguntar, pelo domínio, porque nenhuma rota o cria. A despesa é do
+        /// beneficiário que o texto da <paramref name="saida"/> identifica e do mês dela, e as duas são o par único dele.
+        /// </summary>
+        /// <param name="modelo">O registro de que saem a confiança, os critérios e o momento.</param>
+        /// <returns>O registro que a despesa guarda.</returns>
+        public Task<VinculoAutomatico> VincularAutomaticamenteAsync(Transacao saida, Despesa despesa, VinculoAutomatico modelo)
+        {
+            VinculoAutomatico registro = VinculoAutomatico.Criar(saida.Id, modelo.Confianca, modelo.Criterios, modelo.RegistradoEm).Value;
+
+            return api.ConsultarAsync(async db =>
+            {
+                Despesa pendente = await db.Despesas
+                    .IgnoreQueryFilters([ControleFinanceiroDbContext.FiltroUsuario])
+                    .SingleAsync(d => d.Id == despesa.Id);
+                Beneficiario beneficiario = await db.Beneficiarios
+                    .IgnoreQueryFilters([ControleFinanceiroDbContext.FiltroUsuario])
+                    .SingleAsync(b => b.Id == despesa.IdBeneficiario);
+                VinculoAutomaticoService
+                    .Vincular(
+                        saida,
+                        pendente,
+                        beneficiario,
+                        saidasLivresMes: [saida],
+                        despesasPendentesMes: [pendente],
+                        despesaQueUsaATransacao: Maybe<Despesa>.None,
+                        cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+                        registro)
+                    .Should().Succeed();
+                await db.SaveChangesAsync();
+
+                return registro;
+            });
         }
 
         /// <summary>
@@ -150,18 +205,26 @@ internal static class VinculoExtensions
                 .First(t => t.IdUsuario == IdUsuario.From(idUsuario) && t.Descricao == lancamento.Descricao);
         }
 
-        private async Task CadastrarRecorrenteEGerarAsync(
+        private async Task<DespesaSimples> GerarSimplesAsync(
             Guid idUsuario,
-            CadastrarLoteBeneficiariosRequest beneficiarios,
+            Guid idBeneficiario,
             CadastrarDespesaRecorrenteRequest recorrente,
             GerarDespesasDoMesRequest geracao)
         {
-            IReadOnlyList<Guid> idsBeneficiarios = await api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
             Guid idCategoria = (await api.ObterTodosAsync(db => db.Categorias))
                 .First(c => c.IdUsuario == IdUsuario.From(idUsuario))
                 .Id.Value;
-            await api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with { IdBeneficiario = idsBeneficiarios[0], IdCategoria = idCategoria });
+            await api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with
+            {
+                FormaPagamento = FormaPagamento.Pix,
+                IdCartao = null,
+                IdBeneficiario = idBeneficiario,
+                IdCategoria = idCategoria,
+            });
             await api.GerarDoMesAsync(idUsuario, geracao);
+
+            return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>()))
+                .Single(d => d.IdUsuario == IdUsuario.From(idUsuario));
         }
 
         private async Task GerarDoMesAsync(Guid idUsuario, GerarDespesasDoMesRequest geracao)
