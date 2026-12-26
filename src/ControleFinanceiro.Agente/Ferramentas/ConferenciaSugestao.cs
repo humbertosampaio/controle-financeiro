@@ -1,3 +1,4 @@
+using Ardalis.SmartEnum;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -5,6 +6,7 @@ using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 namespace ControleFinanceiro.Agente.Ferramentas;
 
@@ -14,6 +16,8 @@ namespace ControleFinanceiro.Agente.Ferramentas;
 /// </summary>
 public static class ConferenciaSugestao
 {
+    private const CompareOptions SemCaixaNemAcento = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+
     public static Result<SugestaoVinculo, MotivoRecusaSugestao> ConferirSugestao(
         EstadoConciliacao estado,
         Guid idTransacao,
@@ -32,7 +36,8 @@ public static class ConferenciaSugestao
             return MotivoRecusaSugestao.DespesaDesconhecida;
         if (estado.DespesaSugerida(despesa))
             return MotivoRecusaSugestao.DespesaJaSugerida;
-        if (!NivelConfianca.TryFromName(confianca, ignoreCase: true, out NivelConfianca nivel))
+        Maybe<NivelConfianca> nivel = LerPeloNome<NivelConfianca>(confianca);
+        if (nivel.HasNoValue)
             return MotivoRecusaSugestao.ConfiancaInvalida;
         if (!LerCriterios(criterios, out CriteriosSugestao? criteriosLidos))
             return MotivoRecusaSugestao.CriterioInvalido;
@@ -41,7 +46,7 @@ public static class ConferenciaSugestao
         if (motivoLido.IsFailure)
             return MotivoRecusaSugestao.MotivoVazio;
 
-        return new SugestaoVinculo(transacao, despesa, nivel, criteriosLidos, motivoLido.Value);
+        return new SugestaoVinculo(transacao, despesa, nivel.Value, criteriosLidos, motivoLido.Value);
     }
 
     public static Result<TransacaoSemSugestao, MotivoRecusaSugestao> ConferirSemSugestao(
@@ -60,7 +65,7 @@ public static class ConferenciaSugestao
             .MapError(_ => MotivoRecusaSugestao.MotivoVazio);
     }
 
-    /// <summary>Os critérios pelo nome, sem diferenciar maiúsculas; falha sem critério ou com um nome fora da lista.</summary>
+    /// <summary>Os critérios pelo nome; falha sem critério ou com um nome fora da lista.</summary>
     private static bool LerCriterios(IReadOnlyCollection<string>? nomes, [NotNullWhen(true)] out CriteriosSugestao? criterios)
     {
         criterios = null;
@@ -70,13 +75,25 @@ public static class ConferenciaSugestao
         List<CriterioSugestao> lidos = [];
         foreach (string nome in nomes)
         {
-            if (!CriterioSugestao.TryFromName(nome, ignoreCase: true, out CriterioSugestao criterio))
+            Maybe<CriterioSugestao> criterio = LerPeloNome<CriterioSugestao>(nome);
+            if (criterio.HasNoValue)
                 return false;
 
-            lidos.Add(criterio);
+            lidos.Add(criterio.Value);
         }
 
         criterios = (CriteriosSugestao)lidos.ToArray();
         return true;
+    }
+
+    /// <summary>
+    /// O item com o nome, sem diferenciar maiúsculas nem acentos: o modelo pode escrever "Media" ou "Beneficiário", e a
+    /// grafia não muda o que ele quis dizer.
+    /// </summary>
+    private static Maybe<T> LerPeloNome<T>(string? nome)
+        where T : SmartEnum<T>
+    {
+        return SmartEnum<T>.List.TryFirst(item =>
+            string.Compare(item.Name, nome, CultureInfo.InvariantCulture, SemCaixaNemAcento) == 0);
     }
 }
