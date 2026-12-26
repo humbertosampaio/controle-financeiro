@@ -39,14 +39,15 @@ builder.AddLogging();
 
 try
 {
-    // A lista de ferramentas é fixada no registro, antes de haver o IServiceProvider: a flag é avaliada aqui, da configuração.
+    // A lista de ferramentas é fixada no registro, antes de haver o IServiceProvider: as flags são avaliadas aqui, da configuração.
     bool modoAvaliacao = await Features.IsEnabledAsync(builder.Configuration, Features.ModoAvaliacao);
+    bool vinculoAutomatico = await Features.IsEnabledAsync(builder.Configuration, Features.VinculoAutomatico);
 
     builder.Services
         .AddApplication()
         .AddInfrastructurePersistence(builder.Configuration)
         .AddInfrastructurePluggy()
-        .AddMcp(modoAvaliacao);
+        .AddMcp(modoAvaliacao, vinculoAutomatico);
 
     await builder.Build().RunAsync();
 }

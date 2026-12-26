@@ -2,6 +2,7 @@
   "permissions": {
     "ask": [
       "mcp__controle-financeiro__confirmar_vinculo",
+      "mcp__controle-financeiro__vincular_automaticamente",
       "mcp__controle-financeiro__confirmar_pagamento_fatura",
       "mcp__controle-financeiro__sincronizar_open_finance"
     ]

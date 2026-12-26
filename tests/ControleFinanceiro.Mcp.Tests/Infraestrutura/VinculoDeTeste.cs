@@ -111,6 +111,44 @@ internal sealed class VinculoDeTeste
     }
 
     /// <summary>
+    /// Faz o texto da transação ser alias do beneficiário da despesa, e não mais do beneficiário que o extrato ou a fatura
+    /// criou para ele: a transação passa a identificar quem recebe a despesa.
+    /// </summary>
+    public async Task AtribuirAliasAoBeneficiarioAsync(Transacao transacao, Despesa despesa)
+    {
+        Alias alias = transacao.AliasTextoBeneficiario!;
+
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
+        Beneficiario[] beneficiarios = await dbContext.Beneficiarios.ToArrayAsync();
+        beneficiarios.Single(b => b.PossuiAlias(alias)).RemoverAlias(alias);
+        await dbContext.SaveChangesAsync();
+
+        BeneficiariosResolvidos.AtribuirAlias(beneficiarios, beneficiarios.Single(b => b.Id == despesa.IdBeneficiario), alias.TextoOriginal);
+        await dbContext.SaveChangesAsync();
+    }
+
+    /// <summary>Outra despesa Pix do beneficiário da despesa, pendente no mês: disputa com ela a saída que o identifica.</summary>
+    public async Task<Despesa> GravarDespesaMesmoBeneficiarioAsync(IFixture fixture, Despesa despesa, MesReferencia mes)
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
+        DespesaRecorrente recorrente = DespesaRecorrenteFactory
+            .CriarSemCartao(
+                despesa.IdUsuario,
+                recorrentesDoUsuario: [],
+                await dbContext.Beneficiarios.SingleAsync(b => b.Id == despesa.IdBeneficiario),
+                fixture.Create<TextoObrigatorio>(),
+                await dbContext.Categorias.FirstAsync(),
+                FormaPagamento.Pix,
+                fixture.Create<ReaisPositivo>(),
+                fixture.Create<DiaOcorrenciaRecorrente>())
+            .Value;
+        await dbContext.DespesasRecorrentes.AddAsync(recorrente);
+        await dbContext.SaveChangesAsync();
+
+        return await _banco.GravarDespesaDoMesAsync(recorrente, mes);
+    }
+
+    /// <summary>
     /// Grava o vínculo como o agente o faz sem perguntar, pelo domínio: o texto da transação passa a ser alias do
     /// beneficiário da despesa, e as duas, do mesmo mês, são o par único dele.
     /// </summary>
@@ -119,15 +157,10 @@ internal sealed class VinculoDeTeste
     {
         fixture.Inject(transacao.Id);
         VinculoAutomatico registro = fixture.Create<VinculoAutomatico>();
-        Alias alias = transacao.AliasTextoBeneficiario!;
+        await AtribuirAliasAoBeneficiarioAsync(transacao, despesa);
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
-        Beneficiario[] beneficiarios = await dbContext.Beneficiarios.ToArrayAsync();
-        beneficiarios.Single(b => b.PossuiAlias(alias)).RemoverAlias(alias);
-        await dbContext.SaveChangesAsync();
-
-        Beneficiario beneficiario = beneficiarios.Single(b => b.Id == despesa.IdBeneficiario);
-        BeneficiariosResolvidos.AtribuirAlias(beneficiarios, beneficiario, alias.TextoOriginal);
+        Beneficiario beneficiario = await dbContext.Beneficiarios.SingleAsync(b => b.Id == despesa.IdBeneficiario);
         Despesa pendente = await dbContext.Despesas.SingleAsync(d => d.Id == despesa.Id);
         VinculoAutomaticoService
             .Vincular(

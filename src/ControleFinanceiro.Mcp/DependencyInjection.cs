@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA;
@@ -14,9 +15,10 @@ public static class DependencyInjection
         /// <summary>
         /// Registra o servidor MCP, as ferramentas, uma a uma, e o usuário atual configurado. No modo de avaliação
         /// (<see cref="ModoAvaliacao"/>), o servidor não tem nenhuma ferramenta que grave; a visão reaberta da conciliação
-        /// vem do <c>AddApplication</c>, pela mesma flag.
+        /// vem do <c>AddApplication</c>, pela mesma flag. Fora dele, a <see cref="Features.VinculoAutomatico"/> acrescenta a
+        /// ferramenta que grava as sugestões do agente.
         /// </summary>
-        public IServiceCollection AddMcp(bool modoAvaliacao)
+        public IServiceCollection AddMcp(bool modoAvaliacao, bool vinculoAutomatico)
         {
             IMcpServerBuilder servidor = services
                 .AddMcpServer()
@@ -34,7 +36,7 @@ public static class DependencyInjection
             if (modoAvaliacao)
                 servidor.ComFerramenta<ListarVinculosConfirmadosTool>();
             else
-                servidor.ComFerramentasQueGravam();
+                servidor.ComFerramentasQueGravam(vinculoAutomatico);
 
             return services
                 .AddTransient<IUsuarioAtual, UsuarioAtualConfigurado>()
@@ -60,10 +62,13 @@ public static class DependencyInjection
 
         /// <summary>
         /// As ferramentas que gravam, cada chamada aprovada pelo usuário no cliente: as confirmações, depois da prévia, e
-        /// a sincronização do Open Finance.
+        /// a sincronização do Open Finance. A do vínculo automático, que o agente chama sem perguntar, só entra com a flag.
         /// </summary>
-        private IMcpServerBuilder ComFerramentasQueGravam()
+        private IMcpServerBuilder ComFerramentasQueGravam(bool vinculoAutomatico)
         {
+            if (vinculoAutomatico)
+                servidor.ComFerramenta<VincularAutomaticamenteTool>();
+
             return servidor
                 .ComFerramenta<ConfirmarVinculoTool>()
                 .ComFerramenta<ConfirmarPagamentoFaturaTool>()

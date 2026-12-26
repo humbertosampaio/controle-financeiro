@@ -15,6 +15,13 @@ public static class Features
     /// <summary>O modo de avaliação do agente: <see cref="Conciliacao.ModoAvaliacao"/>.</summary>
     public const string ModoAvaliacao = "ModoAvaliacao";
 
+    /// <summary>
+    /// A ferramenta que grava as sugestões do agente sem perguntar ao usuário: <see cref="IA.Tools.VincularAutomaticamente"/>.
+    /// Fica desligada no <c>appsettings.json</c> do servidor MCP, e só o agente a liga, no processo que ele inicia. O
+    /// <see cref="ModoAvaliacao"/> a vence.
+    /// </summary>
+    public const string VinculoAutomatico = "VinculoAutomatico";
+
     /// <summary>A chave da flag na configuração.</summary>
     public static string ObterChave(string feature) => ConfigurationPath.Combine(Secao, feature);
 

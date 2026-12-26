@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Sugestoes;
 
 namespace ControleFinanceiro.Application.IA.Saida;
 
@@ -41,6 +42,16 @@ public static class ErrosParaModelo
         public static readonly ErroParaModelo VinculoDesfeito = Fixo($"O usuário já desfez o vínculo desta transação com esta despesa. Só o refaça se ele pedir: nesse caso, chame {Tools.PreverVinculo} de novo com {Tools.Parametros.RefazerVinculoDesfeito} verdadeiro.");
 
         public static readonly ErroParaModelo ResumoDivergente = Fixo($"O resumo não corresponde ao vínculo desses ids, e nada foi gravado: chame {Tools.PreverVinculo} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
+
+        public static readonly ErroParaModelo BeneficiarioNaoIdentificado = Fixo("O texto da transação não identifica o beneficiário da despesa, e nada foi gravado: o vínculo depende da confirmação do usuário.");
+
+        public static readonly ErroParaModelo DespesaNaoAguardaVinculo = Fixo("A despesa não aguarda vínculo no mês da transação, por ser de outro mês, já estar paga ou já ter sido cobrada, e nada foi gravado: o vínculo depende da confirmação do usuário.");
+
+        public static readonly ErroParaModelo VinculoAmbiguo = Fixo("Outra saída ou outra despesa do mesmo beneficiário disputa o vínculo no mês, e nada foi gravado: a escolha depende do usuário.");
+
+        public static readonly ErroParaModelo SugestaoInvalida = Fixo(
+            $"A sugestão não serve para o vínculo automático, e nada foi gravado: a confiança precisa ser uma destas ({string.Join(", ", NivelConfianca.List.Where(nivel => nivel.PermiteVinculoAutomatico).Order())}), "
+            + $"e os critérios, ao menos um destes ({string.Join(", ", CriterioSugestao.List.Order())}).");
     }
 
     /// <summary>O pagamento da fatura do cartão por uma saída da conta.</summary>
@@ -90,6 +101,9 @@ public static class ErrosParaModelo
             ErroOrigemIncompativelComDespesa => Vinculo.OrigemIncompativel,
             ErroParcelaIncompativelComDespesa => Vinculo.ParcelaIncompativel,
             ErroVinculoDesfeito => Vinculo.VinculoDesfeito,
+            ErroBeneficiarioNaoIdentificado => Vinculo.BeneficiarioNaoIdentificado,
+            ErroDespesaNaoAguardaVinculo => Vinculo.DespesaNaoAguardaVinculo,
+            ErroVinculoAmbiguo => Vinculo.VinculoAmbiguo,
             ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
             ErroFaturaPagaPorOutraSaida => PagamentoFatura.FaturaPagaPorOutraSaida,
             ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,

@@ -18,6 +18,12 @@ public static class Tools
     public const string PreverVinculo = "prever_vinculo";
     public const string ConfirmarVinculo = "confirmar_vinculo";
 
+    /// <summary>
+    /// O vínculo que o agente grava sem perguntar: só com a <see cref="Features.VinculoAutomatico"/> ligada, e nunca vai ao
+    /// modelo.
+    /// </summary>
+    public const string VincularAutomaticamente = "vincular_automaticamente";
+
     /// <summary>O gabarito da avaliação do agente: só no modo de avaliação do servidor, e nunca vai ao modelo.</summary>
     public const string ListarVinculosConfirmados = "listar_vinculos_confirmados";
 
@@ -40,5 +46,7 @@ public static class Tools
         public const string IdTransacao = "idTransacao";
         public const string IdDespesa = "idDespesa";
         public const string RefazerVinculoDesfeito = "refazerVinculoDesfeito";
+        public const string Confianca = "confianca";
+        public const string Criterios = "criterios";
     }
 }
