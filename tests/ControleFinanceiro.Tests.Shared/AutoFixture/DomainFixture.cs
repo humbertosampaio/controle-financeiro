@@ -43,6 +43,7 @@ public class DomainFixture : Fixture
             .Customize(new ImportacaoCustomization())
             .Customize(new FaturaCartaoAbertaCustomization())
             .Customize(new SugestaoVinculoCustomization())
+            .Customize(new VinculoAutomaticoCustomization())
             .Customize(new DiaOcorrenciaRecorrenteCustomization())
             .Customize(new TextoObrigatorioCustomization())
             .Customize(new AliasCustomization());
