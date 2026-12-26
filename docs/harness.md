@@ -49,6 +49,8 @@ O guardrail não olha as ferramentas MCP. Quem pede a aprovação do usuário an
 - **a meta `anthropic/requiresUserInteraction`** na própria ferramenta (`[McpMeta(...)]`), que o Claude Code no terminal honra em todos os modos, inclusive no auto e no de ignorar permissões;
 - **uma regra `ask`** em `permissions` do `.claude/settings.json`, uma por ferramenta, como `mcp__controle-financeiro__confirmar_vinculo` ou `mcp__controle-financeiro__sincronizar_open_finance`. O Claude Code do app desktop ignora a meta no modo auto e só pergunta por causa dela.
 
+A `vincular_automaticamente` também tem as duas, embora o agente a chame sem perguntar: ela só é anunciada com a flag `VinculoAutomatico`, e as travas valem para o Claude Code que a ligue por engano ([servidor-mcp.md](servidor-mcp.md#vínculo-automático)).
+
 Nenhum `allow` do projeto pode cobrir essas ferramentas, nem pelo servidor inteiro (`mcp__controle-financeiro`) nem com curinga. O `FerramentasQueGravamTests` (`tests/ControleFinanceiro.SaidaModelo.Tests/Arquitetura/`) confere as três coisas a partir do `.mcp.json` e do `.claude/settings.json`.
 
 **Falha aberta, de propósito:** erro inesperado no guardrail não bloqueia nada. Um bug nele não pode travar a sessão. Em troca, ele tem testes que cobrem os dois lados: o que tem que ser barrado e o fluxo normal que **não** pode ser barrado. O segundo é o que faz alguém desligar o harness.

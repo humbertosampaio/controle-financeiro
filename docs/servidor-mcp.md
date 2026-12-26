@@ -76,7 +76,7 @@ Acrescente o servidor em `mcpServers`, com o caminho absoluto da DLL publicada e
 
 Feche o Claude Desktop pela bandeja (fechar a janela não encerra o app) e abra de novo. O servidor aparece no menu de ferramentas da conversa. O stderr do servidor vai para o `mcp-server-controle-financeiro.log`, na pasta de logs da tabela, e o servidor também grava o [log dele](#log-do-servidor).
 
-O Claude Desktop pede permissão a cada chamada de ferramenta, mostra os argumentos e permite aprovar só aquela chamada. Ele não lê a meta nem o `.claude/settings.json` do projeto e oferece "permitir sempre": **nunca dê "permitir sempre" à `confirmar_vinculo`, à `confirmar_pagamento_fatura` nem à `sincronizar_open_finance`**, ou o vínculo e o pagamento passam a ser gravados sem você ler o resumo, e a sincronização, sem você pedir. O risco é aceito por ser uma ferramenta de uso pessoal.
+O Claude Desktop pede permissão a cada chamada de ferramenta, mostra os argumentos e permite aprovar só aquela chamada. Ele não lê a meta nem o `.claude/settings.json` do projeto e oferece "permitir sempre": **nunca dê "permitir sempre" à `confirmar_vinculo`, à `confirmar_pagamento_fatura`, à `sincronizar_open_finance` nem à `vincular_automaticamente`**, se ela aparecer, ou o vínculo e o pagamento passam a ser gravados sem você ler o resumo, e a sincronização, sem você pedir. O risco é aceito por ser uma ferramenta de uso pessoal.
 
 ## Log do servidor
 
@@ -88,7 +88,7 @@ O servidor grava o próprio log com o Serilog, configurado pelo [`appsettings.js
 
 Fica registrado o que for `Warning` ou mais grave, além do início e da parada do processo. A exceção de uma ferramenta aparece em `Error`, com o tipo e a pilha, enquanto o modelo recebe só "An error occurred invoking '<ferramenta>'.". Uma falha na partida, como a connection string ausente, aparece em `Fatal`.
 
-As recusas também ficam em `Warning`: na `sincronizar_open_finance`, cada aviso, com o banco, a origem (conexão, conta ou cartão) e a descrição, cada conta, cartão ou fatura recusada, que leva também o código, e o período que não cabe no histórico, com o código e a descrição; no `confirmar_vinculo` e no `confirmar_pagamento_fatura`, a mensagem que o modelo recebeu. A descrição pode citar o banco, o final da conta ou do cartão e o tipo da conta. O aviso da fatura que não fecha com o total cobrado leva ao log só o vencimento e se os lançamentos somam mais ou menos que o total, sem nenhum valor, e se repete em cada sincronização que lê a fatura, enquanto ela não fechar. A falha ao listar as conexões fica em `Error`. Não vão ao log a prévia recusada nem a sincronização recusada antes de começar, por um período mal informado (incompleto, com data inválida ou invertido) ou pelo usuário configurado que não existe: o motivo volta só ao modelo.
+As recusas também ficam em `Warning`: na `sincronizar_open_finance`, cada aviso, com o banco, a origem (conexão, conta ou cartão) e a descrição, cada conta, cartão ou fatura recusada, que leva também o código, e o período que não cabe no histórico, com o código e a descrição; no `confirmar_vinculo` e no `confirmar_pagamento_fatura`, a mensagem que o modelo recebeu; na `vincular_automaticamente`, a mensagem devolvida ao agente. A descrição pode citar o banco, o final da conta ou do cartão e o tipo da conta. O aviso da fatura que não fecha com o total cobrado leva ao log só o vencimento e se os lançamentos somam mais ou menos que o total, sem nenhum valor, e se repete em cada sincronização que lê a fatura, enquanto ela não fechar. A falha ao listar as conexões fica em `Error`. Não vão ao log a prévia recusada nem a sincronização recusada antes de começar, por um período mal informado (incompleto, com data inválida ou invertido) ou pelo usuário configurado que não existe: o motivo volta só ao modelo.
 
 Para ver mais detalhes, suba o nível por variável de ambiente, só durante a investigação, e nunca no `appsettings.json` versionado. Por exemplo, num terminal na raiz do repositório:
 
@@ -133,17 +133,37 @@ Recusar a aprovação não chama a ferramenta, e nada é gravado. Se algo mudou 
 
 **Compra estornada.** Quando a mesma fatura já devolveu a compra inteira, a despesa vinculada a ela sai com o status `Estornado`, fica fora do balanço e não é paga com a fatura. O resumo diz "A compra foi estornada na mesma fatura, e a despesa fica estornada.", na parcelada também "As parcelas seguintes ainda sem cobrança ficam canceladas.", quando há alguma, antes do aviso do vínculo desfeito, e a confirmação grava o vínculo e o estorno juntos. Ela liga também outros estornos das faturas importadas que ainda esperavam a cobrança, que o resumo não mostra. A regra que reconhece o estorno está no [modelo de domínio](modelo-de-dominio.md#invariantes-que-valem-saber).
 
-Quem pede a aprovação é o cliente, por duas travas na `confirmar_vinculo`, na `confirmar_pagamento_fatura` e na `sincronizar_open_finance` (detalhes em [harness.md](harness.md#ferramentas-do-servidor-mcp-que-gravam)):
+Quem pede a aprovação é o cliente, por duas travas na `confirmar_vinculo`, na `confirmar_pagamento_fatura`, na `sincronizar_open_finance` e na `vincular_automaticamente` (detalhes em [harness.md](harness.md#ferramentas-do-servidor-mcp-que-gravam)):
 
 | Cliente | O que faz ele perguntar |
 |---|---|
 | `claude` no terminal | a meta `anthropic/requiresUserInteraction` da ferramenta, em todos os modos, sem "não perguntar de novo" |
 | Claude Code do app desktop | a regra `ask` do `.claude/settings.json` do projeto: no modo auto, ele ignora a meta |
-| Claude Desktop | o pedido de permissão de toda chamada; nunca dê "permitir sempre" a uma ferramenta `confirmar_*` nem à `sincronizar_open_finance` |
+| Claude Desktop | o pedido de permissão de toda chamada; nunca dê "permitir sempre" a uma ferramenta `confirmar_*`, à `sincronizar_open_finance` nem à `vincular_automaticamente` |
 
 Em `dontAsk` e com `--permission-prompt-tool`, o Claude Code nega a chamada, e o vínculo não acontece.
 
-**Modo de avaliação.** Com a feature flag `FeatureManagement:ModoAvaliacao` ligada (do `Microsoft.FeatureManagement`, desligada no `appsettings.json`), o servidor sobe só de leitura, sem nenhuma ferramenta que grava (as `confirmar_*` e a `sincronizar_open_finance`), lê o mês com os vínculos do usuário com as despesas previstas reabertos em memória, ignora os vínculos desfeitos (barrar esses pares inflaria a taxa de acerto) e anuncia a `listar_vinculos_confirmados`, o gabarito. Só o agente o liga, pela variável de ambiente do processo que ele inicia, para [avaliar a taxa de acerto](agente-conciliacao.md#avaliar-a-taxa-de-acerto); nunca o ponha na configuração do servidor que o Claude Code usa.
+**Modo de avaliação.** Com a feature flag `FeatureManagement:ModoAvaliacao` ligada (do `Microsoft.FeatureManagement`, desligada no `appsettings.json`), o servidor sobe só de leitura, sem nenhuma ferramenta que grava (as `confirmar_*`, a `sincronizar_open_finance` e a `vincular_automaticamente`, mesmo com a flag dela ligada), lê o mês com os vínculos do usuário com as despesas previstas reabertos em memória, ignora os vínculos desfeitos (barrar esses pares inflaria a taxa de acerto) e anuncia a `listar_vinculos_confirmados`, o gabarito. Só o agente o liga, pela variável de ambiente do processo que ele inicia, para [avaliar a taxa de acerto](agente-conciliacao.md#avaliar-a-taxa-de-acerto); nunca o ponha na configuração do servidor que o Claude Code usa.
+
+## Vínculo automático
+
+A **`vincular_automaticamente`** grava numa chamada só, sem prévia nem resumo a aprovar, o vínculo que o agente de conciliação sugeriu. Quem a chama é o código do agente, e não o modelo numa conversa: o vínculo que você aprova continua na `confirmar_vinculo`.
+
+**A flag.** A ferramenta só é anunciada com a feature flag `FeatureManagement:VinculoAutomatico` ligada, e ela vem desligada no `appsettings.json`. Quem a liga é o agente, pela variável de ambiente do processo que ele inicia; nunca a ponha na configuração do servidor que o Claude Code ou o Claude Desktop usa. Se ela for ligada ali por engano, as [duas travas](harness.md#ferramentas-do-servidor-mcp-que-gravam) ainda fazem o Claude Code pedir a sua aprovação, e no Claude Desktop só resta o pedido de cada chamada. Com o modo de avaliação também ligado, ele vence, e a ferramenta não é anunciada.
+
+**O que ela recebe:** os ids da transação e da despesa, a confiança e os critérios da sugestão, pelo nome exato do domínio (`Média`, com o acento). O vínculo fica gravado com a confiança, os critérios e a data.
+
+**O que ela recusa.** O servidor refaz a regra sobre o que está gravado e, na recusa, devolve o erro sem gravar nada. Estes são os que decidem o vínculo automático; os demais são os do [vínculo em duas etapas](#vínculo-em-duas-etapas):
+
+| Erro | Quando |
+|---|---|
+| `SugestaoInvalida` | a confiança é `Baixa` ou desconhecida, ou os critérios faltam ou trazem um desconhecido |
+| `BeneficiarioNaoIdentificado` | o texto da saída não é um alias do beneficiário da despesa |
+| `DespesaNaoAguardaVinculo` | a despesa é de outro mês, já está paga ou já foi cobrada |
+| `VinculoAmbiguo` | outra saída livre ou outra despesa pendente do mesmo beneficiário disputa o par no mês |
+| `VinculoDesfeito` | você já desfez o vínculo desse par, e só a `confirmar_vinculo` o refaz |
+
+O mês é o da data, na saída da conta, e o do vencimento da fatura, na compra do cartão. O valor diferente do previsto não impede o vínculo. Como na `confirmar_vinculo`, gravar a compra do cartão também liga os estornos das faturas importadas que esperavam a cobrança, e as despesas deles ficam estornadas. A regra completa está no [modelo de domínio](modelo-de-dominio.md#invariantes-que-valem-saber). O vínculo automático se desfaz como o confirmado, pelo endpoint de desfazer o vínculo da API.
 
 ## Pagamento da fatura em duas etapas
 
