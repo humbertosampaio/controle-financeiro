@@ -46,4 +46,15 @@ public sealed class ConciliacaoEstornosAppService
 
         return ConciliacaoEstornosService.Conciliar(idUsuario, transacoesFaturas, despesas);
     }
+
+    /// <summary>
+    /// Liga à despesa recém-vinculada o estorno que a fatura já trouxe. Só a compra do cartão tem estorno: a saída da conta
+    /// não muda nada.
+    /// </summary>
+    /// <param name="transacao">A transação que acabou de ser vinculada, com o vínculo ainda só em memória.</param>
+    public async Task ConciliarAposVinculoAsync(Transacao transacao, CancellationToken ct)
+    {
+        if (transacao is TransacaoCartao)
+            await ConciliarAsync(transacao.IdUsuario, despesasNovas: [], ct);
+    }
 }

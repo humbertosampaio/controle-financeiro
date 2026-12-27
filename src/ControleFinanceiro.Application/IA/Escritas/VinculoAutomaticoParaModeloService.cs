@@ -88,14 +88,7 @@ public sealed class VinculoAutomaticoParaModeloService
                 cartoesUsuario,
                 registro)
             .MapError(ErrosParaModelo.De)
-            .Tap(() => ConciliarEstornosAsync(transacao, cancellationToken))
+            .Tap(() => _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao, cancellationToken))
             .Map(() => VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false));
-    }
-
-    /// <summary>Só a compra do cartão tem estorno: a saída da conta não muda nada para a conciliação.</summary>
-    private async Task ConciliarEstornosAsync(Transacao transacao, CancellationToken cancellationToken)
-    {
-        if (transacao is TransacaoCartao)
-            await _conciliacaoEstornosAppService.ConciliarAsync(transacao.IdUsuario, despesasNovas: [], cancellationToken);
     }
 }
