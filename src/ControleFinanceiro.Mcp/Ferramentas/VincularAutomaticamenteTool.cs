@@ -18,7 +18,7 @@ namespace ControleFinanceiro.Mcp.Ferramentas;
 internal sealed class VincularAutomaticamenteTool
 {
     [McpServerTool(Name = Tools.VincularAutomaticamente, ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [McpMeta("anthropic/requiresUserInteraction", true)]
+    [McpMeta(MetaFerramenta.ExigeInteracaoUsuario, true)]
     [Description($"Uso do agente de conciliação, e não de uma conversa: para gravar um vínculo aprovado pelo usuário, use {Tools.ConfirmarVinculo}. Grava o vínculo sugerido de uma saída a uma despesa, com a confiança e os critérios, sem resumo a aprovar. Só grava quando o texto da saída identifica o beneficiário da despesa, ela aguarda vínculo no mês da saída e nenhuma outra saída ou despesa dele disputa o par, e não refaz o vínculo que o usuário desfez. Devolve a transação, a despesa como fica, o valor previsto e o resumo, ou o erro.")]
     public static async Task<VinculoParaModelo> Vincular(
         VinculoAutomaticoParaModeloService vinculoAutomatico,
