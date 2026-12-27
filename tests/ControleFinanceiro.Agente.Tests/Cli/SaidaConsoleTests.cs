@@ -26,7 +26,7 @@ public sealed class SaidaConsoleTests
         TextoObrigatorio motivo)
     {
         CriteriosSugestao criterios = CriteriosSugestao.Criar([CriterioSugestao.Data, CriterioSugestao.Beneficiario]).Value;
-        SugestaoVinculo sugestao = new(idTransacao, idDespesa, confianca, criterios, motivo);
+        SugestaoVinculo sugestao = SugestaoVinculo.Criar(idTransacao, idDespesa, confianca, criterios, motivo, alternativas: []).Value;
 
         string linha = SaidaConsole.Linha(sugestao);
 

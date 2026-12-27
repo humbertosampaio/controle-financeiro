@@ -35,7 +35,7 @@ public sealed class VinculadorSugestoes
         foreach (SugestaoVinculo sugestao in sugestoes)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!sugestao.Atinge(limiar))
+            if (!sugestao.PermiteVinculoAutomatico(limiar))
             {
                 pendentes.Add(new SugestaoPendente(sugestao, Falha: null));
                 continue;

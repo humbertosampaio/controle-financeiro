@@ -42,7 +42,7 @@ public static class ConferenciaSugestao
         if (motivoLido.IsFailure)
             return MotivoRecusaSugestao.MotivoVazio;
 
-        return new SugestaoVinculo(transacao, despesa, nivel.Value, criteriosLidos, motivoLido.Value);
+        return SugestaoVinculo.Criar(transacao, despesa, nivel.Value, criteriosLidos, motivoLido.Value, alternativas: []).Value;
     }
 
     public static Result<TransacaoSemSugestao, MotivoRecusaSugestao> ConferirSemSugestao(
