@@ -14,13 +14,17 @@ namespace ControleFinanceiro.Agente.Ferramentas;
 /// </summary>
 public static class ConferenciaSugestao
 {
+    /// <summary>
+    /// A alternativa não disputa a despesa: aceita a que já foi sugerida para outra transação, e não a ocupa.
+    /// </summary>
     public static Result<SugestaoVinculo, MotivoRecusaSugestao> ConferirSugestao(
         EstadoConciliacao estado,
         Guid idTransacao,
         Guid idDespesa,
         string confianca,
         IReadOnlyCollection<string>? criterios,
-        string motivo)
+        string motivo,
+        IEnumerable<Guid>? alternativas)
     {
         IdTransacao transacao = IdTransacao.From(idTransacao);
         IdDespesa despesa = IdDespesa.From(idDespesa);
@@ -42,7 +46,13 @@ public static class ConferenciaSugestao
         if (motivoLido.IsFailure)
             return MotivoRecusaSugestao.MotivoVazio;
 
-        return new SugestaoVinculo(transacao, despesa, nivel.Value, criteriosLidos, motivoLido.Value);
+        Guid[] idsAlternativas = (alternativas ?? []).ToArray();
+        if (!idsAlternativas.All(id => IdDespesa.TryFrom(id, out IdDespesa alternativa) && estado.DespesaListada(alternativa)))
+            return MotivoRecusaSugestao.AlternativaInvalida;
+
+        return SugestaoVinculo
+            .Criar(transacao, despesa, nivel.Value, criteriosLidos, motivoLido.Value, idsAlternativas.Select(IdDespesa.From))
+            .MapError(_ => MotivoRecusaSugestao.AlternativaInvalida);
     }
 
     public static Result<TransacaoSemSugestao, MotivoRecusaSugestao> ConferirSemSugestao(

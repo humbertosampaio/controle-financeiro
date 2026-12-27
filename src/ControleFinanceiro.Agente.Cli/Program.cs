@@ -54,7 +54,8 @@ try
     builder.Services
         .AddAgente()
         .AddTransient<IDestinoSugestoes, DestinoSugestoesConsole>()
-        .AddTransient<IDestinoVinculos, DestinoVinculosConsole>();
+        .AddTransient<IDestinoVinculos, DestinoVinculosConsole>()
+        .AddTransient<IConfirmacaoVinculo, ConfirmacaoVinculoConsole>();
 
     using IHost host = builder.Build();
     using CancellationTokenSource cancelamento = new();

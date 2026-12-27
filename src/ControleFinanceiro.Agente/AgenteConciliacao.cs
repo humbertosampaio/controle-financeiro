@@ -15,14 +15,15 @@ namespace ControleFinanceiro.Agente;
 
 /// <summary>
 /// A entrada do agente para qualquer host: conecta ao servidor MCP, separa as ferramentas permitidas, conduz a conversa de
-/// conciliação do mês e, com o <see cref="AgenteOptions.LimiarVinculoAutomatico"/>, grava depois dela as sugestões que o
-/// atingem.
+/// conciliação do mês e, depois dela, grava as sugestões que atingem o <see cref="AgenteOptions.LimiarVinculoAutomatico"/> e
+/// pergunta ao usuário sobre as outras.
 /// </summary>
 public sealed class AgenteConciliacao
 {
     private readonly ServidorConciliacao _servidorConciliacao;
     private readonly ConversaConciliacao _conversaConciliacao;
     private readonly VinculadorSugestoes _vinculadorSugestoes;
+    private readonly ConfirmadorSugestoes _confirmadorSugestoes;
     private readonly IDestinoSugestoes _destinoSugestoes;
     private readonly AgenteOptions _opcoes;
 
@@ -30,12 +31,14 @@ public sealed class AgenteConciliacao
         ServidorConciliacao servidorConciliacao,
         ConversaConciliacao conversaConciliacao,
         VinculadorSugestoes vinculadorSugestoes,
+        ConfirmadorSugestoes confirmadorSugestoes,
         IDestinoSugestoes destinoSugestoes,
         IOptions<AgenteOptions> opcoes)
     {
         _servidorConciliacao = servidorConciliacao;
         _conversaConciliacao = conversaConciliacao;
         _vinculadorSugestoes = vinculadorSugestoes;
+        _confirmadorSugestoes = confirmadorSugestoes;
         _destinoSugestoes = destinoSugestoes;
         _opcoes = opcoes.Value;
     }
@@ -58,8 +61,11 @@ public sealed class AgenteConciliacao
         await using McpClient cliente = await _servidorConciliacao.ConectarAsync(cancellationToken);
         IList<McpClientTool> anunciadas = await cliente.ListToolsAsync(cancellationToken: cancellationToken);
 
-        return await ConversarAsync(mes, anunciadas, cancellationToken)
-            .Map(relato => new ResultadoConciliacao(relato, VinculacaoSugestoes.DeixarPendentes(relato.Aceitas)));
+        return await ConversarEConfirmarAsync(
+            mes,
+            anunciadas,
+            aceitas => Task.FromResult(VinculacaoSugestoes.DeixarPendentes(aceitas)),
+            cancellationToken);
     }
 
     /// <summary>
@@ -76,16 +82,38 @@ public sealed class AgenteConciliacao
             return Result.Failure<ResultadoConciliacao>(vincular.Error);
 
         FerramentasVinculacao ferramentas = new(vincular.Value);
-        return await ConversarAsync(mes, anunciadas, cancellationToken)
-            .Map(async relato => new ResultadoConciliacao(
-                relato,
-                await _vinculadorSugestoes.VincularAsync(relato.Aceitas, limiar, ferramentas, cancellationToken)));
+        return await ConversarEConfirmarAsync(
+            mes,
+            anunciadas,
+            aceitas => _vinculadorSugestoes.VincularAsync(aceitas, limiar, ferramentas, cancellationToken),
+            cancellationToken);
     }
 
-    private Task<Result<RelatoConciliacao>> ConversarAsync(MesReferencia mes, IList<McpClientTool> anunciadas, CancellationToken cancellationToken)
+    /// <summary>
+    /// A conversa, o <paramref name="vincular"/> das sugestões aceitas nela e, por último, a pergunta sobre as que ele deixou
+    /// pendentes.
+    /// </summary>
+    private async Task<Result<ResultadoConciliacao>> ConversarEConfirmarAsync(
+        MesReferencia mes,
+        IList<McpClientTool> anunciadas,
+        Func<IReadOnlyList<SugestaoVinculo>, Task<VinculacaoSugestoes>> vincular,
+        CancellationToken cancellationToken)
     {
-        return FerramentasPermitidas
-            .Selecionar(anunciadas)
-            .Bind(ferramentas => _conversaConciliacao.ConciliarAsync(mes, ferramentas, _destinoSugestoes, cancellationToken));
+        Result<FerramentasConciliacao> ferramentasConciliacao = FerramentasPermitidas.Selecionar(anunciadas);
+        Result<AIFunction> confirmarVinculo = FerramentasPermitidas.SelecionarConfirmacaoVinculo(anunciadas);
+        Result selecao = Result.Combine(ferramentasConciliacao, confirmarVinculo);
+        if (selecao.IsFailure)
+            return selecao.ConvertFailure<ResultadoConciliacao>();
+
+        FerramentasConfirmacao ferramentasConfirmacao = new(ferramentasConciliacao.Value.PreverVinculo, confirmarVinculo.Value);
+        return await _conversaConciliacao
+            .ConciliarAsync(mes, ferramentasConciliacao.Value, _destinoSugestoes, cancellationToken)
+            .Map(async relato =>
+            {
+                VinculacaoSugestoes vinculacao = await vincular(relato.Aceitas);
+                return new ResultadoConciliacao(
+                    relato,
+                    await _confirmadorSugestoes.ConfirmarAsync(vinculacao, ferramentasConfirmacao, cancellationToken));
+            });
     }
 }

@@ -19,8 +19,9 @@ public static class DependencyInjection
         /// <summary>
         /// Registra o agente de conciliação: as opções validadas na partida, o <see cref="IChatClient"/> da Claude API, a
         /// <see cref="AgenteConciliacao"/> e a <see cref="AvaliacaoConciliacao"/>. O host registra o
-        /// <see cref="Application.Conciliacao.IDestinoSugestoes"/> e o <see cref="IDestinoVinculos"/> da conciliação; a
-        /// avaliação guarda as sugestões em memória e não grava vínculo. É o único lugar que conhece o SDK da Anthropic.
+        /// <see cref="Application.Conciliacao.IDestinoSugestoes"/>, o <see cref="IDestinoVinculos"/> e a
+        /// <see cref="IConfirmacaoVinculo"/> da conciliação; a avaliação guarda as sugestões em memória e não grava vínculo. É o
+        /// único lugar que conhece o SDK da Anthropic.
         /// </summary>
         public IServiceCollection AddAgente()
         {
@@ -33,6 +34,7 @@ public static class DependencyInjection
                 .AddTransient<ServidorConciliacao>()
                 .AddTransient<ConversaConciliacao>()
                 .AddTransient<VinculadorSugestoes>()
+                .AddTransient<ConfirmadorSugestoes>()
                 .AddTransient<AgenteConciliacao>()
                 .AddTransient<AvaliacaoConciliacao>();
         }

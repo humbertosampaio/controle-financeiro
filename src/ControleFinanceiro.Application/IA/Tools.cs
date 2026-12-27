@@ -48,5 +48,6 @@ public static class Tools
         public const string RefazerVinculoDesfeito = "refazerVinculoDesfeito";
         public const string Confianca = "confianca";
         public const string Criterios = "criterios";
+        public const string Resumo = "resumo";
     }
 }

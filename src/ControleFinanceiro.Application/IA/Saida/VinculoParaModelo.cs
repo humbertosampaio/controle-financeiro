@@ -12,6 +12,12 @@ namespace ControleFinanceiro.Application.IA.Saida;
 /// </summary>
 public sealed record VinculoParaModelo : IEnvelopeParaModelo
 {
+    /// <summary>A chave do JSON que o agente lê da prévia.</summary>
+    public static class Campos
+    {
+        public const string Resumo = "resumo";
+    }
+
     [JsonPropertyName("transacao")]
     public TransacaoParaModelo? Transacao { get; }
 
@@ -33,7 +39,7 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
     /// O vínculo em uma frase, só com texto mascarado, sem ids e com espaços comuns, para o usuário ler no pedido de
     /// aprovação da confirmação.
     /// </summary>
-    [JsonPropertyName("resumo")]
+    [JsonPropertyName(Campos.Resumo)]
     public string? Resumo { get; }
 
     private VinculoParaModelo(

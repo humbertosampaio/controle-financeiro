@@ -7,4 +7,6 @@ namespace ControleFinanceiro.Agente.Vinculacao;
 public interface IDestinoVinculos
 {
     Task EntregarAsync(VinculoAutomaticoGravado vinculo);
+
+    Task EntregarAsync(VinculoEscolhidoGravado vinculo);
 }

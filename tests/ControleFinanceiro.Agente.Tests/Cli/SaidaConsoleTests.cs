@@ -7,6 +7,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using System.Text.Json.Nodes;
 
@@ -26,7 +27,7 @@ public sealed class SaidaConsoleTests
         TextoObrigatorio motivo)
     {
         CriteriosSugestao criterios = CriteriosSugestao.Criar([CriterioSugestao.Data, CriterioSugestao.Beneficiario]).Value;
-        SugestaoVinculo sugestao = new(idTransacao, idDespesa, confianca, criterios, motivo);
+        SugestaoVinculo sugestao = SugestaoVinculo.Criar(idTransacao, idDespesa, confianca, criterios, motivo, alternativas: []).Value;
 
         string linha = SaidaConsole.Linha(sugestao);
 
@@ -37,10 +38,20 @@ public sealed class SaidaConsoleTests
               "idDespesa": "{{idDespesa}}",
               "confianca": "{{confianca.Name}}",
               "criterios": ["Beneficiario", "Data"],
-              "motivo": "{{motivo}}"
+              "motivo": "{{motivo}}",
+              "alternativas": []
             }
             """)!;
         JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
+    }
+
+    [Theory, DomainAutoData]
+    public void Linha_Quando_SugestaoComAlternativas_Deve_EscreverOsIdsNaOrdem(SugestaoVinculo sugestao, IdDespesa primeiraAlternativa, IdDespesa segundaAlternativa)
+    {
+        string linha = SaidaConsole.Linha(sugestao.ComAlternativas(primeiraAlternativa, segundaAlternativa));
+
+        JsonNode esperado = JsonNode.Parse($$"""["{{primeiraAlternativa}}", "{{segundaAlternativa}}"]""")!;
+        JsonNode.DeepEquals(JsonNode.Parse(linha)!["alternativas"], esperado).Should().BeTrue(linha);
     }
 
     /// <summary>A saída é lida por gente e por script: o acento sai como está, e não como <c>á</c>.</summary>
@@ -64,9 +75,28 @@ public sealed class SaidaConsoleTests
         JsonNode esperado = JsonNode.Parse($$"""
             {
               "tipo": "vinculo",
+              "origem": "automatico",
               "idTransacao": "{{vinculo.IdTransacao}}",
               "idDespesa": "{{vinculo.IdDespesa}}",
               "confianca": "{{vinculo.Confianca.Name}}"
+            }
+            """)!;
+        JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
+    }
+
+    /// <summary>As mesmas chaves do automático, com a confiança nula: quem lê a saída não trata a chave ausente.</summary>
+    [Theory, DomainAutoData]
+    public void Linha_Quando_VinculoEscolhidoGravado_Deve_EscreverOsIdsSemAConfianca(VinculoEscolhidoGravado vinculo)
+    {
+        string linha = SaidaConsole.Linha(vinculo);
+
+        JsonNode esperado = JsonNode.Parse($$"""
+            {
+              "tipo": "vinculo",
+              "origem": "escolhido",
+              "idTransacao": "{{vinculo.IdTransacao}}",
+              "idDespesa": "{{vinculo.IdDespesa}}",
+              "confianca": null
             }
             """)!;
         JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
@@ -76,7 +106,8 @@ public sealed class SaidaConsoleTests
     [Theory, DomainAutoData]
     public void Linha_Quando_Relato_Deve_EscreverOsCamposDoRelato(
         SugestaoVinculo[] aceitas,
-        VinculoAutomaticoGravado vinculoGravado,
+        VinculoAutomaticoGravado vinculoAutomatico,
+        VinculoEscolhidoGravado[] vinculosEscolhidos,
         SugestaoVinculo sugestaoRecusada,
         SugestaoVinculo sugestaoAbaixoLimiar,
         TransacaoSemSugestao semSugestao,
@@ -85,7 +116,10 @@ public sealed class SaidaConsoleTests
     {
         ResultadoConciliacao resultado = new(
             new RelatoConciliacao(aceitas, [semSugestao], [naoAvaliada], uso),
-            new VinculacaoSugestoes([vinculoGravado], [new SugestaoPendente(sugestaoRecusada, "O vínculo é ambíguo."), new SugestaoPendente(sugestaoAbaixoLimiar, Falha: null)]));
+            new VinculacaoSugestoes(
+                [vinculoAutomatico],
+                vinculosEscolhidos,
+                [new SugestaoPendente(sugestaoRecusada, "O vínculo é ambíguo."), new SugestaoPendente(sugestaoAbaixoLimiar, Falha: null)]));
 
         string linha = SaidaConsole.Linha(resultado);
 
@@ -93,7 +127,7 @@ public sealed class SaidaConsoleTests
             {
               "tipo": "relato",
               "aceitas": {{aceitas.Length}},
-              "vinculadas": 1,
+              "vinculadas": {{1 + vinculosEscolhidos.Length}},
               "pendentes": [
                 { "idTransacao": "{{sugestaoRecusada.IdTransacao}}", "idDespesa": "{{sugestaoRecusada.IdDespesa}}", "falha": "O vínculo é ambíguo." },
                 { "idTransacao": "{{sugestaoAbaixoLimiar.IdTransacao}}", "idDespesa": "{{sugestaoAbaixoLimiar.IdDespesa}}", "falha": null }

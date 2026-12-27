@@ -135,6 +135,7 @@ Leia cada `CLAUDE.md` listado e os guias, agentes e skills que o diff alterou. S
 - regras obsoletas e as que viraram gate, que saem;
 - exemplos citados que não existem mais ou não dizem o que a regra diz;
 - regra com mais de uma fonte, ou lugar antigo sem o ponteiro;
+- regra que só serve a uma pasta e está num `CLAUDE.md` acima dela, que desce para o da pasta;
 - regra que só está na memória de uma sessão e cabe numa dessas instruções.
 
 No chat, proponha o que juntar, tirar ou corrigir, ou diga em uma linha que nada mudou. Com o ok do dono, cada mudança vira um commit `docs(harness)` na branch, a regra dele entra no Entendimento (como no passo 1), e os gates do harness (passo 2) rodam de novo.

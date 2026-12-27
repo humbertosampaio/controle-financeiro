@@ -3,8 +3,8 @@ using Microsoft.Extensions.AI;
 namespace ControleFinanceiro.Agente.Vinculacao;
 
 /// <summary>
-/// As ferramentas do servidor que gravam, já abertas. Só o código do agente as chama, depois da conversa: a conversa não
-/// recebe este tipo, e o modelo nunca as vê.
+/// A ferramenta do servidor que grava sem perguntar, já aberta. Só o código do agente a chama, depois da conversa: a
+/// conversa não recebe este tipo, e o modelo nunca a vê.
 /// </summary>
 public sealed class FerramentasVinculacao
 {
