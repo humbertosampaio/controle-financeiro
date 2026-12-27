@@ -19,14 +19,14 @@ import { pathToFileURL } from "node:url";
 // arquivo inteiro (vários MB numa sessão longa) a cada ferramenta deixaria a sessão lenta.
 const BYTES_DO_FIM = 1024 * 1024;
 
-// Abaixo da compactação automática mais cedo já medida (209K); as outras foram em 232K e 331K.
-const LIMIAR = 200_000;
+// Abaixo da compactação automática mais cedo já medida, que está na skill planejar-issue ("Etapas").
+const LIMIAR = 180_000;
 
 const avisoDoLimiar = (k) =>
   `[contexto] A sessão está em ~${k}K tokens de contexto, e a compactação automática pode vir a qualquer momento. Não pare: deixe em dia o relatório ou o registro da sessão (commits, decisões do dono, desvios e o que falta no passo atual) e continue.`;
 
 const AVISO_DA_COMPACTACAO =
-  "[contexto] A conversa foi compactada. Antes de continuar, releia o que houver destes: a skill da sessão, o plano e a sub-issue, o relatório em .claude/relatorios/, o git status e o git log da branch, e os arquivos do passo atual. Onde o resumo divergir deles, eles vencem. Some esta compactação à contagem do relatório e siga do ponto em que estava.";
+  "[contexto] A conversa foi compactada. Antes de continuar, releia o que houver destes: a skill da sessão, o plano e a sub-issue, o relatório em .claude/relatorios/, o git status e o git log da branch, os arquivos do passo atual e, para eles, os CLAUDE.md das pastas e os guias que o passo usa. Onde o resumo divergir deles, eles vencem. Se o relatório tiver a contagem de compactações, some esta, e siga do ponto em que estava.";
 
 function totalDoUso(uso) {
   return (uso.input_tokens ?? 0) + (uso.cache_read_input_tokens ?? 0) + (uso.cache_creation_input_tokens ?? 0);

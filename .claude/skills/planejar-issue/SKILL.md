@@ -76,12 +76,12 @@ nenhuma
 
 ### Etapas
 
-Uma **etapa** é o que uma sessão de implementação faz do início ao relatório, e precisa caber no contexto dela com folga. Dimensione cada uma por este critério:
+Uma **etapa** é o que uma sessão de implementação faz do início ao relatório, e precisa caber na conversa dela com no máximo uma compactação. Dimensione cada uma por este critério:
 
 - até 5 passos (commits), o teto medido;
 - numa área principal (domínio, persistência, API, MCP, agente, importação, harness).
 
-O que passar de um deles vira duas etapas. Mais de ~10 arquivos com mudança de conteúdo (sem contar a mudança de uma linha: referência, registro, linha de tabela) ou mais de ~600 linhas de diff esperadas é sinal de alerta: diga no plano por que a etapa ainda cabe, ou divida. Base: cada commit custou ~35K de contexto nas sessões medidas, sobre ~90K de partida, e a compactação automática disparou entre 209K e 331K. Os números se recalibram com medições novas e com as compactações que a Execução registra por etapa.
+O que passar de um deles vira duas etapas. Mais de ~10 arquivos com mudança de conteúdo (sem contar a mudança de uma linha: referência, registro, linha de tabela) ou mais de ~600 linhas de diff esperadas é sinal de alerta: diga no plano por que a etapa ainda cabe, ou divida. Base: cada commit custou ~35K de contexto nas sessões medidas, sobre ~90K de partida, e a compactação automática disparou entre 201K e 399K: a etapa no teto pode compactar uma vez, o que é aceitável. Os números se recalibram com medições novas e com as compactações que a Execução registra por etapa.
 
 Cada PR é uma sub-issue, identificada por uma letra na ordem de execução (A, B, …), e as etapas dela levam a letra e um número (A1, A2). Um plano de um PR só, sem sub-issues, numera as etapas 1, 2, …. Depois das etapas de cada PR vem o fechamento dele (revisão e PR), numa sessão própria.
 
