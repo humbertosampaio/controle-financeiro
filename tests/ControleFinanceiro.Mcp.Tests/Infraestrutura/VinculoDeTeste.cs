@@ -7,9 +7,11 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.AutoFixture;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
@@ -44,11 +46,62 @@ internal sealed class VinculoDeTeste
     /// Uma saída da conta do usuário do servidor e uma despesa Pix dele, pendente no mês dela, como o vínculo automático
     /// exige.
     /// </summary>
-    public async Task<(Transacao Transacao, Despesa Despesa)> GravarSaidaEDespesaDoMesmoMesAsync(IFixture fixture)
+    public Task<(Transacao Transacao, Despesa Despesa)> GravarSaidaEDespesaDoMesmoMesAsync(IFixture fixture) =>
+        GravarSaidaEDespesaDoMesmoMesAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+
+    /// <summary>Como o outro, com a saída do caso.</summary>
+    public async Task<(Transacao Transacao, Despesa Despesa)> GravarSaidaEDespesaDoMesmoMesAsync(IFixture fixture, LancamentoConta saida)
     {
-        LancamentoConta saida = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();
         Despesa despesa = await GravarDespesaAsync(fixture, saida.Data);
         return (await GravarExtratoAsync(fixture, saida), despesa);
+    }
+
+    /// <summary>
+    /// Uma saída da conta que o usuário do servidor enviou para si mesmo, com o nome dele na contraparte, como a
+    /// <see cref="GravarTransferenciaPropriaAsync"/> exige.
+    /// </summary>
+    public LancamentoConta MontarSaidaTransferencia(IFixture fixture)
+    {
+        LancamentoConta saida = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();
+        return saida.ComTextos(saida.Descricao, _servidor.Usuario.Nome);
+    }
+
+    /// <summary>
+    /// Grava a entrada da saída em outra conta do usuário do servidor, na mesma data, e registra a transferência própria das
+    /// duas, como o worker faria.
+    /// </summary>
+    /// <param name="saida">Uma saída gravada, da linha do <see cref="MontarSaidaTransferencia"/>.</param>
+    public async Task<TransferenciaPropria> GravarTransferenciaPropriaAsync(Transacao saida)
+    {
+        // Um fixture próprio, porque a conta de origem fica congelada no do teste.
+        DomainFixture fixtureDestino = new();
+        fixtureDestino.Inject(saida.IdUsuario);
+        LancamentoConta linhaEntrada = fixtureDestino.Create<LancamentoConta>().SemCategoria().NaContaComValor(saida.Data, saida.ValorAbsoluto);
+        Transacao entrada = await GravarExtratoAsync(fixtureDestino, linhaEntrada);
+
+        TransferenciasProprias transferencias = new(saida.IdUsuario, transferencias: []);
+        TransferenciaPropria transferencia = transferencias
+            .RegistrarConclusivas(CandidatosTransferenciaPropriaService.Apontar(
+                _servidor.Usuario,
+                [(TransacaoConta)saida, (TransacaoConta)entrada],
+                despesasPagas: [],
+                transferencias))
+            .Single();
+
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(saida.IdUsuario);
+        await dbContext.TransferenciasProprias.AddAsync(transferencia);
+        await dbContext.SaveChangesAsync();
+
+        return transferencia;
+    }
+
+    /// <summary>Desfaz pelo domínio, como a API faria, a transferência já gravada.</summary>
+    public async Task DesfazerTransferenciaPropriaAsync(TransferenciaPropria transferencia)
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(transferencia.IdUsuario);
+        TransferenciaPropria gravada = await dbContext.TransferenciasProprias.SingleAsync(t => t.Id == transferencia.Id);
+        gravada.Desfazer().Should().Succeed();
+        await dbContext.SaveChangesAsync();
     }
 
     /// <summary>Uma despesa Pix do usuário do servidor, pendente no mês.</summary>
@@ -170,6 +223,7 @@ internal sealed class VinculoDeTeste
                 saidasLivresMes: [transacao],
                 despesasPendentesMes: [pendente],
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                transferenciasProprias: new TransferenciasProprias(pendente.IdUsuario, transferencias: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
                 registro)
             .Should().Succeed();

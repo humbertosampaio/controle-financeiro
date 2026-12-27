@@ -5,9 +5,8 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
-using ControleFinanceiro.Tests.Shared;
 
-namespace ControleFinanceiro.Domain.Tests.Transferencias;
+namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>
 /// As transações de duas contas de um usuário, as transferências dele e o <see cref="CandidatosTransferenciaPropriaService"/>
@@ -32,13 +31,16 @@ public sealed class CenarioTransferencia
 
     /// <summary>A mesma linha com o nome do usuário no texto.</summary>
     public LancamentoConta Nomear(LancamentoConta linha) =>
-        linha.ComTextos((TextoObrigatorio)$"PIX {_usuario.Nome}", contraparte: null);
+        linha.ComTextos((TextoObrigatorio)$"PIX {_usuario.Nome}", linha.Contraparte);
 
     /// <summary>A mesma linha com o nome do usuário apenas na contraparte.</summary>
     public LancamentoConta NomearContraparte(LancamentoConta linha) => linha.ComTextos(linha.Descricao, _usuario.Nome);
 
     /// <summary>Importa a linha como saída da conta de origem.</summary>
     public TransacaoConta Enviar(LancamentoConta linha) => Guardar(_contaOrigem.DaConta(MontarSaida(linha)));
+
+    /// <summary>Importa a linha, com o valor dela, na conta de destino, a que recebe as transferências.</summary>
+    public TransacaoConta ImportarNaContaDestino(LancamentoConta linha) => Guardar(_contaDestino.DaConta(linha));
 
     /// <summary>Importa, na conta de destino, a entrada da linha enviada, na mesma data.</summary>
     public TransacaoConta Receber(LancamentoConta linha) => Receber(linha, diasDepois: 0);
@@ -59,6 +61,9 @@ public sealed class CenarioTransferencia
 
     public IReadOnlyList<CandidatoTransferenciaPropria> Apontar(params Despesa[] despesasPagas) =>
         CandidatosTransferenciaPropriaService.Apontar(_usuario, _importadas, despesasPagas, Transferencias);
+
+    /// <summary>A transação já importada com o id, como uma ponta da transferência.</summary>
+    public TransacaoConta ObterTransacao(IdTransacao idTransacao) => _importadas.Single(t => t.Id == idTransacao);
 
     private static LancamentoConta MontarSaida(LancamentoConta linha) => linha.SemCategoria().ComoSaida();
 

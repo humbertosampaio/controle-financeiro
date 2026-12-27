@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Application.IA.Leituras;
@@ -19,21 +20,27 @@ public sealed class ConciliacaoParaModeloService
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRepository _despesas;
     private readonly IBeneficiarioRepository _beneficiarios;
+    private readonly ITransferenciaPropriaRepository _transferenciasProprias;
     private readonly IVisaoConciliacao _visaoConciliacao;
 
     public ConciliacaoParaModeloService(
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
         IBeneficiarioRepository beneficiarios,
+        ITransferenciaPropriaRepository transferenciasProprias,
         IVisaoConciliacao visaoConciliacao)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _beneficiarios = beneficiarios;
+        _transferenciasProprias = transferenciasProprias;
         _visaoConciliacao = visaoConciliacao;
     }
 
-    /// <summary>As saídas do mês, da conta e do cartão, que nenhuma despesa pagou nem cobrou. Entradas ficam de fora.</summary>
+    /// <summary>
+    /// As saídas do mês, da conta e do cartão, que não pagaram nem cobraram nenhuma despesa. Ficam de fora as entradas e a
+    /// saída que está numa transferência própria, que não é despesa.
+    /// </summary>
     public async Task<TransacoesDoMesParaModelo> ListarTransacoesSemVinculoAsync(int mes, int ano, CancellationToken cancellationToken)
     {
         Result<MesReferencia> mesValido = MesReferencia.Criar(mes, ano);
@@ -43,7 +50,10 @@ public sealed class ConciliacaoParaModeloService
         MesReferencia mesReferencia = mesValido.Value;
 
         IReadOnlyList<Transacao> transacoes = await _transacoes.ListarDoMesAsync(mesReferencia, cancellationToken);
-        Transacao[] saidas = transacoes.Where(transacao => transacao.EhSaida).ToArray();
+        TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
+        Transacao[] saidas = transacoes
+            .Where(transacao => transacao.EhSaida && !transferenciasProprias.UsaTransacao(transacao.Id))
+            .ToArray();
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidas, cancellationToken);
 
         return TransacoesDoMesParaModelo.De(

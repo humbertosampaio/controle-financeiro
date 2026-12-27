@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
@@ -207,7 +208,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     {
         DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
         Transacao compra = transacoes.DoCartao(cartao, linhaCompra.NoCartaoComValor(-recorrente.Valor));
-        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false);
+        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false);
         Pagamento antes = adiada.Pagamento;
         DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
         cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);

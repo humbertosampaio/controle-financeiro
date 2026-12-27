@@ -6,9 +6,11 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using ControleFinanceiro.Tests.Shared.Respostas;
+using CSharpFunctionalExtensions;
 using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
@@ -24,6 +26,7 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.Consulta.DespesaNaoEncontrada,
         ErrosParaModelo.Consulta.CartaoNaoEncontrado,
         ErrosParaModelo.Vinculo.TransacaoJaVinculada,
+        ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria,
         ErrosParaModelo.Vinculo.DespesaJaPaga,
         ErrosParaModelo.Vinculo.DespesaJaCobrada,
         ErrosParaModelo.Vinculo.TransacaoNaoEhSaida,
@@ -97,9 +100,30 @@ public sealed class ErrosParaModeloTests
         LancamentoConta lancamento)
     {
         Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
-        Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Error;
+        Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Error;
 
         ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Vinculo.TransacaoJaVinculada);
+    }
+
+    // O erro só nasce no serviço, com a transferência que usa a transação, e ela não vai à mensagem.
+    [Theory, TransferenciaAutoData]
+    public void De_Quando_TransacaoEmTransferenciaPropria_Deve_RetornarAMensagemFixa(
+        CenarioTransferencia cenario,
+        LancamentoConta linha,
+        DespesaSimples despesa)
+    {
+        TransferenciaPropria transferencia = cenario.Transferir(linha);
+        Erro erro = VinculoTransacaoService
+            .Vincular(
+                cenario.ObterTransacao(transferencia.IdSaida),
+                despesa,
+                despesaQueUsaATransacao: Maybe<Despesa>.None,
+                cenario.Transferencias,
+                cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+                refazerVinculoDesfeito: false)
+            .Error;
+
+        ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria);
     }
 
     [Theory, MemberData(nameof(FalhasListagemConexoes))]

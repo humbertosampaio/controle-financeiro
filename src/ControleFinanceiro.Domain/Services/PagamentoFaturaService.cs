@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Services;
@@ -12,7 +13,8 @@ namespace ControleFinanceiro.Domain.Services;
 /// de vencimento, ficam pagas pela saída, com a data dela e o valor cobrado. Cada despesa muda sozinha, e a transação e
 /// os cartões são apenas lidos. Só a ligação é explícita: se a saída é mesmo o pagamento da fatura cabe a quem liga, então
 /// valor e data não bloqueiam. Uma saída paga a fatura inteira: repetir com a mesma saída e a mesma fatura paga as
-/// cobranças que chegaram depois, e outra saída é recusada. O pagamento se desfaz pela saída, e a cobrança fica.
+/// cobranças que chegaram depois, e outra saída é recusada. A saída que está numa transferência própria não paga fatura, e
+/// também é recusada. O pagamento se desfaz pela saída, e a cobrança fica.
 /// </summary>
 public static class PagamentoFaturaService
 {
@@ -22,16 +24,20 @@ public static class PagamentoFaturaService
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário, e só os dele.</param>
     /// <param name="despesasDoMes">As despesas do usuário com pagamento no mês de vencimento, e só as dele.</param>
     /// <param name="despesasPagasPelaSaida">As despesas que a saída já pagou, inteiras ou por uma das parcelas.</param>
-    /// <exception cref="ArgumentException">Quando a saída, o cartão ou um item das listas é de outro usuário: é bug de quem chama.</exception>
+    /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
+    /// <exception cref="ArgumentException">
+    /// Quando a saída, o cartão, as transferências ou um item das listas é de outro usuário: é bug de quem chama.
+    /// </exception>
     public static Result<PagamentoFatura, Erro> Pagar(
         Transacao saida,
         Cartao cartao,
         MesReferencia mesVencimento,
         CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
-        IReadOnlyCollection<Despesa> despesasPagasPelaSaida)
+        IReadOnlyCollection<Despesa> despesasPagasPelaSaida,
+        TransferenciasProprias transferenciasProprias)
     {
-        ConferirUsuario(saida, cartao, cartoesDoUsuario, despesasDoMes, despesasPagasPelaSaida);
+        ConferirUsuario(saida, cartao, cartoesDoUsuario, despesasDoMes, despesasPagasPelaSaida, transferenciasProprias);
 
         if (!saida.EhSaida)
             return ErroTransacaoNaoEhSaida.Instancia;
@@ -41,6 +47,10 @@ public static class PagamentoFaturaService
 
         if (despesasPagasPelaSaida.OfType<DespesaSimples>().FirstOrDefault() is DespesaSimples simples)
             return new ErroTransacaoJaVinculada(simples.Id);
+
+        Maybe<TransferenciaPropria> transferenciaVigente = transferenciasProprias.ObterDaTransacao(saida.Id);
+        if (transferenciaVigente.HasValue)
+            return new ErroTransacaoEmTransferenciaPropria(transferenciaVigente.Value.Id);
 
         FaturaCartao fatura = FaturaCartao.DoCartao(cartao.Id, cartoesDoUsuario, mesVencimento);
 
@@ -111,11 +121,13 @@ public static class PagamentoFaturaService
         Cartao cartao,
         CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
-        IReadOnlyCollection<Despesa> despesasPagasPelaSaida)
+        IReadOnlyCollection<Despesa> despesasPagasPelaSaida,
+        TransferenciasProprias transferenciasProprias)
     {
         cartao.ConferirDono(saida.IdUsuario, nameof(cartao));
         cartoesDoUsuario.ConferirDono(saida.IdUsuario, nameof(cartoesDoUsuario));
         despesasDoMes.ConferirDono(saida.IdUsuario, nameof(despesasDoMes));
         despesasPagasPelaSaida.ConferirDono(saida.IdUsuario, nameof(despesasPagasPelaSaida));
+        transferenciasProprias.ConferirDono(saida.IdUsuario, nameof(transferenciasProprias));
     }
 }

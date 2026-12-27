@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Services;
@@ -21,12 +22,14 @@ public static class VinculoAutomaticoService
     /// </summary>
     /// <param name="beneficiario">O beneficiário da despesa.</param>
     /// <param name="saidasLivresMes">
-    /// As saídas que nenhuma despesa usa com o mesmo <see cref="Transacao.MesDespesa"/> da transação, com ou sem ela.
+    /// As saídas que nenhuma despesa nem transferência própria usa com o mesmo <see cref="Transacao.MesDespesa"/> da
+    /// transação, com ou sem ela.
     /// </param>
     /// <param name="despesasPendentesMes">
     /// As despesas que aguardam vínculo no <see cref="Transacao.MesDespesa"/> da transação, com ou sem a própria despesa.
     /// </param>
     /// <param name="despesaQueUsaATransacao">A despesa que já usa a transação, se houver.</param>
+    /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário.</param>
     /// <param name="vinculoAutomatico">O registro deste vínculo, com a mesma transação.</param>
     /// <exception cref="ArgumentException">
@@ -40,6 +43,7 @@ public static class VinculoAutomaticoService
         IReadOnlyCollection<Transacao> saidasLivresMes,
         IReadOnlyCollection<Despesa> despesasPendentesMes,
         Maybe<Despesa> despesaQueUsaATransacao,
+        TransferenciasProprias transferenciasProprias,
         CartoesUsuario cartoesDoUsuario,
         VinculoAutomatico vinculoAutomatico)
     {
@@ -65,7 +69,13 @@ public static class VinculoAutomaticoService
             return ErroVinculoAmbiguo.Instancia;
 
         return VinculoTransacaoService
-            .Vincular(transacao, despesa, despesaQueUsaATransacao, cartoesDoUsuario, refazerVinculoDesfeito: false)
+            .Vincular(
+                transacao,
+                despesa,
+                despesaQueUsaATransacao,
+                transferenciasProprias,
+                cartoesDoUsuario,
+                refazerVinculoDesfeito: false)
             .Tap(() => despesa.RegistrarVinculoAutomatico(vinculoAutomatico));
     }
 }

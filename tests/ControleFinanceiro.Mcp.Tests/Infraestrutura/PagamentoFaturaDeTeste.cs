@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using CSharpFunctionalExtensions;
@@ -32,14 +33,21 @@ internal sealed class PagamentoFaturaDeTeste
     }
 
     /// <summary>Um cartão do usuário do servidor, uma adiada cobrada por uma compra dele e uma saída da conta.</summary>
-    public async Task<FaturaDeTeste> GravarAsync(IFixture fixture)
+    public Task<FaturaDeTeste> GravarAsync(IFixture fixture)
+    {
+        fixture.Freeze<DateOnly>();
+        return GravarAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+    }
+
+    /// <summary>Como o outro, com a saída do caso.</summary>
+    public async Task<FaturaDeTeste> GravarAsync(IFixture fixture, LancamentoConta linhaSaida)
     {
         fixture.Inject(_servidor.Usuario.Id);
         fixture.Freeze<DateOnly>();
         Cartao cartao = fixture.Freeze<Cartao>();
 
         DespesaAdiada adiada = await GravarAdiadaCobradaAsync(fixture, cartao);
-        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, linhaSaida);
 
         return new FaturaDeTeste(cartao, adiada, saida);
     }
@@ -116,7 +124,7 @@ internal sealed class PagamentoFaturaDeTeste
     private static (DespesaAdiada Adiada, Beneficiario Beneficiario) CobrarAdiada(IFixture fixture, Cartao cartao, TransacaoCartao compra)
     {
         (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compra, cartao.ObterVencimentoNoMes(compra.Data));
-        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         return (adiada, beneficiario);
     }
@@ -193,13 +201,17 @@ internal sealed class PagamentoFaturaDeTeste
     /// Um cartão do usuário do servidor, a fatura dele importada com uma compra de 100,00 e uma saída da conta de 100,00 no
     /// dia do vencimento: o candidato único a pagamento da fatura.
     /// </summary>
-    public async Task<CandidatoPagamentoFaturaGravado> GravarCandidatoPagamentoFaturaAsync(IFixture fixture)
+    public Task<CandidatoPagamentoFaturaGravado> GravarCandidatoPagamentoFaturaAsync(IFixture fixture) =>
+        GravarCandidatoPagamentoFaturaAsync(fixture, fixture.Create<LancamentoConta>());
+
+    /// <summary>Como o outro, com a saída da linha do caso, na data e no valor da fatura.</summary>
+    public async Task<CandidatoPagamentoFaturaGravado> GravarCandidatoPagamentoFaturaAsync(IFixture fixture, LancamentoConta linhaSaida)
     {
         fixture.Inject(_servidor.Usuario.Id);
         Cartao cartao = fixture.Create<Cartao>();
         VencimentoFatura vencimento = cartao.ObterVencimentoNoMes(fixture.Create<MesReferencia>());
         await GravarFaturaImportadaAsync(fixture, cartao, vencimento, valorCompra: -100m);
-        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().NaContaComValor(vencimento, valor: -100m));
+        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, linhaSaida.NaContaComValor(vencimento, valor: -100m));
 
         return new CandidatoPagamentoFaturaGravado(cartao, vencimento, saida);
     }

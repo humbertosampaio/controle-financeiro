@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
@@ -8,6 +9,7 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using ControleFinanceiro.WebApi.Tests.Transferencias;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -305,6 +307,31 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_SaidaEmTransferenciaPropria_Deve_RetornarConflitoNaTransacaoSemPagar(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        GerarDespesasDoMesRequest geracao)
+    {
+        TransferenciaPropria transferencia = await _api.CadastrarETransferirAsync(cadastro, origem, destino);
+        Guid idUsuario = transferencia.IdUsuario.Value;
+        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(
+            idUsuario,
+            despesa.Id.Value,
+            new VincularTransacaoRequest { IdTransacao = transferencia.IdSaida.Value });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
+        (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>()))
+            .Single()
+            .Pagamento.Should().Be(despesa.Pagamento);
     }
 
     [Theory, ApiAutoData]

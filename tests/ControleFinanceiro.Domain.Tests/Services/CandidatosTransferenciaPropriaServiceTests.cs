@@ -2,7 +2,6 @@ using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
-using ControleFinanceiro.Domain.Tests.Transferencias;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
@@ -171,7 +170,7 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
         CartoesUsuario cartoesUsuario = cartao.MontarCartoesUsuario();
         Vincular(transacoes.DoCartao(cartao, linha.SemCategoria().ComoSaida()), adiada, cartoesUsuario);
         PagamentoFaturaService
-            .Pagar(saida, cartao, adiada.MesReferencia, cartoesUsuario, [adiada], despesasPagasPelaSaida: [])
+            .Pagar(saida, cartao, adiada.MesReferencia, cartoesUsuario, [adiada], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []))
             .Should()
             .Succeed();
 
@@ -281,6 +280,7 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
                 transacao,
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
                 cartoesUsuario,
                 refazerVinculoDesfeito: false)
             .Should()

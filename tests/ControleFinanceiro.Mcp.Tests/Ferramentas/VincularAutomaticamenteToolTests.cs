@@ -132,6 +132,21 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEmTransferenciaPropria_Deve_GravarOVinculo(Fixture fixture)
+    {
+        LancamentoConta linha = _vinculo.MontarSaidaTransferencia(fixture);
+        (Transacao saida, Transacao outraSaida, Despesa despesa) = await GravarDuasSaidasEDespesaAsync(
+            fixture,
+            linha,
+            linha.ComIdentidade(fixture.Create<IdentidadeLancamento>()));
+        await _vinculo.GravarTransferenciaPropriaAsync(outraSaida);
+
+        CallToolResult resultado = await VincularAsync(saida, despesa);
+
+        await DeveTerGravadoAsync(resultado, saida, despesa);
+    }
+
+    [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEmOutroMes_Deve_GravarOVinculo(Fixture fixture)
     {
         LancamentoConta linha = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();
@@ -166,6 +181,19 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
         CallToolResult resultado = await VincularAsync(saida, despesa);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoJaVinculada.Mensagem);
+        await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_SaidaEmTransferenciaPropria_Deve_DevolverAMensagemFixaSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, _vinculo.MontarSaidaTransferencia(fixture));
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saida, despesa);
+        await _vinculo.GravarTransferenciaPropriaAsync(saida);
+
+        CallToolResult resultado = await VincularAsync(saida, despesa);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria.Mensagem);
         await DeveContinuarSemVinculoAsync(despesa, saida);
     }
 

@@ -2,6 +2,7 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Application.IA.Escritas;
@@ -14,12 +15,18 @@ public sealed class CargaVinculoParaModeloService
 {
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRepository _despesas;
+    private readonly ITransferenciaPropriaRepository _transferenciasProprias;
     private readonly ICartaoRepository _cartoes;
 
-    public CargaVinculoParaModeloService(ITransacaoRepository transacoes, IDespesaRepository despesas, ICartaoRepository cartoes)
+    public CargaVinculoParaModeloService(
+        ITransacaoRepository transacoes,
+        IDespesaRepository despesas,
+        ITransferenciaPropriaRepository transferenciasProprias,
+        ICartaoRepository cartoes)
     {
         _transacoes = transacoes;
         _despesas = despesas;
+        _transferenciasProprias = transferenciasProprias;
         _cartoes = cartoes;
     }
 
@@ -39,9 +46,10 @@ public sealed class CargaVinculoParaModeloService
             return ErrosParaModelo.Consulta.DespesaNaoEncontrada;
 
         Maybe<Despesa> despesaQueUsaATransacao = await _despesas.ObterQueUsaAsync(transacao.Value, cancellationToken);
+        TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
         CartoesUsuario cartoesUsuario = await _cartoes.ListarAsync(cancellationToken);
 
-        return new AgregadosVinculo(transacao.Value, despesa.Value, despesaQueUsaATransacao, cartoesUsuario);
+        return new AgregadosVinculo(transacao.Value, despesa.Value, despesaQueUsaATransacao, transferenciasProprias, cartoesUsuario);
     }
 
     private async Task<Maybe<Transacao>> ObterTransacaoAsync(Guid idTransacao, CancellationToken cancellationToken)

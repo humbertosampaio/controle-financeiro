@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Tests.Shared;
@@ -63,14 +64,40 @@ public sealed class CenarioPagamentoFatura
         return saida;
     }
 
+    /// <summary>Guarda entre as saídas uma transação da conta montada por outro cenário do mesmo usuário.</summary>
+    public void Incluir(TransacaoConta saida) => _saidasConta.Add(saida);
+
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(CartoesUsuario cartoesUsuario, MesReferencia mesVencimento) =>
         Apontar(cartoesUsuario, mesVencimento, despesasMeses: [], despesasPagasSaidas: []);
 
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
         CartoesUsuario cartoesUsuario,
         MesReferencia mesVencimento,
+        TransferenciasProprias transferenciasProprias)
+    {
+        return Apontar(cartoesUsuario, mesVencimento, despesasMeses: [], despesasPagasSaidas: [], transferenciasProprias);
+    }
+
+    public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
+        CartoesUsuario cartoesUsuario,
+        MesReferencia mesVencimento,
         IReadOnlyCollection<Despesa> despesasMeses,
         IReadOnlyCollection<Despesa> despesasPagasSaidas)
+    {
+        return Apontar(
+            cartoesUsuario,
+            mesVencimento,
+            despesasMeses,
+            despesasPagasSaidas,
+            new TransferenciasProprias(_idUsuario, transferencias: []));
+    }
+
+    private IReadOnlyList<CandidatoPagamentoFatura> Apontar(
+        CartoesUsuario cartoesUsuario,
+        MesReferencia mesVencimento,
+        IReadOnlyCollection<Despesa> despesasMeses,
+        IReadOnlyCollection<Despesa> despesasPagasSaidas,
+        TransferenciasProprias transferenciasProprias)
     {
         return CandidatosPagamentoFaturaService.Apontar(
             _idUsuario,
@@ -80,6 +107,7 @@ public sealed class CenarioPagamentoFatura
             _transacoesFaturas,
             _saidasConta,
             despesasMeses,
-            despesasPagasSaidas);
+            despesasPagasSaidas,
+            transferenciasProprias);
     }
 }

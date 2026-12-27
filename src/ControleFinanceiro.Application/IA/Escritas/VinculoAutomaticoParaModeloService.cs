@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 
@@ -71,7 +72,11 @@ public sealed class VinculoAutomaticoParaModeloService
         VinculoAutomatico registro,
         CancellationToken cancellationToken)
     {
-        (Transacao transacao, Despesa despesa, Maybe<Despesa> despesaQueUsaATransacao, CartoesUsuario cartoesUsuario) = agregados;
+        (Transacao transacao,
+            Despesa despesa,
+            Maybe<Despesa> despesaQueUsaATransacao,
+            TransferenciasProprias transferenciasProprias,
+            CartoesUsuario cartoesUsuario) = agregados;
 
         // O Value é seguro: a FK garante o beneficiário da despesa, que é do mesmo usuário.
         Maybe<Beneficiario> beneficiario = await _beneficiarios.ObterAsync(despesa.IdBeneficiario, cancellationToken);
@@ -85,6 +90,7 @@ public sealed class VinculoAutomaticoParaModeloService
                 disputa.SaidasLivres,
                 disputa.DespesasPendentes,
                 despesaQueUsaATransacao,
+                transferenciasProprias,
                 cartoesUsuario,
                 registro)
             .MapError(ErrosParaModelo.De)

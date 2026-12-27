@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Mcp.Tests.Infraestrutura;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -88,6 +89,29 @@ public sealed class ListarTransacoesSemVinculoToolTests : IAsyncLifetime
         lidas.Transacoes.Should().BeEmpty();
     }
 
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_SaidaEmTransferenciaPropria_Deve_OmitirASaida(Fixture fixture)
+    {
+        Transacao saida = await GravarSaidaTransferenciaAsync(fixture);
+        await _vinculo.GravarTransferenciaPropriaAsync(saida);
+
+        TransacoesDoMesLidas lidas = await ListarAsync(saida.Data);
+
+        lidas.Transacoes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_TransferenciaPropriaDesfeita_Deve_VoltarATrazerASaida(Fixture fixture)
+    {
+        Transacao saida = await GravarSaidaTransferenciaAsync(fixture);
+        TransferenciaPropria transferencia = await _vinculo.GravarTransferenciaPropriaAsync(saida);
+        await _vinculo.DesfazerTransferenciaPropriaAsync(transferencia);
+
+        TransacoesDoMesLidas lidas = await ListarAsync(saida.Data);
+
+        lidas.Transacoes.Select(t => t.Id).Should().Equal(saida.Id.Value);
+    }
+
     // O lançamento gerado tem valor positivo: é uma entrada.
     [Theory, DomainAutoData]
     public async Task Listar_Quando_Entrada_Deve_OmitirAEntrada(Fixture fixture)
@@ -108,6 +132,12 @@ public sealed class ListarTransacoesSemVinculoToolTests : IAsyncLifetime
         resultado.IsError.Should().NotBe(true);
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
         resultado.Texto.Should().NotContain("13");
+    }
+
+    private Task<Transacao> GravarSaidaTransferenciaAsync(Fixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        return _vinculo.GravarExtratoAsync(fixture, _vinculo.MontarSaidaTransferencia(fixture));
     }
 
     private async Task<TransacoesDoMesLidas> ListarAsync(MesReferencia mes)
