@@ -39,6 +39,9 @@ public sealed class CenarioTransferencia
     /// <summary>Importa a linha como saída da conta de origem.</summary>
     public TransacaoConta Enviar(LancamentoConta linha) => Guardar(_contaOrigem.DaConta(MontarSaida(linha)));
 
+    /// <summary>Importa a linha, com o valor dela, na conta de destino, a que recebe as transferências.</summary>
+    public TransacaoConta ImportarNaContaDestino(LancamentoConta linha) => Guardar(_contaDestino.DaConta(linha));
+
     /// <summary>Importa, na conta de destino, a entrada da linha enviada, na mesma data.</summary>
     public TransacaoConta Receber(LancamentoConta linha) => Receber(linha, diasDepois: 0);
 

@@ -201,13 +201,17 @@ internal sealed class PagamentoFaturaDeTeste
     /// Um cartão do usuário do servidor, a fatura dele importada com uma compra de 100,00 e uma saída da conta de 100,00 no
     /// dia do vencimento: o candidato único a pagamento da fatura.
     /// </summary>
-    public async Task<CandidatoPagamentoFaturaGravado> GravarCandidatoPagamentoFaturaAsync(IFixture fixture)
+    public Task<CandidatoPagamentoFaturaGravado> GravarCandidatoPagamentoFaturaAsync(IFixture fixture) =>
+        GravarCandidatoPagamentoFaturaAsync(fixture, fixture.Create<LancamentoConta>());
+
+    /// <summary>Como o outro, com a saída da linha do caso, na data e no valor da fatura.</summary>
+    public async Task<CandidatoPagamentoFaturaGravado> GravarCandidatoPagamentoFaturaAsync(IFixture fixture, LancamentoConta linhaSaida)
     {
         fixture.Inject(_servidor.Usuario.Id);
         Cartao cartao = fixture.Create<Cartao>();
         VencimentoFatura vencimento = cartao.ObterVencimentoNoMes(fixture.Create<MesReferencia>());
         await GravarFaturaImportadaAsync(fixture, cartao, vencimento, valorCompra: -100m);
-        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().NaContaComValor(vencimento, valor: -100m));
+        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, linhaSaida.NaContaComValor(vencimento, valor: -100m));
 
         return new CandidatoPagamentoFaturaGravado(cartao, vencimento, saida);
     }

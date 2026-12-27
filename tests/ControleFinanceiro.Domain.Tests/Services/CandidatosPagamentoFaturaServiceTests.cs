@@ -284,6 +284,55 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         result.Should().BeEmpty();
     }
 
+    // O valor da fatura foi transferido da conta de origem para a que a pagou: sem o filtro, as duas saídas empatariam.
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_ValorDaFaturaTransferidoParaAContaQueAPagou_Deve_ApontarApenasASaidaDoPagamento(
+        [Frozen] VencimentoFatura vencimento,
+        Cartao cartao,
+        CenarioPagamentoFatura cenario,
+        CenarioTransferencia cenarioTransferencia,
+        LancamentoConta compra,
+        LancamentoConta linhaTransferencia,
+        LancamentoConta linhaPagamento)
+    {
+        TransferenciaPropria transferencia = cenarioTransferencia.Transferir(linhaTransferencia.NaContaComValor(vencimento, linhaTransferencia.Valor));
+        TransacaoConta saidaTransferencia = cenarioTransferencia.ObterTransacao(transferencia.IdSaida);
+        cenario.Incluir(saidaTransferencia);
+        cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(saidaTransferencia.Valor));
+        TransacaoConta pagamento = cenarioTransferencia.ImportarNaContaDestino(linhaPagamento.NaContaComValor(vencimento, saidaTransferencia.Valor));
+        cenario.Incluir(pagamento);
+
+        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(
+            cartao.MontarCartoesUsuario(),
+            vencimento.Mes,
+            cenarioTransferencia.Transferencias);
+
+        result.Should().ContainSingle().Which.IdSaida.Should().Be(pagamento.Id);
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_TransferenciaPropriaDesfeita_Deve_VoltarAApontarASaida(
+        [Frozen] VencimentoFatura vencimento,
+        Cartao cartao,
+        CenarioPagamentoFatura cenario,
+        CenarioTransferencia cenarioTransferencia,
+        LancamentoConta compra,
+        LancamentoConta linhaTransferencia)
+    {
+        TransferenciaPropria transferencia = cenarioTransferencia.Transferir(linhaTransferencia.NaContaComValor(vencimento, linhaTransferencia.Valor));
+        TransacaoConta saidaTransferencia = cenarioTransferencia.ObterTransacao(transferencia.IdSaida);
+        cenario.Incluir(saidaTransferencia);
+        cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(saidaTransferencia.Valor));
+        transferencia.Desfazer().Should().Succeed();
+
+        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(
+            cartao.MontarCartoesUsuario(),
+            vencimento.Mes,
+            cenarioTransferencia.Transferencias);
+
+        result.Should().ContainSingle().Which.IdSaida.Should().Be(saidaTransferencia.Id);
+    }
+
     // Abril, pedido antes, confere de março a maio, e março, de fevereiro a abril: os meses saem em ordem, sem repetir.
     [Fact]
     public void MesesConferidos_Quando_MesesVizinhosForaDeOrdem_Deve_JuntarOsMesesEmOrdemSemRepetir()
@@ -352,7 +401,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             transacoesFaturas: [],
             saidasConta: [],
             despesasMeses: [],
-            despesasPagasSaidas: []);
+            despesasPagasSaidas: [],
+            transferenciasProprias: new TransferenciasProprias(IdUsuario.FromNewVersion7Guid(), transferencias: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
     }
@@ -370,7 +420,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             transacoesFaturas: [],
             saidasConta: [],
             despesasMeses: [],
-            despesasPagasSaidas: []);
+            despesasPagasSaidas: [],
+            transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("importacoesFaturas");
     }
@@ -395,7 +446,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             [transacaoOutroUsuario],
             saidasConta: [],
             despesasMeses: [],
-            despesasPagasSaidas: []);
+            despesasPagasSaidas: [],
+            transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesFaturas");
     }
@@ -416,7 +468,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             transacoesFaturas: [],
             [saidaOutroUsuario],
             despesasMeses: [],
-            despesasPagasSaidas: []);
+            despesasPagasSaidas: [],
+            transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("saidasConta");
     }
@@ -434,7 +487,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             transacoesFaturas: [],
             saidasConta: [],
             [despesaOutroUsuario],
-            despesasPagasSaidas: []);
+            despesasPagasSaidas: [],
+            transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasMeses");
     }
@@ -452,9 +506,29 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             transacoesFaturas: [],
             saidasConta: [],
             despesasMeses: [],
-            [despesaOutroUsuario]);
+            [despesaOutroUsuario],
+            transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasPagasSaidas");
+    }
+
+    [Theory, CandidatosAutoData]
+    public void Apontar_Quando_TransferenciasDeOutroUsuario_Deve_LancarExcecao(MesReferencia mes)
+    {
+        IdUsuario idUsuario = IdUsuario.FromNewVersion7Guid();
+
+        Action act = () => CandidatosPagamentoFaturaService.Apontar(
+            idUsuario,
+            [mes],
+            cartoesUsuario: new CartoesUsuario(idUsuario, cartoes: []),
+            importacoesFaturas: [],
+            transacoesFaturas: [],
+            saidasConta: [],
+            despesasMeses: [],
+            despesasPagasSaidas: [],
+            transferenciasProprias: new TransferenciasProprias(IdUsuario.FromNewVersion7Guid(), transferencias: []));
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("transferenciasProprias");
     }
 
     /// <summary>Tudo sai do mesmo usuário e na mesma data, para a despesa adiada vencer no mês da fatura.</summary>

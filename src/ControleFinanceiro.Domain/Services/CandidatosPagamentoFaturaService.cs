@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Services;
@@ -42,6 +43,7 @@ public static class CandidatosPagamentoFaturaService
     /// <param name="saidasConta">As transações da conta que podem pagar as faturas; as entradas são ignoradas.</param>
     /// <param name="despesasMeses">As despesas com pagamento nos <see cref="MesesConferidos"/>, para saber que fatura já foi paga.</param>
     /// <param name="despesasPagasSaidas">As despesas que alguma das saídas já pagou, inteiras ou por uma das parcelas.</param>
+    /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
     /// <returns>Os candidatos das faturas dos meses pedidos, um por fatura e por saída, na ordem dos meses e das faturas.</returns>
     /// <exception cref="ArgumentException">Quando um item das listas é de outro usuário: é bug de quem chama.</exception>
     public static IReadOnlyList<CandidatoPagamentoFatura> Apontar(
@@ -52,7 +54,8 @@ public static class CandidatosPagamentoFaturaService
         IReadOnlyCollection<TransacaoCartao> transacoesFaturas,
         IReadOnlyCollection<TransacaoConta> saidasConta,
         IReadOnlyCollection<Despesa> despesasMeses,
-        IReadOnlyCollection<Despesa> despesasPagasSaidas)
+        IReadOnlyCollection<Despesa> despesasPagasSaidas,
+        TransferenciasProprias transferenciasProprias)
     {
         cartoesUsuario.ConferirDono(idUsuario, nameof(cartoesUsuario));
         importacoesFaturas.ConferirDono(idUsuario, nameof(importacoesFaturas));
@@ -60,6 +63,7 @@ public static class CandidatosPagamentoFaturaService
         saidasConta.ConferirDono(idUsuario, nameof(saidasConta));
         despesasMeses.ConferirDono(idUsuario, nameof(despesasMeses));
         despesasPagasSaidas.ConferirDono(idUsuario, nameof(despesasPagasSaidas));
+        transferenciasProprias.ConferirDono(idUsuario, nameof(transferenciasProprias));
 
         FaturaCartaoAberta[] faturas = MesesConferidos(mesesVencimento)
             .SelectMany(mes => FaturaCartao.TodasVencendoEm(cartoesUsuario, mes))
@@ -68,7 +72,7 @@ public static class CandidatosPagamentoFaturaService
             .Choose()
             .ToArray();
 
-        return Emparelhar(faturas, SaidasLivres(saidasConta, despesasPagasSaidas))
+        return Emparelhar(faturas, SaidasLivres(saidasConta, despesasPagasSaidas, transferenciasProprias))
             .Where(candidato => mesesVencimento.Contains(candidato.FaturaCartaoAberta.Fatura.Vencimento.Mes))
             .ToList();
     }
@@ -92,11 +96,15 @@ public static class CandidatosPagamentoFaturaService
             .Bind(vencimento => FaturaCartaoAberta.Abrir(fatura, vencimento, transacoesFaturas));
     }
 
-    /// <summary>As saídas da conta que ainda não pagaram nenhuma despesa.</summary>
-    private static TransacaoConta[] SaidasLivres(IReadOnlyCollection<TransacaoConta> saidasConta, IReadOnlyCollection<Despesa> despesasPagasSaidas)
+    /// <summary>As saídas da conta que ainda não pagaram nenhuma despesa e não estão numa transferência própria vigente.</summary>
+    private static TransacaoConta[] SaidasLivres(
+        IReadOnlyCollection<TransacaoConta> saidasConta,
+        IReadOnlyCollection<Despesa> despesasPagasSaidas,
+        TransferenciasProprias transferenciasProprias)
     {
         return saidasConta
             .Where(transacao => transacao.EhSaida)
+            .Where(saida => !transferenciasProprias.UsaTransacao(saida.Id))
             .Where(saida => !despesasPagasSaidas.Any(despesa => despesa.UsaTransacao(saida.Id)))
             .DistinctBy(saida => saida.Id)
             .ToArray();
