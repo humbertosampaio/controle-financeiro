@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -8,6 +9,8 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Empresas;
 
 internal sealed class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
 {
+    private const string ColunaIdEmpresa = "id_empresa";
+
     public void Configure(EntityTypeBuilder<Empresa> entity)
     {
         // Os CHECK repetem no esquema o que o domínio já garante; a API é a única porta de entrada dos dados.
@@ -47,7 +50,7 @@ internal sealed class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
                 tabela.HasCheckConstraint("CK_aliases_empresas_texto_normalizado", "btrim(texto_normalizado) <> ''"));
 
             aliases.WithOwner()
-                .HasForeignKey("id_empresa");
+                .HasForeignKey(ColunaIdEmpresa);
 
             aliases.Property<int>("id");
             aliases.HasKey("id");
@@ -61,6 +64,29 @@ internal sealed class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
 
         entity.Navigation(e => e.Aliases)
             .HasField("_aliases")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        entity.OwnsMany(e => e.DevolucoesAporte, devolucoes =>
+        {
+            devolucoes.ToTable("devolucoes_aporte");
+
+            devolucoes.WithOwner()
+                .HasForeignKey(ColunaIdEmpresa);
+
+            devolucoes.Property(d => d.Value)
+                .HasColumnName("id_transacao");
+
+            devolucoes.HasKey(ColunaIdEmpresa, nameof(DevolucaoAporte.Value));
+
+            // Cascata, exceção entre agregados: a devolução marcada não tem sentido sem a transação.
+            devolucoes.HasOne<TransacaoConta>()
+                .WithMany()
+                .HasForeignKey(d => d.Value)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        entity.Navigation(e => e.DevolucoesAporte)
+            .HasField("_devolucoesAporte")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

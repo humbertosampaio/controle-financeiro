@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227192557_Empresas";
+    public override string LastMigrationId => "20261227213424_DevolucoesAporte";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1424,7 +1424,34 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                             .HasForeignKey("id_empresa");
                     });
 
+                b.OwnsMany("ControleFinanceiro.Domain.Empresas.DevolucaoAporte", "DevolucoesAporte", b1 =>
+                    {
+                        b1.Property<Guid>("id_empresa")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid>("Value")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id_transacao");
+
+                        b1.HasKey("id_empresa", "Value");
+
+                        b1.HasIndex("Value");
+
+                        b1.ToTable("devolucoes_aporte");
+
+                        b1.HasOne("ControleFinanceiro.Domain.Transacoes.TransacaoConta", null)
+                            .WithMany()
+                            .HasForeignKey("Value")
+                            .OnDelete(DeleteBehavior.Cascade)
+                            .IsRequired();
+
+                        b1.WithOwner()
+                            .HasForeignKey("id_empresa");
+                    });
+
                 b.Navigation("Aliases");
+
+                b.Navigation("DevolucoesAporte");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Importacoes.Importacao", b =>
