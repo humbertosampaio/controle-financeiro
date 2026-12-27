@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
@@ -35,6 +36,64 @@ public sealed class MovimentosEmpresaServiceTests
         movimento.IdEmpresa.Should().Be(empresa.Id);
         movimento.IdTransacao.Should().Be(saida.Id);
         movimento.Tipo.Should().Be(TipoMovimentoEmpresa.Aporte);
+    }
+
+    [Theory, EmpresaAutoData]
+    public void Listar_Quando_EntradaMarcada_Deve_SerDevolucaoAporte(Empresa empresa, TransacoesDeTeste transacoes, LancamentoConta linha)
+    {
+        EmpresasUsuario empresasUsuario = empresa.MontarEmpresasUsuario();
+        TransacaoConta entrada = transacoes.DaConta(empresa.MontarLinhaComCnpj(linha).ComoEntrada());
+        DevolucaoAporteService.Registrar(empresasUsuario, entrada).Should().Succeed();
+
+        Listar(empresasUsuario, entrada).Should().ContainSingle().Which.Tipo.Should().Be(TipoMovimentoEmpresa.DevolucaoAporte);
+    }
+
+    [Theory, EmpresaAutoData]
+    public void Listar_Quando_MarcaDesfeita_Deve_VoltarARenda(Empresa empresa, TransacoesDeTeste transacoes, LancamentoConta linha)
+    {
+        EmpresasUsuario empresasUsuario = empresa.MontarEmpresasUsuario();
+        TransacaoConta entrada = transacoes.DaConta(empresa.MontarLinhaComCnpj(linha).ComoEntrada());
+        DevolucaoAporteService.Registrar(empresasUsuario, entrada).Should().Succeed();
+        DevolucaoAporteService.Desfazer(empresasUsuario, entrada);
+
+        Listar(empresasUsuario, entrada).Should().ContainSingle().Which.Tipo.Should().Be(TipoMovimentoEmpresa.Renda);
+    }
+
+    [Theory, EmpresaAutoData]
+    public void Listar_Quando_EntradaMarcadaMudouDeEmpresa_Deve_SerRendaDaNova(
+        Usuario usuario,
+        Empresa empresaAnterior,
+        Empresa empresaAtual,
+        Cnpj cnpjNovo,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha)
+    {
+        EmpresasUsuario empresasUsuario = empresaAnterior.MontarEmpresasUsuario(empresaAtual);
+        TransacaoConta entrada = transacoes.DaConta(empresaAnterior.MontarLinhaComCnpj(linha).ComoEntrada());
+        Cnpj cnpjEntrada = empresaAnterior.Cnpj;
+        DevolucaoAporteService.Registrar(empresasUsuario, entrada).Should().Succeed();
+        empresasUsuario.AlterarCnpj(usuario, empresaAnterior, cnpjNovo);
+        empresasUsuario.AlterarCnpj(usuario, empresaAtual, cnpjEntrada);
+
+        MovimentoEmpresa movimento = Listar(empresasUsuario, entrada).Should().ContainSingle().Which;
+
+        movimento.IdEmpresa.Should().Be(empresaAtual.Id);
+        movimento.Tipo.Should().Be(TipoMovimentoEmpresa.Renda);
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Listar_Quando_EntradaMarcadaEmTransferenciaVigente_Deve_EstarEmUso(
+        Empresa empresa,
+        CenarioTransferencia cenario,
+        LancamentoConta linha)
+    {
+        TransferenciaPropria transferencia = cenario.Transferir(empresa.MontarLinhaComCnpj(linha));
+        TransacaoConta entrada = cenario.ObterTransacao(transferencia.IdEntrada);
+        DevolucaoAporteService.Registrar(empresa.MontarEmpresasUsuario(), entrada).Should().Succeed();
+
+        IReadOnlyList<MovimentoEmpresa> result = ListarPontas(empresa, cenario, transferencia);
+
+        result.Select(m => m.Tipo).Should().Equal(TipoMovimentoEmpresa.EmUso, TipoMovimentoEmpresa.EmUso);
     }
 
     [Theory, EmpresaAutoData]

@@ -33,12 +33,13 @@ public static class MovimentosEmpresaService
                 .Map(empresa => new MovimentoEmpresa(
                     empresa.Id,
                     transacao.Id,
-                    Classificar(transacao, despesasPagas, transferencias))))
+                    Classificar(empresa, transacao, despesasPagas, transferencias))))
             .Choose()
             .ToArray();
     }
 
     private static TipoMovimentoEmpresa Classificar(
+        Empresa empresa,
         TransacaoConta transacao,
         IReadOnlyCollection<Despesa> despesasPagas,
         TransferenciasProprias transferencias)
@@ -46,6 +47,9 @@ public static class MovimentosEmpresaService
         if (transferencias.UsaTransacao(transacao.Id) || despesasPagas.Any(despesa => despesa.UsaTransacao(transacao.Id)))
             return TipoMovimentoEmpresa.EmUso;
 
-        return transacao.EhSaida ? TipoMovimentoEmpresa.Aporte : TipoMovimentoEmpresa.Renda;
+        if (transacao.EhSaida)
+            return TipoMovimentoEmpresa.Aporte;
+
+        return empresa.EhDevolucaoAporte(transacao.Id) ? TipoMovimentoEmpresa.DevolucaoAporte : TipoMovimentoEmpresa.Renda;
     }
 }

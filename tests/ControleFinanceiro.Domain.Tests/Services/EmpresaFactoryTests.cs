@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -130,6 +131,30 @@ public sealed class EmpresaFactoryTests
         empresa.Cnpj.Should().Be(cnpj);
         empresa.RazaoSocial.Should().Be(razaoSocial);
         empresa.Aliases.Should().Equal(AliasValido);
+    }
+
+    [Theory, EmpresaAutoData]
+    public void Alterar_Quando_TemDevolucaoAporte_Deve_PreservarAMarca(
+        Usuario usuario,
+        Empresa empresa,
+        Cnpj cnpj,
+        TextoObrigatorio razaoSocial,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha)
+    {
+        TransacaoConta entrada = transacoes.DaConta(empresa.MontarLinhaComCnpj(linha).ComoEntrada());
+        DevolucaoAporteService.Registrar(empresa.MontarEmpresasUsuario(), entrada).Should().Succeed();
+
+        UnitResult<Erro> result = EmpresaFactory.Alterar(
+            usuario,
+            empresa.MontarEmpresasUsuario(),
+            empresa,
+            cnpj,
+            razaoSocial,
+            [AliasValido]);
+
+        result.Should().Succeed();
+        empresa.DevolucoesAporte.Should().Equal((DevolucaoAporte)entrada.Id);
     }
 
     [Theory, EmpresaAutoData]

@@ -31,4 +31,14 @@ public static class EmpresasDeTeste
         public LancamentoConta MontarLinhaComCnpj(LancamentoConta linha) =>
             linha.SemCategoria().ComTextos(linha.Descricao, empresa.Cnpj);
     }
+
+    extension(EmpresasUsuario empresasUsuario)
+    {
+        /// <summary>Troca só o CNPJ da empresa, para as transações com o anterior deixarem de ser dela.</summary>
+        public void AlterarCnpj(Usuario usuario, Empresa empresa, Cnpj cnpj)
+        {
+            if (EmpresaFactory.Alterar(usuario, empresasUsuario, empresa, cnpj, empresa.RazaoSocial, empresa.Aliases).IsFailure)
+                throw new InvalidOperationException("O CNPJ novo é de outra empresa do usuário.");
+        }
+    }
 }

@@ -8,8 +8,9 @@ public sealed record class ListarMovimentosEmpresaDoMesResponse(
 {
     /// <param name="Tipo">
     /// O código do tipo do movimento: o da <see cref="TipoMovimentoEmpresa.Renda"/>, do
-    /// <see cref="TipoMovimentoEmpresa.Aporte"/> ou do <see cref="TipoMovimentoEmpresa.EmUso"/>, a transação que já pagou uma
-    /// despesa ou uma fatura, ou que está numa transferência própria.
+    /// <see cref="TipoMovimentoEmpresa.Aporte"/>, da <see cref="TipoMovimentoEmpresa.DevolucaoAporte"/>, a entrada que o
+    /// usuário marcou, ou do <see cref="TipoMovimentoEmpresa.EmUso"/>, a transação que já pagou uma despesa ou uma fatura, ou
+    /// que está numa transferência própria.
     /// </param>
     public sealed record class Movimento(
         Guid IdEmpresa,
