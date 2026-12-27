@@ -52,6 +52,9 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     /// </summary>
     public bool EhEntrada => Valor > 0;
 
+    /// <summary>Verdadeiro quando a transação é entrada ou saída, e não um lançamento de valor zero.</summary>
+    public bool MovimentaDinheiro => EhSaida || EhEntrada;
+
     public TextoObrigatorio Descricao { get; private set; } = null!;
     public string? Contraparte { get; private set; }
 
