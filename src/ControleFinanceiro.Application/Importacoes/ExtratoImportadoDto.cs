@@ -10,7 +10,10 @@ namespace ControleFinanceiro.Application.Importacoes;
 /// entra nele.
 /// </summary>
 /// <param name="ContaCriada">Se a conta não existia e foi criada pela importação, com o apelido padrão.</param>
-/// <param name="BeneficiariosSemAlias">Quantos textos de beneficiário distintos do extrato ainda não são alias.</param>
+/// <param name="BeneficiariosSemAlias">
+/// Quantos textos de beneficiário distintos do extrato ainda não são alias, inclusive o da saída em transferência própria,
+/// que a fila de pendências deixa de fora.
+/// </param>
 /// <param name="PeriodoNaoImportado">Os dias entre a importação anterior da conta e esta que nenhuma importação cobriu.</param>
 /// <param name="SomaPeriodo">Falha, com o aviso em texto, quando a soma das transações gravadas no período não fecha com a do extrato.</param>
 public sealed record ExtratoImportadoDto(

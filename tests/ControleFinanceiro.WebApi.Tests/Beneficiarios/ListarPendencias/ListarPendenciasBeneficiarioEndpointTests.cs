@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
@@ -6,6 +7,7 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using ControleFinanceiro.WebApi.Tests.Transferencias;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -60,6 +62,25 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
         ListarPendenciasBeneficiarioResponse corpo = await ListarComSucessoAsync(idUsuario);
 
         corpo.Pendencias.Should().BeEquivalentTo(antes.Skip(1));
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_SaidaEmTransferenciaPropria_Deve_TirarOTextoDaFilaAteDesfazer(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino)
+    {
+        TransferenciaPropria transferencia = await _api.CadastrarETransferirAsync(cadastro, origem, destino);
+        Guid idUsuario = transferencia.IdUsuario.Value;
+        TransacaoConta saida = await _api.ObterTransacaoContaAsync(transferencia.IdSaida);
+        string textoSaida = saida.AliasTextoBeneficiario!.TextoNormalizado;
+
+        ListarPendenciasBeneficiarioResponse respostaTransferenciaVigente = await ListarComSucessoAsync(idUsuario);
+        await _api.DesfazerTransferenciaComSucessoAsync(transferencia);
+        ListarPendenciasBeneficiarioResponse respostaTransferenciaDesfeita = await ListarComSucessoAsync(idUsuario);
+
+        respostaTransferenciaVigente.Pendencias.Should().NotContain(p => p.Texto == textoSaida);
+        respostaTransferenciaDesfeita.Pendencias.Should().ContainSingle(p => p.Texto == textoSaida);
     }
 
     [Fact]

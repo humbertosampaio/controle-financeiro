@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -139,7 +140,7 @@ public sealed class AliasesBeneficiarioPendentesServiceTests
         TransacaoConta saida = transacoes.SaidaDaConta(linha, descricao, contraparte);
         TransacaoConta outraSaida = transacoes.SaidaDaConta(outraLinha, descricao, contraparte.ToLowerInvariant());
 
-        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [saida, outraSaida]);
+        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [saida, outraSaida], SemTransferencias(idUsuario));
 
         PendenciaBeneficiario pendencia = result.Should().ContainSingle().Subject;
         pendencia.Texto.Should().Be((Alias)contraparte);
@@ -160,7 +161,7 @@ public sealed class AliasesBeneficiarioPendentesServiceTests
         TransacaoConta daConta = transacoes.SaidaDaConta(linha, descricao, contraparte);
         TransacaoCartao doCartao = transacoes.DoCartao(cartao, outraLinha.SemCategoria().ComoSaida());
 
-        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [daConta, doCartao]);
+        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [daConta, doCartao], SemTransferencias(idUsuario));
 
         result.Select(p => p.Texto).Should().BeEquivalentTo([daConta.AliasTextoBeneficiario, doCartao.AliasTextoBeneficiario]);
     }
@@ -176,7 +177,7 @@ public sealed class AliasesBeneficiarioPendentesServiceTests
         TransacaoConta saida = transacoes.SaidaDaConta(linha, descricao, contraparte);
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, [linha.ComTextos(descricao, contraparte).ComoSaida()]);
 
-        AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiarios, [saida]).Should().BeEmpty();
+        AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiarios, [saida], SemTransferencias(idUsuario)).Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]
@@ -184,7 +185,7 @@ public sealed class AliasesBeneficiarioPendentesServiceTests
     {
         TransacaoConta entrada = transacoes.DaConta(linha.SemCategoria().ComoEntrada());
 
-        AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [entrada]).Should().BeEmpty();
+        AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiariosDoUsuario: [], [entrada], SemTransferencias(idUsuario)).Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]
@@ -196,10 +197,46 @@ public sealed class AliasesBeneficiarioPendentesServiceTests
     {
         TransacaoConta saida = transacoes.DaConta(linha.SemCategoria().ComoSaida());
 
-        Action listar = () => AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, [beneficiarioOutroUsuario], [saida]);
+        Action listar = () => AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, [beneficiarioOutroUsuario], [saida], SemTransferencias(idUsuario));
 
         listar.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
     }
+
+    [Theory, TransferenciaAutoData]
+    public void ListarPendencias_Quando_SaidaEmTransferenciaPropria_Deve_ContarApenasAOutra(
+        IdUsuario idUsuario,
+        CenarioTransferencia cenario,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha,
+        LancamentoConta outraLinha)
+    {
+        TransacaoConta saidaTransferencia = cenario.ObterTransacao(cenario.Transferir(linha).IdSaida);
+        TransacaoConta outraSaida = transacoes.SaidaDaConta(outraLinha, outraLinha.Descricao, linha.Contraparte);
+
+        IReadOnlyList<PendenciaBeneficiario> result = AliasesBeneficiarioPendentesService.ListarPendencias(
+            idUsuario,
+            beneficiariosDoUsuario: [],
+            [saidaTransferencia, outraSaida],
+            cenario.Transferencias);
+
+        PendenciaBeneficiario pendencia = result.Should().ContainSingle().Subject;
+        pendencia.Texto.Should().Be(saidaTransferencia.AliasTextoBeneficiario);
+        pendencia.QuantidadeTransacoes.Should().Be(1);
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarPendencias_Quando_TransferenciasDeOutroUsuario_Deve_LancarExcecao(IdUsuario idUsuario, IdUsuario idOutroUsuario)
+    {
+        Action listar = () => AliasesBeneficiarioPendentesService.ListarPendencias(
+            idUsuario,
+            beneficiariosDoUsuario: [],
+            transacoes: [],
+            SemTransferencias(idOutroUsuario));
+
+        listar.Should().ThrowExactly<ArgumentException>().WithParameterName("transferenciasProprias");
+    }
+
+    private static TransferenciasProprias SemTransferencias(IdUsuario idUsuario) => new(idUsuario, transferencias: []);
 
     private static LancamentoConta Saida(DateOnly data, ReaisPositivo valor, TextoObrigatorio descricao, string contraparte, IdentidadeLancamento identidade)
     {
