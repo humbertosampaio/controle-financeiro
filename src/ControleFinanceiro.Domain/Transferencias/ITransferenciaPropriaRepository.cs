@@ -8,5 +8,8 @@ public interface ITransferenciaPropriaRepository
     /// </summary>
     Task<TransferenciasProprias> ListarAsync(CancellationToken cancellationToken);
 
+    /// <summary>A transferência do id, vigente ou desfeita.</summary>
+    Task<Maybe<TransferenciaPropria>> ObterAsync(IdTransferenciaPropria idTransferenciaPropria, CancellationToken cancellationToken);
+
     Task AdicionarAsync(IEnumerable<TransferenciaPropria> transferencias, CancellationToken cancellationToken);
 }
