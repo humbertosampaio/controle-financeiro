@@ -18,7 +18,7 @@ Cada sessão do ciclo faz uma coisa só e começa com o contexto limpo. O que pa
 |---|---|---|---|
 | — | — | Descrever o problema numa issue, com critério de pronto | template da issue |
 | planejamento | uma por issue | Plano revisado e publicado na issue, com uma sub-issue por PR, dividida em etapas; propõe a orquestradora | `planejar-issue` |
-| orquestradora | uma por issue-pai, renovada quando cresce | Inicia uma sessão por etapa e uma de fechamento por PR, confere cada relatório por saída curta e mantém a seção Execução do plano em dia; não escreve código | `orquestrar-issue` |
+| orquestradora | uma por issue-pai | Inicia uma sessão por etapa e uma de fechamento por PR, confere cada relatório por saída curta e mantém a seção Execução do plano em dia; não escreve código | `orquestrar-issue` |
 | implementação | uma por etapa | Os commits semânticos da etapa, os gates dela, os testes que faltam (`autor-de-testes`), o refino das instruções e o relatório | `implementar-issue` |
 | fechamento | uma por PR | Gates, revisão das instruções, rodada única de revisores, decisão dos achados, conferência das correções; com o ok do dono, push, PR com `Closes #n` e, com o CI verde, merge com merge commit | `revisar-mudanca` → `abrir-pr` |
 
@@ -39,12 +39,12 @@ A implementação de um plano nunca roda na sessão que planejou. A conversa de 
 
 ### Teto de contexto
 
-Uma sessão que chega à compactação automática perde o que sabia do passo em andamento. Quatro coisas a mantêm abaixo dela:
+A compactação automática resume a conversa e pode perder detalhes do passo em andamento. A sessão segue depois dela, porque o que importa está gravado fora da conversa. Quatro coisas a tornam rara e barata:
 
-- **Etapa dimensionada no plano**: até 5 passos (commits) numa área principal; mais de ~10 arquivos ou ~600 linhas de diff esperadas pede justificativa ou divisão. O critério e a base da medição estão na [`planejar-issue`](../.claude/skills/planejar-issue/SKILL.md#etapas). É a garantia.
+- **Etapa dimensionada no plano**: até 5 passos (commits) numa área principal; mais de ~10 arquivos ou ~600 linhas de diff esperadas pede justificativa ou divisão. O critério e a base da medição estão na [`planejar-issue`](../.claude/skills/planejar-issue/SKILL.md#etapas).
 - **Fechamento separado da implementação**: a revisão começa numa sessão nova, sem o contexto das etapas.
-- **Orquestradora enxuta**: recebe relatórios, nunca diffs nem saída longa, e passa a vez a uma orquestradora nova quando a conversa cresce.
-- **[Aviso de contexto](harness.md#aviso-de-contexto)**: um hook avisa a sessão em 280K e em 330K; a implementação e o fechamento terminam o passo, relatam em que passo pararam, e a orquestradora inicia outra sessão para o resto. Ajuda, mas depende de um formato interno do Claude Code.
+- **Orquestradora enxuta**: recebe relatórios, nunca diffs nem saída longa, e guarda o estado no plano.
+- **Relatório contínuo e [aviso de contexto](harness.md#aviso-de-contexto)**: a sessão atualiza o relatório a cada commit; um hook lembra disso antes da compactação e, depois de compactar, diz o que reler. O hook ajuda, mas depende de um formato interno do Claude Code.
 
 Leitura ampla (procurar em muitos arquivos, entender uma área) vai para um subagente `Explore`: entra na conversa a conclusão, não os arquivos.
 
