@@ -113,6 +113,12 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
         Chave = chave;
     }
 
+    /// <summary>
+    /// Verdadeiro quando a descrição ou a contraparte traz o CNPJ, ou o de outro estabelecimento da mesma empresa
+    /// (<see cref="DocumentoMascarado.MencionaCnpj"/>).
+    /// </summary>
+    public bool MencionaCnpj(Cnpj cnpj) => DescricaoMascarada.MencionaCnpj(cnpj) || ContraparteMascarada.MencionaCnpj(cnpj);
+
     /// <summary>Verdadeiro quando o valor sem sinal é o mesmo, seja cada uma entrada ou saída.</summary>
     protected bool TemMesmoValorQue(Transacao outra) => ValorAbsoluto == outra.ValorAbsoluto;
 }

@@ -57,4 +57,10 @@ public sealed class Usuario : AggregateRoot<IdUsuario>
         return nome.QuantidadePalavras >= QuantidadeMinimaPalavrasNome
             && texto.ContemPalavras(nome);
     }
+
+    /// <summary>
+    /// Verdadeiro quando todas as palavras do <paramref name="texto"/> estão no <see cref="Nome"/>: ele não distingue ninguém
+    /// do usuário. Vale também para o texto sem palavras.
+    /// </summary>
+    public bool NomeContemPalavras(TextoNormalizado texto) => ((TextoNormalizado)Nome).ContemPalavras(texto);
 }

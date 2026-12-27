@@ -54,6 +54,12 @@ public sealed partial class DocumentoMascarado : SimpleValueObject<string>
         return new DocumentoMascarado(semCpfMascaradoBanco.Trim());
     }
 
+    /// <summary>
+    /// Se o texto traz o CNPJ ou o de outro estabelecimento da mesma empresa: a máscara deixa só a raiz, comum à matriz e às
+    /// filiais.
+    /// </summary>
+    public bool MencionaCnpj(Cnpj cnpj) => Value.Contains(MascaraCnpj(cnpj), StringComparison.Ordinal);
+
     public static explicit operator DocumentoMascarado(string? texto) => Criar(texto);
 
     public static explicit operator DocumentoMascarado(TextoObrigatorio texto) => Criar(texto);

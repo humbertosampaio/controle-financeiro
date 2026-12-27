@@ -1,4 +1,6 @@
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Shared.ValueObjects;
@@ -70,5 +72,23 @@ public sealed class CnpjTests
         Func<Cnpj> act = () => (Cnpj)numero;
 
         act.Should().ThrowExactly<ResultFailureException>();
+    }
+
+    [Theory, DomainAutoData]
+    public void TemMesmaRaizQue_Quando_MatrizEFilial_Deve_SerVerdadeiro(Cnpj sut)
+    {
+        sut.TemMesmaRaizQue(sut.MontarFilial()).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void TemMesmaRaizQue_Quando_OutraEmpresa_Deve_SerFalso(Cnpj sut, Cnpj outroCnpj)
+    {
+        sut.TemMesmaRaizQue(outroCnpj).Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void TemMesmaRaizQue_Quando_SoOUltimoCaractereDaRaizMuda_Deve_SerFalso(Cnpj sut)
+    {
+        sut.TemMesmaRaizQue(sut.MontarComOutroFimDeRaiz()).Should().BeFalse();
     }
 }

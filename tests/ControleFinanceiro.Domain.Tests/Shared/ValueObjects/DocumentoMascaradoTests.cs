@@ -1,3 +1,4 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -281,5 +282,48 @@ public sealed class DocumentoMascaradoTests
         DocumentoMascarado sut = DocumentoMascarado.Criar("PIX ENVIADO LOJA FICTICIA");
 
         sut.SemDocumentos.Should().Be(sut);
+    }
+
+    [Theory]
+    [InlineDomainAutoData(FormaDocumento.CnpjPuro)]
+    [InlineDomainAutoData(FormaDocumento.CnpjComPontuacao)]
+    [InlineDomainAutoData(FormaDocumento.CnpjComEspacos)]
+    public void MencionaCnpj_Quando_CnpjNumericoNoTexto_Deve_SerVerdadeiro(
+        FormaDocumento forma,
+        [Frozen] CnpjNumerico cnpjNumerico,
+        DocumentosDeTeste documentos)
+    {
+        DocumentoMascarado sut = (DocumentoMascarado)$"PIX {documentos.Em(forma)} LOJA FICTICIA";
+
+        sut.MencionaCnpj(cnpjNumerico.Cnpj).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineDomainAutoData(FormaDocumento.CnpjComLetras)]
+    [InlineDomainAutoData(FormaDocumento.CnpjComLetrasComPontuacao)]
+    public void MencionaCnpj_Quando_CnpjComLetrasNoTexto_Deve_SerVerdadeiro(
+        FormaDocumento forma,
+        [Frozen] Cnpj cnpj,
+        DocumentosDeTeste documentos)
+    {
+        DocumentoMascarado sut = (DocumentoMascarado)$"PIX {documentos.Em(forma)} LOJA FICTICIA";
+
+        sut.MencionaCnpj(cnpj).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void MencionaCnpj_Quando_FilialNoTexto_Deve_SerVerdadeiro(Cnpj cnpj)
+    {
+        DocumentoMascarado sut = (DocumentoMascarado)$"PIX {cnpj.MontarFilial()}";
+
+        sut.MencionaCnpj(cnpj).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void MencionaCnpj_Quando_OutraEmpresaNoTexto_Deve_SerFalso(Cnpj cnpj, Cnpj cnpjOutraEmpresa)
+    {
+        DocumentoMascarado sut = (DocumentoMascarado)$"PIX {cnpjOutraEmpresa}";
+
+        sut.MencionaCnpj(cnpj).Should().BeFalse();
     }
 }
