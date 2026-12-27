@@ -1,8 +1,9 @@
 // Diz quais CLAUDE.md de pasta valem para um conjunto de arquivos. O Claude Code carrega o CLAUDE.md
 // de uma pasta quando lê um arquivo dela, mas não se sabe se isso vale para um subagente nem para o
 // @import dentro de um CLAUDE.md de pasta. Por isso os revisores, o autor de testes, o planejador e a
-// implementar-issue rodam este script sobre os arquivos do diff (ou da tabela de Arquivos do plano) e
-// leem o que ele devolve.
+// revisar-mudanca rodam este script sobre os arquivos do diff (ou os que o plano vai tocar) e leem o que
+// ele devolve. A implementar-issue o roda sobre a tabela de Arquivos da etapa e lê só os que ainda não
+// estão na conversa.
 //
 // Uso: node scripts/harness/claude-md-aplicaveis.mjs <arquivo>...   (ou a lista no stdin, um por linha)
 // Saída: um caminho por linha, relativo à raiz do repositório, na ordem de leitura: de fora para

@@ -86,7 +86,7 @@ Todos respondem em PT-BR e citam `arquivo:linha`. Os revisores só leem e report
 
 Na rodada, qual revisor roda para qual diff está na tabela da [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#1-o-que-mudou-e-o-entendimento). Os focos se dividem para que cada um leia o diff inteiro do seu ponto de vista, e a rodada é uma só para o PR inteiro porque uma rodada por etapa repetiria a leitura sem ver as junções: o dono já aprova cada commit.
 
-As regras que os agentes cobram moram nos `CLAUDE.md` de pasta e nos guias, não no texto deles. Como não se sabe se o carregamento automático dos `CLAUDE.md` de pasta vale para um subagente, os revisores de comportamento, testes, domínio, convenções e privacidade, o `autor-de-testes`, o `planejador`, a `implementar-issue` e a `revisar-mudanca` passam os arquivos do diff (ou da tabela de Arquivos do plano) ao `scripts/harness/claude-md-aplicaveis.mjs` e leem os que ele lista.
+As regras que os agentes cobram moram nos `CLAUDE.md` de pasta e nos guias, não no texto deles. Como não se sabe se o carregamento automático dos `CLAUDE.md` de pasta vale para um subagente, os revisores de comportamento, testes, domínio, convenções e privacidade, o `autor-de-testes`, o `planejador` e a `revisar-mudanca` passam os arquivos do diff (ou os que o plano vai tocar) ao `scripts/harness/claude-md-aplicaveis.mjs` e leem os que ele lista. A `implementar-issue`, sessão principal, passa os da tabela de Arquivos da etapa e lê só os que o carregamento automático ainda não trouxe.
 
 Cada revisor diz até quanto do diff lê inteiro e em que ordem vai acima disso, e presta contas do que leu na **Cobertura** do [relatório](#relatório-do-revisor): revisão que para no meio sem avisar passa a impressão de que tudo foi revisado.
 
