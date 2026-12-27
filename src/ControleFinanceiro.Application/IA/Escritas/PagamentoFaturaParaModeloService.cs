@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
@@ -25,6 +26,7 @@ public sealed class PagamentoFaturaParaModeloService
     private readonly ITransacaoCartaoRepository _transacoesCartao;
     private readonly IDespesaRepository _despesas;
     private readonly ICartaoRepository _cartoes;
+    private readonly ITransferenciaPropriaRepository _transferenciasProprias;
     private readonly ILogger<PagamentoFaturaParaModeloService> _logger;
 
     public PagamentoFaturaParaModeloService(
@@ -32,12 +34,14 @@ public sealed class PagamentoFaturaParaModeloService
         ITransacaoCartaoRepository transacoesCartao,
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
+        ITransferenciaPropriaRepository transferenciasProprias,
         ILogger<PagamentoFaturaParaModeloService> logger)
     {
         _transacoes = transacoes;
         _transacoesCartao = transacoesCartao;
         _despesas = despesas;
         _cartoes = cartoes;
+        _transferenciasProprias = transferenciasProprias;
         _logger = logger;
     }
 
@@ -103,9 +107,17 @@ public sealed class PagamentoFaturaParaModeloService
         CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
         IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarDoMesAsync(mesVencimento, cancellationToken);
         IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesas.ListarPeloPagamentoAsync(saida.Value.Id, cancellationToken);
+        TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
 
         Result<PagamentoFatura, Erro> pagamento = PagamentoFaturaService
-            .Pagar(saida.Value, cartao.Value, mesVencimento, cartoesDoUsuario, despesasDoMes, despesasPagasPelaSaida);
+            .Pagar(
+                saida.Value,
+                cartao.Value,
+                mesVencimento,
+                cartoesDoUsuario,
+                despesasDoMes,
+                despesasPagasPelaSaida,
+                transferenciasProprias);
         if (pagamento.IsFailure)
             return ErrosParaModelo.De(pagamento.Error);
 

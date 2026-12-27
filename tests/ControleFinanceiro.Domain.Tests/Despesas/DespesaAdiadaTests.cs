@@ -387,7 +387,7 @@ public sealed class DespesaAdiadaTests
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         TransacaoConta saidaFatura = transacoes.DaConta(pagamento.AVista());
         PagamentoFaturaService
-            .Pagar(saidaFatura, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [])
+            .Pagar(saidaFatura, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []))
             .Should().Succeed();
         return saidaFatura;
     }

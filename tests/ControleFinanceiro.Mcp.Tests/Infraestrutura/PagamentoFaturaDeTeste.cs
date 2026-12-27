@@ -33,14 +33,21 @@ internal sealed class PagamentoFaturaDeTeste
     }
 
     /// <summary>Um cartão do usuário do servidor, uma adiada cobrada por uma compra dele e uma saída da conta.</summary>
-    public async Task<FaturaDeTeste> GravarAsync(IFixture fixture)
+    public Task<FaturaDeTeste> GravarAsync(IFixture fixture)
+    {
+        fixture.Freeze<DateOnly>();
+        return GravarAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+    }
+
+    /// <summary>Como o outro, com a saída do caso.</summary>
+    public async Task<FaturaDeTeste> GravarAsync(IFixture fixture, LancamentoConta linhaSaida)
     {
         fixture.Inject(_servidor.Usuario.Id);
         fixture.Freeze<DateOnly>();
         Cartao cartao = fixture.Freeze<Cartao>();
 
         DespesaAdiada adiada = await GravarAdiadaCobradaAsync(fixture, cartao);
-        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, linhaSaida);
 
         return new FaturaDeTeste(cartao, adiada, saida);
     }

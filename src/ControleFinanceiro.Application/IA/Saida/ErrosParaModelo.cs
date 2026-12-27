@@ -30,7 +30,7 @@ public static class ErrosParaModelo
     {
         public static readonly ErroParaModelo TransacaoJaVinculada = Fixo("A transação já paga ou cobra uma despesa, e cada transação é ligada a uma só.");
 
-        public static readonly ErroParaModelo TransacaoEmTransferenciaPropria = Fixo("A transação está numa transferência entre contas do próprio usuário, que não é despesa, e nada foi gravado: se ela for mesmo uma despesa, o usuário precisa desfazer a transferência antes.");
+        public static readonly ErroParaModelo TransacaoEmTransferenciaPropria = Fixo("A transação está numa transferência entre contas do próprio usuário, que não é despesa nem pagamento de fatura, e nada foi gravado: se ela não for uma transferência, o usuário precisa desfazer a transferência antes.");
 
         public static readonly ErroParaModelo DespesaJaPaga = Fixo("A despesa já foi paga por outra saída.");
 

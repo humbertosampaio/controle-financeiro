@@ -22,11 +22,13 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
 {
     private readonly ServidorMcpFixture _servidor;
     private readonly PagamentoFaturaDeTeste _fatura;
+    private readonly VinculoDeTeste _vinculo;
 
     public ConfirmarPagamentoFaturaToolTests(ServidorMcpFixture servidor)
     {
         _servidor = servidor;
         _fatura = new PagamentoFaturaDeTeste(servidor);
+        _vinculo = new VinculoDeTeste(servidor);
     }
 
     public Task InitializeAsync() => _servidor.ResetarBancoAsync();
@@ -97,6 +99,19 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.ResumoDivergente.Mensagem);
         await _fatura.DeveEstarPendenteAsync(adiada);
         await _fatura.DeveEstarPendenteAsync(nova);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_SaidaEntrouEmTransferenciaPropria_Deve_DevolverAMensagemFixaSemGravar(Fixture fixture)
+    {
+        (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture, _vinculo.MontarSaidaTransferencia(fixture));
+        string resumo = await PreverAsync(saida, cartao, adiada.MesReferencia);
+        await _vinculo.GravarTransferenciaPropriaAsync(saida);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia, resumo);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria.Mensagem);
+        await _fatura.DeveEstarPendenteAsync(adiada);
     }
 
     [Theory, DomainAutoData]

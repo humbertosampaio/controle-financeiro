@@ -491,7 +491,7 @@ public sealed class DespesaParceladaTests
         CobrarPrimeira(despesa, cartao, transacoes, compra);
         TransacaoConta saidaFatura = transacoes.DaConta(pagamento.AVista());
         PagamentoFaturaService
-            .Pagar(saidaFatura, cartao, despesa.Parcelas[0].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [])
+            .Pagar(saidaFatura, cartao, despesa.Parcelas[0].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []))
             .Should().Succeed();
         return saidaFatura;
     }
