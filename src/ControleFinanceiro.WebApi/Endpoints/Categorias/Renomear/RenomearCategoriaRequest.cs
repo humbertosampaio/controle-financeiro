@@ -8,5 +8,5 @@ public sealed record class RenomearCategoriaRequest
     /// <summary>Vem da rota, que vence o corpo.</summary>
     public Guid IdCategoria { get; init; }
 
-    public string? Nome { get; init; }
+    public string Nome { get; init; } = string.Empty;
 }

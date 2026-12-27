@@ -32,7 +32,7 @@ public sealed class RemoverAliasBeneficiarioEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         IReadOnlyList<Guid> ids = await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
 
-        using HttpResponseMessage resposta = await RemoverAsync(idUsuario, ids[0], requisicao with { Alias = beneficiarios.Itens[0].Alias });
+        using HttpResponseMessage resposta = await RemoverAsync(idUsuario, ids[0], requisicao with { Alias = beneficiarios.Itens[0].Alias! });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         List<Beneficiario> gravados = await LerBeneficiariosAsync();
@@ -97,7 +97,7 @@ public sealed class RemoverAliasBeneficiarioEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await RemoverAsync(
             idUsuario,
             idBeneficiarioDoOutro,
-            requisicao with { Alias = beneficiariosDoOutro.Itens[0].Alias });
+            requisicao with { Alias = beneficiariosDoOutro.Itens[0].Alias! });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await LerBeneficiariosAsync()).Single(b => b.Id == IdBeneficiario.From(idBeneficiarioDoOutro)).Aliases.Should().ContainSingle();

@@ -92,7 +92,7 @@ public sealed class ListarDespesasRecorrentesEndpointTests : IAsyncLifetime
         return new(
             id,
             requisicao.IdBeneficiario,
-            requisicao.Descricao!,
+            requisicao.Descricao,
             requisicao.IdCategoria,
             requisicao.FormaPagamento,
             requisicao.IdCartao,

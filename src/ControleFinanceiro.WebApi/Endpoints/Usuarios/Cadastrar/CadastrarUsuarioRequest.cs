@@ -9,6 +9,6 @@ public sealed record class CadastrarUsuarioRequest
 
 public sealed record class DescontoSalarialDto
 {
-    public string? Descricao { get; init; }
+    public string Descricao { get; init; } = string.Empty;
     public decimal Valor { get; init; }
 }

@@ -12,5 +12,5 @@ public sealed record class RemoverAliasBeneficiarioRequest
     /// O texto de beneficiário, comparado sem caixa e acentos. Vai no corpo, e não na rota, para o texto da
     /// transação não aparecer nos logs e nos traces da requisição.
     /// </summary>
-    public string? Alias { get; init; }
+    public string Alias { get; init; } = string.Empty;
 }

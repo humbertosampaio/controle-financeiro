@@ -32,7 +32,7 @@ public sealed class RemoverAliasCategoriaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         IReadOnlyList<Guid> ids = await _api.CadastrarCategoriasAsync(idUsuario, categorias);
 
-        using HttpResponseMessage resposta = await RemoverAsync(idUsuario, ids[0], requisicao with { Alias = categorias.Itens[0].Alias });
+        using HttpResponseMessage resposta = await RemoverAsync(idUsuario, ids[0], requisicao with { Alias = categorias.Itens[0].Alias! });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         List<CategoriaDespesa> gravadas = await _api.ObterTodosAsync(db => db.Categorias);
@@ -54,7 +54,7 @@ public sealed class RemoverAliasCategoriaEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await RemoverAsync(
             idUsuario,
             idCategoriaDoOutro,
-            requisicao with { Alias = categoriasDoOutro.Itens[0].Alias });
+            requisicao with { Alias = categoriasDoOutro.Itens[0].Alias! });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _api.ObterTodosAsync(db => db.Categorias))
