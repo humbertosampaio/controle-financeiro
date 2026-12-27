@@ -11,7 +11,7 @@ O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (us
 - **O nome diz o que guarda.** O nome que qualifica um objeto leva o tipo: `cartaoOutroUsuario`, e não `outroUsuario`. Tipo, membro e variável levam o conceito inteiro e se entendem sem o `<summary>`: `CandidatoPagamentoFaturaUnico`, e não `CandidatoUnico`. O `bool` se lê como pergunta: `TransacaoAguardaVinculo`, e não `TransacaoLivre`. O "só" vira "Apenas" (`ApenasDocumento`).
 - **Método começa por verbo**: `ObterVencimentoNoMes`, e não `VencimentoDa`.
 - **Plural sozinho é coleção.** O membro que conta leva `Quantidade`: `Parcela.QuantidadeParcelasAnteriores`. O `int` já diz que conta (`MesReferencia.Anterior(int meses)`).
-- **O sufixo diz a camada.** Serviço de domínio termina em `Service` (`PagamentoFaturaService`) e o que ele devolve não leva sufixo. Serviço da Application termina em `AppService`, e o que ele devolve, em `Dto` (`ExtratoImportadoDto`); o campo e o parâmetro da DI levam o mesmo sufixo (`_importacaoExtratoAppService`). A WebApi usa `Request` e `Response`, e a fronteira com o modelo, `ParaModeloService` e `ParaModelo`.
+- **O sufixo diz a camada.** Serviço de domínio termina em `Service` (`PagamentoFaturaService`) e o que ele devolve não leva sufixo. Serviço da Application termina em `AppService`, e o que ele devolve, em `Dto` (`ExtratoImportadoDto`); o campo e o parâmetro da DI levam o mesmo sufixo (`_importacaoExtratoAppService`). A WebApi usa `Request` e `Response`; a fronteira com o modelo tem os seus (`src/ControleFinanceiro.Application/IA/CLAUDE.md`).
 
 ## Forma do código
 
