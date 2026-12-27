@@ -201,6 +201,21 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         corpo.TransferenciasProprias.Should().BeEmpty();
     }
 
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_TransferenciaDesfeita_Deve_NaoTrazerNemComoCandidato(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino)
+    {
+        TransferenciaPropria transferencia = await _api.CadastrarETransferirAsync(cadastro, origem, destino);
+        await _api.DesfazerTransferenciaComSucessoAsync(transferencia);
+
+        ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(transferencia.IdUsuario.Value, origem.Saida.Data);
+
+        corpo.TransferenciasProprias.Should().BeEmpty();
+        corpo.Candidatos.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
     {

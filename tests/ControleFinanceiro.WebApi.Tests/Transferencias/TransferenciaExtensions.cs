@@ -6,6 +6,7 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.Eventos;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Transferencias;
 
@@ -46,6 +47,15 @@ internal static class TransferenciaExtensions
             await api.SincronizarEProcessarAsync(idUsuario);
 
             return (await api.ObterTransferenciasAsync()).Should().ContainSingle().Subject;
+        }
+
+        public Task<HttpResponseMessage> DesfazerTransferenciaAsync(Guid idUsuario, Guid idTransferenciaPropria) =>
+            api.Client.DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/transferencias-proprias/{idTransferenciaPropria}", UriKind.Relative));
+
+        public async Task DesfazerTransferenciaComSucessoAsync(TransferenciaPropria transferencia)
+        {
+            using HttpResponseMessage resposta = await api.DesfazerTransferenciaAsync(transferencia.IdUsuario.Value, transferencia.Id.Value);
+            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
         public Task<List<TransferenciaPropria>> ObterTransferenciasAsync() => api.ObterTodosAsync(db => db.TransferenciasProprias);
