@@ -1,6 +1,6 @@
 # Agente de conciliação
 
-Como rodar o agente de conciliação (`src/ControleFinanceiro.Agente`, com o host de linha de comando `src/ControleFinanceiro.Agente.Cli`), ler a saída dele e [medir a taxa de acerto](#avaliar-a-taxa-de-acerto). Para cada saída de um mês ainda sem vínculo, o agente sugere a despesa pendente mais provável, com um nível de confiança, os critérios e o motivo. As sugestões saem no stdout e, por padrão, **nada é gravado**. Com o [limiar do vínculo automático](#vínculo-automático) configurado, as que o atingem viram vínculo sem perguntar.
+Como rodar o agente de conciliação (`src/ControleFinanceiro.Agente`, com o host de linha de comando `src/ControleFinanceiro.Agente.Cli`), ler a saída dele e [medir a taxa de acerto](#avaliar-a-taxa-de-acerto). Para cada saída de um mês ainda sem vínculo, o agente sugere a despesa pendente mais provável, com um nível de confiança, os critérios e o motivo. As sugestões saem no stdout e, no terminal, ele [pergunta qual vínculo gravar](#confirmação-no-terminal): por padrão, **nada é gravado sem a sua escolha**. Com o [limiar do vínculo automático](#vínculo-automático) configurado, as que o atingem viram vínculo sem perguntar.
 
 ## Como funciona
 
@@ -26,9 +26,28 @@ Com o limiar:
 1. O agente sobe o servidor com a flag `FeatureManagement:VinculoAutomatico` e confere, antes da conversa, se ele anuncia a `vincular_automaticamente`. O servidor publicado antes dela faz a conciliação falhar sem gastar tokens: rode `pwsh scripts/PublicarMcp.ps1`.
 2. A conversa é a mesma: o modelo não recebe essa ferramenta nem sabe do limiar.
 3. Quando a conversa termina, o código do agente manda ao servidor, uma por vez, as sugestões que atingem o limiar. O servidor refaz a regra e recusa o que não for um [par sem disputa](servidor-mcp.md#vínculo-automático). A compra do cartão o agente lista pelo mês da data dela, e o servidor a confere no mês em que a fatura vence: a sugestão de uma despesa do mês da compra, quando a fatura vence noutro, é recusada.
-4. A sugestão abaixo do limiar, a que tem alternativas, qualquer que seja a confiança, e a que o servidor recusou ou em que ele falhou, fica pendente, sem impedir as outras. Para vinculá-la, use a `confirmar_vinculo` pelo servidor MCP.
+4. A sugestão abaixo do limiar, a que tem alternativas, qualquer que seja a confiança, e a que o servidor recusou ou em que ele falhou, fica pendente, sem impedir as outras, e vai à [pergunta no terminal](#confirmação-no-terminal).
 
 O vínculo gravado guarda a confiança, os critérios e a data, e se desfaz como qualquer outro. A gravação interrompida no meio, como por um Ctrl+C, mantém os vínculos já gravados, e o último deles pode não ter aparecido na saída, se a interrupção chegou durante a chamada ao servidor.
+
+## Confirmação no terminal
+
+Quando a conversa termina, e depois do vínculo automático, se ele estiver ligado, o agente pergunta sobre cada sugestão pendente, com ou sem limiar:
+
+```text
+Qual destes vínculos gravar?
+  1. A saída de R$ … em …, "…", paga a despesa "…" de …, com valor previsto de R$ ….
+  2. A saída de R$ … em …, "…", paga a despesa "…" de …, com valor previsto de R$ ….
+Número da opção, ou Enter para nenhuma:
+```
+
+- **As opções** são a despesa sugerida e as alternativas, nessa ordem, cada uma com o resumo da `prever_vinculo`, refeita na hora da pergunta. Sai da lista a que não serve mais, como a despesa que uma resposta anterior já ocupou. Sem nenhuma opção, ou quando o servidor falha na prévia de uma delas, não há pergunta, e a sugestão fica pendente com o motivo.
+- **Só o número de uma opção grava**, pela `confirmar_vinculo`, com o resumo que você leu. Enter, `0` ou qualquer outra resposta não grava nada, e a sugestão fica pendente. O que você digitou antes de a pergunta aparecer é descartado. O servidor refaz o vínculo e recusa o que mudou desde a pergunta.
+- **O vínculo é seu, e não do agente**: fica sem o registro de vínculo automático e, se a despesa foi gerada por uma recorrente, conta no gabarito da [avaliação](#avaliar-a-taxa-de-acerto).
+- **Sem terminal não há pergunta**: com a entrada ou o stderr redirecionado, todas saem como pendentes no relato. Para vinculá-las, use a `confirmar_vinculo` pelo servidor MCP.
+- **O Ctrl+C** durante a pergunta não grava a sugestão da vez e encerra o agente com exceção, sem o relato. Os vínculos já gravados ficam.
+
+Os resumos vão ao stderr, fora do log, e por isso não chegam ao Seq. Os caracteres invisíveis da descrição do lançamento, como os de controle, saem do texto mostrado.
 
 ## Pré-requisitos
 
@@ -52,7 +71,7 @@ As opções são validadas na partida, e também os sinks do Serilog: sem a `Api
 
 ## Saída
 
-O stdout é JSON Lines: uma linha por sugestão aceita, assim que o modelo a registra, uma por vínculo gravado, assim que o servidor o grava, e o relato na última. O log (Serilog) vai ao stderr, a `logs/agente-.log`, na pasta do host, e ao Seq local, com o `service.name` `agente`, do mesmo jeito que o do [servidor MCP](servidor-mcp.md#seq). O servidor que o agente sobe manda o próprio log com o `service.name` `mcp`. A chave de ingestão vai nos User Secrets do host:
+O stdout é JSON Lines: uma linha por sugestão aceita, assim que o modelo a registra, uma por vínculo gravado, assim que o servidor o grava, e o relato na última. A [pergunta](#confirmação-no-terminal) vai ao stderr. O log (Serilog) vai ao stderr, a `logs/agente-.log`, na pasta do host, e ao Seq local, com o `service.name` `agente`, do mesmo jeito que o do [servidor MCP](servidor-mcp.md#seq). O servidor que o agente sobe manda o próprio log com o `service.name` `mcp`. A chave de ingestão vai nos User Secrets do host:
 
 ```powershell
 dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.Agente.Cli
@@ -61,13 +80,16 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 ```json
 {"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Média","criterios":["Beneficiario","AliasExtrato","Data"],"motivo":"…","alternativas":["…"]}
 {"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Alta","criterios":["AliasExtrato","Valor"],"motivo":"…","alternativas":[]}
-{"tipo":"vinculo","idTransacao":"…","idDespesa":"…","confianca":"Alta"}
-{"tipo":"relato","aceitas":2,"vinculadas":1,"pendentes":[{"idTransacao":"…","idDespesa":"…","falha":null}],"semSugestao":[{"idTransacao":"…","motivo":"…"}],"naoAvaliadas":[],"tokensEntrada":14180,"tokensSaida":3539}
+{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Baixa","criterios":["Data"],"motivo":"…","alternativas":[]}
+{"tipo":"vinculo","origem":"automatico","idTransacao":"…","idDespesa":"…","confianca":"Alta"}
+{"tipo":"vinculo","origem":"escolhido","idTransacao":"…","idDespesa":"…","confianca":null}
+{"tipo":"relato","aceitas":3,"vinculadas":2,"pendentes":[{"idTransacao":"…","idDespesa":"…","falha":null}],"semSugestao":[{"idTransacao":"…","motivo":"…"}],"naoAvaliadas":[],"tokensEntrada":14180,"tokensSaida":3539}
 ```
 
 - `confianca`: `Baixa`, `Média` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
 - `alternativas`: até 2 outras despesas que também podem ser a certa, da mais provável para a menos. Vazia quando o modelo não teve dúvida.
-- `vinculadas`: quantas das aceitas viraram vínculo; `pendentes`: as outras, que dependem de você. A `falha` diz por que o servidor não gravou, e é nula quando nem se tentou, sem limiar, abaixo dele ou com alternativas. Se ela diz que a chamada ou a ferramenta falhou, sem um erro do servidor, a resposta se perdeu: confira no balanço se o vínculo não foi gravado.
+- `origem`: `automatico`, o vínculo da sugestão que atingiu o limiar, ou `escolhido`, o que você escolheu no terminal, que sai com a `confianca` nula.
+- `vinculadas`: quantas das aceitas viraram vínculo, das duas origens; `pendentes`: as outras, que dependem de você. A `falha` diz por que o servidor não gravou, ou por que não se pôde perguntar, e é nula quando nem se tentou gravar. Se ela diz que a `vincular_automaticamente` ou a `confirmar_vinculo` falhou, sem um erro do servidor, a resposta se perdeu: confira no balanço se o vínculo não foi gravado. Se foi a `prever_vinculo`, a pergunta não foi feita; com o limiar ligado, confira também, porque essa falha substitui a da `vincular_automaticamente`.
 - `naoAvaliadas`: transações listadas que o modelo não tratou ou cuja prévia o servidor não fez, sem dizer qual dos dois. Vazio é o esperado.
 - Código de saída: `0` com o relato, `1` com configuração inválida, servidor que não anuncia as ferramentas esperadas, listagem ou gabarito que falhou ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados, ano sem quatro dígitos ou mês inválido, antes de subir o servidor. O motivo vai ao stderr. O [processo que termina com exceção](#como-funciona) não usa nenhum deles.
 
@@ -110,6 +132,6 @@ A saída é JSON Lines, só com ids, resultados e números: uma linha por transa
 
 ## O que vai à Claude API
 
-O prompt de sistema fixo, o mês e o ano, os resultados das duas listagens (os tipos de saída do servidor: da transação, id, data, valor, descrição e contraparte mascaradas; da despesa pendente, os campos da despesa e o nome e os aliases do beneficiário) e a resposta das ferramentas locais. Não vão o resultado da `prever_vinculo` nem o da `vincular_automaticamente`, o limiar, a sugestão, mensagem de exceção, conta, agência, saldo, categoria nem forma de pagamento. As regras estão em [`src/ControleFinanceiro.Agente/CLAUDE.md`](../src/ControleFinanceiro.Agente/CLAUDE.md) e são conferidas pelo `AgenteArquiteturaTests` e pelo `SaidaModeloArquiteturaTests`.
+O prompt de sistema fixo, o mês e o ano, os resultados das duas listagens (os tipos de saída do servidor: da transação, id, data, valor, descrição e contraparte mascaradas; da despesa pendente, os campos da despesa e o nome e os aliases do beneficiário) e a resposta das ferramentas locais. Não vão o resultado da `prever_vinculo`, da `vincular_automaticamente` nem da `confirmar_vinculo`, a sua escolha no terminal, o limiar, a sugestão, mensagem de exceção, conta, agência, saldo, categoria nem forma de pagamento. As regras estão em [`src/ControleFinanceiro.Agente/CLAUDE.md`](../src/ControleFinanceiro.Agente/CLAUDE.md) e são conferidas pelo `AgenteArquiteturaTests` e pelo `SaidaModeloArquiteturaTests`.
 
 O motivo da sugestão é texto do modelo e pode citar o que ele leu (o nome do beneficiário, o valor): ele sai só no stdout local, nunca volta à API, e a saída do agente sobre dados reais não entra em issue, PR nem commit.

@@ -140,6 +140,7 @@ Quem pede a aprovação é o cliente, por duas travas na `confirmar_vinculo`, na
 | `claude` no terminal | a meta `anthropic/requiresUserInteraction` da ferramenta, em todos os modos, sem "não perguntar de novo" |
 | Claude Code do app desktop | a regra `ask` do `.claude/settings.json` do projeto: no modo auto, ele ignora a meta |
 | Claude Desktop | o pedido de permissão de toda chamada; nunca dê "permitir sempre" a uma ferramenta `confirmar_*`, à `sincronizar_open_finance` nem à `vincular_automaticamente` |
+| [Agente de conciliação](agente-conciliacao.md#confirmação-no-terminal) | a pergunta no terminal, com o resumo de cada opção: ele só chama a `confirmar_vinculo` com a que você escolheu |
 
 Em `dontAsk` e com `--permission-prompt-tool`, o Claude Code nega a chamada, e o vínculo não acontece.
 
