@@ -4,7 +4,7 @@ namespace ControleFinanceiro.Domain.Transferencias;
 
 /// <summary>
 /// A transação está na transferência vigente <see cref="IdTransferenciaPropria"/>, entre contas do próprio usuário, e por
-/// isso não é despesa.
+/// isso não é despesa nem paga fatura.
 /// </summary>
 public sealed class ErroTransacaoEmTransferenciaPropria : Erro
 {
