@@ -132,6 +132,21 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEmTransferenciaPropria_Deve_GravarOVinculo(Fixture fixture)
+    {
+        LancamentoConta linha = _vinculo.MontarSaidaTransferencia(fixture);
+        (Transacao saida, Transacao outraSaida, Despesa despesa) = await GravarDuasSaidasEDespesaAsync(
+            fixture,
+            linha,
+            linha.ComIdentidade(fixture.Create<IdentidadeLancamento>()));
+        await _vinculo.GravarTransferenciaPropriaAsync(outraSaida);
+
+        CallToolResult resultado = await VincularAsync(saida, despesa);
+
+        await DeveTerGravadoAsync(resultado, saida, despesa);
+    }
+
+    [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEmOutroMes_Deve_GravarOVinculo(Fixture fixture)
     {
         LancamentoConta linha = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();

@@ -102,6 +102,18 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task ListarTransacoesSemVinculo_Quando_SaidaEmTransferenciaPropria_Deve_OmitirASaida(Fixture fixture)
+    {
+        (Transacao saida, _) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, _vinculo.MontarSaidaTransferencia(fixture));
+        await _vinculo.GravarTransferenciaPropriaAsync(saida);
+        MesReferencia mesSaida = saida.MesDespesa;
+
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mesSaida.Mes, mesSaida.Ano);
+
+        new TransacoesDoMesLidas(resultado.Json).Transacoes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
     public async Task ListarDespesasPendentes_Quando_DespesaComVinculoConfirmado_Deve_TrazerADespesa(MesReferencia mes, Fixture fixture)
     {
         (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
