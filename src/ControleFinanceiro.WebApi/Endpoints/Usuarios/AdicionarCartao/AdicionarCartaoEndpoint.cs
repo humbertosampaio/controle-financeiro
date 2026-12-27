@@ -58,7 +58,7 @@ public sealed class AdicionarCartaoEndpoint : Endpoint<AdicionarCartaoRequest, A
                 break;
 
             default:
-                throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
+                throw erro.CriarExcecaoStatusNaoMapeado();
         }
 
         Logger.RegistrarErro(erro);

@@ -128,7 +128,7 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
                 break;
 
             default:
-                throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
+                throw erro.CriarExcecaoStatusNaoMapeado();
         }
 
         Logger.RegistrarErro(erro);

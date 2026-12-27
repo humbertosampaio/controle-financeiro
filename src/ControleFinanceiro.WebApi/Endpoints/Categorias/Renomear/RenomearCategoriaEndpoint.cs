@@ -64,7 +64,7 @@ public sealed class RenomearCategoriaEndpoint : Endpoint<RenomearCategoriaReques
                 break;
 
             default:
-                throw new InvalidOperationException($"Erro sem status mapeado: {erro}");
+                throw erro.CriarExcecaoStatusNaoMapeado();
         }
 
         Logger.RegistrarErro(erro);
