@@ -35,7 +35,7 @@ Não leia os demais comentários: a discussão do planejamento já está consoli
 
 Sem comentário de plano e com tarefa não trivial (mais de 2 arquivos, classe, endpoint ou migration nova, integração externa), pare e sugira a `planejar-issue`.
 
-Leia também os arquivos-âncora que a etapa cita antes de escrever qualquer coisa, e o `docs/testes-com-autofixture.md` antes de escrever teste. Passe ao script os caminhos da tabela de Arquivos da etapa e leia cada `CLAUDE.md` que ele listar, com as regras das pastas que ela toca:
+Leia também os arquivos-âncora que a etapa cita antes de escrever qualquer coisa, e o `docs/testes-com-autofixture.md` antes de escrever teste. Comece pelas âncoras, com a ferramenta `Read`: ela anexa à conversa o `CLAUDE.md` das pastas do arquivo, e o `cat` do Bash não. Depois, passe ao script os caminhos da tabela de Arquivos da etapa e leia, também com o `Read`, só os `CLAUDE.md` da lista que ainda não estão na conversa, para que nenhum entre duas vezes (o que o `cat` leu é anexado de novo no primeiro `Read` da pasta):
 
 ```bash
 node scripts/harness/claude-md-aplicaveis.mjs <caminho>...
@@ -43,7 +43,13 @@ node scripts/harness/claude-md-aplicaveis.mjs <caminho>...
 
 Leitura ampla (procurar em muitos arquivos, entender uma área) vai para um subagente `Explore`: entra na conversa a conclusão, e não os arquivos.
 
-Documento grande se lê pela seção que a etapa usa (`grep -n '^#'` e depois o trecho). Dois se leem inteiros: o `docs/padroes-de-dominio.md`, antes de criar ou mudar tipo ou regra do domínio, e o `docs/testes-com-autofixture.md`, antes de escrever teste. Do `docs/modelo-de-dominio.md`, leia as seções dos agregados que a etapa toca.
+O que a sessão lê fica no contexto até o fim, então leia cada arquivo de código ou de teste na medida do uso:
+
+- **inteiro**: o arquivo que a etapa altera e um análogo por tipo de arquivo novo. Se ele for grande e a mudança couber num membro, vale o item seguinte;
+- **só o trecho**: os demais, e a classe de testes ou a fixture grande de que se usa um caso ou um helper. Ache o membro com `git grep -n` e leia as linhas dele. Quando a etapa diz o membro da âncora, comece por ele, e amplie se faltar contexto;
+- **pouco por comando**: no máximo ~25 KB de saída. Acima do limite, o Bash grava a saída num arquivo, e lê-lo inteiro em seguida traz tudo o que o comando juntou. Se acontecer, busque nele só o trecho que falta.
+
+Documento grande se lê pela seção que a etapa usa (`grep -n '^#'` e depois o trecho). Dois se leem inteiros, com o `Read`: o `docs/padroes-de-dominio.md`, antes de criar ou mudar tipo ou regra do domínio, e o `docs/testes-com-autofixture.md`, antes de escrever teste. Do `docs/modelo-de-dominio.md`, leia as seções dos agregados que a etapa toca.
 
 ## 2. Preparar a branch
 

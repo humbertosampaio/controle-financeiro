@@ -111,6 +111,9 @@ Cada etapa roda numa sessão de implementação própria. Uma sessão faz só a 
 **Arquivos**
 <caminho | novo ou alterado | o que muda, citando o análogo a seguir>
 
+**Ler antes**
+<caminho da âncora | membro ou caso a ler, ou "inteiro" | para quê>
+
 **Passos**
 1. <passo verificável, que vira um commit>
 
@@ -126,6 +129,8 @@ Cada etapa roda numa sessão de implementação própria. Uma sessão faz só a 
 ### Depende de
 <sub-issues que precisam estar na `main` antes, ou "nada">
 ```
+
+Em "Ler antes" entram os análogos e os helpers que a etapa usa sem alterar, cada um com o membro que interessa: quem planeja já o achou, e a sessão de implementação lê só ele em vez do arquivo. "Inteiro" fica para o análogo de um arquivo novo.
 
 Em "Depende de" entra só dependência de código: a sub-issue usa o que a outra cria ou muda. Arquivo em comum com outra issue em andamento não é dependência: registre-o à parte, com o tamanho do conflito esperado, e não condicione o início ao merge da outra quando a issue puder correr num worktree e o conflito esperado for pequeno (trechos diferentes do mesmo arquivo, um rebase simples).
 
