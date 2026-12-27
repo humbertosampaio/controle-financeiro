@@ -57,7 +57,7 @@ O que exige confirmação (pacote novo, migration destrutiva, campo novo indo ao
 ### 8. Ordem de execução
 Passos numerados e verificáveis, cada um virando um commit semântico.
 
-Agrupe os passos em **etapas**, cada uma feita por uma sessão de implementação própria, e dimensione cada etapa para caber nela, pelo critério de etapa da seção 4 de `.claude/skills/planejar-issue/SKILL.md` (leia-o antes de agrupar). Para cada etapa, diga os arquivos, os passos e o "pronto quando"; cada PR é uma sub-issue (A, B, …), com as etapas numeradas dentro dela (A1, A2), como na seção 4 da `planejar-issue`.
+Agrupe os passos em **etapas**, cada uma feita por uma sessão de implementação própria, e dimensione cada etapa para caber nela, pelo critério de etapa da seção 4 de `.claude/skills/planejar-issue/SKILL.md` (leia-o antes de agrupar). Para cada etapa, diga os arquivos, o "Ler antes" (cada âncora que você leu e a etapa usa, com o membro e para quê, no formato da mesma seção), os passos e o "pronto quando"; cada PR é uma sub-issue (A, B, …), com as etapas numeradas dentro dela (A1, A2), como na seção 4 da `planejar-issue`.
 
 ## Limites
 
