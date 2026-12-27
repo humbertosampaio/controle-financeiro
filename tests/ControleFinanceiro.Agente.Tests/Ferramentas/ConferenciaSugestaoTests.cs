@@ -8,6 +8,7 @@ using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
+using System.ComponentModel.DataAnnotations;
 
 namespace ControleFinanceiro.Agente.Tests.Ferramentas;
 
@@ -27,7 +28,7 @@ public sealed class ConferenciaSugestaoTests
         Listar(idTransacao, idDespesa);
 
         Result<SugestaoVinculo, MotivoRecusaSugestao> resultado =
-            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca.Name, [criterio.Name], Motivo);
+            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca.Name, [criterio.Name], Motivo, alternativas: null);
 
         SugestaoVinculo sugestao = resultado.Should().Succeed().Subject;
         sugestao.IdTransacao.Should().Be(IdTransacao.From(idTransacao));
@@ -35,6 +36,7 @@ public sealed class ConferenciaSugestaoTests
         sugestao.Confianca.Should().Be(confianca);
         sugestao.Criterios.Itens.Should().Equal(criterio);
         sugestao.Motivo.Value.Should().Be(Motivo);
+        sugestao.Alternativas.Should().BeEmpty();
     }
 
     [Theory]
@@ -51,7 +53,7 @@ public sealed class ConferenciaSugestaoTests
         Listar(idTransacao, idDespesa);
 
         Result<SugestaoVinculo, MotivoRecusaSugestao> resultado =
-            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca, [criterio], Motivo);
+            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca, [criterio], Motivo, alternativas: null);
 
         SugestaoVinculo sugestao = resultado.Should().Succeed().Subject;
         sugestao.Confianca.Should().Be(NivelConfianca.Media);
@@ -95,7 +97,8 @@ public sealed class ConferenciaSugestaoTests
             idDespesa,
             "Altissima",
             [CriterioSugestao.Valor.Name],
-            Motivo);
+            Motivo,
+            alternativas: null);
 
         resultado.Should().FailWith(MotivoRecusaSugestao.ConfiancaInvalida);
     }
@@ -112,7 +115,7 @@ public sealed class ConferenciaSugestaoTests
         string[] criterios = criterio is null ? [] : [criterio];
 
         Result<SugestaoVinculo, MotivoRecusaSugestao> resultado =
-            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, NivelConfianca.Alta.Name, criterios, Motivo);
+            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, NivelConfianca.Alta.Name, criterios, Motivo, alternativas: null);
 
         resultado.Should().FailWith(MotivoRecusaSugestao.CriterioInvalido);
     }
@@ -130,7 +133,8 @@ public sealed class ConferenciaSugestaoTests
             idDespesa,
             NivelConfianca.Alta.Name,
             [CriterioSugestao.Valor.Name],
-            motivo);
+            motivo,
+            alternativas: null);
 
         resultado.Should().FailWith(MotivoRecusaSugestao.MotivoVazio);
     }
@@ -198,6 +202,91 @@ public sealed class ConferenciaSugestaoTests
         _estado.RegistrarPreviaIndisponivel(IdTransacao.From(outraTransacao));
 
         Conferir(idTransacao, idDespesa).Should().Succeed();
+    }
+
+    [Theory, AutoData]
+    public void ConferirSugestao_Quando_AlternativasListadas_Deve_LevalasNaOrdem(
+        Guid idTransacao,
+        Guid idDespesa,
+        Guid primeiraAlternativa,
+        Guid segundaAlternativa)
+    {
+        Listar(idTransacao, idDespesa, primeiraAlternativa, segundaAlternativa);
+
+        Conferir(idTransacao, idDespesa, primeiraAlternativa, segundaAlternativa)
+            .Should().Succeed()
+            .Which.Alternativas.Should().Equal(IdDespesa.From(primeiraAlternativa), IdDespesa.From(segundaAlternativa));
+    }
+
+    [Theory, AutoData]
+    public void ConferirSugestao_Quando_AlternativaNaoListada_Deve_RecusarComAlternativaInvalida(
+        Guid idTransacao,
+        Guid idDespesa,
+        Guid alternativaListada,
+        Guid alternativaNaoListada)
+    {
+        Listar(idTransacao, idDespesa, alternativaListada);
+
+        Result<SugestaoVinculo, MotivoRecusaSugestao> resultado = Conferir(idTransacao, idDespesa, alternativaListada, alternativaNaoListada);
+
+        resultado.Should().FailWith(MotivoRecusaSugestao.AlternativaInvalida);
+    }
+
+    /// <summary>O modelo preenche o campo opcional com zeros, e o id do domínio não aceita o GUID vazio.</summary>
+    [Theory, AutoData]
+    public void ConferirSugestao_Quando_AlternativaVazia_Deve_RecusarComAlternativaInvalida(Guid idTransacao, Guid idDespesa)
+    {
+        Listar(idTransacao, idDespesa);
+
+        Conferir(idTransacao, idDespesa, Guid.Empty).Should().FailWith(MotivoRecusaSugestao.AlternativaInvalida);
+    }
+
+    [Theory, AutoData]
+    public void ConferirSugestao_Quando_AlternativaIgualADespesa_Deve_RecusarComAlternativaInvalida(Guid idTransacao, Guid idDespesa)
+    {
+        Listar(idTransacao, idDespesa);
+
+        Conferir(idTransacao, idDespesa, idDespesa).Should().FailWith(MotivoRecusaSugestao.AlternativaInvalida);
+    }
+
+    [Theory, AutoData]
+    public void ConferirSugestao_Quando_AlternativasEmExcesso_Deve_RecusarComAlternativaInvalida(
+        Guid idTransacao,
+        Guid idDespesa,
+        [MinLength(3), MaxLength(3)] Guid[] alternativas)
+    {
+        Listar(idTransacao, [idDespesa, .. alternativas]);
+
+        Conferir(idTransacao, idDespesa, alternativas).Should().FailWith(MotivoRecusaSugestao.AlternativaInvalida);
+    }
+
+    /// <summary>A alternativa não ocupa a despesa, que segue livre para ser a sugerida de outra transação.</summary>
+    [Theory, AutoData]
+    public void ConferirSugestao_Quando_DespesaAlternativaDeOutraTransacao_Deve_Aceitar(
+        Guid idTransacao,
+        Guid idDespesa,
+        Guid alternativa,
+        Guid outraTransacao)
+    {
+        Listar(idTransacao, idDespesa, alternativa);
+        _estado.AnotarListagem(Tools.ListarTransacoesSemVinculo, ServidorDeTeste.TransacoesListadas(outraTransacao));
+        _estado.RegistrarAceita(Conferir(idTransacao, idDespesa, alternativa).Value);
+
+        Conferir(outraTransacao, alternativa).Should().Succeed();
+    }
+
+    [Theory, AutoData]
+    public void ConferirSugestao_Quando_AlternativaSugeridaParaOutraTransacao_Deve_Aceitar(
+        Guid idTransacao,
+        Guid idDespesa,
+        Guid outraTransacao,
+        Guid outraDespesa)
+    {
+        Listar(idTransacao, idDespesa, outraDespesa);
+        _estado.AnotarListagem(Tools.ListarTransacoesSemVinculo, ServidorDeTeste.TransacoesListadas(outraTransacao));
+        _estado.RegistrarAceita(Conferir(idTransacao, idDespesa).Value);
+
+        Conferir(outraTransacao, outraDespesa, idDespesa).Should().Succeed();
     }
 
     [Theory, AutoData]
@@ -271,15 +360,15 @@ public sealed class ConferenciaSugestaoTests
         resultado.Should().FailWith(MotivoRecusaSugestao.PreviaIndisponivel);
     }
 
-    /// <summary>A transação e a despesa já listadas na conversa.</summary>
-    private void Listar(Guid idTransacao, Guid idDespesa)
+    /// <summary>A transação e as despesas já listadas na conversa.</summary>
+    private void Listar(Guid idTransacao, params Guid[] idsDespesas)
     {
         _estado.AnotarListagem(Tools.ListarTransacoesSemVinculo, ServidorDeTeste.TransacoesListadas(idTransacao));
-        _estado.AnotarListagem(Tools.ListarDespesasPendentes, ServidorDeTeste.DespesasListadas(idDespesa));
+        _estado.AnotarListagem(Tools.ListarDespesasPendentes, ServidorDeTeste.DespesasListadas(idsDespesas));
     }
 
     /// <summary>Uma sugestão válida para o par, para os casos em que só os ids decidem.</summary>
-    private Result<SugestaoVinculo, MotivoRecusaSugestao> Conferir(Guid idTransacao, Guid idDespesa)
+    private Result<SugestaoVinculo, MotivoRecusaSugestao> Conferir(Guid idTransacao, Guid idDespesa, params Guid[] alternativas)
     {
         return ConferenciaSugestao.ConferirSugestao(
             _estado,
@@ -287,6 +376,7 @@ public sealed class ConferenciaSugestaoTests
             idDespesa,
             NivelConfianca.Alta.Name,
             [CriterioSugestao.Valor.Name],
-            Motivo);
+            Motivo,
+            alternativas);
     }
 }

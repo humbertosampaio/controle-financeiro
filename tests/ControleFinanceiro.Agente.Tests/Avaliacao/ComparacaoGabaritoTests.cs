@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
 namespace ControleFinanceiro.Agente.Tests.Avaliacao;
@@ -36,6 +37,20 @@ public sealed class ComparacaoGabaritoTests
         avaliada.IdDespesaEsperada.Should().Be(despesaEsperada);
         avaliada.IdDespesaSugerida.Should().Be(sugestao.IdDespesa);
         result.TaxaAcerto.Should().Be(0m);
+    }
+
+    /// <summary>A taxa mede a despesa sugerida: acertar só na alternativa ainda é erro.</summary>
+    [Theory, DomainAutoData]
+    public void Comparar_Quando_DespesaDoGabaritoEhAlternativa_Deve_ContarErro(
+        [Frozen] IdTransacao idTransacao,
+        SugestaoVinculo sugestao,
+        IdDespesa despesaEsperada)
+    {
+        SugestaoVinculo sugestaoAmbigua = sugestao.ComAlternativas(despesaEsperada);
+
+        RelatorioAvaliacao result = ComparacaoGabarito.Comparar([NoMes(idTransacao, despesaEsperada)], [sugestaoAmbigua], Relato());
+
+        result.Transacoes.Should().ContainSingle().Which.Resultado.Should().Be(ResultadoAvaliacao.Erro);
     }
 
     [Theory, DomainAutoData]

@@ -172,6 +172,19 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         await DeveTerRecusadoSemEntregarAsync();
     }
 
+    /// <summary>O usuário já desfez o vínculo com a alternativa: a sugerida passa na prévia, e só a alternativa é recusada.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorRecusaAAlternativa_Deve_RecusarSemEntregar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        Despesa alternativa = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
+        await _vinculo.GravarVinculoDesfeitoAsync(saida, alternativa);
+
+        await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa, alternativa: alternativa));
+
+        await DeveTerRecusadoSemEntregarAsync(recusa: "AlternativaInvalida");
+    }
+
     /// <summary>
     /// Só a prévia vai a um segundo servidor, sem usuário válido, em que ela lança: a falha não se passa por par incompatível
     /// nem para a conversa, e a transação fica sem avaliação, mesmo que o modelo tente registrá-la sem sugestão.
@@ -387,6 +400,22 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         await DeveTerFicadoPendenteAsync(result, saida, despesa);
     }
 
+    /// <summary>O par é único e a confiança é alta: só a alternativa impede a gravação.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_SugestaoComAlternativaAcimaDoLimiar_Deve_DeixarPendenteSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarParUnicoAsync(fixture);
+        Despesa alternativa = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            saida.Data,
+            MontarRoteiroSugestao(saida, despesa, NivelConfianca.Alta, alternativa),
+            NivelConfianca.Media.Name);
+
+        await DeveTerFicadoPendenteAsync(result, saida, despesa);
+        result.Value.Relato.Aceitas.Should().ContainSingle().Which.Alternativas.Should().Equal(alternativa.Id);
+    }
+
     /// <summary>A sugestão foi aceita antes de a conversa passar do máximo de idas: mesmo assim, nada é gravado.</summary>
     [Theory, DomainAutoData]
     public async Task ConciliarAsync_Quando_ConversaFalhaDepoisDaSugestao_Deve_NaoGravar(Fixture fixture)
@@ -584,15 +613,20 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     }
 
     /// <summary>O modelo lista as duas, sugere a despesa para a transação e conclui, no mês da transação.</summary>
-    private static ChatResponse[] MontarRoteiroSugestao(Transacao transacao, Despesa despesa, NivelConfianca? confianca = null)
+    private static ChatResponse[] MontarRoteiroSugestao(
+        Transacao transacao,
+        Despesa despesa,
+        NivelConfianca? confianca = null,
+        Despesa? alternativa = null)
     {
+        Dictionary<string, object?> argumentos = MontarArgumentosSugestao(transacao.Id.Value, despesa.Id.Value, confianca);
+        if (alternativa is not null)
+            argumentos["alternativas"] = new[] { alternativa.Id.Value };
+
         return
         [
             ListandoOutroMes(transacao.Data),
-            Chamando(new FunctionCallContent(
-                "3",
-                RegistrarSugestaoFerramenta.NomeRegistrarSugestao,
-                MontarArgumentosSugestao(transacao.Id.Value, despesa.Id.Value, confianca))),
+            Chamando(new FunctionCallContent("3", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, argumentos)),
             Concluindo(),
         ];
     }
@@ -656,10 +690,10 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     }
 
     /// <summary>A prévia do servidor recusou o par sugerido: o modelo recebe só o código, e o destino, nada.</summary>
-    private async Task DeveTerRecusadoSemEntregarAsync()
+    private async Task DeveTerRecusadoSemEntregarAsync(string recusa = "VinculoIncompativel")
     {
         JsonNode registro = LerRegistroDevolvido();
-        JsonNode.DeepEquals(registro, JsonNode.Parse("""{"aceita":false,"recusa":"VinculoIncompativel"}""")).Should().BeTrue(registro.ToJsonString());
+        JsonNode.DeepEquals(registro, JsonNode.Parse($$"""{"aceita":false,"recusa":"{{recusa}}"}""")).Should().BeTrue(registro.ToJsonString());
         await _destinoSugestoes.DidNotReceiveWithAnyArgs().EntregarAsync(default!, default);
     }
 

@@ -9,12 +9,12 @@ O agente é um cliente MCP do servidor publicado: sobe o processo do servidor po
 - as listagens `listar_transacoes_sem_vinculo` e `listar_despesas_pendentes`, sempre com o mês e o ano da conciliação;
 - as ferramentas locais `registrar_sugestao` e `registrar_sem_sugestao`, com que o modelo registra a decisão de cada transação.
 
-A ferramenta local aceita só transações e despesas das listagens da conversa, uma despesa por transação e cada despesa para uma transação só, e confere o par na `prever_vinculo` do servidor, cujo resultado não vai ao modelo. O modelo recebe só se o registro foi aceito e, na recusa, o motivo (um código fixo). A conversa termina quando o modelo responde sem chamar ferramenta.
+A ferramenta local aceita só transações e despesas das listagens da conversa, uma despesa por transação e cada despesa para uma transação só, e até 2 alternativas, que não ocupam a despesa. Ela confere o par da sugerida e o de cada alternativa na `prever_vinculo` do servidor, cujo resultado não vai ao modelo. O modelo recebe só se o registro foi aceito e, na recusa, o motivo (um código fixo). A conversa termina quando o modelo responde sem chamar ferramenta.
 
 Quando o servidor ou o modelo falham:
 
 - **a conversa falha**, sem outra ida ao modelo e sem gravar vínculo nenhum, quando uma listagem não traz a lista: o servidor devolveu erro, a ferramenta lançou nele (como com o banco fora do ar) ou ele caiu. Um mês sem transações traz a lista vazia e termina com sucesso. Ela falha também ao passar do `Agente:MaximoIteracoes`;
-- **a conversa segue** quando a falha é na `prever_vinculo`: o modelo recebe a recusa `PreviaIndisponivel`, diferente da `VinculoIncompativel` do par que o servidor recusou, e passa para a próxima transação. A que ficou sem conferência não aceita outro registro e sai em `naoAvaliadas`;
+- **a conversa segue** quando a falha é na `prever_vinculo`: o modelo recebe a recusa `PreviaIndisponivel`, diferente da `VinculoIncompativel` do par que o servidor recusou e da `AlternativaInvalida`, a mesma recusa na alternativa, e passa para a próxima transação. A que ficou sem conferência, mesmo que só de uma alternativa, não aceita outro registro e sai em `naoAvaliadas`;
 - **o processo termina com exceção**, que vai ao stderr e ao log, quando o servidor não sobe ou cai antes de anunciar as ferramentas e quando a chamada à Claude API falha.
 
 ## Vínculo automático
@@ -26,7 +26,7 @@ Com o limiar:
 1. O agente sobe o servidor com a flag `FeatureManagement:VinculoAutomatico` e confere, antes da conversa, se ele anuncia a `vincular_automaticamente`. O servidor publicado antes dela faz a conciliação falhar sem gastar tokens: rode `pwsh scripts/PublicarMcp.ps1`.
 2. A conversa é a mesma: o modelo não recebe essa ferramenta nem sabe do limiar.
 3. Quando a conversa termina, o código do agente manda ao servidor, uma por vez, as sugestões que atingem o limiar. O servidor refaz a regra e recusa o que não for um [par sem disputa](servidor-mcp.md#vínculo-automático). A compra do cartão o agente lista pelo mês da data dela, e o servidor a confere no mês em que a fatura vence: a sugestão de uma despesa do mês da compra, quando a fatura vence noutro, é recusada.
-4. A sugestão abaixo do limiar, e a que o servidor recusou ou em que ele falhou, fica pendente, sem impedir as outras. Para vinculá-la, use a `confirmar_vinculo` pelo servidor MCP.
+4. A sugestão abaixo do limiar, a que tem alternativas, qualquer que seja a confiança, e a que o servidor recusou ou em que ele falhou, fica pendente, sem impedir as outras. Para vinculá-la, use a `confirmar_vinculo` pelo servidor MCP.
 
 O vínculo gravado guarda a confiança, os critérios e a data, e se desfaz como qualquer outro. A gravação interrompida no meio, como por um Ctrl+C, mantém os vínculos já gravados, e o último deles pode não ter aparecido na saída, se a interrupção chegou durante a chamada ao servidor.
 
@@ -66,7 +66,7 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 ```
 
 - `confianca`: `Baixa`, `Média` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
-- `vinculadas`: quantas das aceitas viraram vínculo; `pendentes`: as outras, que dependem de você. A `falha` diz por que o servidor não gravou, e é nula quando nem se tentou, sem limiar ou abaixo dele. Se ela diz que a chamada ou a ferramenta falhou, sem um erro do servidor, a resposta se perdeu: confira no balanço se o vínculo não foi gravado.
+- `vinculadas`: quantas das aceitas viraram vínculo; `pendentes`: as outras, que dependem de você. A `falha` diz por que o servidor não gravou, e é nula quando nem se tentou, sem limiar, abaixo dele ou com alternativas. Se ela diz que a chamada ou a ferramenta falhou, sem um erro do servidor, a resposta se perdeu: confira no balanço se o vínculo não foi gravado.
 - `naoAvaliadas`: transações listadas que o modelo não tratou ou cuja prévia o servidor não fez, sem dizer qual dos dois. Vazio é o esperado.
 - Código de saída: `0` com o relato, `1` com configuração inválida, servidor que não anuncia as ferramentas esperadas, listagem ou gabarito que falhou ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados, ano sem quatro dígitos ou mês inválido, antes de subir o servidor. O motivo vai ao stderr. O [processo que termina com exceção](#como-funciona) não usa nenhum deles.
 

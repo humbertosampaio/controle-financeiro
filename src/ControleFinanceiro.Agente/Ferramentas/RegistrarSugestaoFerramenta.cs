@@ -2,7 +2,9 @@ using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
+using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Sugestoes;
+using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.AI;
 using System.ComponentModel;
@@ -43,7 +45,8 @@ public sealed class RegistrarSugestaoFerramenta
         "Registra a despesa pendente mais provável para uma transação sem vínculo, com a confiança "
         + $"({string.Join(", ", NivelConfianca.List.OrderBy(nivel => nivel.Value))}), os critérios que pesaram "
         + $"({string.Join(", ", CriterioSugestao.List.OrderBy(criterio => criterio.Value))}) e um motivo curto. Uma "
-        + "sugestão por transação, e cada despesa para uma transação só. Devolve se foi aceita e, se não, o motivo da recusa.";
+        + "sugestão por transação, e cada despesa para uma transação só. Se outra despesa também pode ser a certa, indique "
+        + $"até {SugestaoVinculo.QuantidadeMaximaAlternativas} alternativas. Devolve se foi aceita e, se não, o motivo da recusa.";
 
     private static string DescricaoRegistrarSemSugestao =>
         "Registra uma transação sem vínculo para a qual nenhuma despesa pendente serve, com um motivo curto.";
@@ -54,14 +57,15 @@ public sealed class RegistrarSugestaoFerramenta
         [Description("A confiança na sugestão.")] string confianca,
         [Description("Os critérios que pesaram, ao menos um.")] string[] criterios,
         [Description("Por que a despesa é a mais provável, em uma frase.")] string motivo,
-        CancellationToken cancellationToken)
+        [Description($"Os ids das outras despesas que também podem ser a certa, de {Tools.ListarDespesasPendentes}, da mais provável para a menos.")] Guid[]? alternativas = null,
+        CancellationToken cancellationToken = default)
     {
         Result<SugestaoVinculo, MotivoRecusaSugestao> sugestao =
-            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca, criterios, motivo);
+            ConferenciaSugestao.ConferirSugestao(_estado, idTransacao, idDespesa, confianca, criterios, motivo, alternativas);
         if (sugestao.IsFailure)
             return RegistroSugestaoParaModelo.Recusado(sugestao.Error);
 
-        UnitResult<MotivoRecusaSugestao> previa = await ConferirPreviaAsync(sugestao.Value, cancellationToken);
+        UnitResult<MotivoRecusaSugestao> previa = await ConferirPreviasAsync(sugestao.Value, cancellationToken);
         if (previa.IsFailure)
             return RegistroSugestaoParaModelo.Recusado(previa.Error);
 
@@ -79,26 +83,47 @@ public sealed class RegistrarSugestaoFerramenta
             .Match(_ => RegistroSugestaoParaModelo.Aceito(), RegistroSugestaoParaModelo.Recusado);
     }
 
+    /// <summary>A prévia da despesa sugerida e a de cada alternativa, até a primeira que não passar.</summary>
+    private async Task<UnitResult<MotivoRecusaSugestao>> ConferirPreviasAsync(SugestaoVinculo sugestao, CancellationToken cancellationToken)
+    {
+        UnitResult<MotivoRecusaSugestao> previa =
+            await ConferirPreviaAsync(sugestao.IdTransacao, sugestao.IdDespesa, MotivoRecusaSugestao.VinculoIncompativel, cancellationToken);
+        foreach (IdDespesa alternativa in sugestao.Alternativas)
+        {
+            if (previa.IsFailure)
+                return previa;
+
+            previa = await ConferirPreviaAsync(sugestao.IdTransacao, alternativa, MotivoRecusaSugestao.AlternativaInvalida, cancellationToken);
+        }
+
+        return previa;
+    }
+
     /// <summary>
     /// A prévia do servidor aceita o par quando devolve o vínculo, e o recusa quando devolve o erro. Sem JSON, ou com
     /// exceção, o servidor falhou, e a transação fica anotada como não conferida. O resultado não vai ao modelo.
     /// </summary>
-    private async Task<UnitResult<MotivoRecusaSugestao>> ConferirPreviaAsync(SugestaoVinculo sugestao, CancellationToken cancellationToken)
+    /// <param name="recusaParIncompativel">O motivo a devolver quando o servidor recusa o par.</param>
+    private async Task<UnitResult<MotivoRecusaSugestao>> ConferirPreviaAsync(
+        IdTransacao idTransacao,
+        IdDespesa idDespesa,
+        MotivoRecusaSugestao recusaParIncompativel,
+        CancellationToken cancellationToken)
     {
         AIFunctionArguments argumentos = new()
         {
-            [Tools.Parametros.IdTransacao] = sugestao.IdTransacao.Value,
-            [Tools.Parametros.IdDespesa] = sugestao.IdDespesa.Value,
+            [Tools.Parametros.IdTransacao] = idTransacao.Value,
+            [Tools.Parametros.IdDespesa] = idDespesa.Value,
         };
         Result<object?> resultado = await ChamadaServidor.ChamarAsync(_preverVinculo, argumentos, cancellationToken);
         JsonObject? vinculo = resultado.IsSuccess ? ResultadoFerramentaServidor.Ler(resultado.Value) : null;
         if (vinculo is null)
         {
-            _estado.RegistrarPreviaIndisponivel(sugestao.IdTransacao);
+            _estado.RegistrarPreviaIndisponivel(idTransacao);
             return MotivoRecusaSugestao.PreviaIndisponivel;
         }
 
-        return UnitResult.SuccessIf(vinculo[ErroParaModelo.Campos.Erro] is null, MotivoRecusaSugestao.VinculoIncompativel);
+        return UnitResult.SuccessIf(vinculo[ErroParaModelo.Campos.Erro] is null, recusaParIncompativel);
     }
 
     private static AIFunctionFactoryOptions Opcoes(string nome, string descricao)
