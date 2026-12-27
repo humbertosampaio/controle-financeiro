@@ -14,7 +14,7 @@ public sealed class ServidorMcpOptionsValidator : AbstractValidator<ServidorMcpO
         RuleFor(opcoes => opcoes.CaminhoDll)
             .Must(File.Exists)
             .When(opcoes => !string.IsNullOrEmpty(opcoes.CaminhoDll))
-            .WithMessage("'{PropertyName}' deve apontar para um arquivo existente: publique o servidor com pwsh scripts/PublicarMcp.ps1.");
+            .WithMessage($"'{{PropertyName}}' deve apontar para um arquivo existente: publique o servidor com {ServidorMcpOptions.ComandoPublicacao}.");
 
         RuleFor(opcoes => opcoes.Url)
             .Null();

@@ -1,5 +1,6 @@
 using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
+using ControleFinanceiro.Agente.Options;
 using ControleFinanceiro.Application.IA;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.AI;
@@ -54,7 +55,7 @@ public static class FerramentasPermitidas
         McpClientTool? ferramenta = anunciadas.FirstOrDefault(anunciada => anunciada.Name == VinculoAutomatico);
 
         return ferramenta is null
-            ? Result.Failure<AIFunction>($"{DescreverNaoAnunciada(VinculoAutomatico)} Publique o servidor com pwsh scripts/PublicarMcp.ps1.")
+            ? Result.Failure<AIFunction>($"{DescreverNaoAnunciada(VinculoAutomatico)} Publique o servidor com {ServidorMcpOptions.ComandoPublicacao}.")
             : ferramenta;
     }
 
