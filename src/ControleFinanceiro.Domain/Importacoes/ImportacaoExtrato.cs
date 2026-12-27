@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Contas;
+using ControleFinanceiro.Domain.Importacoes.Eventos;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 
@@ -34,6 +35,7 @@ public sealed class ImportacaoExtrato : Importacao
         IdConta = idConta;
     }
 
+    /// <summary>Registra a importação e o <see cref="ExtratoContaImportadoEvent"/> dela.</summary>
     /// <param name="lidas">Quantos lançamentos o extrato trazia.</param>
     /// <remarks>
     /// Interno pois o <paramref name="idUsuario"/> precisa ser o dono da conta, e só a
@@ -46,7 +48,10 @@ public sealed class ImportacaoExtrato : Importacao
         int lidas,
         DateTimeOffset importadaEm)
     {
-        return new ImportacaoExtrato(IdImportacao.FromNewVersion7Guid(), idUsuario, idConta, periodo, lidas, importadaEm);
+        ImportacaoExtrato importacao = new(IdImportacao.FromNewVersion7Guid(), idUsuario, idConta, periodo, lidas, importadaEm);
+        importacao.RegistrarEvento(new ExtratoContaImportadoEvent(idUsuario, importacao.Id, idConta));
+
+        return importacao;
     }
 
     /// <summary>

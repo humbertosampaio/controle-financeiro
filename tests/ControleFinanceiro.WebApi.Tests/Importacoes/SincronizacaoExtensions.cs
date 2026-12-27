@@ -106,13 +106,25 @@ internal static class SincronizacaoExtensions
         /// atualizada, com a conta da <paramref name="segunda"/>. Devolve o id de cada conta na Pluggy, na ordem das
         /// conexões.
         /// </summary>
-        public async Task<(Guid ContaPrimeira, Guid ContaSegunda)> ResponderDuasConexoesAsync(
+        public Task<(Guid ContaPrimeira, Guid ContaSegunda)> ResponderDuasConexoesAsync(
             EstadoConexaoDeTeste estadoPrimeira,
             ExtratoDeTeste primeira,
             ExtratoDeTeste segunda)
         {
-            Guid[] contaPrimeira = await api.ResponderItemComContasAsync(ApiComPostgresFixture.ItemPrimeiraConexao, estadoPrimeira, [primeira.Completo()]);
-            Guid[] contaSegunda = await api.ResponderItemComContasAsync(ApiComPostgresFixture.ItemSegundaConexao, EstadoConexaoDeTeste.Atualizada, [segunda.Completo()]);
+            return api.ResponderDuasConexoesAsync(estadoPrimeira, primeira.Completo(), segunda.Completo());
+        }
+
+        /// <summary>Como o outro, com as duas conexões atualizadas e o extrato montado pelo teste.</summary>
+        public Task<(Guid ContaPrimeira, Guid ContaSegunda)> ResponderDuasConexoesAsync(Extrato primeira, Extrato segunda) =>
+            api.ResponderDuasConexoesAsync(EstadoConexaoDeTeste.Atualizada, primeira, segunda);
+
+        private async Task<(Guid ContaPrimeira, Guid ContaSegunda)> ResponderDuasConexoesAsync(
+            EstadoConexaoDeTeste estadoPrimeira,
+            Extrato primeira,
+            Extrato segunda)
+        {
+            Guid[] contaPrimeira = await api.ResponderItemComContasAsync(ApiComPostgresFixture.ItemPrimeiraConexao, estadoPrimeira, [primeira]);
+            Guid[] contaSegunda = await api.ResponderItemComContasAsync(ApiComPostgresFixture.ItemSegundaConexao, EstadoConexaoDeTeste.Atualizada, [segunda]);
 
             return (contaPrimeira.Single(), contaSegunda.Single());
         }

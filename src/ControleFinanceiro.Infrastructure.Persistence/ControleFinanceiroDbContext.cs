@@ -9,6 +9,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence.Conventions;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
@@ -44,6 +45,7 @@ public sealed class ControleFinanceiroDbContext : DbContext
     public DbSet<CategoriaDespesa> Categorias => Set<CategoriaDespesa>();
     public DbSet<DespesaRecorrente> DespesasRecorrentes => Set<DespesaRecorrente>();
     public DbSet<Despesa> Despesas => Set<Despesa>();
+    public DbSet<TransferenciaPropria> TransferenciasProprias => Set<TransferenciaPropria>();
     public DbSet<MensagemOutbox> MensagensOutbox => Set<MensagemOutbox>();
 
     /// <summary>Lido pelo filtro a cada consulta: o EF troca o <c>this</c> da expressão pela instância corrente.</summary>

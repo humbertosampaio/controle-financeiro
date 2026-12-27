@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using Vogen;
 
@@ -21,4 +22,5 @@ namespace ControleFinanceiro.Infrastructure.Persistence.ValueConverters;
 [EfCoreConverter<IdConta>]
 [EfCoreConverter<IdTransacao>]
 [EfCoreConverter<IdImportacao>]
+[EfCoreConverter<IdTransferenciaPropria>]
 internal partial class VogenEfCoreConverters;

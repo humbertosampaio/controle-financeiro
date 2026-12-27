@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Tests.Shared;
@@ -91,5 +92,109 @@ public sealed class TransacaoContaTests
         TransacaoConta transacao = transacoes.SaidaDaConta(lancamento, "Pix enviado", contraparte: null);
 
         transacao.DescricaoEContraparteSemDocumentos.Should().Be((TextoNormalizado)"PIX ENVIADO");
+    }
+
+    [Theory]
+    [InlineUsuarioUnicoAutoData(-3)]
+    [InlineUsuarioUnicoAutoData(0)]
+    [InlineUsuarioUnicoAutoData(3)]
+    public void PodeSerTransferenciaPropriaPara_Quando_EntradaDeOutraContaEmDataProxima_Deve_SerVerdadeiro(
+        int diasDepois,
+        TransacoesDeTeste transacoes,
+        ContaBancaria outraConta,
+        LancamentoConta lancamento)
+    {
+        LancamentoConta saida = lancamento.SemCategoria().ComoSaida();
+        TransacaoConta entrada = transacoes.CopiarParaConta(outraConta).DaConta(saida.MontarEntradaTransferencia(diasDepois));
+
+        transacoes.DaConta(saida).PodeSerTransferenciaPropriaPara(entrada).Should().BeTrue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void PodeSerTransferenciaPropriaPara_Quando_EntradaNoAnoSeguinte_Deve_SerVerdadeiro(
+        TransacoesDeTeste transacoes,
+        ContaBancaria outraConta,
+        LancamentoConta lancamento)
+    {
+        DateOnly ultimoDiaAno = new(2025, 12, 31);
+        LancamentoConta saida = lancamento.NaContaComValor(ultimoDiaAno, lancamento.ComoSaida().Valor);
+        TransacaoConta entrada = transacoes.CopiarParaConta(outraConta).DaConta(saida.MontarEntradaTransferencia(diasDepois: 3));
+
+        transacoes.DaConta(saida).PodeSerTransferenciaPropriaPara(entrada).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineUsuarioUnicoAutoData(-4)]
+    [InlineUsuarioUnicoAutoData(4)]
+    public void PodeSerTransferenciaPropriaPara_Quando_ForaDaTolerancia_Deve_SerFalso(
+        int diasDepois,
+        TransacoesDeTeste transacoes,
+        ContaBancaria outraConta,
+        LancamentoConta lancamento)
+    {
+        LancamentoConta saida = lancamento.SemCategoria().ComoSaida();
+        TransacaoConta entrada = transacoes.CopiarParaConta(outraConta).DaConta(saida.MontarEntradaTransferencia(diasDepois));
+
+        transacoes.DaConta(saida).PodeSerTransferenciaPropriaPara(entrada).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void PodeSerTransferenciaPropriaPara_Quando_MesmaConta_Deve_SerFalso(TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    {
+        LancamentoConta saida = lancamento.SemCategoria().ComoSaida();
+        TransacaoConta entrada = transacoes.DaConta(saida.MontarEntradaTransferencia(diasDepois: 0));
+
+        transacoes.DaConta(saida).PodeSerTransferenciaPropriaPara(entrada).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void PodeSerTransferenciaPropriaPara_Quando_ValorDiferente_Deve_SerFalso(
+        TransacoesDeTeste transacoes,
+        ContaBancaria outraConta,
+        LancamentoConta lancamento)
+    {
+        LancamentoConta saida = lancamento.SemCategoria().ComoSaida();
+        decimal valorComUmCentavoAMais = decimal.Abs(saida.Valor) + 0.01m;
+        TransacaoConta entrada = transacoes
+            .CopiarParaConta(outraConta)
+            .DaConta(saida.NaContaComValor(saida.Data, valorComUmCentavoAMais));
+
+        transacoes.DaConta(saida).PodeSerTransferenciaPropriaPara(entrada).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void PodeSerTransferenciaPropriaPara_Quando_DuasSaidas_Deve_SerFalso(
+        TransacoesDeTeste transacoes,
+        ContaBancaria outraConta,
+        LancamentoConta lancamento)
+    {
+        LancamentoConta saida = lancamento.SemCategoria().ComoSaida();
+        TransacaoConta saidaOutraConta = transacoes.CopiarParaConta(outraConta).DaConta(saida);
+
+        transacoes.DaConta(saida).PodeSerTransferenciaPropriaPara(saidaOutraConta).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void PodeSerTransferenciaPropriaPara_Quando_DuasEntradas_Deve_SerFalso(
+        TransacoesDeTeste transacoes,
+        ContaBancaria outraConta,
+        LancamentoConta lancamento)
+    {
+        LancamentoConta entrada = lancamento.SemCategoria().ComoEntrada();
+        TransacaoConta entradaOutraConta = transacoes.CopiarParaConta(outraConta).DaConta(entrada);
+
+        transacoes.DaConta(entrada).PodeSerTransferenciaPropriaPara(entradaOutraConta).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void PodeSerTransferenciaPropriaPara_Quando_PontasInvertidas_Deve_SerFalso(
+        TransacoesDeTeste transacoes,
+        ContaBancaria outraConta,
+        LancamentoConta lancamento)
+    {
+        LancamentoConta saida = lancamento.SemCategoria().ComoSaida();
+        TransacaoConta entrada = transacoes.CopiarParaConta(outraConta).DaConta(saida.MontarEntradaTransferencia(diasDepois: 0));
+
+        entrada.PodeSerTransferenciaPropriaPara(transacoes.DaConta(saida)).Should().BeFalse();
     }
 }

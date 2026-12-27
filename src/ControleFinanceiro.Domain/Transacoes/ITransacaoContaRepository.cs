@@ -12,6 +12,9 @@ public interface ITransacaoContaRepository
     /// <returns>As transações adicionadas: as mesmas instâncias recebidas, na mesma ordem.</returns>
     Task<IReadOnlyList<TransacaoConta>> AdicionarNovasAsync(IEnumerable<TransacaoConta> transacoes, CancellationToken cancellationToken);
 
+    /// <summary>As transações de todas as contas, de qualquer data.</summary>
+    Task<IReadOnlyList<TransacaoConta>> ListarAsync(CancellationToken cancellationToken);
+
     /// <summary>As transações da conta gravadas no banco de dados com a data dentro do período.</summary>
     Task<IReadOnlyList<TransacaoConta>> ListarNoPeriodoAsync(IdConta idConta, Periodo periodo, CancellationToken cancellationToken);
 

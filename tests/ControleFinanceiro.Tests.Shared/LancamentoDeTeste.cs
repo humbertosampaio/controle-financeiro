@@ -121,6 +121,16 @@ public static class LancamentoDeTeste
         }
     }
 
+    extension(LancamentoConta lancamento)
+    {
+        /// <summary>
+        /// A entrada da transferência que a saída enviou, como o banco de destino a lança: o mesmo valor, de volta ao
+        /// positivo, tantos dias depois dela (negativo, antes).
+        /// </summary>
+        public LancamentoConta MontarEntradaTransferencia(int diasDepois) =>
+            lancamento.NaContaComValor(lancamento.Data.AddDays(diasDepois), decimal.Abs(lancamento.Valor));
+    }
+
     extension(LancamentoCartao lancamento)
     {
         /// <summary>

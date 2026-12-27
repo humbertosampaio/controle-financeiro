@@ -106,7 +106,7 @@ public sealed class ImportacaoFactoryTests
     }
 
     [Theory, DomainAutoData]
-    public void Registrar_Quando_Conta_Deve_FicarSemEventos(
+    public void Registrar_Quando_Conta_Deve_RegistrarExtratoContaImportadoEvent(
         ContaBancaria conta,
         Periodo periodo,
         byte lidas,
@@ -114,7 +114,7 @@ public sealed class ImportacaoFactoryTests
     {
         ImportacaoExtrato result = ImportacaoFactory.Registrar(conta, periodo, lidas, importadaEm);
 
-        result.Eventos.Should().BeEmpty();
+        result.Eventos.Should().Equal(new ExtratoContaImportadoEvent(conta.IdUsuario, result.Id, conta.Id));
     }
 
     [Theory, DomainAutoData]
