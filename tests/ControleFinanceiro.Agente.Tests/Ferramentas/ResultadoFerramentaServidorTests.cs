@@ -73,9 +73,32 @@ public sealed class ResultadoFerramentaServidorTests
         LerLista(json).Should().FailWith("A ferramenta listar_itens do servidor MCP falhou; veja o log do servidor.");
     }
 
-    private static Result<JsonArray> LerLista(string? json)
+    [Fact]
+    public void ConferirSucesso_Quando_ObjetoSemErro_Deve_TerSucesso()
     {
-        JsonObject? conteudo = json is null ? null : JsonNode.Parse(json)!.AsObject();
-        return ResultadoFerramentaServidor.LerLista("listar_itens", conteudo, "itens");
+        ConferirSucesso(Objeto).Should().Succeed();
     }
+
+    [Fact]
+    public void ConferirSucesso_Quando_EnvelopeDeErro_Deve_FalharComAMensagemDele()
+    {
+        ConferirSucesso("""{ "erro": { "mensagem": "O vínculo é ambíguo." } }""")
+            .Should().FailWith("A ferramenta gravar_item do servidor MCP devolveu erro: O vínculo é ambíguo.");
+    }
+
+    /// <summary>Sem o objeto, ou com um erro que não se lê, não dá para dizer que gravou.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("""{ "erro": "texto solto" }""")]
+    [InlineData("""{ "erro": {} }""")]
+    public void ConferirSucesso_Quando_SemObjetoOuComErroIlegivel_Deve_FalharComOTextoFixo(string? json)
+    {
+        ConferirSucesso(json).Should().FailWith("A ferramenta gravar_item do servidor MCP falhou; veja o log do servidor.");
+    }
+
+    private static Result<JsonArray> LerLista(string? json) => ResultadoFerramentaServidor.LerLista("listar_itens", LerConteudo(json), "itens");
+
+    private static Result ConferirSucesso(string? json) => ResultadoFerramentaServidor.ConferirSucesso("gravar_item", LerConteudo(json));
+
+    private static JsonObject? LerConteudo(string? json) => json is null ? null : JsonNode.Parse(json)!.AsObject();
 }

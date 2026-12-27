@@ -26,20 +26,24 @@ public sealed class ServidorConciliacao
         ConectarAsync(ambiente: new Dictionary<string, string?>(), cancellationToken);
 
     /// <summary>
+    /// Conecta ao servidor com a ferramenta que grava as sugestões sem perguntar, pela flag
+    /// <see cref="Features.VinculoAutomatico"/>, como variável de ambiente do processo. Só para a conciliação com limiar.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Sem a DLL, que a validação das opções já exige na partida.</exception>
+    public Task<McpClient> ConectarComVinculoAutomaticoAsync(CancellationToken cancellationToken) =>
+        ConectarAsync(LigarFeature(Features.VinculoAutomatico), cancellationToken);
+
+    /// <summary>
     /// Conecta ao servidor em modo de avaliação: só leitura, com os vínculos do usuário com as despesas previstas
     /// reabertos e o gabarito. A flag <see cref="Features.ModoAvaliacao"/> vai como variável de ambiente do processo, que
     /// herda o resto do ambiente.
     /// </summary>
     /// <exception cref="NotSupportedException">Sem a DLL, que a validação das opções já exige na partida.</exception>
-    public Task<McpClient> ConectarReabertoAsync(CancellationToken cancellationToken)
-    {
-        Dictionary<string, string?> ambiente = new()
-        {
-            [Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString,
-        };
+    public Task<McpClient> ConectarReabertoAsync(CancellationToken cancellationToken) =>
+        ConectarAsync(LigarFeature(Features.ModoAvaliacao), cancellationToken);
 
-        return ConectarAsync(ambiente, cancellationToken);
-    }
+    private static Dictionary<string, string?> LigarFeature(string feature) =>
+        new() { [Features.ObterVariavelAmbiente(feature)] = bool.TrueString };
 
     private async Task<McpClient> ConectarAsync(Dictionary<string, string?> ambiente, CancellationToken cancellationToken)
     {

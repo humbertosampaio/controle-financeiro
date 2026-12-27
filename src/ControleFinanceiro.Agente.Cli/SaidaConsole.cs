@@ -1,5 +1,6 @@
 using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
+using ControleFinanceiro.Agente.Vinculacao;
 using ControleFinanceiro.Domain.Sugestoes;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -8,9 +9,9 @@ using System.Text.Json.Nodes;
 namespace ControleFinanceiro.Agente.Cli;
 
 /// <summary>
-/// As linhas JSON da saída (JSON Lines): na conciliação, uma por sugestão aceita e o relato na última; na avaliação, uma
-/// por transação avaliada e os agregados na última, só com ids, resultados e números. O stdout é só delas; o log e os
-/// erros vão ao stderr.
+/// As linhas JSON da saída (JSON Lines): na conciliação, uma por sugestão aceita, uma por vínculo gravado e o relato na
+/// última; na avaliação, uma por transação avaliada e os agregados na última, só com ids, resultados e números. O stdout
+/// é só delas; o log e os erros vão ao stderr.
 /// </summary>
 public static class SaidaConsole
 {
@@ -24,6 +25,9 @@ public static class SaidaConsole
         public const string Criterios = "criterios";
         public const string Motivo = "motivo";
         public const string Aceitas = "aceitas";
+        public const string Vinculadas = "vinculadas";
+        public const string Pendentes = "pendentes";
+        public const string Falha = "falha";
         public const string SemSugestao = "semSugestao";
         public const string NaoAvaliadas = "naoAvaliadas";
         public const string TokensEntrada = "tokensEntrada";
@@ -51,6 +55,7 @@ public static class SaidaConsole
     public static class Tipos
     {
         public const string Sugestao = "sugestao";
+        public const string Vinculo = "vinculo";
         public const string Relato = "relato";
         public const string TransacaoAvaliada = "transacaoAvaliada";
         public const string Avaliacao = "avaliacao";
@@ -78,8 +83,30 @@ public static class SaidaConsole
         return linha.ToJsonString(_opcoes);
     }
 
-    public static string Linha(RelatoConciliacao relato)
+    public static string Linha(VinculoAutomaticoGravado vinculo)
     {
+        JsonObject linha = new()
+        {
+            [Campos.Tipo] = Tipos.Vinculo,
+            [Campos.IdTransacao] = vinculo.IdTransacao.Value,
+            [Campos.IdDespesa] = vinculo.IdDespesa.Value,
+            [Campos.Confianca] = vinculo.Confianca.Name,
+        };
+
+        return linha.ToJsonString(_opcoes);
+    }
+
+    public static string Linha(ResultadoConciliacao resultado)
+    {
+        RelatoConciliacao relato = resultado.Relato;
+        JsonNode[] pendentes = resultado.Vinculacao.Pendentes
+            .Select(pendente => (JsonNode)new JsonObject
+            {
+                [Campos.IdTransacao] = pendente.Sugestao.IdTransacao.Value,
+                [Campos.IdDespesa] = pendente.Sugestao.IdDespesa.Value,
+                [Campos.Falha] = pendente.Falha,
+            })
+            .ToArray();
         JsonNode[] semSugestao = relato.SemSugestao
             .Select(transacao => (JsonNode)new JsonObject
             {
@@ -92,6 +119,8 @@ public static class SaidaConsole
         {
             [Campos.Tipo] = Tipos.Relato,
             [Campos.Aceitas] = relato.Aceitas.Count,
+            [Campos.Vinculadas] = resultado.Vinculacao.Gravados.Count,
+            [Campos.Pendentes] = new JsonArray(pendentes),
             [Campos.SemSugestao] = new JsonArray(semSugestao),
             [Campos.NaoAvaliadas] = new JsonArray(relato.NaoAvaliadas.Select(id => (JsonNode)id.Value).ToArray()),
             [Campos.TokensEntrada] = relato.Uso.Entrada,

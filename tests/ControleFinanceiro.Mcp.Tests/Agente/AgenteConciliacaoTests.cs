@@ -3,6 +3,9 @@ using ControleFinanceiro.Agente;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Ferramentas;
 using ControleFinanceiro.Agente.Options;
+using ControleFinanceiro.Agente.Servidor;
+using ControleFinanceiro.Agente.Vinculacao;
+using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Domain.Despesas;
@@ -20,6 +23,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
@@ -44,7 +48,9 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     private readonly ServidorMcpFixture _servidor;
     private readonly VinculoDeTeste _vinculo;
     private readonly PagamentoFaturaDeTeste _fatura;
+    private readonly BancoDeTeste _banco;
     private readonly IDestinoSugestoes _destinoSugestoes = Substitute.For<IDestinoSugestoes>();
+    private readonly IDestinoVinculos _destinoVinculos = Substitute.For<IDestinoVinculos>();
     private readonly List<ChatMessage[]> _enviadas = [];
     private readonly List<ChatOptions?> _opcoesEnviadas = [];
 
@@ -53,6 +59,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         _servidor = servidor;
         _vinculo = new VinculoDeTeste(servidor);
         _fatura = new PagamentoFaturaDeTeste(servidor);
+        _banco = new BancoDeTeste(servidor);
     }
 
     public Task InitializeAsync() => _servidor.ResetarBancoAsync();
@@ -66,10 +73,10 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         Result<RelatoConciliacao> result = await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa));
 
-        SugestaoVinculo aceita = result.Should().Succeed().Which.Aceitas.Should().ContainSingle().Which;
-        aceita.IdTransacao.Should().Be(saida.Id);
-        aceita.IdDespesa.Should().Be(despesa.Id);
-        await _destinoSugestoes.Received(1).EntregarAsync(aceita, Arg.Any<CancellationToken>());
+        SugestaoVinculo sugestaoAceita = result.Should().Succeed().Which.Aceitas.Should().ContainSingle().Which;
+        sugestaoAceita.IdTransacao.Should().Be(saida.Id);
+        sugestaoAceita.IdDespesa.Should().Be(despesa.Id);
+        await _destinoSugestoes.Received(1).EntregarAsync(sugestaoAceita, Arg.Any<CancellationToken>());
     }
 
     [Theory, DomainAutoData]
@@ -305,6 +312,151 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         result.Should().Succeed().Which.Uso.Should().Be(new UsoTokens(Entrada: 30, Saida: 3));
     }
 
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_SugestaoAcimaDoLimiar_Deve_GravarOVinculoComORegistro(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarParUnicoAsync(fixture);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            saida.Data,
+            MontarRoteiroSugestao(saida, despesa, NivelConfianca.Alta),
+            NivelConfianca.Media.Name);
+
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        VinculoAutomaticoGravado vinculo = new(saida.Id, despesa.Id, NivelConfianca.Alta);
+        vinculacao.Gravados.Should().Equal(vinculo);
+        vinculacao.Pendentes.Should().BeEmpty();
+        await _destinoVinculos.Received(1).EntregarAsync(vinculo);
+        VinculoAutomatico registro = (await _banco.LerDespesaAsync(despesa)).VinculosAutomaticos.Should().ContainSingle().Which;
+        registro.IdTransacao.Should().Be(saida.Id);
+        registro.Confianca.Should().Be(NivelConfianca.Alta);
+        registro.Criterios.Itens.Should().Equal(CriterioSugestao.AliasExtrato, CriterioSugestao.Valor);
+    }
+
+    /// <summary>O modo de avaliação vence a flag que o agente liga: o servidor sobe sem a ferramenta, como o publicado antes dela.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorSemAFerramentaQueGrava_Deve_FalharSemChamarOModelo(MesReferencia mes)
+    {
+        Dictionary<string, string?> ambienteServidor = ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id);
+        ambienteServidor[Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString;
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            mes,
+            [Concluindo()],
+            NivelConfianca.Alta.Name,
+            ambienteServidor: ambienteServidor);
+
+        result.Should().FailWith("O servidor MCP não anuncia a ferramenta vincular_automaticamente. Publique o servidor com pwsh scripts/PublicarMcp.ps1.");
+        _enviadas.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_SugestaoAbaixoDoLimiar_Deve_DeixarPendenteSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarParUnicoAsync(fixture);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            saida.Data,
+            MontarRoteiroSugestao(saida, despesa, NivelConfianca.Media),
+            NivelConfianca.Alta.Name);
+
+        await DeveTerFicadoPendenteAsync(result, saida, despesa);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_SemLimiar_Deve_DeixarPendenteSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarParUnicoAsync(fixture);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa), limiar: null);
+
+        await DeveTerFicadoPendenteAsync(result, saida, despesa);
+    }
+
+    /// <summary>A sugestão foi aceita antes de a conversa passar do máximo de idas: mesmo assim, nada é gravado.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ConversaFalhaDepoisDaSugestao_Deve_NaoGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarParUnicoAsync(fixture);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            saida.Data,
+            MontarRoteiroSugestao(saida, despesa),
+            NivelConfianca.Alta.Name,
+            maximoIteracoes: 2);
+
+        result.Should().Fail();
+        await _destinoSugestoes.ReceivedWithAnyArgs(1).EntregarAsync(default!, default);
+        await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    /// <summary>A primeira sugestão não passa da trava do servidor, porque o texto da saída não identifica o beneficiário.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorRecusaUmaGravacao_Deve_DeixalaPendenteEGravarAOutra(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao[] saidas, Despesa[] despesas) = await GravarDuasSaidasEDespesasAsync(fixture, mes);
+        (Despesa despesaRecusada, Despesa despesaGravada) = (despesas[0], despesas[1]);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saidas[1], despesaGravada);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(mes, MontarRoteiroDuasSugestoes(mes, saidas, despesas), NivelConfianca.Alta.Name);
+
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        vinculacao.Gravados.Should().ContainSingle().Which.IdTransacao.Should().Be(saidas[1].Id);
+        SugestaoPendente pendente = vinculacao.Pendentes.Should().ContainSingle().Which;
+        pendente.Sugestao.IdTransacao.Should().Be(saidas[0].Id);
+        pendente.Falha.Should().StartWith("A ferramenta vincular_automaticamente do servidor MCP devolveu erro: O texto da transação não identifica o beneficiário");
+        await DeveContinuarSemVinculoAsync(despesaRecusada, saidas[0]);
+        (await _banco.LerDespesaAsync(despesaGravada)).VinculoEhAutomatico(saidas[1].Id).Should().BeTrue();
+    }
+
+    /// <summary>O destino falha na primeira entrega: ela só vem antes da segunda gravação se cada vínculo é entregue assim que gravado.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_EntregaDoPrimeiroVinculoFalha_Deve_NaoGravarOSegundo(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao[] saidas, Despesa[] despesas) = await GravarDuasSaidasEDespesasAsync(fixture, mes);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saidas[0], despesas[0]);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saidas[1], despesas[1]);
+        _destinoVinculos.EntregarAsync(Arg.Any<VinculoAutomaticoGravado>()).ThrowsAsync<IOException>();
+
+        Func<Task> conciliar = () => ConciliarComLimiarAsync(mes, MontarRoteiroDuasSugestoes(mes, saidas, despesas), NivelConfianca.Alta.Name);
+
+        await conciliar.Should().ThrowExactlyAsync<IOException>();
+        (await _banco.LerDespesaAsync(despesas[0])).VinculoEhAutomatico(saidas[0].Id).Should().BeTrue();
+        await DeveContinuarSemVinculoAsync(despesas[1], saidas[1]);
+    }
+
+    /// <summary>O servidor caiu depois da conversa: cada gravação falha sem lançar, e todas ficam pendentes.</summary>
+    [Theory, DomainAutoData]
+    public async Task VincularAsync_Quando_ServidorEncerrado_Deve_DeixarTodasPendentesComAFalha(Fixture fixture)
+    {
+        fixture.Inject(NivelConfianca.Alta);
+        SugestaoVinculo[] sugestoes = fixture.CreateMany<SugestaoVinculo>().ToArray();
+        FerramentasVinculacao ferramentas;
+        await using (McpClient cliente = await _servidor.IniciarClienteComFeaturesAsync(Features.VinculoAutomatico))
+            ferramentas = new FerramentasVinculacao(FerramentasPermitidas.SelecionarVinculoAutomatico(await cliente.ListToolsAsync()).Value);
+
+        VinculacaoSugestoes vinculacao = await new VinculadorSugestoes(_destinoVinculos)
+            .VincularAsync(sugestoes, NivelConfianca.Alta, ferramentas, CancellationToken.None);
+
+        vinculacao.Gravados.Should().BeEmpty();
+        vinculacao.Pendentes.Select(pendente => pendente.Sugestao).Should().Equal(sugestoes);
+        vinculacao.Pendentes.Should().AllSatisfy(pendente => pendente.Falha.Should().MatchRegex(
+            @"^A chamada da ferramenta vincular_automaticamente ao servidor MCP falhou \(\w+\); veja o log do servidor\.$"));
+        await _destinoVinculos.DidNotReceiveWithAnyArgs().EntregarAsync(default!);
+    }
+
+    /// <summary>Sem limiar, o agente não liga a flag, e o servidor que ele sobe nem tem a ferramenta que grava.</summary>
+    [Fact]
+    public async Task ConectarAsync_Deve_SubirOServidorSemAFerramentaQueGrava()
+    {
+        await using ServiceProvider servicos = MontarAgente(Substitute.For<IChatClient>());
+        using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
+
+        await using McpClient cliente = await servicos.GetRequiredService<ServidorConciliacao>().ConectarAsync(CancellationToken.None);
+
+        (await cliente.ListToolsAsync()).Select(ferramenta => ferramenta.Name).Should().NotContain(Tools.VincularAutomaticamente);
+    }
+
     /// <summary>A partida do host barra a configuração inválida, com a chave da configuração na falha e sem o valor.</summary>
     [Fact]
     public async Task AddAgente_Quando_SemChaveAnthropic_Deve_ImpedirAPartida()
@@ -326,18 +478,55 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         return (saida, despesa);
     }
 
+    /// <summary>Duas saídas da conta, com textos diferentes, e duas despesas Pix pendentes no mês delas.</summary>
+    private async Task<(Transacao[] Saidas, Despesa[] Despesas)> GravarDuasSaidasEDespesasAsync(Fixture fixture, MesReferencia mes)
+    {
+        Despesa[] despesas = [await _vinculo.GravarDespesaAsync(fixture, mes), await _vinculo.GravarDespesaAsync(fixture, mes)];
+        IReadOnlyList<TransacaoConta> saidas = await _vinculo.GravarExtratoAsync(
+            fixture,
+            [
+                fixture.Create<LancamentoConta>().NaContaComValor(mes.Inicio, valor: -100m),
+                fixture.Create<LancamentoConta>().NaContaComValor(mes.Inicio, valor: -200m),
+            ]);
+
+        return (saidas.ToArray<Transacao>(), despesas);
+    }
+
     /// <summary>
-    /// O agente concilia o <paramref name="mes"/> com o modelo seguindo o <paramref name="roteiro"/>. A partida valida as
-    /// opções, como no host.
+    /// A saída e a despesa do mesmo mês, com o texto da saída identificando o beneficiário: o par que o servidor vincula sem
+    /// perguntar.
     /// </summary>
+    private async Task<(Transacao Saida, Despesa Despesa)> GravarParUnicoAsync(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saida, despesa);
+        return (saida, despesa);
+    }
+
+    /// <summary>O relato da conversa de uma conciliação sem limiar.</summary>
     /// <param name="ambienteServidor">O ambiente do servidor que o agente sobe, ou nulo para o do usuário da fixture.</param>
-    private async Task<Result<RelatoConciliacao>> ConciliarAsync(
+    private Task<Result<RelatoConciliacao>> ConciliarAsync(
         MesReferencia mes,
         ChatResponse[] roteiro,
         int? maximoIteracoes = null,
         Dictionary<string, string?>? ambienteServidor = null)
     {
-        await using ServiceProvider servicos = MontarAgente(MontarModelo(roteiro), maximoIteracoes: maximoIteracoes);
+        return ConciliarComLimiarAsync(mes, roteiro, limiar: null, maximoIteracoes, ambienteServidor).Map(resultado => resultado.Relato);
+    }
+
+    /// <summary>
+    /// O agente concilia o <paramref name="mes"/> com o modelo seguindo o <paramref name="roteiro"/>. A partida valida as
+    /// opções, como no host.
+    /// </summary>
+    /// <param name="ambienteServidor">O ambiente do servidor que o agente sobe, ou nulo para o do usuário da fixture.</param>
+    private async Task<Result<ResultadoConciliacao>> ConciliarComLimiarAsync(
+        MesReferencia mes,
+        ChatResponse[] roteiro,
+        string? limiar,
+        int? maximoIteracoes = null,
+        Dictionary<string, string?>? ambienteServidor = null)
+    {
+        await using ServiceProvider servicos = MontarAgente(MontarModelo(roteiro), maximoIteracoes: maximoIteracoes, limiar: limiar);
         await servicos.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
 
         using AmbienteProcesso ambiente = new(
@@ -381,7 +570,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     }
 
     /// <summary>O modelo lista as duas, sugere a despesa para a transação e conclui, no mês da transação.</summary>
-    private static ChatResponse[] MontarRoteiroSugestao(Transacao transacao, Despesa despesa)
+    private static ChatResponse[] MontarRoteiroSugestao(Transacao transacao, Despesa despesa, NivelConfianca? confianca = null)
     {
         return
         [
@@ -389,7 +578,20 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             Chamando(new FunctionCallContent(
                 "3",
                 RegistrarSugestaoFerramenta.NomeRegistrarSugestao,
-                MontarArgumentosSugestao(transacao.Id.Value, despesa.Id.Value))),
+                MontarArgumentosSugestao(transacao.Id.Value, despesa.Id.Value, confianca))),
+            Concluindo(),
+        ];
+    }
+
+    /// <summary>O modelo lista as duas, sugere para cada saída a despesa da mesma posição, com confiança alta, e conclui.</summary>
+    private static ChatResponse[] MontarRoteiroDuasSugestoes(MesReferencia mes, Transacao[] saidas, Despesa[] despesas)
+    {
+        return
+        [
+            ListandoOutroMes(mes),
+            Chamando(
+                new FunctionCallContent("3", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, MontarArgumentosSugestao(saidas[0].Id.Value, despesas[0].Id.Value)),
+                new FunctionCallContent("4", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, MontarArgumentosSugestao(saidas[1].Id.Value, despesas[1].Id.Value))),
             Concluindo(),
         ];
     }
@@ -416,11 +618,12 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     /// O container do host, com a configuração do <c>appsettings.json</c> dele trocada pela do teste: a DLL do servidor da
     /// fixture e uma chave fictícia, que o modelo roteirizado nunca manda a lugar nenhum.
     /// </summary>
-    private ServiceProvider MontarAgente(IChatClient modelo, string? chaveAnthropic = ChaveFicticia, int? maximoIteracoes = null)
+    private ServiceProvider MontarAgente(IChatClient modelo, string? chaveAnthropic = ChaveFicticia, int? maximoIteracoes = null, string? limiar = null)
     {
         Dictionary<string, string?> configuracao = new()
         {
             [$"{AgenteOptions.Secao}:{nameof(AgenteOptions.Modelo)}"] = "modelo",
+            [$"{AgenteOptions.Secao}:{nameof(AgenteOptions.LimiarVinculoAutomatico)}"] = limiar,
             [$"{ServidorMcpOptions.Secao}:{nameof(ServidorMcpOptions.CaminhoDll)}"] = ServidorMcpFixture.DllServidor,
             [$"{AnthropicOptions.Secao}:{nameof(AnthropicOptions.ApiKey)}"] = chaveAnthropic,
         };
@@ -432,6 +635,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(configuracao).Build())
             .AddAgente()
             .AddSingleton(_destinoSugestoes)
+            .AddSingleton(_destinoVinculos)
             .Replace(ServiceDescriptor.Singleton(modelo));
 
         return servicos.BuildServiceProvider();
@@ -443,6 +647,23 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         JsonNode registro = LerRegistroDevolvido();
         JsonNode.DeepEquals(registro, JsonNode.Parse("""{"aceita":false,"recusa":"VinculoIncompativel"}""")).Should().BeTrue(registro.ToJsonString());
         await _destinoSugestoes.DidNotReceiveWithAnyArgs().EntregarAsync(default!, default);
+    }
+
+    /// <summary>A única sugestão ficou pendente sem que se tentasse gravá-la, e a despesa segue sem vínculo.</summary>
+    private async Task DeveTerFicadoPendenteAsync(Result<ResultadoConciliacao> result, Transacao saida, Despesa despesa)
+    {
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        vinculacao.Gravados.Should().BeEmpty();
+        SugestaoPendente pendente = vinculacao.Pendentes.Should().ContainSingle().Which;
+        pendente.Sugestao.IdTransacao.Should().Be(saida.Id);
+        pendente.Falha.Should().BeNull();
+        await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    private async Task DeveContinuarSemVinculoAsync(Despesa despesa, Transacao saida)
+    {
+        (await _banco.LerDespesaAsync(despesa)).UsaTransacao(saida.Id).Should().BeFalse();
+        await _destinoVinculos.DidNotReceive().EntregarAsync(Arg.Is<VinculoAutomaticoGravado>(vinculo => vinculo.IdDespesa == despesa.Id));
     }
 
     /// <summary>Os resultados de ferramenta que voltaram ao modelo, na última ida, que leva a conversa inteira.</summary>
@@ -474,15 +695,16 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
     private static ChatResponse Concluindo() => new(new ChatMessage(ChatRole.Assistant, "Concluído"));
 
-    /// <summary>Os argumentos de uma sugestão de confiança alta, com o <paramref name="idTransacao"/> como o modelo o mandar.</summary>
-    private static Dictionary<string, object?> MontarArgumentosSugestao(object idTransacao, Guid idDespesa)
+    /// <summary>Os argumentos de uma sugestão, com o <paramref name="idTransacao"/> como o modelo o mandar.</summary>
+    /// <param name="confianca">A confiança da sugestão, ou nulo para a alta.</param>
+    private static Dictionary<string, object?> MontarArgumentosSugestao(object idTransacao, Guid idDespesa, NivelConfianca? confianca = null)
     {
         return new Dictionary<string, object?>
         {
             [Tools.Parametros.IdTransacao] = idTransacao,
             [Tools.Parametros.IdDespesa] = idDespesa,
-            ["confianca"] = NivelConfianca.Alta.Name,
-            ["criterios"] = new[] { CriterioSugestao.Valor.Name },
+            ["confianca"] = (confianca ?? NivelConfianca.Alta).Name,
+            ["criterios"] = new[] { CriterioSugestao.AliasExtrato.Name, CriterioSugestao.Valor.Name },
             ["motivo"] = "O valor bate.",
         };
     }

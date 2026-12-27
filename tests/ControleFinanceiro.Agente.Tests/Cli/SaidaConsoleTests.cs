@@ -2,6 +2,7 @@ using AutoFixture;
 using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Cli;
 using ControleFinanceiro.Agente.Conversa;
+using ControleFinanceiro.Agente.Vinculacao;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
@@ -56,20 +57,47 @@ public sealed class SaidaConsoleTests
     }
 
     [Theory, DomainAutoData]
+    public void Linha_Quando_VinculoAutomaticoGravado_Deve_EscreverOsIdsEAConfianca(VinculoAutomaticoGravado vinculo)
+    {
+        string linha = SaidaConsole.Linha(vinculo);
+
+        JsonNode esperado = JsonNode.Parse($$"""
+            {
+              "tipo": "vinculo",
+              "idTransacao": "{{vinculo.IdTransacao}}",
+              "idDespesa": "{{vinculo.IdDespesa}}",
+              "confianca": "{{vinculo.Confianca.Name}}"
+            }
+            """)!;
+        JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
+    }
+
+    /// <summary>Das pendentes, a que o servidor recusou traz o motivo, e a que ficou abaixo do limiar, nulo.</summary>
+    [Theory, DomainAutoData]
     public void Linha_Quando_Relato_Deve_EscreverOsCamposDoRelato(
         SugestaoVinculo[] aceitas,
+        VinculoAutomaticoGravado vinculoGravado,
+        SugestaoVinculo sugestaoRecusada,
+        SugestaoVinculo sugestaoAbaixoLimiar,
         TransacaoSemSugestao semSugestao,
         IdTransacao naoAvaliada,
         UsoTokens uso)
     {
-        RelatoConciliacao relato = new(aceitas, [semSugestao], [naoAvaliada], uso);
+        ResultadoConciliacao resultado = new(
+            new RelatoConciliacao(aceitas, [semSugestao], [naoAvaliada], uso),
+            new VinculacaoSugestoes([vinculoGravado], [new SugestaoPendente(sugestaoRecusada, "O vínculo é ambíguo."), new SugestaoPendente(sugestaoAbaixoLimiar, Falha: null)]));
 
-        string linha = SaidaConsole.Linha(relato);
+        string linha = SaidaConsole.Linha(resultado);
 
         JsonNode esperado = JsonNode.Parse($$"""
             {
               "tipo": "relato",
               "aceitas": {{aceitas.Length}},
+              "vinculadas": 1,
+              "pendentes": [
+                { "idTransacao": "{{sugestaoRecusada.IdTransacao}}", "idDespesa": "{{sugestaoRecusada.IdDespesa}}", "falha": "O vínculo é ambíguo." },
+                { "idTransacao": "{{sugestaoAbaixoLimiar.IdTransacao}}", "idDespesa": "{{sugestaoAbaixoLimiar.IdDespesa}}", "falha": null }
+              ],
               "semSugestao": [{ "idTransacao": "{{semSugestao.IdTransacao}}", "motivo": "{{semSugestao.Motivo}}" }],
               "naoAvaliadas": ["{{naoAvaliada}}"],
               "tokensEntrada": {{uso.Entrada}},
@@ -85,12 +113,14 @@ public sealed class SaidaConsoleTests
     {
         RelatoConciliacao relato = new(Aceitas: [], SemSugestao: [], NaoAvaliadas: [], new UsoTokens(Entrada: 0, Saida: 0));
 
-        string linha = SaidaConsole.Linha(relato);
+        string linha = SaidaConsole.Linha(new ResultadoConciliacao(relato, VinculacaoSugestoes.DeixarPendentes(relato.Aceitas)));
 
         JsonNode esperado = JsonNode.Parse("""
             {
               "tipo": "relato",
               "aceitas": 0,
+              "vinculadas": 0,
+              "pendentes": [],
               "semSugestao": [],
               "naoAvaliadas": [],
               "tokensEntrada": 0,

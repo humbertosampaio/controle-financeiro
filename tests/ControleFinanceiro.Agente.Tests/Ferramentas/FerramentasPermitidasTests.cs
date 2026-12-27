@@ -3,6 +3,7 @@ using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Ferramentas;
 using ControleFinanceiro.Application.IA;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.AI;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -113,6 +114,43 @@ public sealed class FerramentasPermitidasTests
         Result<FerramentasAvaliacao> result = FerramentasPermitidas.SelecionarParaAvaliacao(anunciadas);
 
         result.Should().FailWith("O servidor MCP não anuncia a ferramenta listar_vinculos_confirmados como só leitura.");
+    }
+
+    [Fact]
+    public void SelecionarVinculoAutomatico_Quando_Anunciada_Deve_DevolverAFerramentaQueGrava()
+    {
+        McpClientTool[] anunciadas = [ApenasLeitura(Tools.PreverVinculo), Ferramenta(Tools.VincularAutomaticamente, somenteLeitura: false)];
+
+        Result<AIFunction> result = FerramentasPermitidas.SelecionarVinculoAutomatico(anunciadas);
+
+        result.Should().Succeed().Which.Name.Should().Be(Tools.VincularAutomaticamente);
+    }
+
+    /// <summary>O servidor publicado antes da ferramenta: a falha diz o que fazer.</summary>
+    [Fact]
+    public void SelecionarVinculoAutomatico_Quando_NaoAnunciada_Deve_Falhar()
+    {
+        Result<AIFunction> result = FerramentasPermitidas.SelecionarVinculoAutomatico([ApenasLeitura(Tools.PreverVinculo)]);
+
+        result.Should().FailWith(
+            "O servidor MCP não anuncia a ferramenta vincular_automaticamente. Publique o servidor com pwsh scripts/PublicarMcp.ps1.");
+    }
+
+    [Fact]
+    public void Selecionar_Quando_ServidorAnunciaAQueGrava_Deve_DeixalaDeForaDasDaConversa()
+    {
+        McpClientTool[] anunciadas =
+        [
+            ApenasLeitura(Tools.ListarTransacoesSemVinculo),
+            ApenasLeitura(Tools.ListarDespesasPendentes),
+            ApenasLeitura(Tools.PreverVinculo),
+            Ferramenta(Tools.VincularAutomaticamente, somenteLeitura: false),
+        ];
+
+        Result<FerramentasConciliacao> result = FerramentasPermitidas.Selecionar(anunciadas);
+
+        result.Should().Succeed().Which.Leitura.Select(ferramenta => ferramenta.Name)
+            .Should().Equal(Tools.ListarTransacoesSemVinculo, Tools.ListarDespesasPendentes);
     }
 
     private McpClientTool ApenasLeitura(string nome) => Ferramenta(nome, somenteLeitura: true);

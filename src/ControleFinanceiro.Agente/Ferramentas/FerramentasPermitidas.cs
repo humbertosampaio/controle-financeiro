@@ -2,13 +2,15 @@ using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Application.IA;
 using CSharpFunctionalExtensions;
+using Microsoft.Extensions.AI;
 using ModelContextProtocol.Client;
 
 namespace ControleFinanceiro.Agente.Ferramentas;
 
 /// <summary>
 /// A lista fechada das ferramentas do servidor que o agente usa: as duas listagens, que o modelo recebe, a prévia do
-/// vínculo e, na avaliação, o gabarito, que só o agente chama. Todas são de leitura; nenhuma <c>confirmar_*</c> entra.
+/// vínculo e, na avaliação, o gabarito, que só o agente chama. Todas são de leitura; nenhuma <c>confirmar_*</c> entra. A
+/// única que grava, <see cref="VinculoAutomatico"/>, tem seleção à parte e nunca chega à conversa.
 /// </summary>
 public static class FerramentasPermitidas
 {
@@ -18,6 +20,9 @@ public static class FerramentasPermitidas
 
     /// <summary>O gabarito da avaliação: só o agente o chama, e ele nunca entra na <see cref="Leitura"/>.</summary>
     public const string Gabarito = Tools.ListarVinculosConfirmados;
+
+    /// <summary>A que grava a sugestão sem perguntar: só o código do agente a chama, depois da conversa.</summary>
+    public const string VinculoAutomatico = Tools.VincularAutomaticamente;
 
     /// <summary>
     /// Das ferramentas que o servidor anuncia, só as da lista. Falha quando uma delas falta ou não vem marcada como só
@@ -40,12 +45,27 @@ public static class FerramentasPermitidas
             .Map(() => new FerramentasAvaliacao(Conciliacao(porNome), porNome[Gabarito]));
     }
 
+    /// <summary>
+    /// A ferramenta que grava as sugestões, do servidor iniciado com o vínculo automático. Falha quando ele não a anuncia,
+    /// como o publicado antes de ela existir.
+    /// </summary>
+    public static Result<AIFunction> SelecionarVinculoAutomatico(IEnumerable<McpClientTool> anunciadas)
+    {
+        McpClientTool? ferramenta = anunciadas.FirstOrDefault(anunciada => anunciada.Name == VinculoAutomatico);
+
+        return ferramenta is null
+            ? Result.Failure<AIFunction>($"{DescreverNaoAnunciada(VinculoAutomatico)} Publique o servidor com pwsh scripts/PublicarMcp.ps1.")
+            : ferramenta;
+    }
+
+    private static string DescreverNaoAnunciada(string nome) => $"O servidor MCP não anuncia a ferramenta {nome}.";
+
     private static Result Conferir(Dictionary<string, McpClientTool> porNome, IEnumerable<string> nomes)
     {
         foreach (string nome in nomes)
         {
             if (!porNome.TryGetValue(nome, out McpClientTool? ferramenta))
-                return Result.Failure($"O servidor MCP não anuncia a ferramenta {nome}.");
+                return Result.Failure(DescreverNaoAnunciada(nome));
             if (ferramenta.ProtocolTool.Annotations?.ReadOnlyHint != true)
                 return Result.Failure($"O servidor MCP não anuncia a ferramenta {nome} como só leitura.");
         }

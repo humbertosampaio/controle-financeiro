@@ -1,7 +1,7 @@
 using ControleFinanceiro.Agente;
 using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Cli;
-using ControleFinanceiro.Agente.Conversa;
+using ControleFinanceiro.Agente.Vinculacao;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Observabilidade;
@@ -53,7 +53,8 @@ try
 {
     builder.Services
         .AddAgente()
-        .AddTransient<IDestinoSugestoes, DestinoSugestoesConsole>();
+        .AddTransient<IDestinoSugestoes, DestinoSugestoesConsole>()
+        .AddTransient<IDestinoVinculos, DestinoVinculosConsole>();
 
     using IHost host = builder.Build();
     using CancellationTokenSource cancelamento = new();
@@ -112,14 +113,14 @@ static string[] FalhasConfiguracao(Exception excecao)
         .ToArray();
 }
 
-// As sugestões saem durante a conversa, pelo destino do console; aqui, só o relato.
+// As sugestões saem durante a conversa, e os vínculos, quando gravados, pelos destinos do console; aqui, só o relato.
 static async Task<Result<IReadOnlyList<string>>> ConciliarAsync(IServiceProvider servicos, MesReferencia mes, CancellationToken cancellationToken)
 {
-    Result<RelatoConciliacao> relato = await servicos
+    Result<ResultadoConciliacao> resultado = await servicos
         .GetRequiredService<AgenteConciliacao>()
         .ConciliarAsync(mes, cancellationToken);
 
-    return relato.Map(r => (IReadOnlyList<string>)[SaidaConsole.Linha(r)]);
+    return resultado.Map(r => (IReadOnlyList<string>)[SaidaConsole.Linha(r)]);
 }
 
 static async Task<Result<IReadOnlyList<string>>> AvaliarAsync(IServiceProvider servicos, MesReferencia mes, CancellationToken cancellationToken)
