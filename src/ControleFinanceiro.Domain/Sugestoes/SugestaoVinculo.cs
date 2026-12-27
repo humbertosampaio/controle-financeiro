@@ -30,6 +30,9 @@ public sealed class SugestaoVinculo : ValueObject
         Motivo = motivo;
     }
 
+    /// <summary>Verdadeiro quando a confiança da sugestão é o <paramref name="limiar"/> ou um nível acima dele.</summary>
+    public bool Atinge(NivelConfianca limiar) => Confianca.Atinge(limiar);
+
     protected override IEnumerable<object?> GetEqualityComponents()
     {
         yield return IdTransacao;
