@@ -30,7 +30,7 @@ public sealed class VinculadorSugestoes
         FerramentasVinculacao ferramentas,
         CancellationToken cancellationToken)
     {
-        List<VinculoAutomaticoGravado> gravados = [];
+        List<VinculoAutomaticoGravado> vinculosAutomaticos = [];
         List<SugestaoPendente> pendentes = [];
         foreach (SugestaoVinculo sugestao in sugestoes)
         {
@@ -49,11 +49,11 @@ public sealed class VinculadorSugestoes
             }
 
             VinculoAutomaticoGravado vinculo = new(sugestao.IdTransacao, sugestao.IdDespesa, sugestao.Confianca);
-            gravados.Add(vinculo);
+            vinculosAutomaticos.Add(vinculo);
             await _destinoVinculos.EntregarAsync(vinculo);
         }
 
-        return new VinculacaoSugestoes(gravados, pendentes);
+        return new VinculacaoSugestoes(vinculosAutomaticos, pendentes);
     }
 
     /// <summary>A confiança e os critérios vão pelo nome exato do domínio, que é o que o servidor aceita.</summary>

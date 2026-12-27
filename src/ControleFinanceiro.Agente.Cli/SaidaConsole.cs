@@ -124,7 +124,7 @@ public static class SaidaConsole
         {
             [Campos.Tipo] = Tipos.Relato,
             [Campos.Aceitas] = relato.Aceitas.Count,
-            [Campos.Vinculadas] = resultado.Vinculacao.Gravados.Count,
+            [Campos.Vinculadas] = resultado.Vinculacao.VinculosAutomaticos.Count,
             [Campos.Pendentes] = new JsonArray(pendentes),
             [Campos.SemSugestao] = new JsonArray(semSugestao),
             [Campos.NaoAvaliadas] = new JsonArray(relato.NaoAvaliadas.Select(id => (JsonNode)id.Value).ToArray()),

@@ -337,7 +337,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
         VinculoAutomaticoGravado vinculo = new(saida.Id, despesa.Id, NivelConfianca.Alta);
-        vinculacao.Gravados.Should().Equal(vinculo);
+        vinculacao.VinculosAutomaticos.Should().Equal(vinculo);
         vinculacao.Pendentes.Should().BeEmpty();
         await _destinoVinculos.Received(1).EntregarAsync(vinculo);
         VinculoAutomatico registro = (await _banco.LerDespesaAsync(despesa)).VinculosAutomaticos.Should().ContainSingle().Which;
@@ -444,7 +444,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(mes, MontarRoteiroDuasSugestoes(mes, saidas, despesas), NivelConfianca.Alta.Name);
 
         VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
-        vinculacao.Gravados.Should().ContainSingle().Which.IdTransacao.Should().Be(saidas[1].Id);
+        vinculacao.VinculosAutomaticos.Should().ContainSingle().Which.IdTransacao.Should().Be(saidas[1].Id);
         SugestaoPendente pendente = vinculacao.Pendentes.Should().ContainSingle().Which;
         pendente.Sugestao.IdTransacao.Should().Be(saidas[0].Id);
         pendente.Falha.Should().StartWith("A ferramenta vincular_automaticamente do servidor MCP devolveu erro: O texto da transação não identifica o beneficiário");
@@ -481,7 +481,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         VinculacaoSugestoes vinculacao = await new VinculadorSugestoes(_destinoVinculos)
             .VincularAsync(sugestoes, NivelConfianca.Alta, ferramentas, CancellationToken.None);
 
-        vinculacao.Gravados.Should().BeEmpty();
+        vinculacao.VinculosAutomaticos.Should().BeEmpty();
         vinculacao.Pendentes.Select(pendente => pendente.Sugestao).Should().Equal(sugestoes);
         vinculacao.Pendentes.Should().AllSatisfy(pendente => pendente.Falha.Should().MatchRegex(
             @"^A chamada da ferramenta vincular_automaticamente ao servidor MCP falhou \(\w+\); veja o log do servidor\.$"));
@@ -701,7 +701,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     private async Task DeveTerFicadoPendenteAsync(Result<ResultadoConciliacao> result, Transacao saida, Despesa despesa)
     {
         VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
-        vinculacao.Gravados.Should().BeEmpty();
+        vinculacao.VinculosAutomaticos.Should().BeEmpty();
         SugestaoPendente pendente = vinculacao.Pendentes.Should().ContainSingle().Which;
         pendente.Sugestao.IdTransacao.Should().Be(saida.Id);
         pendente.Falha.Should().BeNull();
