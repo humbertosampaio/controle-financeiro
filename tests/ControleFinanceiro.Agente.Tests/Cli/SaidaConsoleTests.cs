@@ -57,19 +57,19 @@ public sealed class SaidaConsoleTests
 
     [Theory, DomainAutoData]
     public void Linha_Quando_Relato_Deve_EscreverOsCamposDoRelato(
-        int quantidadeAceitas,
+        SugestaoVinculo[] aceitas,
         TransacaoSemSugestao semSugestao,
         IdTransacao naoAvaliada,
         UsoTokens uso)
     {
-        RelatoConciliacao relato = new(quantidadeAceitas, [semSugestao], [naoAvaliada], uso);
+        RelatoConciliacao relato = new(aceitas, [semSugestao], [naoAvaliada], uso);
 
         string linha = SaidaConsole.Linha(relato);
 
         JsonNode esperado = JsonNode.Parse($$"""
             {
               "tipo": "relato",
-              "aceitas": {{quantidadeAceitas}},
+              "aceitas": {{aceitas.Length}},
               "semSugestao": [{ "idTransacao": "{{semSugestao.IdTransacao}}", "motivo": "{{semSugestao.Motivo}}" }],
               "naoAvaliadas": ["{{naoAvaliada}}"],
               "tokensEntrada": {{uso.Entrada}},
@@ -83,7 +83,7 @@ public sealed class SaidaConsoleTests
     [Fact]
     public void Linha_Quando_RelatoSemTransacoes_Deve_EscreverAsListasVazias()
     {
-        RelatoConciliacao relato = new(QuantidadeAceitas: 0, SemSugestao: [], NaoAvaliadas: [], new UsoTokens(Entrada: 0, Saida: 0));
+        RelatoConciliacao relato = new(Aceitas: [], SemSugestao: [], NaoAvaliadas: [], new UsoTokens(Entrada: 0, Saida: 0));
 
         string linha = SaidaConsole.Linha(relato);
 

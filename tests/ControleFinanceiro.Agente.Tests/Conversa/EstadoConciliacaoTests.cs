@@ -4,6 +4,7 @@ using ControleFinanceiro.Agente.Tests.Infraestrutura;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
@@ -79,6 +80,15 @@ public sealed class EstadoConciliacaoTests
         _sut.RegistrarSemSugestao(semSugestao);
 
         _sut.Relatar(uso).SemSugestao.Should().Equal(semSugestao);
+    }
+
+    [Theory, DomainAutoData]
+    public void Relatar_Quando_SugestoesAceitas_Deve_TrazerNaOrdemDoRegistro(SugestaoVinculo primeiraSugestao, SugestaoVinculo segundaSugestao, UsoTokens uso)
+    {
+        _sut.RegistrarAceita(primeiraSugestao);
+        _sut.RegistrarAceita(segundaSugestao);
+
+        _sut.Relatar(uso).Aceitas.Should().Equal(primeiraSugestao, segundaSugestao);
     }
 
     [Theory, AutoData]

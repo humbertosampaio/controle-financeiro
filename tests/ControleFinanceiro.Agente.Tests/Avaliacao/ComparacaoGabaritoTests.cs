@@ -154,6 +154,6 @@ public sealed class ComparacaoGabaritoTests
             .Select(id => new TransacaoSemSugestao(id, (TextoObrigatorio)"Nenhuma despesa combina."))
             .ToArray();
 
-        return new RelatoConciliacao(QuantidadeAceitas: 0, registradas, naoAvaliadas ?? [], uso ?? new UsoTokens(Entrada: 0, Saida: 0));
+        return new RelatoConciliacao(Aceitas: [], registradas, naoAvaliadas ?? [], uso ?? new UsoTokens(Entrada: 0, Saida: 0));
     }
 }

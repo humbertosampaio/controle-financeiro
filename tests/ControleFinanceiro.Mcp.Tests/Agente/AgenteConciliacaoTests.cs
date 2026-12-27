@@ -66,10 +66,10 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         Result<RelatoConciliacao> result = await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa));
 
-        result.Should().Succeed().Which.QuantidadeAceitas.Should().Be(1);
-        await _destinoSugestoes.Received(1).EntregarAsync(
-            Arg.Is<SugestaoVinculo>(sugestao => sugestao.IdTransacao == saida.Id && sugestao.IdDespesa == despesa.Id),
-            Arg.Any<CancellationToken>());
+        SugestaoVinculo aceita = result.Should().Succeed().Which.Aceitas.Should().ContainSingle().Which;
+        aceita.IdTransacao.Should().Be(saida.Id);
+        aceita.IdDespesa.Should().Be(despesa.Id);
+        await _destinoSugestoes.Received(1).EntregarAsync(aceita, Arg.Any<CancellationToken>());
     }
 
     [Theory, DomainAutoData]

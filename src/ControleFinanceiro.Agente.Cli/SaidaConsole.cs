@@ -91,7 +91,7 @@ public static class SaidaConsole
         JsonObject linha = new()
         {
             [Campos.Tipo] = Tipos.Relato,
-            [Campos.Aceitas] = relato.QuantidadeAceitas,
+            [Campos.Aceitas] = relato.Aceitas.Count,
             [Campos.SemSugestao] = new JsonArray(semSugestao),
             [Campos.NaoAvaliadas] = new JsonArray(relato.NaoAvaliadas.Select(id => (JsonNode)id.Value).ToArray()),
             [Campos.TokensEntrada] = relato.Uso.Entrada,
