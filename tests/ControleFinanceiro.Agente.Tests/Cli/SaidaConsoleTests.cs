@@ -7,6 +7,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using System.Text.Json.Nodes;
 
@@ -37,10 +38,20 @@ public sealed class SaidaConsoleTests
               "idDespesa": "{{idDespesa}}",
               "confianca": "{{confianca.Name}}",
               "criterios": ["Beneficiario", "Data"],
-              "motivo": "{{motivo}}"
+              "motivo": "{{motivo}}",
+              "alternativas": []
             }
             """)!;
         JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
+    }
+
+    [Theory, DomainAutoData]
+    public void Linha_Quando_SugestaoComAlternativas_Deve_EscreverOsIdsNaOrdem(SugestaoVinculo sugestao, IdDespesa primeiraAlternativa, IdDespesa segundaAlternativa)
+    {
+        string linha = SaidaConsole.Linha(sugestao.ComAlternativas(primeiraAlternativa, segundaAlternativa));
+
+        JsonNode esperado = JsonNode.Parse($$"""["{{primeiraAlternativa}}", "{{segundaAlternativa}}"]""")!;
+        JsonNode.DeepEquals(JsonNode.Parse(linha)!["alternativas"], esperado).Should().BeTrue(linha);
     }
 
     /// <summary>A saída é lida por gente e por script: o acento sai como está, e não como <c>á</c>.</summary>

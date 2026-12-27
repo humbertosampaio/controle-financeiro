@@ -24,6 +24,7 @@ public static class SaidaConsole
         public const string Confianca = "confianca";
         public const string Criterios = "criterios";
         public const string Motivo = "motivo";
+        public const string Alternativas = "alternativas";
         public const string Aceitas = "aceitas";
         public const string Vinculadas = "vinculadas";
         public const string Pendentes = "pendentes";
@@ -69,6 +70,9 @@ public static class SaidaConsole
         JsonNode[] criterios = sugestao.Criterios.Itens
             .Select(criterio => (JsonNode)criterio.Name)
             .ToArray();
+        JsonNode[] alternativas = sugestao.Alternativas
+            .Select(alternativa => (JsonNode)alternativa.Value)
+            .ToArray();
 
         JsonObject linha = new()
         {
@@ -78,6 +82,7 @@ public static class SaidaConsole
             [Campos.Confianca] = sugestao.Confianca.Name,
             [Campos.Criterios] = new JsonArray(criterios),
             [Campos.Motivo] = (string)sugestao.Motivo,
+            [Campos.Alternativas] = new JsonArray(alternativas),
         };
 
         return linha.ToJsonString(_opcoes);

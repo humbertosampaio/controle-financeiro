@@ -59,13 +59,14 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 ```
 
 ```json
-{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Média","criterios":["Beneficiario","AliasExtrato","Data"],"motivo":"…"}
-{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Alta","criterios":["AliasExtrato","Valor"],"motivo":"…"}
+{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Média","criterios":["Beneficiario","AliasExtrato","Data"],"motivo":"…","alternativas":["…"]}
+{"tipo":"sugestao","idTransacao":"…","idDespesa":"…","confianca":"Alta","criterios":["AliasExtrato","Valor"],"motivo":"…","alternativas":[]}
 {"tipo":"vinculo","idTransacao":"…","idDespesa":"…","confianca":"Alta"}
 {"tipo":"relato","aceitas":2,"vinculadas":1,"pendentes":[{"idTransacao":"…","idDespesa":"…","falha":null}],"semSugestao":[{"idTransacao":"…","motivo":"…"}],"naoAvaliadas":[],"tokensEntrada":14180,"tokensSaida":3539}
 ```
 
 - `confianca`: `Baixa`, `Média` ou `Alta`; `criterios`: `Beneficiario`, `AliasExtrato`, `Valor` e `Data`.
+- `alternativas`: até 2 outras despesas que também podem ser a certa, da mais provável para a menos. Vazia quando o modelo não teve dúvida.
 - `vinculadas`: quantas das aceitas viraram vínculo; `pendentes`: as outras, que dependem de você. A `falha` diz por que o servidor não gravou, e é nula quando nem se tentou, sem limiar, abaixo dele ou com alternativas. Se ela diz que a chamada ou a ferramenta falhou, sem um erro do servidor, a resposta se perdeu: confira no balanço se o vínculo não foi gravado.
 - `naoAvaliadas`: transações listadas que o modelo não tratou ou cuja prévia o servidor não fez, sem dizer qual dos dois. Vazio é o esperado.
 - Código de saída: `0` com o relato, `1` com configuração inválida, servidor que não anuncia as ferramentas esperadas, listagem ou gabarito que falhou ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados, ano sem quatro dígitos ou mês inválido, antes de subir o servidor. O motivo vai ao stderr. O [processo que termina com exceção](#como-funciona) não usa nenhum deles.
