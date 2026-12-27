@@ -10,8 +10,9 @@ namespace ControleFinanceiro.Agente.Ferramentas;
 
 /// <summary>
 /// A lista fechada das ferramentas do servidor que o agente usa: as duas listagens, que o modelo recebe, a prévia do
-/// vínculo e, na avaliação, o gabarito, que só o agente chama. Todas são de leitura; nenhuma <c>confirmar_*</c> entra. A
-/// única que grava, <see cref="VinculoAutomatico"/>, tem seleção à parte e nunca chega à conversa.
+/// vínculo e, na avaliação, o gabarito, que só o agente chama. Todas são de leitura.
+/// As que gravam, <see cref="VinculoAutomatico"/> e <see cref="ConfirmacaoVinculo"/>, têm seleção à parte e nunca chegam à
+/// conversa.
 /// </summary>
 public static class FerramentasPermitidas
 {
@@ -24,6 +25,9 @@ public static class FerramentasPermitidas
 
     /// <summary>A que grava a sugestão sem perguntar: só o código do agente a chama, depois da conversa.</summary>
     public const string VinculoAutomatico = Tools.VincularAutomaticamente;
+
+    /// <summary>A que grava o vínculo que o usuário escolheu: só o código do agente a chama, depois da conversa.</summary>
+    public const string ConfirmacaoVinculo = Tools.ConfirmarVinculo;
 
     /// <summary>
     /// Das ferramentas que o servidor anuncia, só as da lista. Falha quando uma delas falta ou não vem marcada como só
@@ -52,10 +56,19 @@ public static class FerramentasPermitidas
     /// </summary>
     public static Result<AIFunction> SelecionarVinculoAutomatico(IEnumerable<McpClientTool> anunciadas)
     {
-        McpClientTool? ferramenta = anunciadas.FirstOrDefault(anunciada => anunciada.Name == VinculoAutomatico);
+        return SelecionarQueGrava(anunciadas, VinculoAutomatico);
+    }
+
+    /// <summary>A ferramenta que grava o vínculo escolhido pelo usuário. Falha quando o servidor não a anuncia.</summary>
+    public static Result<AIFunction> SelecionarConfirmacaoVinculo(IEnumerable<McpClientTool> anunciadas) =>
+        SelecionarQueGrava(anunciadas, ConfirmacaoVinculo);
+
+    private static Result<AIFunction> SelecionarQueGrava(IEnumerable<McpClientTool> anunciadas, string nome)
+    {
+        McpClientTool? ferramenta = anunciadas.FirstOrDefault(anunciada => anunciada.Name == nome);
 
         return ferramenta is null
-            ? Result.Failure<AIFunction>($"{DescreverNaoAnunciada(VinculoAutomatico)} Publique o servidor com {ServidorMcpOptions.ComandoPublicacao}.")
+            ? Result.Failure<AIFunction>($"{DescreverNaoAnunciada(nome)} Publique o servidor com {ServidorMcpOptions.ComandoPublicacao}.")
             : ferramenta;
     }
 

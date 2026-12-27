@@ -53,7 +53,7 @@ public sealed class VinculadorSugestoes
             await _destinoVinculos.EntregarAsync(vinculo);
         }
 
-        return new VinculacaoSugestoes(vinculosAutomaticos, pendentes);
+        return new VinculacaoSugestoes(vinculosAutomaticos, VinculosEscolhidos: [], pendentes);
     }
 
     /// <summary>A confiança e os critérios vão pelo nome exato do domínio, que é o que o servidor aceita.</summary>

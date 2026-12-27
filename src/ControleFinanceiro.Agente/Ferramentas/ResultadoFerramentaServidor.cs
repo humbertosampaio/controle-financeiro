@@ -51,6 +51,22 @@ public static class ResultadoFerramentaServidor
     }
 
     /// <summary>
+    /// O <paramref name="conteudo"/> que o <see cref="Ler"/> devolveu, com o que foi pedido ou com um erro. Falha quando ele é
+    /// nulo: a ferramenta não respondeu.
+    /// </summary>
+    public static Result<JsonObject> ConferirResposta(string ferramenta, JsonObject? conteudo) =>
+        conteudo ?? Result.Failure<JsonObject>(DescreverFalha(ferramenta, conteudo));
+
+    /// <summary>O texto do <paramref name="campo"/>. A falha tem a mesma mensagem da <see cref="LerLista"/>.</summary>
+    public static Result<string> LerTexto(string ferramenta, JsonObject? conteudo, string campo)
+    {
+        if (conteudo?[campo] is JsonValue valor && valor.TryGetValue(out string? texto))
+            return texto;
+
+        return Result.Failure<string>(DescreverFalha(ferramenta, conteudo));
+    }
+
+    /// <summary>
     /// Sucesso quando o <paramref name="conteudo"/> que o <see cref="Ler"/> devolveu existe e não traz erro. A falha tem a
     /// mesma mensagem da <see cref="LerLista"/>.
     /// </summary>

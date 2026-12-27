@@ -73,6 +73,43 @@ public sealed class ResultadoFerramentaServidorTests
         LerLista(json).Should().FailWith("A ferramenta listar_itens do servidor MCP falhou; veja o log do servidor.");
     }
 
+    /// <summary>O erro também é resposta: quem lê o campo depois é que o distingue do que foi pedido.</summary>
+    [Theory]
+    [InlineData(Objeto)]
+    [InlineData("""{ "erro": { "mensagem": "O mês é inválido." } }""")]
+    public void ConferirResposta_Quando_ObjetoPresente_Deve_TerSucesso(string json)
+    {
+        ConferirResposta(json).Should().Succeed();
+    }
+
+    [Fact]
+    public void ConferirResposta_Quando_ConteudoNulo_Deve_FalharComOTextoFixo()
+    {
+        ConferirResposta(json: null).Should().FailWith("A ferramenta ver_item do servidor MCP falhou; veja o log do servidor.");
+    }
+
+    [Fact]
+    public void LerTexto_Quando_TextoPresente_Deve_DevolverOTexto()
+    {
+        LerTexto(Objeto).Should().SucceedWith("03/2026");
+    }
+
+    [Fact]
+    public void LerTexto_Quando_EnvelopeDeErro_Deve_FalharComAMensagemDele()
+    {
+        LerTexto("""{ "erro": { "mensagem": "O mês é inválido." } }""")
+            .Should().FailWith("A ferramenta ver_item do servidor MCP devolveu erro: O mês é inválido.");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("""{ "mes": null }""")]
+    [InlineData("""{ "mes": 3 }""")]
+    public void LerTexto_Quando_SemOTextoNemAMensagem_Deve_FalharComOTextoFixo(string? json)
+    {
+        LerTexto(json).Should().FailWith("A ferramenta ver_item do servidor MCP falhou; veja o log do servidor.");
+    }
+
     [Fact]
     public void ConferirSucesso_Quando_ObjetoSemErro_Deve_TerSucesso()
     {
@@ -97,6 +134,10 @@ public sealed class ResultadoFerramentaServidorTests
     }
 
     private static Result<JsonArray> LerLista(string? json) => ResultadoFerramentaServidor.LerLista("listar_itens", LerConteudo(json), "itens");
+
+    private static Result<JsonObject> ConferirResposta(string? json) => ResultadoFerramentaServidor.ConferirResposta("ver_item", LerConteudo(json));
+
+    private static Result<string> LerTexto(string? json) => ResultadoFerramentaServidor.LerTexto("ver_item", LerConteudo(json), "mes");
 
     private static Result ConferirSucesso(string? json) => ResultadoFerramentaServidor.ConferirSucesso("gravar_item", LerConteudo(json));
 

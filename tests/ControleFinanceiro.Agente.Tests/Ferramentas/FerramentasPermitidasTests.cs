@@ -137,6 +137,25 @@ public sealed class FerramentasPermitidasTests
     }
 
     [Fact]
+    public void SelecionarConfirmacaoVinculo_Quando_Anunciada_Deve_DevolverAFerramentaQueGrava()
+    {
+        McpClientTool[] anunciadas = [ApenasLeitura(Tools.PreverVinculo), Ferramenta(Tools.ConfirmarVinculo, somenteLeitura: false)];
+
+        Result<AIFunction> result = FerramentasPermitidas.SelecionarConfirmacaoVinculo(anunciadas);
+
+        result.Should().Succeed().Which.Name.Should().Be(Tools.ConfirmarVinculo);
+    }
+
+    [Fact]
+    public void SelecionarConfirmacaoVinculo_Quando_NaoAnunciada_Deve_Falhar()
+    {
+        Result<AIFunction> result = FerramentasPermitidas.SelecionarConfirmacaoVinculo([ApenasLeitura(Tools.PreverVinculo)]);
+
+        result.Should().FailWith(
+            "O servidor MCP não anuncia a ferramenta confirmar_vinculo. Publique o servidor com pwsh scripts/PublicarMcp.ps1.");
+    }
+
+    [Fact]
     public void Selecionar_Quando_ServidorAnunciaAQueGrava_Deve_DeixalaDeForaDasDaConversa()
     {
         McpClientTool[] anunciadas =

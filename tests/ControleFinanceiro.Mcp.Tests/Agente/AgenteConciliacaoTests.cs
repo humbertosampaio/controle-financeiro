@@ -25,6 +25,7 @@ using ModelContextProtocol.Client;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.Mcp.Tests.Agente;
@@ -51,6 +52,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     private readonly BancoDeTeste _banco;
     private readonly IDestinoSugestoes _destinoSugestoes = Substitute.For<IDestinoSugestoes>();
     private readonly IDestinoVinculos _destinoVinculos = Substitute.For<IDestinoVinculos>();
+    private readonly IConfirmacaoVinculo _confirmacaoVinculo = Substitute.For<IConfirmacaoVinculo>();
     private readonly List<ChatMessage[]> _enviadas = [];
     private readonly List<ChatOptions?> _opcoesEnviadas = [];
 
@@ -172,15 +174,29 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         await DeveTerRecusadoSemEntregarAsync();
     }
 
-    /// <summary>O usuário já desfez o vínculo com a alternativa: a sugerida passa na prévia, e só a alternativa é recusada.</summary>
+    /// <summary>A alternativa passaria na prévia: a recusa é a do par sugerido, e a alternativa não a encobre.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorRecusaASugeridaComAlternativa_Deve_RecusarSemEntregar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        Despesa alternativa = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
+        await _vinculo.GravarVinculoDesfeitoAsync(saida, despesa);
+
+        await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa, alternativas: alternativa));
+
+        await DeveTerRecusadoSemEntregarAsync();
+    }
+
+    /// <summary>O usuário já desfez o vínculo com a segunda alternativa: a sugerida e a primeira passam na prévia.</summary>
     [Theory, DomainAutoData]
     public async Task ConciliarAsync_Quando_ServidorRecusaAAlternativa_Deve_RecusarSemEntregar(Fixture fixture)
     {
         (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
-        Despesa alternativa = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
-        await _vinculo.GravarVinculoDesfeitoAsync(saida, alternativa);
+        Despesa alternativaAceita = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
+        Despesa alternativaRecusada = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
+        await _vinculo.GravarVinculoDesfeitoAsync(saida, alternativaRecusada);
 
-        await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa, alternativa: alternativa));
+        await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa, alternativas: [alternativaAceita, alternativaRecusada]));
 
         await DeveTerRecusadoSemEntregarAsync(recusa: "AlternativaInvalida");
     }
@@ -377,6 +393,19 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         _enviadas.Should().BeEmpty();
     }
 
+    /// <summary>O modo de avaliação não anuncia as ferramentas que confirmam. Sem limiar, só a da confirmação faz falta.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_SemLimiarEServidorSemAConfirmacao_Deve_FalharSemChamarOModelo(MesReferencia mes)
+    {
+        Dictionary<string, string?> ambienteServidor = ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id);
+        ambienteServidor[Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString;
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(mes, [Concluindo()], limiar: null, ambienteServidor: ambienteServidor);
+
+        result.Should().FailWith("O servidor MCP não anuncia a ferramenta confirmar_vinculo. Publique o servidor com pwsh scripts/PublicarMcp.ps1.");
+        _enviadas.Should().BeEmpty();
+    }
+
     [Theory, DomainAutoData]
     public async Task ConciliarAsync_Quando_SugestaoAbaixoDoLimiar_Deve_DeixarPendenteSemGravar(Fixture fixture)
     {
@@ -414,6 +443,257 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         await DeveTerFicadoPendenteAsync(result, saida, despesa);
         result.Value.Relato.Aceitas.Should().ContainSingle().Which.Alternativas.Should().Equal(alternativa.Id);
+    }
+
+    /// <summary>O limiar está desligado: a pergunta não depende dele. O vínculo fica sem registro, porque quem decidiu foi o usuário.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_UsuarioEscolheAAlternativa_Deve_GravarSoElaSemRegistroAutomatico(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        Despesa alternativa = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
+        List<OpcaoVinculo[]> perguntas = ResponderPerguntas(opcoes => opcoes[1]);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            saida.Data,
+            MontarRoteiroSugestao(saida, despesa, alternativas: alternativa),
+            limiar: null);
+
+        OpcaoVinculo[] opcoes = perguntas.Should().ContainSingle().Which;
+        opcoes.Select(opcao => opcao.IdDespesa).Should().Equal(despesa.Id, alternativa.Id);
+        opcoes[0].Resumo.Should().Contain($"\"{despesa.Descricao}\"");
+        opcoes[1].Resumo.Should().Contain($"\"{alternativa.Descricao}\"");
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        VinculoEscolhidoGravado vinculo = new(saida.Id, alternativa.Id);
+        vinculacao.VinculosEscolhidos.Should().Equal(vinculo);
+        vinculacao.Pendentes.Should().BeEmpty();
+        await _destinoVinculos.Received(1).EntregarAsync(vinculo);
+        Despesa despesaVinculada = await _banco.LerDespesaAsync(alternativa);
+        despesaVinculada.UsaTransacao(saida.Id).Should().BeTrue();
+        despesaVinculada.VinculoEhAutomatico(saida.Id).Should().BeFalse();
+        await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_UsuarioNaoEscolhe_Deve_DeixarPendenteSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        List<OpcaoVinculo[]> perguntas = ResponderPerguntas(_ => Maybe<OpcaoVinculo>.None);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa), limiar: null);
+
+        perguntas.Should().ContainSingle();
+        await DeveTerFicadoPendenteAsync(result, saida, despesa);
+    }
+
+    /// <summary>A entrada redirecionada: ninguém responderia, e a pergunta prenderia o script que chamou o agente.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_SemTerminal_Deve_DeixarPendenteSemPerguntar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        List<OpcaoVinculo[]> perguntas = ResponderPerguntas(opcoes => opcoes[0]);
+        _confirmacaoVinculo.PodePerguntar.Returns(false);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa), limiar: null);
+
+        perguntas.Should().BeEmpty();
+        await DeveTerFicadoPendenteAsync(result, saida, despesa);
+    }
+
+    /// <summary>Com o limiar, só a sugestão que o servidor recusou gravar sozinho vai à pergunta.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_UmaGravadaSemPerguntar_Deve_PerguntarApenasAOutra(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao[] saidas, Despesa[] despesas) = await GravarDuasSaidasEDespesasAsync(fixture, mes);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saidas[1], despesas[1]);
+        List<OpcaoVinculo[]> perguntas = ResponderPerguntas(opcoes => opcoes[0]);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(mes, MontarRoteiroDuasSugestoes(mes, saidas, despesas), NivelConfianca.Alta.Name);
+
+        perguntas.Should().ContainSingle().Which.Select(opcao => opcao.IdDespesa).Should().Equal(despesas[0].Id);
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        vinculacao.VinculosAutomaticos.Should().ContainSingle().Which.IdTransacao.Should().Be(saidas[1].Id);
+        vinculacao.VinculosEscolhidos.Should().Equal(new VinculoEscolhidoGravado(saidas[0].Id, despesas[0].Id));
+        vinculacao.Pendentes.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A primeira resposta ocupa a única despesa da segunda sugestão: a prévia refeita na hora da pergunta a tira, e não
+    /// sobra o que perguntar.
+    /// </summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_RespostaOcupaADespesaDaSeguinte_Deve_DeixarASeguintePendenteSemPerguntar(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao[] saidas, Despesa[] despesas) = await GravarDuasSaidasEDespesasAsync(fixture, mes);
+        List<OpcaoVinculo[]> perguntas = ResponderPerguntas(opcoes => opcoes[1]);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            mes,
+            MontarRoteiroDuasSugestoes(mes, saidas, despesas, alternativaPrimeira: despesas[1]),
+            limiar: null);
+
+        perguntas.Should().ContainSingle();
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        vinculacao.VinculosEscolhidos.Should().Equal(new VinculoEscolhidoGravado(saidas[0].Id, despesas[1].Id));
+        SugestaoPendente pendente = vinculacao.Pendentes.Should().ContainSingle().Which;
+        pendente.Sugestao.IdTransacao.Should().Be(saidas[1].Id);
+        pendente.Falha.Should().Be("A ferramenta prever_vinculo do servidor MCP devolveu erro: A despesa já foi paga por outra saída.");
+    }
+
+    /// <summary>A primeira resposta ocupa a despesa sugerida na segunda, que ainda tem a alternativa a perguntar.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_RespostaOcupaASugeridaDaSeguinte_Deve_PerguntarApenasAAlternativa(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao[] saidas, Despesa[] despesas) = await GravarDuasSaidasEDespesasAsync(fixture, mes);
+        Despesa alternativaLivre = await _vinculo.GravarDespesaAsync(fixture, saidas[1].Data);
+        List<OpcaoVinculo[]> perguntas = ResponderPerguntas(opcoes => opcoes[^1]);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            mes,
+            MontarRoteiroDuasSugestoes(mes, saidas, despesas, alternativaPrimeira: despesas[1], alternativaSegunda: alternativaLivre),
+            limiar: null);
+
+        perguntas.Should().HaveCount(2);
+        perguntas[1].Select(opcao => opcao.IdDespesa).Should().Equal(alternativaLivre.Id);
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        vinculacao.VinculosEscolhidos.Should().Equal(
+            new VinculoEscolhidoGravado(saidas[0].Id, despesas[1].Id),
+            new VinculoEscolhidoGravado(saidas[1].Id, alternativaLivre.Id));
+        vinculacao.Pendentes.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// O servidor recusou gravar as duas sozinho. A que o usuário não quis segue com o motivo dessa recusa, e não impede a
+    /// pergunta seguinte.
+    /// </summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_UsuarioNaoEscolheAPrimeira_Deve_PerguntarASegunda(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao[] saidas, Despesa[] despesas) = await GravarDuasSaidasEDespesasAsync(fixture, mes);
+        List<OpcaoVinculo[]> perguntas = ResponderPerguntas(
+            opcoes => opcoes[0].IdDespesa == despesas[0].Id ? Maybe<OpcaoVinculo>.None : opcoes[0]);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(mes, MontarRoteiroDuasSugestoes(mes, saidas, despesas), NivelConfianca.Alta.Name);
+
+        perguntas.Select(opcoes => opcoes.Single().IdDespesa).Should().Equal(despesas[0].Id, despesas[1].Id);
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        vinculacao.VinculosEscolhidos.Should().Equal(new VinculoEscolhidoGravado(saidas[1].Id, despesas[1].Id));
+        SugestaoPendente pendente = vinculacao.Pendentes.Should().ContainSingle().Which;
+        pendente.Sugestao.IdTransacao.Should().Be(saidas[0].Id);
+        pendente.Falha.Should().StartWith("A ferramenta vincular_automaticamente do servidor MCP devolveu erro: O texto da transação não identifica o beneficiário");
+    }
+
+    /// <summary>Enquanto a primeira pergunta espera, o usuário vincula a saída dela a outra despesa por outro cliente.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorRecusaAPrimeiraConfirmacao_Deve_PerguntarASegunda(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao[] saidas, Despesa[] despesas) = await GravarDuasSaidasEDespesasAsync(fixture, mes);
+        Despesa despesaVinculadaAntes = await _vinculo.GravarDespesaAsync(fixture, saidas[0].Data);
+        _confirmacaoVinculo.PodePerguntar.Returns(true);
+        _confirmacaoVinculo.EscolherAsync(default!, default).ReturnsForAnyArgs(async chamada =>
+        {
+            OpcaoVinculo opcao = chamada.Arg<IReadOnlyList<OpcaoVinculo>>()[0];
+            if (opcao.IdDespesa == despesas[0].Id)
+                await _vinculo.GravarVinculoAsync(saidas[0], despesaVinculadaAntes);
+
+            return Maybe.From(opcao);
+        });
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(mes, MontarRoteiroDuasSugestoes(mes, saidas, despesas), limiar: null);
+
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        vinculacao.VinculosEscolhidos.Should().Equal(new VinculoEscolhidoGravado(saidas[1].Id, despesas[1].Id));
+        vinculacao.Pendentes.Should().ContainSingle().Which.Sugestao.IdTransacao.Should().Be(saidas[0].Id);
+    }
+
+    /// <summary>O vínculo da primeira resposta já saiu quando a segunda pergunta aparece: interrompê-la não o esconde.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_DuasPerguntas_Deve_EntregarOPrimeiroVinculoAntesDaSegunda(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao[] saidas, Despesa[] despesas) = await GravarDuasSaidasEDespesasAsync(fixture, mes);
+        List<int> entreguesNaPergunta = [];
+        ResponderPerguntas(opcoes =>
+        {
+            entreguesNaPergunta.Add(_destinoVinculos.ReceivedCalls().Count());
+            return opcoes[0];
+        });
+
+        await ConciliarComLimiarAsync(mes, MontarRoteiroDuasSugestoes(mes, saidas, despesas), limiar: null);
+
+        entreguesNaPergunta.Should().Equal(0, 1);
+    }
+
+    /// <summary>O Ctrl+C na única pergunta: a leitura interrompida não escolhe nada, e a conciliação não termina como sucesso.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_CanceladoNaPergunta_Deve_CancelarSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        using CancellationTokenSource cancelamento = new();
+        ResponderPerguntas(_ =>
+        {
+            cancelamento.Cancel();
+            return Maybe<OpcaoVinculo>.None;
+        });
+
+        Func<Task> conciliar = () => ConciliarComLimiarAsync(
+            saida.Data,
+            MontarRoteiroSugestao(saida, despesa),
+            limiar: null,
+            cancellationToken: cancelamento.Token);
+
+        await conciliar.Should().ThrowAsync<OperationCanceledException>();
+        await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    /// <summary>
+    /// A prévia da sugerida vai a um servidor que caiu, e a da alternativa responde: perguntar só pela alternativa esconderia
+    /// a sugerida do usuário.
+    /// </summary>
+    [Theory, DomainAutoData]
+    public async Task ConfirmarAsync_Quando_ServidorFalhaNaPreviaDeUmaOpcao_Deve_DeixarPendenteSemPerguntar(SugestaoVinculo modelo, Fixture fixture)
+    {
+        AIFunction previaEncerrada = (await ObterFerramentasServidorEncerradoAsync()).PreverVinculo;
+
+        await DeveDeixarPendenteSemPerguntarAsync(
+            modelo,
+            fixture,
+            previaEncerrada,
+            falha: "A chamada da ferramenta prever_vinculo ao servidor MCP falhou");
+    }
+
+    /// <summary>O que o cliente MCP entrega quando a prévia lança no servidor, como com o banco fora do ar.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConfirmarAsync_Quando_PreviaDeUmaOpcaoLancaNoServidor_Deve_DeixarPendenteSemPerguntar(SugestaoVinculo modelo, Fixture fixture)
+    {
+        AIFunction previaSemResposta = AIFunctionFactory.Create(
+            () => JsonElement.Parse("""{ "content": [{ "type": "text", "text": "An error occurred." }], "isError": true }"""));
+
+        await DeveDeixarPendenteSemPerguntarAsync(
+            modelo,
+            fixture,
+            previaSemResposta,
+            falha: "A ferramenta prever_vinculo do servidor MCP falhou; veja o log do servidor.");
+    }
+
+    /// <summary>Enquanto a pergunta espera, o usuário vincula a saída a outra despesa por outro cliente.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ServidorRecusaAConfirmacao_Deve_DeixarPendenteComAFalha(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        Despesa despesaVinculadaAntes = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
+        _confirmacaoVinculo.PodePerguntar.Returns(true);
+        _confirmacaoVinculo.EscolherAsync(default!, default).ReturnsForAnyArgs(async chamada =>
+        {
+            await _vinculo.GravarVinculoAsync(saida, despesaVinculadaAntes);
+            return Maybe.From(chamada.Arg<IReadOnlyList<OpcaoVinculo>>()[0]);
+        });
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa), limiar: null);
+
+        VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
+        vinculacao.VinculosEscolhidos.Should().BeEmpty();
+        vinculacao.Pendentes.Should().ContainSingle().Which.Falha.Should().Be(
+            "A ferramenta confirmar_vinculo do servidor MCP devolveu erro: A transação já paga ou cobra uma despesa, e cada transação é ligada a uma só.");
+        await DeveContinuarSemVinculoAsync(despesa, saida);
     }
 
     /// <summary>A sugestão foi aceita antes de a conversa passar do máximo de idas: mesmo assim, nada é gravado.</summary>
@@ -485,7 +765,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         vinculacao.Pendentes.Select(pendente => pendente.Sugestao).Should().Equal(sugestoes);
         vinculacao.Pendentes.Should().AllSatisfy(pendente => pendente.Falha.Should().MatchRegex(
             @"^A chamada da ferramenta vincular_automaticamente ao servidor MCP falhou \(\w+\); veja o log do servidor\.$"));
-        await _destinoVinculos.DidNotReceiveWithAnyArgs().EntregarAsync(default!);
+        await _destinoVinculos.DidNotReceive().EntregarAsync(Arg.Any<VinculoAutomaticoGravado>());
     }
 
     /// <summary>Sem limiar, o agente não liga a flag, e o servidor que ele sobe nem tem a ferramenta que grava.</summary>
@@ -546,6 +826,22 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         return (saida, despesa);
     }
 
+    /// <summary>O usuário está no terminal e responde a cada pergunta com o <paramref name="escolher"/>.</summary>
+    /// <returns>As opções de cada pergunta, à medida que são feitas.</returns>
+    private List<OpcaoVinculo[]> ResponderPerguntas(Func<IReadOnlyList<OpcaoVinculo>, Maybe<OpcaoVinculo>> escolher)
+    {
+        List<OpcaoVinculo[]> perguntas = [];
+        _confirmacaoVinculo.PodePerguntar.Returns(true);
+        _confirmacaoVinculo.EscolherAsync(default!, default).ReturnsForAnyArgs(chamada =>
+        {
+            IReadOnlyList<OpcaoVinculo> opcoes = chamada.Arg<IReadOnlyList<OpcaoVinculo>>();
+            perguntas.Add(opcoes.ToArray());
+            return escolher(opcoes);
+        });
+
+        return perguntas;
+    }
+
     /// <summary>O relato da conversa de uma conciliação sem limiar.</summary>
     /// <param name="ambienteServidor">O ambiente do servidor que o agente sobe, ou nulo para o do usuário da fixture.</param>
     private Task<Result<RelatoConciliacao>> ConciliarAsync(
@@ -567,14 +863,15 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         ChatResponse[] roteiro,
         string? limiar,
         int? maximoIteracoes = null,
-        Dictionary<string, string?>? ambienteServidor = null)
+        Dictionary<string, string?>? ambienteServidor = null,
+        CancellationToken cancellationToken = default)
     {
         await using ServiceProvider servicos = MontarAgente(MontarModelo(roteiro), maximoIteracoes: maximoIteracoes, limiar: limiar);
         await servicos.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(CancellationToken.None);
 
         using AmbienteProcesso ambiente = new(
             ambienteServidor ?? ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
-        return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes, CancellationToken.None);
+        return await servicos.GetRequiredService<AgenteConciliacao>().ConciliarAsync(mes, cancellationToken);
     }
 
     /// <summary>A conversa do agente com as <paramref name="ferramentas"/> de um servidor que o teste iniciou.</summary>
@@ -617,11 +914,10 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         Transacao transacao,
         Despesa despesa,
         NivelConfianca? confianca = null,
-        Despesa? alternativa = null)
+        params Despesa[] alternativas)
     {
         Dictionary<string, object?> argumentos = MontarArgumentosSugestao(transacao.Id.Value, despesa.Id.Value, confianca);
-        if (alternativa is not null)
-            argumentos["alternativas"] = new[] { alternativa.Id.Value };
+        IndicarAlternativas(argumentos, alternativas);
 
         return
         [
@@ -632,14 +928,24 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     }
 
     /// <summary>O modelo lista as duas, sugere para cada saída a despesa da mesma posição, com confiança alta, e conclui.</summary>
-    private static ChatResponse[] MontarRoteiroDuasSugestoes(MesReferencia mes, Transacao[] saidas, Despesa[] despesas)
+    private static ChatResponse[] MontarRoteiroDuasSugestoes(
+        MesReferencia mes,
+        Transacao[] saidas,
+        Despesa[] despesas,
+        Despesa? alternativaPrimeira = null,
+        Despesa? alternativaSegunda = null)
     {
+        Dictionary<string, object?> argumentosPrimeira = MontarArgumentosSugestao(saidas[0].Id.Value, despesas[0].Id.Value);
+        IndicarAlternativas(argumentosPrimeira, alternativaPrimeira);
+        Dictionary<string, object?> argumentosSegunda = MontarArgumentosSugestao(saidas[1].Id.Value, despesas[1].Id.Value);
+        IndicarAlternativas(argumentosSegunda, alternativaSegunda);
+
         return
         [
             ListandoOutroMes(mes),
             Chamando(
-                new FunctionCallContent("3", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, MontarArgumentosSugestao(saidas[0].Id.Value, despesas[0].Id.Value)),
-                new FunctionCallContent("4", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, MontarArgumentosSugestao(saidas[1].Id.Value, despesas[1].Id.Value))),
+                new FunctionCallContent("3", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, argumentosPrimeira),
+                new FunctionCallContent("4", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, argumentosSegunda)),
             Concluindo(),
         ];
     }
@@ -684,6 +990,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             .AddAgente()
             .AddSingleton(_destinoSugestoes)
             .AddSingleton(_destinoVinculos)
+            .AddSingleton(_confirmacaoVinculo)
             .Replace(ServiceDescriptor.Singleton(modelo));
 
         return servicos.BuildServiceProvider();
@@ -708,10 +1015,37 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         await DeveContinuarSemVinculoAsync(despesa, saida);
     }
 
+    /// <summary>A prévia da sugerida vai à <paramref name="previaComFalha"/>, e a da alternativa, ao servidor da fixture.</summary>
+    private async Task DeveDeixarPendenteSemPerguntarAsync(SugestaoVinculo modelo, Fixture fixture, AIFunction previaComFalha, string falha)
+    {
+        (Transacao saida, Despesa despesa) = await GravarSaidaEDespesaMesmoMesAsync(fixture);
+        Despesa alternativa = await _vinculo.GravarDespesaAsync(fixture, saida.Data);
+        SugestaoVinculo sugestao = SugestaoVinculo
+            .Criar(saida.Id, despesa.Id, modelo.Confianca, modelo.Criterios, modelo.Motivo, [alternativa.Id])
+            .Value;
+        IList<McpClientTool> anunciadas = await _servidor.ClienteMcp.ListToolsAsync();
+        PreviaComFalha previa = new(
+            FerramentasPermitidas.Selecionar(anunciadas).Value.PreverVinculo,
+            previaComFalha,
+            despesa.Id);
+        List<OpcaoVinculo[]> perguntas = ResponderPerguntas(opcoes => opcoes[0]);
+        await using ServiceProvider servicos = MontarAgente(MontarModelo([Concluindo()]));
+
+        VinculacaoSugestoes vinculacao = await servicos.GetRequiredService<ConfirmadorSugestoes>().ConfirmarAsync(
+            VinculacaoSugestoes.DeixarPendentes([sugestao]),
+            new FerramentasConfirmacao(previa, FerramentasPermitidas.SelecionarConfirmacaoVinculo(anunciadas).Value),
+            CancellationToken.None);
+
+        perguntas.Should().BeEmpty();
+        vinculacao.VinculosEscolhidos.Should().BeEmpty();
+        vinculacao.Pendentes.Should().ContainSingle().Which.Falha.Should().StartWith(falha);
+    }
+
     private async Task DeveContinuarSemVinculoAsync(Despesa despesa, Transacao saida)
     {
         (await _banco.LerDespesaAsync(despesa)).UsaTransacao(saida.Id).Should().BeFalse();
         await _destinoVinculos.DidNotReceive().EntregarAsync(Arg.Is<VinculoAutomaticoGravado>(vinculo => vinculo.IdDespesa == despesa.Id));
+        await _destinoVinculos.DidNotReceive().EntregarAsync(Arg.Is<VinculoEscolhidoGravado>(vinculo => vinculo.IdDespesa == despesa.Id));
     }
 
     /// <summary>Os resultados de ferramenta que voltaram ao modelo, na última ida, que leva a conversa inteira.</summary>
@@ -757,6 +1091,14 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         };
     }
 
+    /// <summary>Sem nenhuma, o modelo omite o parâmetro.</summary>
+    private static void IndicarAlternativas(Dictionary<string, object?> argumentos, params Despesa?[] alternativas)
+    {
+        Guid[] ids = alternativas.OfType<Despesa>().Select(alternativa => alternativa.Id.Value).ToArray();
+        if (ids.Length > 0)
+            argumentos["alternativas"] = ids;
+    }
+
     private static Dictionary<string, object?> MontarArgumentosSemSugestao(Transacao transacao, string motivo)
     {
         return new Dictionary<string, object?>
@@ -767,4 +1109,24 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
     }
 
     private static IEnumerable<string> Campos(JsonNode? objeto) => objeto!.AsObject().Select(campo => campo.Key);
+
+    /// <summary>A prévia do servidor da fixture, menos a de uma despesa, que vai a outra função, que falha.</summary>
+    private sealed class PreviaComFalha : DelegatingAIFunction
+    {
+        private readonly AIFunction _previaComFalha;
+        private readonly IdDespesa _idDespesaComFalha;
+
+        public PreviaComFalha(AIFunction previa, AIFunction previaComFalha, IdDespesa idDespesaComFalha) : base(previa)
+        {
+            _previaComFalha = previaComFalha;
+            _idDespesaComFalha = idDespesaComFalha;
+        }
+
+        protected override ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+        {
+            return arguments[Tools.Parametros.IdDespesa]!.Equals(_idDespesaComFalha.Value)
+                ? _previaComFalha.InvokeAsync(arguments, cancellationToken)
+                : base.InvokeCoreAsync(arguments, cancellationToken);
+        }
+    }
 }

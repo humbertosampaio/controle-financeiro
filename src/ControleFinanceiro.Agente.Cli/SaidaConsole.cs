@@ -1,7 +1,9 @@
 using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Vinculacao;
+using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Sugestoes;
+using ControleFinanceiro.Domain.Transacoes;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -19,6 +21,7 @@ public static class SaidaConsole
     public static class Campos
     {
         public const string Tipo = "tipo";
+        public const string Origem = "origem";
         public const string IdTransacao = "idTransacao";
         public const string IdDespesa = "idDespesa";
         public const string Confianca = "confianca";
@@ -62,6 +65,13 @@ public static class SaidaConsole
         public const string Avaliacao = "avaliacao";
     }
 
+    /// <summary>Os valores do <see cref="Campos.Origem"/>, que dizem quem decidiu o vínculo.</summary>
+    public static class Origens
+    {
+        public const string Automatico = "automatico";
+        public const string Escolhido = "escolhido";
+    }
+
     /// <summary>Sem escapar os acentos do motivo: a saída é lida por gente e por script, e não vai a uma página.</summary>
     private static readonly JsonSerializerOptions _opcoes = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -88,18 +98,12 @@ public static class SaidaConsole
         return linha.ToJsonString(_opcoes);
     }
 
-    public static string Linha(VinculoAutomaticoGravado vinculo)
-    {
-        JsonObject linha = new()
-        {
-            [Campos.Tipo] = Tipos.Vinculo,
-            [Campos.IdTransacao] = vinculo.IdTransacao.Value,
-            [Campos.IdDespesa] = vinculo.IdDespesa.Value,
-            [Campos.Confianca] = vinculo.Confianca.Name,
-        };
+    public static string Linha(VinculoAutomaticoGravado vinculo) =>
+        MontarLinhaVinculo(Origens.Automatico, vinculo.IdTransacao, vinculo.IdDespesa, vinculo.Confianca);
 
-        return linha.ToJsonString(_opcoes);
-    }
+    /// <summary>A chave da confiança fica, com nulo: quem lê a saída não trata a chave ausente.</summary>
+    public static string Linha(VinculoEscolhidoGravado vinculo) =>
+        MontarLinhaVinculo(Origens.Escolhido, vinculo.IdTransacao, vinculo.IdDespesa, confianca: null);
 
     public static string Linha(ResultadoConciliacao resultado)
     {
@@ -124,7 +128,7 @@ public static class SaidaConsole
         {
             [Campos.Tipo] = Tipos.Relato,
             [Campos.Aceitas] = relato.Aceitas.Count,
-            [Campos.Vinculadas] = resultado.Vinculacao.VinculosAutomaticos.Count,
+            [Campos.Vinculadas] = resultado.Vinculacao.QuantidadeVinculos,
             [Campos.Pendentes] = new JsonArray(pendentes),
             [Campos.SemSugestao] = new JsonArray(semSugestao),
             [Campos.NaoAvaliadas] = new JsonArray(relato.NaoAvaliadas.Select(id => (JsonNode)id.Value).ToArray()),
@@ -171,6 +175,20 @@ public static class SaidaConsole
             [Campos.DespesasComTransacaoForaDoMes] = relatorio.QuantidadeDespesasComTransacaoForaDoMes,
             [Campos.TokensEntrada] = relatorio.Uso.Entrada,
             [Campos.TokensSaida] = relatorio.Uso.Saida,
+        };
+
+        return linha.ToJsonString(_opcoes);
+    }
+
+    private static string MontarLinhaVinculo(string origem, IdTransacao idTransacao, IdDespesa idDespesa, NivelConfianca? confianca)
+    {
+        JsonObject linha = new()
+        {
+            [Campos.Tipo] = Tipos.Vinculo,
+            [Campos.Origem] = origem,
+            [Campos.IdTransacao] = idTransacao.Value,
+            [Campos.IdDespesa] = idDespesa.Value,
+            [Campos.Confianca] = confianca?.Name,
         };
 
         return linha.ToJsonString(_opcoes);
