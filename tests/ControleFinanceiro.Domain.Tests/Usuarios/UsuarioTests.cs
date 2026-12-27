@@ -72,21 +72,26 @@ public sealed class UsuarioTests
     [InlineDomainAutoData("fulano")]
     [InlineDomainAutoData("FICTICIO, FULANO")]
     [InlineDomainAutoData("Fulano da Silva Fictício")]
+    [InlineDomainAutoData("FULANODASILVAFICTICIO")]
+    [InlineDomainAutoData("Silva-Ficticio")]
+    [InlineDomainAutoData("silvaficticio")]
     [InlineDomainAutoData("-")]
-    public void NomeContemPalavras_Quando_TodasNoNome_Deve_SerVerdadeiro(string texto, ReaisPositivo rendaBruta)
+    public void NomeContem_Quando_SoTrazPalavrasDoNome_Deve_SerVerdadeiro(string texto, ReaisPositivo rendaBruta)
     {
         Usuario sut = Usuario.Criar((TextoObrigatorio)"Fulano da Silva Fictício", rendaBruta, descontosSalariais: []);
 
-        sut.NomeContemPalavras((TextoNormalizado)texto).Should().BeTrue();
+        sut.NomeContem((TextoNormalizado)texto).Should().BeTrue();
     }
 
     [Theory]
     [InlineDomainAutoData("Fulano Fictício Serviços")]
     [InlineDomainAutoData("Fula")]
-    public void NomeContemPalavras_Quando_PalavraForaDoNome_Deve_SerFalso(string texto, ReaisPositivo rendaBruta)
+    [InlineDomainAutoData("FULANODASILVAFICTICIOLTDA")]
+    [InlineDomainAutoData("FICTICIOFULANO")]
+    public void NomeContem_Quando_TrazAlgoForaDoNome_Deve_SerFalso(string texto, ReaisPositivo rendaBruta)
     {
         Usuario sut = Usuario.Criar((TextoObrigatorio)"Fulano da Silva Fictício", rendaBruta, descontosSalariais: []);
 
-        sut.NomeContemPalavras((TextoNormalizado)texto).Should().BeFalse();
+        sut.NomeContem((TextoNormalizado)texto).Should().BeFalse();
     }
 }

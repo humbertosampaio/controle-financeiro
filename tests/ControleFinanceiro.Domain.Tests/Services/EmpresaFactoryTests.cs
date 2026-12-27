@@ -57,7 +57,8 @@ public sealed class EmpresaFactoryTests
     [Theory]
     [InlineDomainAutoData("Fulano")]
     [InlineDomainAutoData("FICTICIO, FULANO")]
-    public void Criar_Quando_AliasSoComPalavrasDoNomeDoUsuario_Deve_RetornarFalha(
+    [InlineDomainAutoData("FULANODASILVAFICTICIO")]
+    public void Criar_Quando_AliasSoComONomeDoUsuario_Deve_RetornarFalha(
         string alias,
         ReaisPositivo rendaBruta,
         Cnpj cnpj,

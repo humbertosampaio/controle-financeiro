@@ -54,7 +54,7 @@ public static class EmpresaFactory
     private static UnitResult<Erro> ConferirAliases(Usuario usuario, IReadOnlyCollection<AliasEmpresa> aliases)
     {
         return UnitResult.FailureIf<Erro>(
-            aliases.Any(alias => usuario.NomeContemPalavras((TextoNormalizado)alias.TextoNormalizado)),
+            aliases.Any(alias => usuario.NomeContem((TextoNormalizado)alias.TextoNormalizado)),
             ErroAliasNaoIdentificaEmpresa.Instancia);
     }
 }

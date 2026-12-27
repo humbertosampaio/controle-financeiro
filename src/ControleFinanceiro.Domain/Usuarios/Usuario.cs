@@ -59,8 +59,13 @@ public sealed class Usuario : AggregateRoot<IdUsuario>
     }
 
     /// <summary>
-    /// Verdadeiro quando todas as palavras do <paramref name="texto"/> estão no <see cref="Nome"/>: ele não distingue ninguém
-    /// do usuário. Vale também para o texto sem palavras.
+    /// Verdadeiro quando o <paramref name="texto"/> não distingue ninguém do usuário: todas as palavras dele estão no
+    /// <see cref="Nome"/>, em qualquer ordem, ou ele traz palavras seguidas do nome escritas juntas. Vale também para o texto
+    /// sem palavras.
     /// </summary>
-    public bool NomeContemPalavras(TextoNormalizado texto) => ((TextoNormalizado)Nome).ContemPalavras(texto);
+    public bool NomeContem(TextoNormalizado texto)
+    {
+        TextoNormalizado nome = (TextoNormalizado)Nome;
+        return nome.ContemPalavras(texto) || nome.ContemSequencia(texto);
+    }
 }
