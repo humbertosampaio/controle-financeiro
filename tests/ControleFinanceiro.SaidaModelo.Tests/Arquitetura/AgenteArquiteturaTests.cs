@@ -2,7 +2,10 @@ using Anthropic;
 using ArchUnitNET.Fluent.Syntax.Elements.Types;
 using ArchUnitNET.xUnit;
 using ControleFinanceiro.Agente;
+using ControleFinanceiro.Agente.Avaliacao;
+using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Ferramentas;
+using ControleFinanceiro.Agente.Vinculacao;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA;
@@ -100,6 +103,23 @@ public sealed class AgenteArquiteturaTests
         Type[] sdk = TiposDe(_sdkAnthropic).ToArray();
 
         TiposDoAgenteMenos(NomeRegistro).Should().NotDependOnAny(sdk).Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
+    }
+
+    /// <summary>
+    /// Quem grava é o código do agente, depois da conversa: nem a conversa, nem as ferramentas que o modelo recebe, nem a
+    /// avaliação alcançam a gravação.
+    /// </summary>
+    [Theory]
+    [InlineData(typeof(ConversaConciliacao))]
+    [InlineData(typeof(FerramentasPermitidas))]
+    [InlineData(typeof(AvaliacaoConciliacao))]
+    public void ConversaFerramentasEAvaliacao_Deve_NaoDependerDaVinculacao(Type tipoDaPasta)
+    {
+        Type[] vinculacao = TiposDe(_agente).Where(tipo => tipo.Namespace == typeof(VinculadorSugestoes).Namespace).ToArray();
+
+        Types().That().ResideInNamespace(tipoDaPasta.Namespace!)
+            .Should().NotDependOnAny(vinculacao)
+            .Check(ArquiteturaQuemFalaComOModelo.Arquitetura);
     }
 
     /// <summary>

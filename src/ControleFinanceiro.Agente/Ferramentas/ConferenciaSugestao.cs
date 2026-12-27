@@ -1,4 +1,3 @@
-using Ardalis.SmartEnum;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -6,7 +5,6 @@ using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 
 namespace ControleFinanceiro.Agente.Ferramentas;
 
@@ -16,8 +14,6 @@ namespace ControleFinanceiro.Agente.Ferramentas;
 /// </summary>
 public static class ConferenciaSugestao
 {
-    private const CompareOptions SemCaixaNemAcento = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
-
     public static Result<SugestaoVinculo, MotivoRecusaSugestao> ConferirSugestao(
         EstadoConciliacao estado,
         Guid idTransacao,
@@ -36,7 +32,7 @@ public static class ConferenciaSugestao
             return MotivoRecusaSugestao.DespesaDesconhecida;
         if (estado.DespesaSugerida(despesa))
             return MotivoRecusaSugestao.DespesaJaSugerida;
-        Maybe<NivelConfianca> nivel = LerPeloNome<NivelConfianca>(confianca);
+        Maybe<NivelConfianca> nivel = LeituraSmartEnum.LerPeloNome<NivelConfianca>(confianca);
         if (nivel.HasNoValue)
             return MotivoRecusaSugestao.ConfiancaInvalida;
         if (!LerCriterios(criterios, out CriteriosSugestao? criteriosLidos))
@@ -75,7 +71,7 @@ public static class ConferenciaSugestao
         List<CriterioSugestao> lidos = [];
         foreach (string nome in nomes)
         {
-            Maybe<CriterioSugestao> criterio = LerPeloNome<CriterioSugestao>(nome);
+            Maybe<CriterioSugestao> criterio = LeituraSmartEnum.LerPeloNome<CriterioSugestao>(nome);
             if (criterio.HasNoValue)
                 return false;
 
@@ -84,16 +80,5 @@ public static class ConferenciaSugestao
 
         criterios = (CriteriosSugestao)lidos.ToArray();
         return true;
-    }
-
-    /// <summary>
-    /// O item com o nome, sem diferenciar maiúsculas nem acentos: o modelo pode escrever "Media" ou "Beneficiário", e a
-    /// grafia não muda o que ele quis dizer.
-    /// </summary>
-    private static Maybe<T> LerPeloNome<T>(string? nome)
-        where T : SmartEnum<T>
-    {
-        return SmartEnum<T>.List.TryFirst(item =>
-            string.Compare(item.Name, nome, CultureInfo.InvariantCulture, SemCaixaNemAcento) == 0);
     }
 }

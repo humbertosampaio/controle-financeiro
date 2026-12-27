@@ -35,7 +35,7 @@ Antes da primeira sessão filha, nenhum dos dois existe: passe no prompt a palav
 
 ## 3. Descobrir a próxima etapa
 
-A tabela da Execução diz a situação de cada etapa. A próxima é a primeira `pendente` cuja sub-issue não depende de outra fora da `main` (seção "Depende de"). Outra issue em andamento no checkout, ou um arquivo em comum com ela, não bloqueia a etapa: se a issue puder seguir num worktree e o conflito esperado no merge for pequeno, siga, e só espere quando o conflito esperado for grande (o mesmo trecho reescrito pelas duas, uma migration concorrente). Se esta sessão estiver no checkout ocupado por outra issue, passe a vez (seção 9) para uma orquestradora num worktree próprio. Uma etapa ou um fechamento `em andamento` sem relatório é de uma sessão que ainda trabalha, ou que parou: confira em `list_sessions` (`linked: true`) antes de iniciar outra para ela. Uma etapa relatada como `parada no passo <X>` (pelo aviso de contexto, por exemplo) volta a `pendente`, com os commits que já tem, e a sessão nova retoma do primeiro passo sem commit.
+A tabela da Execução diz a situação de cada etapa. A próxima é a primeira `pendente` cuja sub-issue não depende de outra fora da `main` (seção "Depende de"). Outra issue em andamento no checkout, ou um arquivo em comum com ela, não bloqueia a etapa: se a issue puder seguir num worktree e o conflito esperado no merge for pequeno, siga, e só espere quando o conflito esperado for grande (o mesmo trecho reescrito pelas duas, uma migration concorrente). Se esta sessão estiver no checkout ocupado por outra issue, passe a vez (seção 9) para uma orquestradora num worktree próprio. Uma etapa ou um fechamento `em andamento`, com o relatório ausente ou também `em andamento`, é de uma sessão que ainda trabalha, ou que parou: confira em `list_sessions` (`linked: true`) antes de iniciar outra para ela. A etapa cuja sessão parou, ou relatada como `parada no passo <X>`, volta a `pendente`, com os commits que já tem, e a sessão nova retoma do primeiro passo sem commit.
 
 Quando todas as etapas de uma sub-issue estão `concluída`, a próxima é o **fechamento** dela.
 
@@ -85,7 +85,7 @@ dotnet test ControleFinanceiro.slnx --no-build --filter "FullyQualifiedName!~Con
 
 Etapa que só toca instruções e scripts do harness dispensa o build e os testes do .NET, como na [`implementar-issue`](../implementar-issue/SKILL.md#5-gates-da-etapa): confira os commits, o `git status` e a linha de gates do relatório.
 
-Do relatório, leia a conclusão, os gates, os desvios, as perguntas ao dono e o que ficou em aberto. Não abra o diff nem peça a saída inteira de um comando: o que a conferência não explica volta para a sessão.
+Do relatório, leia a conclusão, os gates, as compactações, os desvios, as perguntas ao dono e o que ficou em aberto. Não abra o diff nem peça a saída inteira de um comando: o que a conferência não explica volta para a sessão.
 
 Algo errado volta **para a mesma sessão**, por `SendMessage` com o id `local_…` dela, dizendo o que não bateu. A orquestradora não corrige: a sessão corrige, atualiza o relatório e manda outra mensagem curta.
 
@@ -102,7 +102,7 @@ gh api repos/{owner}/{repo}/issues/comments/<id-do-comentario> -X PATCH -F body=
 ```
 
 - **Situação**: a etapa em andamento, ou o que se espera (o dono, o CI).
-- **Tabela de etapas**: situação (`pendente`, `em andamento`, `concluída`), commits (os hashes curtos) e a sessão.
+- **Tabela de etapas**: situação (`pendente`, `em andamento`, `concluída`, com o número de compactações quando houver), commits (os hashes curtos) e a sessão.
 - **Respostas por etapa**: a pergunta da seção 4 e a resposta do dono.
 - **Desvios**: as linhas do relatório, na forma `O plano previa | O que ficou | Por quê | Decidido por`. O PR aponta para esta tabela.
 
@@ -122,4 +122,6 @@ Com o fechamento `parado em <passo>`, confira em `list_sessions` (`linked: true`
 
 ## 9. Passar a vez
 
-Ao fim de cada PR, passe a vez só se a conversa já estiver longa ou se a próxima etapa puder começar agora; com a próxima etapa bloqueada por dependência de código de outra issue fora da `main`, continue nesta sessão e espere. Ao chegar o [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness, passe a vez sempre. Para passar a vez, inicie uma `/orquestrar-issue <n>` nova, como na seção 5, e pare: o estado está todo no plano. Antes, confira que a Execução está em dia.
+Uma orquestradora só conduz a issue inteira: conversa longa não é motivo para passar a vez, porque o estado está todo no plano. Ao receber o [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness, ponha a Execução em dia e continue; depois de uma compactação, releia o plano e as sub-issues abertas.
+
+Passe a vez só quando a issue precisar seguir noutro worktree (seção 3): com a Execução em dia, inicie uma orquestradora nova como na [`planejar-issue` §6](../planejar-issue/SKILL.md#6-propor-a-orquestradora), com `use_worktree: true`, o prompt `/orquestrar-issue <n>` e o título `#<n> orquestradora`, e pare.

@@ -11,7 +11,8 @@ namespace ControleFinanceiro.Agente.Conversa;
 
 /// <summary>
 /// O que uma conversa de conciliação já viu e decidiu: as transações e despesas que as listagens do servidor trouxeram,
-/// as transações avaliadas, as que ficaram sem prévia e as despesas já sugeridas. Vale para uma conversa só.
+/// as transações avaliadas, as que ficaram sem prévia, as sugestões aceitas e as despesas já sugeridas. Vale para uma
+/// conversa só.
 /// </summary>
 public sealed class EstadoConciliacao
 {
@@ -20,8 +21,8 @@ public sealed class EstadoConciliacao
     private readonly HashSet<IdTransacao> _transacoesAvaliadas = [];
     private readonly HashSet<IdTransacao> _transacoesComPreviaIndisponivel = [];
     private readonly HashSet<IdDespesa> _despesasSugeridas = [];
+    private readonly List<SugestaoVinculo> _aceitas = [];
     private readonly List<TransacaoSemSugestao> _semSugestao = [];
-    private int _quantidadeAceitas;
 
     /// <summary>
     /// Guarda os ids que uma listagem do servidor trouxe, pelas chaves do tipo de saída dela. Falha, com o motivo, quando
@@ -63,7 +64,7 @@ public sealed class EstadoConciliacao
     {
         _transacoesAvaliadas.Add(sugestao.IdTransacao);
         _despesasSugeridas.Add(sugestao.IdDespesa);
-        _quantidadeAceitas++;
+        _aceitas.Add(sugestao);
     }
 
     public void RegistrarSemSugestao(TransacaoSemSugestao semSugestao)
@@ -82,7 +83,7 @@ public sealed class EstadoConciliacao
     public RelatoConciliacao Relatar(UsoTokens uso)
     {
         IdTransacao[] naoAvaliadas = _transacoesListadas.Where(id => !_transacoesAvaliadas.Contains(id)).ToArray();
-        return new RelatoConciliacao(_quantidadeAceitas, _semSugestao.ToArray(), naoAvaliadas, uso);
+        return new RelatoConciliacao(_aceitas.ToArray(), _semSugestao.ToArray(), naoAvaliadas, uso);
     }
 
     private void AnotarTransacoes(JsonArray transacoes)

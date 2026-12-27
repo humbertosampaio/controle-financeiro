@@ -84,9 +84,13 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     /// </summary>
     private readonly Lazy<Task<McpClient>> _clienteAvaliacao;
 
+    /// <summary>O servidor com a ferramenta do vínculo automático, iniciado e dividido como o da avaliação.</summary>
+    private readonly Lazy<Task<McpClient>> _clienteVinculoAutomatico;
+
     public ServidorMcpFixture()
     {
-        _clienteAvaliacao = new Lazy<Task<McpClient>>(IniciarClienteAvaliacaoAsync);
+        _clienteAvaliacao = new Lazy<Task<McpClient>>(() => IniciarClienteComFeaturesAsync(Features.ModoAvaliacao));
+        _clienteVinculoAutomatico = new Lazy<Task<McpClient>>(() => IniciarClienteComFeaturesAsync(Features.VinculoAutomatico));
     }
 
     public static string PastaServidor => AppContext.BaseDirectory;
@@ -176,6 +180,30 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     public Task<McpClient> ObterClienteAvaliacaoAsync() => _clienteAvaliacao.Value;
 
     /// <summary>
+    /// O servidor com a <see cref="Features.VinculoAutomatico"/> ligada, como o agente o inicia quando há limiar, com o
+    /// usuário da fixture, contra o banco do container.
+    /// </summary>
+    public Task<McpClient> ObterClienteVinculoAutomaticoAsync() => _clienteVinculoAutomatico.Value;
+
+    /// <summary>
+    /// Inicia outro processo do servidor com as features ligadas por variável de ambiente, como o agente faz, com o usuário
+    /// da fixture, contra o banco do container.
+    /// </summary>
+    public Task<McpClient> IniciarClienteComFeaturesAsync(params string[] features)
+    {
+        Dictionary<string, string?> ambiente = AmbienteServidor(ConexaoDoContainer, Usuario.Id);
+        foreach (string feature in features)
+            ambiente[Features.ObterVariavelAmbiente(feature)] = bool.TrueString;
+
+        return McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
+        {
+            Command = "dotnet",
+            Arguments = [DllServidor],
+            EnvironmentVariables = ambiente,
+        }));
+    }
+
+    /// <summary>
     /// As variáveis de ambiente com que um processo do servidor sobe isolado: a conexão, o usuário, o log de teste, o Seq e a Pluggy vencem o <c>appsettings.Development.json</c> e os User Secrets da máquina.
     /// </summary>
     /// <param name="idUsuario">O usuário do servidor, ou nulo para iniciá-lo sem um usuário válido.</param>
@@ -221,8 +249,12 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
     {
         if (ClienteMcp is not null)
             await ClienteMcp.DisposeAsync();
-        if (_clienteAvaliacao.IsValueCreated && _clienteAvaliacao.Value.IsCompletedSuccessfully)
-            await _clienteAvaliacao.Value.Result.DisposeAsync();
+        foreach (Lazy<Task<McpClient>> cliente in new[] { _clienteAvaliacao, _clienteVinculoAutomatico })
+        {
+            if (cliente.IsValueCreated && cliente.Value.IsCompletedSuccessfully)
+                await cliente.Value.Result.DisposeAsync();
+        }
+
         await _postgres.DisposeAsync();
 
         if (Interlocked.Decrement(ref _quantidadeFixturesVivas) == 0 && Directory.Exists(PastaTemporaria))
@@ -231,19 +263,6 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
 
     /// <summary>Um arquivo de log numa pasta nova: o servidor da fixture segue de pé enquanto outros testes sobem o seu.</summary>
     public static string NovoCaminhoLog() => Path.Combine(PastaLogs, Guid.NewGuid().ToString(), "mcp-.log");
-
-    private Task<McpClient> IniciarClienteAvaliacaoAsync()
-    {
-        Dictionary<string, string?> ambiente = AmbienteServidor(ConexaoDoContainer, Usuario.Id);
-        ambiente[Features.ObterVariavelAmbiente(Features.ModoAvaliacao)] = bool.TrueString;
-
-        return McpClient.CreateAsync(new StdioClientTransport(new StdioClientTransportOptions
-        {
-            Command = "dotnet",
-            Arguments = [DllServidor],
-            EnvironmentVariables = ambiente,
-        }));
-    }
 
     private static Dictionary<string, string?> ComPluggySemConexao(Dictionary<string, string?> ambiente)
     {

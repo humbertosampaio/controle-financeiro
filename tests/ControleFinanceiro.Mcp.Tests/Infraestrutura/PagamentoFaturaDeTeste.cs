@@ -80,10 +80,32 @@ internal sealed class PagamentoFaturaDeTeste
         fixture.Inject(_servidor.Usuario.Id);
         Cartao cartao = fixture.Create<Cartao>();
         (TransacaoCartao compra, TransacaoCartao estorno) = await GravarCompraEEstornoAsync(fixture, cartao);
-        (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compra);
+        (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compra, cartao.ObterVencimentoNoMes(compra.Data));
 
         await _banco.GravarDespesaAsync(adiada, beneficiario);
         return (compra, estorno, adiada);
+    }
+
+    /// <summary>
+    /// Um cartão do usuário do servidor, a fatura dele importada com duas compras de mesmo texto, feitas no mês anterior ao
+    /// do vencimento, e uma adiada pendente que a primeira pode cobrar.
+    /// </summary>
+    public async Task<(TransacaoCartao Compra, DespesaAdiada Adiada)> GravarComprasIguaisMesAnteriorEDespesaPrevistaAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        Cartao cartao = fixture.Create<Cartao>();
+        LancamentoCartao linha = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida().NoCartao();
+        MesReferencia mesCompra = linha.Data;
+        VencimentoFatura vencimento = cartao.ObterVencimentoNoMes(mesCompra.Posterior());
+        IReadOnlyList<TransacaoCartao> compras = await GravarLinhasAsync(
+            fixture,
+            cartao,
+            vencimento,
+            [linha, linha.ComIdentidade(fixture.Create<IdentidadeLancamento>())]);
+        (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compras[0], vencimento);
+
+        await _banco.GravarDespesaAsync(adiada, beneficiario);
+        return (compras[0], adiada);
     }
 
     /// <summary>Uma entrada na fatura do cartão que não devolve nenhuma compra dela.</summary>
@@ -93,14 +115,18 @@ internal sealed class PagamentoFaturaDeTeste
     /// <summary>Uma adiada do cartão, com beneficiário próprio, cobrada pela compra. Nada é gravado.</summary>
     private static (DespesaAdiada Adiada, Beneficiario Beneficiario) CobrarAdiada(IFixture fixture, Cartao cartao, TransacaoCartao compra)
     {
-        (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compra);
+        (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compra, cartao.ObterVencimentoNoMes(compra.Data));
         VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         return (adiada, beneficiario);
     }
 
-    /// <summary>Uma adiada do cartão, com beneficiário próprio, na data e na fatura da compra, sem cobrança. Nada é gravado.</summary>
-    private static (DespesaAdiada Adiada, Beneficiario Beneficiario) MontarAdiada(IFixture fixture, Cartao cartao, TransacaoCartao compra)
+    /// <summary>Uma adiada do cartão, com beneficiário próprio, na data da compra e na fatura do vencimento, sem cobrança. Nada é gravado.</summary>
+    private static (DespesaAdiada Adiada, Beneficiario Beneficiario) MontarAdiada(
+        IFixture fixture,
+        Cartao cartao,
+        TransacaoCartao compra,
+        VencimentoFatura vencimento)
     {
         TextoObrigatorio descricao = fixture.Create<TextoObrigatorio>();
         Beneficiario beneficiario = BeneficiarioFactory
@@ -114,7 +140,7 @@ internal sealed class PagamentoFaturaDeTeste
             compra.Data,
             fixture.Create<ReaisPositivo>(),
             cartao.Id,
-            cartao.ObterVencimentoNoMes(compra.Data),
+            vencimento,
             idDespesaRecorrente: null);
 
         return (adiada, beneficiario);
@@ -235,7 +261,15 @@ internal sealed class PagamentoFaturaDeTeste
     }
 
     /// <summary>A linha no cartão, gravada como uma fatura importada, com o vencimento do mês dela.</summary>
-    private async Task<TransacaoCartao> GravarLinhaAsync(IFixture fixture, Cartao cartao, LancamentoCartao linha)
+    private async Task<TransacaoCartao> GravarLinhaAsync(IFixture fixture, Cartao cartao, LancamentoCartao linha) =>
+        (await GravarLinhasAsync(fixture, cartao, cartao.ObterVencimentoNoMes(linha.Data), [linha])).Single();
+
+    /// <summary>As linhas no cartão, gravadas como uma fatura importada com o vencimento.</summary>
+    private async Task<IReadOnlyList<TransacaoCartao>> GravarLinhasAsync(
+        IFixture fixture,
+        Cartao cartao,
+        VencimentoFatura vencimento,
+        IReadOnlyList<LancamentoCartao> linhas)
     {
         // O Postgres só grava o instante em UTC, como o TimeProvider da aplicação o dá.
         ImportacaoFatura importacao = ImportacaoFactory
@@ -244,12 +278,12 @@ internal sealed class PagamentoFaturaDeTeste
                 cartoesUsuario: cartao.MontarCartoesUsuario(),
                 importacoesFaturaMes: [],
                 fixture.Create<Periodo>(),
-                cartao.ObterVencimentoNoMes(linha.Data),
-                lidas: 1,
+                vencimento,
+                lidas: linhas.Count,
                 pagamentosAnteriores: [],
                 fixture.Create<DateTimeOffset>().ToUniversalTime())
             .Value;
-        return (await _banco.GravarFaturaAsync(cartao, importacao, [linha])).Single();
+        return await _banco.GravarFaturaAsync(cartao, importacao, linhas);
     }
 }
 

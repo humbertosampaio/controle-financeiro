@@ -47,9 +47,21 @@ public static class ResultadoFerramentaServidor
         if (conteudo?[campo] is JsonArray lista)
             return lista;
 
-        return Result.Failure<JsonArray>(LerMensagemErro(conteudo) is string mensagem
+        return Result.Failure<JsonArray>(DescreverFalha(ferramenta, conteudo));
+    }
+
+    /// <summary>
+    /// Sucesso quando o <paramref name="conteudo"/> que o <see cref="Ler"/> devolveu existe e não traz erro. A falha tem a
+    /// mesma mensagem da <see cref="LerLista"/>.
+    /// </summary>
+    public static Result ConferirSucesso(string ferramenta, JsonObject? conteudo) =>
+        Result.SuccessIf(conteudo is not null && conteudo[ErroParaModelo.Campos.Erro] is null, DescreverFalha(ferramenta, conteudo));
+
+    private static string DescreverFalha(string ferramenta, JsonObject? conteudo)
+    {
+        return LerMensagemErro(conteudo) is string mensagem
             ? $"A ferramenta {ferramenta} do servidor MCP devolveu erro: {mensagem}"
-            : $"A ferramenta {ferramenta} do servidor MCP falhou; veja o log do servidor.");
+            : $"A ferramenta {ferramenta} do servidor MCP falhou; veja o log do servidor.";
     }
 
     private static string? LerMensagemErro(JsonObject? conteudo)

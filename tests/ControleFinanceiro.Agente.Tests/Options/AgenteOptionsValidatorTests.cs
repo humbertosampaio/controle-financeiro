@@ -1,4 +1,5 @@
 using ControleFinanceiro.Agente.Options;
+using ControleFinanceiro.Domain.Sugestoes;
 using FluentValidation.TestHelper;
 
 namespace ControleFinanceiro.Agente.Tests.Options;
@@ -71,5 +72,54 @@ public sealed class AgenteOptionsValidatorTests
         TestValidationResult<AgenteOptions> resultado = _sut.TestValidate(new AgenteOptions { Modelo = Modelo, MaximoTokens = 1 });
 
         resultado.ShouldNotHaveValidationErrorFor(o => o.MaximoTokens);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Validate_Quando_LimiarVazio_Deve_PassarSemLimiar(string? limiar)
+    {
+        AgenteOptions opcoes = new() { Modelo = Modelo, LimiarVinculoAutomatico = limiar };
+
+        _sut.TestValidate(opcoes).ShouldNotHaveAnyValidationErrors();
+        opcoes.ObterLimiarVinculoAutomatico().Should().HaveNoValue();
+    }
+
+    [Theory]
+    [InlineData("Média")]
+    [InlineData("Media")]
+    [InlineData("media")]
+    public void Validate_Quando_LimiarMedia_Deve_LerSemCaixaNemAcento(string limiar)
+    {
+        AgenteOptions opcoes = new() { Modelo = Modelo, LimiarVinculoAutomatico = limiar };
+
+        _sut.TestValidate(opcoes).ShouldNotHaveAnyValidationErrors();
+        opcoes.ObterLimiarVinculoAutomatico().Should().HaveValue(NivelConfianca.Media);
+    }
+
+    [Fact]
+    public void Validate_Quando_LimiarAlta_Deve_LerONivel()
+    {
+        AgenteOptions opcoes = new() { Modelo = Modelo, LimiarVinculoAutomatico = "Alta" };
+
+        _sut.TestValidate(opcoes).ShouldNotHaveAnyValidationErrors();
+        opcoes.ObterLimiarVinculoAutomatico().Should().HaveValue(NivelConfianca.Alta);
+    }
+
+    [Theory]
+    [InlineData("Baixa")]
+    [InlineData("Altíssima")]
+    [InlineData("2")]
+    public void Validate_Quando_LimiarNaoPermiteVinculoAutomatico_Deve_RetornarErroNoLimiar(string limiar)
+    {
+        AgenteOptions opcoes = new() { Modelo = Modelo, LimiarVinculoAutomatico = limiar };
+
+        TestValidationResult<AgenteOptions> resultado = _sut.TestValidate(opcoes);
+
+        resultado
+            .ShouldHaveValidationErrorFor(o => o.LimiarVinculoAutomatico)
+            .WithErrorMessage("'Limiar Vinculo Automatico' deve ser Média ou Alta, ou vazio para não vincular sem perguntar.");
+        opcoes.ObterLimiarVinculoAutomatico().Should().HaveNoValue();
     }
 }

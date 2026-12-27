@@ -8,6 +8,9 @@ public sealed class ServidorMcpOptions
 {
     public const string Secao = "Agente:Servidor";
 
+    /// <summary>O comando que publica o servidor, para as mensagens de quem não o acha ou o acha desatualizado.</summary>
+    public const string ComandoPublicacao = "pwsh scripts/PublicarMcp.ps1";
+
     /// <summary>A DLL do servidor publicado por <c>pwsh scripts/PublicarMcp.ps1</c>, que o agente sobe por stdio.</summary>
     public string? CaminhoDll { get; set; }
 

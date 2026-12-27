@@ -3,6 +3,7 @@ using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Options;
 using ControleFinanceiro.Agente.Servidor;
+using ControleFinanceiro.Agente.Vinculacao;
 using ControleFinanceiro.Application.Validation.Options;
 using FluentValidation;
 using Microsoft.Extensions.AI;
@@ -18,8 +19,8 @@ public static class DependencyInjection
         /// <summary>
         /// Registra o agente de conciliação: as opções validadas na partida, o <see cref="IChatClient"/> da Claude API, a
         /// <see cref="AgenteConciliacao"/> e a <see cref="AvaliacaoConciliacao"/>. O host registra o
-        /// <see cref="Application.Conciliacao.IDestinoSugestoes"/> da conciliação; a avaliação guarda as sugestões em
-        /// memória. É o único lugar que conhece o SDK da Anthropic.
+        /// <see cref="Application.Conciliacao.IDestinoSugestoes"/> e o <see cref="IDestinoVinculos"/> da conciliação; a
+        /// avaliação guarda as sugestões em memória e não grava vínculo. É o único lugar que conhece o SDK da Anthropic.
         /// </summary>
         public IServiceCollection AddAgente()
         {
@@ -31,6 +32,7 @@ public static class DependencyInjection
                 .AddSingleton(CriarChatClient)
                 .AddTransient<ServidorConciliacao>()
                 .AddTransient<ConversaConciliacao>()
+                .AddTransient<VinculadorSugestoes>()
                 .AddTransient<AgenteConciliacao>()
                 .AddTransient<AvaliacaoConciliacao>();
         }

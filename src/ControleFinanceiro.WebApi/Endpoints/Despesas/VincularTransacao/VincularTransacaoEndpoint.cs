@@ -5,7 +5,6 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
@@ -70,10 +69,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
             return;
         }
 
-        // Só a compra do cartão tem estorno: a saída da conta não muda nada para a conciliação.
-        if (transacao.Value is TransacaoCartao)
-            await _conciliacaoEstornosAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), despesasNovas: [], ct);
-
+        await _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao.Value, ct);
         await _unitOfWork.CommitAsync(ct);
         await Send.OkAsync(Ler(despesa.Value, idTransacao), ct);
     }

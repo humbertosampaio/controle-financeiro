@@ -49,6 +49,8 @@ O guardrail não olha as ferramentas MCP. Quem pede a aprovação do usuário an
 - **a meta `anthropic/requiresUserInteraction`** na própria ferramenta (`[McpMeta(...)]`), que o Claude Code no terminal honra em todos os modos, inclusive no auto e no de ignorar permissões;
 - **uma regra `ask`** em `permissions` do `.claude/settings.json`, uma por ferramenta, como `mcp__controle-financeiro__confirmar_vinculo` ou `mcp__controle-financeiro__sincronizar_open_finance`. O Claude Code do app desktop ignora a meta no modo auto e só pergunta por causa dela.
 
+A `vincular_automaticamente` também tem as duas, embora o agente a chame sem perguntar: ela só é anunciada com a flag `VinculoAutomatico`, e as travas valem para o Claude Code que a ligue por engano ([servidor-mcp.md](servidor-mcp.md#vínculo-automático)).
+
 Nenhum `allow` do projeto pode cobrir essas ferramentas, nem pelo servidor inteiro (`mcp__controle-financeiro`) nem com curinga. O `FerramentasQueGravamTests` (`tests/ControleFinanceiro.SaidaModelo.Tests/Arquitetura/`) confere as três coisas a partir do `.mcp.json` e do `.claude/settings.json`.
 
 **Falha aberta, de propósito:** erro inesperado no guardrail não bloqueia nada. Um bug nele não pode travar a sessão. Em troca, ele tem testes que cobrem os dois lados: o que tem que ser barrado e o fluxo normal que **não** pode ser barrado. O segundo é o que faz alguém desligar o harness.
@@ -59,11 +61,13 @@ node scripts/harness/guardrail.test.mjs
 
 ### Aviso de contexto
 
-Hook `PostToolUse` e `UserPromptSubmit` (`scripts/harness/contexto.mjs`) que avisa o modelo quando a sessão chega perto do teto de contexto, antes de a compactação automática (~367K, com a janela de 400K) apagar o que ela sabia do passo em andamento.
+Hook `PostToolUse`, `UserPromptSubmit` e `SessionStart` (`scripts/harness/contexto.mjs`) que prepara a sessão para a compactação automática e a orienta depois dela. A sessão não para: uma nova partiria de um contexto parecido e releria as mesmas fontes.
 
-- **O que mede:** o último `usage` do assistente na conversa principal, lido do fim da transcrição (`transcript_path`): `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`, o contexto que o modelo recebeu na última chamada. Mensagem de subagente e uso zerado não contam; num subagente (`agent_id` na entrada) o hook não faz nada.
-- **Limiares:** em **280K**, "conclua o passo atual e passe adiante"; em **330K**, "pare depois deste commit". Cada um avisa uma vez por sessão, por `additionalContext`; o estado fica num arquivo por `session_id` no diretório temporário. O que a sessão faz ao ser avisada está na [`implementar-issue`](../.claude/skills/implementar-issue/SKILL.md#7-relatar), na [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#estado-do-fechamento) e na [`orquestrar-issue`](../.claude/skills/orquestrar-issue/SKILL.md#9-passar-a-vez).
-- **Ressalva:** o formato da transcrição é interno do Claude Code e pode mudar numa versão nova, calando o aviso. Por isso o hook falha aberto (qualquer erro, ou nenhum `usage` achado, sai sem saída), e a garantia de caber no contexto é o tamanho das etapas no plano, não este aviso. Também por isso ele não tem teste nem gate: quebrado, só deixa de avisar.
+- **O que mede:** o último `usage` do assistente na conversa principal, lido do fim da transcrição (`transcript_path`): `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`, o contexto que o modelo recebeu na última chamada. Mensagem de subagente, uso zerado e uso anterior à última compactação não contam; num subagente (`agent_id` na entrada) o hook não faz nada.
+- **Aviso:** em **180K**, "deixe em dia o relatório e continue", uma vez a cada compactação, por `additionalContext`; o estado fica num arquivo por `session_id` no diretório temporário. O limiar fica abaixo da compactação mais cedo já medida, que está na [`planejar-issue`](../.claude/skills/planejar-issue/SKILL.md#etapas).
+- **Depois da compactação** (`SessionStart` com `compact`): o hook diz o que reler (skill, plano, sub-issue, relatório, estado do git, arquivos do passo atual e os `CLAUDE.md` e guias que valem para eles), e essas fontes vencem o resumo.
+- **O que cada sessão faz** está na [`implementar-issue`](../.claude/skills/implementar-issue/SKILL.md#7-relatar), na [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#estado-do-fechamento) e na [`orquestrar-issue`](../.claude/skills/orquestrar-issue/SKILL.md#9-passar-a-vez).
+- **Ressalva:** o formato da transcrição é interno do Claude Code e pode mudar numa versão nova, calando o aviso. Por isso o hook falha aberto (qualquer erro, ou nenhum `usage` achado, sai sem saída), e o relatório é atualizado a cada commit, sem depender deste aviso. Também por isso ele não tem teste nem gate: quebrado, só deixa de avisar.
 
 ## Camada 2: agentes
 

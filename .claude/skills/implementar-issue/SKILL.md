@@ -43,6 +43,8 @@ node scripts/harness/claude-md-aplicaveis.mjs <caminho>...
 
 Leitura ampla (procurar em muitos arquivos, entender uma área) vai para um subagente `Explore`: entra na conversa a conclusão, e não os arquivos.
 
+Documento grande se lê pela seção que a etapa usa (`grep -n '^#'` e depois o trecho). Dois se leem inteiros: o `docs/padroes-de-dominio.md`, antes de criar ou mudar tipo ou regra do domínio, e o `docs/testes-com-autofixture.md`, antes de escrever teste. Do `docs/modelo-de-dominio.md`, leia as seções dos agregados que a etapa toca.
+
 ## 2. Preparar a branch
 
 A sessão trabalha na pasta em que foi iniciada: o checkout original, que o dono acompanha no Visual Studio, ou o worktree da issue. Antes de mexer nele:
@@ -123,18 +125,21 @@ A revisão das instruções que valem para o diff é do fechamento, no [passo 4 
 
 ## 7. Relatar
 
-Ao receber o [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness, termine o passo em andamento com o commit dele e relate a etapa como `parada no passo <X>`, com o motivo "contexto": a orquestradora inicia outra sessão para o resto.
+O relatório é também a memória da sessão: grave-o no primeiro commit da etapa ou na primeira decisão do dono, o que vier antes, como `em andamento no passo <X>` (na retomada, continue o que já existe), e atualize-o a cada commit e a cada decisão do dono, com o que falta no passo atual em "Em aberto". O [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness não para a etapa: ponha o relatório em dia e continue. Depois de uma compactação, releia o que o hook pede, some-a em "Compactações" e siga do ponto em que estava, quantas vezes for preciso.
 
 Grave o relatório em `.claude/relatorios/<n>-etapa-<k>.md` (a pasta está no `.gitignore`; sem etapa, `.claude/relatorios/<n>.md`):
 
 ```markdown
-# #<n> etapa <k>: <concluída | parada no passo X>
+# #<n> etapa <k>: <em andamento no passo X | concluída | parada no passo X>
 
 ## Commits
 <hash curto e assunto, um por linha, na ordem>
 
 ## Gates
 <cada comando e o resultado em uma linha: contagem de testes, "sem erro", "nenhum">
+
+## Compactações
+<quantas vezes a conversa foi compactada na etapa; "nenhuma">
 
 ## Desvios
 | O plano previa | O que ficou | Por quê | Decidido por |

@@ -109,6 +109,27 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
         await _vinculo.DeveEstarPendenteAsync(conciliado.DespesaLivre, mes);
     }
 
+    /// <summary>
+    /// A sugestão atinge o limiar e é do par que o servidor vincularia sem perguntar: na avaliação, mesmo assim, nada é
+    /// gravado.
+    /// </summary>
+    [Theory, DomainAutoData]
+    public async Task AvaliarAsync_Quando_LimiarConfigurado_Deve_NaoGravarVinculo(MesReferencia mes, Fixture fixture)
+    {
+        MesConciliado conciliado = await GravarMesConciliadoAsync(fixture, mes);
+        await _vinculo.DesfazerVinculoAsync(conciliado.SaidaErrada, conciliado.DespesaDaErrada);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(conciliado.SaidaErrada, conciliado.DespesaLivre);
+
+        Result<RelatorioAvaliacao> result = await AvaliarAsync(conciliado, mes, limiar: NivelConfianca.Alta.Name);
+
+        result.Should().Succeed().Which.Transacoes
+            .Single(transacao => transacao.IdTransacao == conciliado.SaidaErrada.Id)
+            .IdDespesaSugerida.Should().Be(conciliado.DespesaLivre.Id);
+        Despesa despesaLivre = await _banco.LerDespesaAsync(conciliado.DespesaLivre);
+        despesaLivre.UsaTransacao(conciliado.SaidaErrada.Id).Should().BeFalse();
+        despesaLivre.VinculosAutomaticos.Should().BeEmpty();
+    }
+
     /// <summary>Sem um usuário válido, o gabarito lança no servidor: a avaliação para antes de falar com o modelo.</summary>
     [Theory, DomainAutoData]
     public async Task AvaliarAsync_Quando_GabaritoLancaNoServidor_Deve_FalharSemChamarOModelo(MesReferencia mes)
@@ -149,7 +170,7 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
     /// <summary>
     /// O modelo roteirizado lista as duas, sugere a despesa certa para a primeira saída e a livre para a segunda, e conclui.
     /// </summary>
-    private async Task<Result<RelatorioAvaliacao>> AvaliarAsync(MesConciliado conciliado, MesReferencia mes)
+    private async Task<Result<RelatorioAvaliacao>> AvaliarAsync(MesConciliado conciliado, MesReferencia mes, string? limiar = null)
     {
         IChatClient modelo = Substitute.For<IChatClient>();
         modelo
@@ -166,18 +187,19 @@ public sealed class AvaliacaoConciliacaoTests : IAsyncLifetime
                     new FunctionCallContent("4", RegistrarSugestaoFerramenta.NomeRegistrarSugestao, Sugestao(conciliado.SaidaErrada, conciliado.DespesaLivre))),
                 new ChatResponse(new ChatMessage(ChatRole.Assistant, "Concluído")));
 
-        await using ServiceProvider servicos = MontarAgente(modelo);
+        await using ServiceProvider servicos = MontarAgente(modelo, limiar);
 
         using AmbienteProcesso ambiente = new(ServidorMcpFixture.AmbienteServidor(_servidor.ConexaoDoContainer, _servidor.Usuario.Id));
         return await servicos.GetRequiredService<AvaliacaoConciliacao>().AvaliarAsync(mes, CancellationToken.None);
     }
 
     /// <summary>O container do host, com a DLL do servidor da fixture e uma chave fictícia; o destino da conciliação não é usado.</summary>
-    private static ServiceProvider MontarAgente(IChatClient modelo)
+    private static ServiceProvider MontarAgente(IChatClient modelo, string? limiar = null)
     {
         Dictionary<string, string?> configuracao = new()
         {
             [$"{AgenteOptions.Secao}:{nameof(AgenteOptions.Modelo)}"] = "modelo",
+            [$"{AgenteOptions.Secao}:{nameof(AgenteOptions.LimiarVinculoAutomatico)}"] = limiar,
             [$"{ServidorMcpOptions.Secao}:{nameof(ServidorMcpOptions.CaminhoDll)}"] = ServidorMcpFixture.DllServidor,
             [$"{AnthropicOptions.Secao}:{nameof(AnthropicOptions.ApiKey)}"] = ChaveFicticia,
         };

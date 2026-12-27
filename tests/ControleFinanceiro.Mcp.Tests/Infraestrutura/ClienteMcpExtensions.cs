@@ -52,6 +52,20 @@ internal static class ClienteMcpExtensions
                 Tools.ConfirmarVinculo,
                 new Dictionary<string, object?> { ["resumo"] = resumo, ["idTransacao"] = idTransacao, ["idDespesa"] = idDespesa });
         }
+
+        /// <summary>Chama a ferramenta do vínculo automático como o código do agente a chama, com os nomes do domínio.</summary>
+        public ValueTask<CallToolResult> VincularAutomaticamenteAsync(Guid idTransacao, Guid idDespesa, string confianca, string[] criterios)
+        {
+            return clienteMcp.CallToolAsync(
+                Tools.VincularAutomaticamente,
+                new Dictionary<string, object?>
+                {
+                    ["idTransacao"] = idTransacao,
+                    ["idDespesa"] = idDespesa,
+                    [Tools.Parametros.Confianca] = confianca,
+                    [Tools.Parametros.Criterios] = criterios,
+                });
+        }
     }
 
     extension(McpClient clienteMcp)

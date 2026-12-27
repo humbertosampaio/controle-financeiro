@@ -18,7 +18,7 @@ Leva uma branch de "etapas implementadas" a "PR mesclado", numa sessão própria
 
 Esta seção é a fonte do estado do fechamento: o caminho de toda mudança depois da rodada, quando o relatório (passo 12) é gravado e como se retoma. Os passos daqui e a [`abrir-pr`](../abrir-pr/SKILL.md) remetem a ela.
 
-A **ponta conferida** é a última cujo conteúdo passou pela rodada (passo 5) ou pelo `revisor-correcoes`, ou que chegou de uma dessas por uma linha da tabela que não muda o diff da branch. O relatório grava o passo atual, a ponta conferida, os achados (decididos ou pendentes), o ok do dono e o PR sempre que um deles muda: ao fim da consolidação (passo 6), depois de cada decisão do dono, ao fim de cada linha da tabela, ao abrir o PR, no merge e ao receber o aviso de contexto.
+A **ponta conferida** é a última cujo conteúdo passou pela rodada (passo 5) ou pelo `revisor-correcoes`, ou que chegou de uma dessas por uma linha da tabela que não muda o diff da branch. O relatório grava o passo atual, a ponta conferida, a cobertura e o "Não verificado" de cada revisor, os achados (decididos ou pendentes), o ok do dono e o PR sempre que um deles muda: antes da rodada e à resposta de cada revisor (passo 5), ao fim da consolidação (passo 6), depois de cada decisão do dono, ao fim de cada linha da tabela, ao abrir o PR, no merge e ao receber o aviso de contexto.
 
 | Mudança depois da rodada | Caminho | Ponta gravada como conferida |
 |---|---|---|
@@ -28,9 +28,9 @@ A **ponta conferida** é a última cujo conteúdo passou pela rodada (passo 5) o
 
 Depois de reescrever a branch já publicada, o push usa `--force-with-lease`; com o PR aberto, o caminho volta à espera do CI ([`abrir-pr` §7](../abrir-pr/SKILL.md#7-esperar-o-ci-e-fazer-o-merge)), sem `gh pr create`.
 
-**Retomar.** Se `.claude/relatorios/<n>-fechamento.md` diz `parado em <passo>` (um passo da `abrir-pr` se escreve `abrir-pr §<k>`), não rode a rodada de novo: leia o relatório e retome do passo em que ele parou. Recomece do passo 1 se ele parou antes do passo 5, se a `main` andou e os commits novos dela tocam os arquivos do diff, ou se `git log <ponta conferida>..HEAD` traz commit fora da tabela; commit da primeira linha ainda não conferido vai à conferência, sem recomeçar. Ponta conferida que não é ancestral de `HEAD` (reescrita sem registro) vale se `git diff <ponta conferida> HEAD` estiver vazio, e o `HEAD` é gravado como conferida. Com o PR aberto, a retomada nunca recomeça a `abrir-pr` pelo push da §4 nem pelo `gh pr create`: segue a tabela e volta à §7.
+**Retomar.** Se `.claude/relatorios/<n>-fechamento.md` diz `parado em <passo>` (um passo da `abrir-pr` se escreve `abrir-pr §<k>`), não rode a rodada de novo: leia o relatório e retome do passo em que ele parou; se foi o 5, lance só os revisores sem resposta gravada. Recomece do passo 1 se ele parou antes do passo 5, se a `main` andou e os commits novos dela tocam os arquivos do diff, ou se `git log <ponta conferida>..HEAD` traz commit fora da tabela; commit da primeira linha ainda não conferido vai à conferência, sem recomeçar. Ponta conferida que não é ancestral de `HEAD` (reescrita sem registro) vale se `git diff <ponta conferida> HEAD` estiver vazio, e o `HEAD` é gravado como conferida. Com o PR aberto, a retomada nunca recomeça a `abrir-pr` pelo push da §4 nem pelo `gh pr create`: segue a tabela e volta à §7.
 
-Ao receber o [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness, termine o passo em andamento (com o commit dele, se houver), grave o relatório do passo 12 como `parado em <passo>`, com a ponta conferida e todos os achados, decididos ou pendentes, e avise a orquestradora como no passo 12: ela inicia outra sessão de fechamento, que retoma daqui.
+O [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness não para o fechamento: ponha em dia o relatório do passo 12, com a ponta conferida e todos os achados, decididos ou pendentes, e continue. Depois de uma compactação, releia o que o hook pede e siga do passo gravado, como na retomada.
 
 ## 1. O que mudou e o Entendimento
 
@@ -141,7 +141,7 @@ No chat, proponha o que juntar, tirar ou corrigir, ou diga em uma linha que nada
 
 ## 5. Rodada única
 
-Anote a **ponta revisada**, a que os revisores vão ler (`git rev-parse HEAD`): a conferência do passo 9 parte dela.
+Anote a **ponta revisada**, a que os revisores vão ler (`git rev-parse HEAD`): a conferência do passo 9 parte dela. Grave-a no relatório, como `parado em 5`, antes de lançar os revisores, e acrescente, assim que cada um responder, os achados dele (mesmo que nenhum), os arquivos do foco que ficaram parciais ou não lidos e o "Não verificado": a compactação ou a queda da sessão no meio da rodada não perde o que já chegou.
 
 Os revisores rodam com a definição de `.claude/agents/` que esta sessão carregou ao começar: se o passo 4 ou uma correção alterar um deles, diga isso em "Não verificado" no resultado (passo 11).
 
@@ -245,6 +245,9 @@ ok do dono: <sim | não>; PR <nenhum | #<p> aberto | #<p> merge <hash>>; commits
 
 ## Ponta conferida
 <a do [Estado do fechamento](#estado-do-fechamento); a do passo 5, até a primeira conferência>
+
+## Rodada
+<um revisor por linha: os arquivos do foco parciais ou não lidos, com o motivo, e o "Não verificado" dele; ou "sem resposta">
 
 ## Achados
 <n>. <arquivo:linha> — <título e problema> — <foco> — <decisão | pendente> — <quem decidiu: sessão (trivial) | dono>

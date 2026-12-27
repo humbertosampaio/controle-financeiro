@@ -54,6 +54,17 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         ferramentas.Select(f => f.Name).Should().NotContain(nome => nome.StartsWith("confirmar_", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task Ferramentas_Quando_VinculoAutomaticoTambemLigado_Deve_SerApenasDeLeitura()
+    {
+        await using McpClient cliente = await _servidor.IniciarClienteComFeaturesAsync(Features.ModoAvaliacao, Features.VinculoAutomatico);
+
+        IList<McpClientTool> ferramentas = await cliente.ListToolsAsync();
+
+        ferramentas.Should().NotBeEmpty();
+        ferramentas.Should().OnlyContain(f => f.ProtocolTool.Annotations!.ReadOnlyHint == true);
+    }
+
     [Theory, DomainAutoData]
     public async Task ListarTransacoesSemVinculo_Quando_SaidaComVinculoConfirmado_Deve_TrazerASaida(MesReferencia mes, Fixture fixture)
     {
