@@ -333,6 +333,20 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         registro.Criterios.Itens.Should().Equal(CriterioSugestao.AliasExtrato, CriterioSugestao.Valor);
     }
 
+    /// <summary>Com o limiar, o servidor anuncia a ferramenta que grava, e o modelo continua sem ela e sem saber do limiar.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_ComLimiar_Deve_MandarAoModeloOMesmoQueSemEle(MesReferencia mes)
+    {
+        await ConciliarComLimiarAsync(mes, [Concluindo()], limiar: null);
+        await ConciliarComLimiarAsync(mes, [Concluindo()], NivelConfianca.Alta.Name);
+
+        _opcoesEnviadas.Should().HaveCount(2);
+        _opcoesEnviadas[1]!.Tools!
+            .Select(ferramenta => ferramenta.Name)
+            .Should().Equal(_opcoesEnviadas[0]!.Tools!.Select(ferramenta => ferramenta.Name));
+        _enviadas[1].Select(mensagem => mensagem.Text).Should().Equal(_enviadas[0].Select(mensagem => mensagem.Text));
+    }
+
     /// <summary>O modo de avaliação vence a flag que o agente liga: o servidor sobe sem a ferramenta, como o publicado antes dela.</summary>
     [Theory, DomainAutoData]
     public async Task ConciliarAsync_Quando_ServidorSemAFerramentaQueGrava_Deve_FalharSemChamarOModelo(MesReferencia mes)
