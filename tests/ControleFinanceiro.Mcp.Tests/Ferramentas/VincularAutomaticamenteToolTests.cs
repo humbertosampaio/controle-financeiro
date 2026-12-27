@@ -170,6 +170,19 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Vincular_Quando_SaidaEmTransferenciaPropria_Deve_DevolverAMensagemFixaSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, _vinculo.MontarSaidaTransferencia(fixture));
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saida, despesa);
+        await _vinculo.GravarTransferenciaPropriaAsync(saida);
+
+        CallToolResult resultado = await VincularAsync(saida, despesa);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria.Mensagem);
+        await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraDespesaPendenteDoBeneficiario_Deve_DevolverVinculoAmbiguoSemGravar(Fixture fixture)
     {
         (Transacao saida, Despesa despesa) = await GravarParUnicoAsync(fixture);

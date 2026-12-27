@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
 
@@ -90,7 +91,11 @@ public sealed class VinculoParaModeloService
         bool refazerVinculoDesfeito,
         CancellationToken cancellationToken)
     {
-        (Transacao transacao, Despesa despesa, Maybe<Despesa> despesaQueUsaGravada, CartoesUsuario cartoesUsuario) = agregados;
+        (Transacao transacao,
+            Despesa despesa,
+            Maybe<Despesa> despesaQueUsaGravada,
+            TransferenciasProprias transferenciasProprias,
+            CartoesUsuario cartoesUsuario) = agregados;
         Maybe<Despesa> despesaQueUsaATransacao = _visaoConciliacao.PrepararVinculo(transacao, despesa, despesaQueUsaGravada);
 
         return await VinculoTransacaoService
@@ -98,6 +103,7 @@ public sealed class VinculoParaModeloService
                 transacao,
                 despesa,
                 despesaQueUsaATransacao,
+                transferenciasProprias,
                 cartoesUsuario,
                 refazerVinculoDesfeito || _visaoConciliacao.IgnoraVinculosDesfeitos)
             .MapError(ErrosParaModelo.De)

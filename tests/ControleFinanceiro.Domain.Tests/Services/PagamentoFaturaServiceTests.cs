@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -301,7 +302,7 @@ public sealed class PagamentoFaturaServiceTests
         SaidaDeTeste pagamento)
     {
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(simples.IdUsuario, transferencias: []), cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
         Cobrar(adiada, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
         Result<PagamentoFatura, Erro> result = PagamentoFaturaService.Pagar(saida, cartao, adiada.MesReferencia, cartao.MontarCartoesUsuario(), [adiada], [simples]);
@@ -581,7 +582,7 @@ public sealed class PagamentoFaturaServiceTests
         Cobrar(adiada, cartao, transacoes.DoCartao(cartao, compra.AVista()));
         Transacao saida = transacoes.DaConta(pagamento.AVista());
         PagamentoFaturaService.Pagar(saida, cartao, adiada.MesReferencia, cartao.MontarCartoesUsuario(), [adiada], despesasPagasPelaSaida: []).Should().Succeed();
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(simples.IdUsuario, transferencias: []), cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
         Pagamento paga = simples.Pagamento;
 
         UnitResult<Erro> result = PagamentoFaturaService.Desfazer(saida, [simples, adiada]);
@@ -598,7 +599,7 @@ public sealed class PagamentoFaturaServiceTests
         SaidaDeTeste pagamento)
     {
         Transacao saida = transacoes.DaConta(pagamento.AVista());
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(simples.IdUsuario, transferencias: []), cartoesDoUsuario: new CartoesUsuario(simples.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
         Pagamento paga = simples.Pagamento;
 
         UnitResult<Erro> result = PagamentoFaturaService.Desfazer(saida, [simples]);
@@ -765,7 +766,7 @@ public sealed class PagamentoFaturaServiceTests
 
     private static void Cobrar(Despesa despesa, Cartao cartao, Transacao compra)
     {
-        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
     }
 
     /// <summary>

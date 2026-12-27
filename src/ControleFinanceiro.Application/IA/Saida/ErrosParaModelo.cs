@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
+using ControleFinanceiro.Domain.Transferencias;
 
 namespace ControleFinanceiro.Application.IA.Saida;
 
@@ -28,6 +29,8 @@ public static class ErrosParaModelo
     public static class Vinculo
     {
         public static readonly ErroParaModelo TransacaoJaVinculada = Fixo("A transação já paga ou cobra uma despesa, e cada transação é ligada a uma só.");
+
+        public static readonly ErroParaModelo TransacaoEmTransferenciaPropria = Fixo("A transação está numa transferência entre contas do próprio usuário, que não é despesa, e nada foi gravado: se ela for mesmo uma despesa, o usuário precisa desfazer a transferência antes.");
 
         public static readonly ErroParaModelo DespesaJaPaga = Fixo("A despesa já foi paga por outra saída.");
 
@@ -87,7 +90,7 @@ public static class ErrosParaModelo
     }
 
     /// <summary>
-    /// A mensagem fixa de um erro do domínio, sem a descrição dele nem a despesa que já usa a transação.
+    /// A mensagem fixa de um erro do domínio, sem a descrição dele nem a despesa ou a transferência que já usa a transação.
     /// </summary>
     /// <exception cref="InvalidOperationException">Quando o erro não tem mensagem mapeada.</exception>
     public static ErroParaModelo De(Erro erro)
@@ -95,6 +98,7 @@ public static class ErrosParaModelo
         return erro switch
         {
             ErroTransacaoJaVinculada => Vinculo.TransacaoJaVinculada,
+            ErroTransacaoEmTransferenciaPropria => Vinculo.TransacaoEmTransferenciaPropria,
             ErroDespesaJaPaga => Vinculo.DespesaJaPaga,
             ErroDespesaJaCobrada => Vinculo.DespesaJaCobrada,
             ErroTransacaoNaoEhSaida => Vinculo.TransacaoNaoEhSaida,

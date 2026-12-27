@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Services;
@@ -10,8 +11,8 @@ namespace ControleFinanceiro.Domain.Services;
 /// Liga uma saída a uma despesa e desfaz essa ligação. A saída da conta paga a despesa simples, e a compra do cartão
 /// cobra a despesa adiada ou uma parcela, sem pagá-la. Só a despesa muda, e a transação é apenas lida. Uma saída é usada
 /// por no máximo uma despesa: o serviço recusa a transação já usada, e os índices únicos são a rede para duas requisições
-/// ao mesmo tempo. Se a transação é mesmo a certa cabe a quem vincula, então beneficiário, janela de data e proximidade de
-/// valor não bloqueiam.
+/// ao mesmo tempo. A saída que está numa transferência própria não é despesa, e também é recusada. Se a transação é mesmo
+/// a certa cabe a quem vincula, então beneficiário, janela de data e proximidade de valor não bloqueiam.
 /// </summary>
 public static class VinculoTransacaoService
 {
@@ -19,6 +20,7 @@ public static class VinculoTransacaoService
     /// A despesa que já usa a transação, se houver: a que ela cobrou, quando é do cartão, ou uma que ela pagou, quando é da
     /// conta.
     /// </param>
+    /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
     /// <param name="cartoesDoUsuario">
     /// Todos os cartões do usuário, entre eles o da despesa adiada: a compra de outro cartão da mesma fatura também a cobra.
     /// </param>
@@ -27,14 +29,15 @@ public static class VinculoTransacaoService
     /// agente, que ignora os vínculos desfeitos e nunca grava; senão, esse vínculo falha com <see cref="ErroVinculoDesfeito"/>.
     /// </param>
     /// <exception cref="ArgumentException">
-    /// Quando a transação, a despesa que a usa ou um cartão é de outro usuário, ou quando o cartão da despesa adiada não está
-    /// na lista: é bug de quem chama.
+    /// Quando a transação, a despesa que a usa, as transferências ou um cartão é de outro usuário, ou quando o cartão da
+    /// despesa adiada não está na lista: é bug de quem chama.
     /// </exception>
     /// <exception cref="InvalidOperationException">Quando o tipo da despesa não tem regra de vínculo.</exception>
     public static Result<VinculoTransacao, Erro> Vincular(
         Transacao transacao,
         Despesa despesa,
         Maybe<Despesa> despesaQueUsaATransacao,
+        TransferenciasProprias transferenciasProprias,
         CartoesUsuario cartoesDoUsuario,
         bool refazerVinculoDesfeito)
     {
@@ -43,6 +46,7 @@ public static class VinculoTransacaoService
         if (despesaQueUsaATransacao.HasValue)
             despesaQueUsaATransacao.Value.ConferirDono(despesa.IdUsuario, nameof(despesaQueUsaATransacao));
 
+        transferenciasProprias.ConferirDono(despesa.IdUsuario, nameof(transferenciasProprias));
         cartoesDoUsuario.ConferirDono(despesa.IdUsuario, nameof(cartoesDoUsuario));
 
         if (despesaQueUsaATransacao.HasValue)
@@ -50,6 +54,10 @@ public static class VinculoTransacaoService
 
         if (!transacao.EhSaida)
             return ErroTransacaoNaoEhSaida.Instancia;
+
+        Maybe<TransferenciaPropria> transferenciaVigente = transferenciasProprias.ObterDaTransacao(transacao.Id);
+        if (transferenciaVigente.HasValue)
+            return new ErroTransacaoEmTransferenciaPropria(transferenciaVigente.Value.Id);
 
         return despesa switch
         {

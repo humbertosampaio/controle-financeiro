@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
@@ -13,12 +14,13 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 /// <summary>
 /// Liga uma saída a uma despesa do usuário: a da conta paga a despesa simples, e a compra do cartão cobra a despesa
 /// adiada, também de outro cartão da mesma fatura, ou uma parcela, sem pagá-la. Na parcelada, a parcela vem do número informado na transação, e não da requisição.
-/// A compra que a fatura já estornou deixa a despesa estornada.
+/// A compra que a fatura já estornou deixa a despesa estornada. A saída numa transferência própria vigente responde 409.
 /// </summary>
 public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoRequest, VincularTransacaoResponse>
 {
     private readonly IDespesaRepository _despesaRepository;
     private readonly ITransacaoRepository _transacaoRepository;
+    private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
     private readonly ICartaoRepository _cartaoRepository;
     private readonly ConciliacaoEstornosAppService _conciliacaoEstornosAppService;
     private readonly IUnitOfWork _unitOfWork;
@@ -26,12 +28,14 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     public VincularTransacaoEndpoint(
         IDespesaRepository despesaRepository,
         ITransacaoRepository transacaoRepository,
+        ITransferenciaPropriaRepository transferenciaPropriaRepository,
         ICartaoRepository cartaoRepository,
         ConciliacaoEstornosAppService conciliacaoEstornosAppService,
         IUnitOfWork unitOfWork)
     {
         _despesaRepository = despesaRepository;
         _transacaoRepository = transacaoRepository;
+        _transferenciaPropriaRepository = transferenciaPropriaRepository;
         _cartaoRepository = cartaoRepository;
         _conciliacaoEstornosAppService = conciliacaoEstornosAppService;
         _unitOfWork = unitOfWork;
@@ -55,12 +59,14 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
         }
 
         Maybe<Despesa> despesaQueUsaATransacao = await _despesaRepository.ObterQueUsaAsync(transacao.Value, ct);
+        TransferenciasProprias transferenciasProprias = await _transferenciaPropriaRepository.ListarAsync(ct);
         CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
 
         Result<VinculoTransacao, Erro> vinculo = VinculoTransacaoService.Vincular(
             transacao.Value,
             despesa.Value,
             despesaQueUsaATransacao,
+            transferenciasProprias,
             cartoesDoUsuario,
             refazerVinculoDesfeito: true);
         if (vinculo.IsFailure)
@@ -109,7 +115,11 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
 
         switch (erro)
         {
-            case ErroTransacaoJaVinculada or ErroDespesaJaPaga or ErroDespesaJaCobrada or ErroVinculoDesfeito:
+            case ErroTransacaoJaVinculada
+                or ErroTransacaoEmTransferenciaPropria
+                or ErroDespesaJaPaga
+                or ErroDespesaJaCobrada
+                or ErroVinculoDesfeito:
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;
 

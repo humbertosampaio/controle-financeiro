@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Tests.Services;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using CSharpFunctionalExtensions;
 
@@ -60,6 +61,7 @@ public sealed class DespesaVinculosAutomaticosTests
                 cenario.Saida,
                 sut,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                transferenciasProprias: new TransferenciasProprias(sut.IdUsuario, transferencias: []),
                 cartoesDoUsuario: new CartoesUsuario(sut.IdUsuario, cartoes: []),
                 refazerVinculoDesfeito: true)
             .Should().FailWith(ErroDespesaJaPaga.Instancia);

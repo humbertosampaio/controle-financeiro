@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
@@ -104,6 +105,7 @@ internal static class VinculoExtensions
                         saidasLivresMes: [saida],
                         despesasPendentesMes: [pendente],
                         despesaQueUsaATransacao: Maybe<Despesa>.None,
+                        transferenciasProprias: new TransferenciasProprias(pendente.IdUsuario, transferencias: []),
                         cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
                         registro)
                     .Should().Succeed();

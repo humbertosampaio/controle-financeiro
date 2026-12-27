@@ -5,8 +5,10 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
@@ -73,6 +75,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes: [saida],
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
+            transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
             cenario.CriarRegistro(saida));
 
@@ -126,6 +129,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes: [compra],
             despesasPendentesMes: [],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
+            transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             cartoesDoUsuario: cartao.MontarCartoesUsuario(),
             cenario.CriarRegistro(compra));
 
@@ -185,11 +189,41 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes: [],
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: despesaQueUsa,
+            transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
             cenario.CriarRegistro(cenario.Saida));
 
         result.Should().Fail();
         result.Error.Should().BeOfType<ErroTransacaoJaVinculada>().Which.IdDespesa.Should().Be(despesaQueUsa.Id);
+        DeveContinuarComo(despesa, pendente);
+    }
+
+    [Theory, TransferenciaBeneficiarioUnicoAutoData]
+    public void Vincular_Quando_SaidaEmTransferenciaPropria_Deve_RetornarErroComATransferenciaSemMudarNada(
+        DespesaSimples despesa,
+        CenarioTransferencia cenarioTransferencia,
+        CenarioVinculoAutomatico cenario,
+        LancamentoConta linha)
+    {
+        Pagamento pendente = despesa.Pagamento;
+        string textoAlias = cenario.Beneficiario.Aliases[0].Alias.TextoOriginal;
+        TransferenciaPropria transferencia = cenarioTransferencia.Transferir(linha.ComTextos(linha.Descricao, textoAlias));
+        TransacaoConta saida = cenarioTransferencia.ObterTransacao(transferencia.IdSaida);
+
+        UnitResult<Erro> result = VinculoAutomaticoService.Vincular(
+            saida,
+            despesa,
+            cenario.Beneficiario,
+            saidasLivresMes: [],
+            despesasPendentesMes: [despesa],
+            despesaQueUsaATransacao: Maybe<Despesa>.None,
+            cenarioTransferencia.Transferencias,
+            cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+            cenario.CriarRegistro(saida));
+
+        result.Should().Fail()
+            .Which.Should().BeOfType<ErroTransacaoEmTransferenciaPropria>()
+            .Which.IdTransferenciaPropria.Should().Be(transferencia.Id);
         DeveContinuarComo(despesa, pendente);
     }
 
@@ -283,6 +317,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes,
             despesasPendentesMes,
             despesaQueUsaATransacao: Maybe<Despesa>.None,
+            transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
             registro ?? cenario.CriarRegistro(cenario.Saida));
     }
@@ -291,5 +326,14 @@ public sealed class VinculoAutomaticoServiceTests
     {
         despesa.Pagamento.Should().Be(pagamento);
         despesa.VinculosAutomaticos.Should().BeEmpty();
+    }
+
+    /// <summary>Como o <see cref="TransferenciaAutoDataAttribute"/>, com a despesa do beneficiário do cenário.</summary>
+    private sealed class TransferenciaBeneficiarioUnicoAutoDataAttribute : TransferenciaAutoDataAttribute
+    {
+        public TransferenciaBeneficiarioUnicoAutoDataAttribute()
+            : base(fixture => fixture.Inject(fixture.Freeze<Beneficiario>().Id))
+        {
+        }
     }
 }

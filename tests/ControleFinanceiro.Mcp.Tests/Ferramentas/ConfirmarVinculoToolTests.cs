@@ -123,6 +123,19 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_SaidaEntrouEmTransferenciaPropria_Deve_DevolverAMensagemFixaSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, _vinculo.MontarSaidaTransferencia(fixture));
+        string resumo = await PreverAsync(saida, despesa);
+        await _vinculo.GravarTransferenciaPropriaAsync(saida);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(saida.Id.Value, despesa.Id.Value, resumo);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria.Mensagem);
+        await _vinculo.DeveEstarPendenteAsync(despesa, saida.MesDespesa);
+    }
+
+    [Theory, DomainAutoData]
     public async Task Confirmar_Quando_TransacaoVinculadaPeloAgente_Deve_DevolverTransacaoJaVinculadaEManterORegistro(Fixture fixture)
     {
         (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture);
