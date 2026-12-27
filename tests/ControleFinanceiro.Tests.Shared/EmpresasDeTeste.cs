@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Tests.Shared;
@@ -25,5 +26,9 @@ public static class EmpresasDeTeste
     {
         /// <summary>As empresas do dono desta: ela e as <paramref name="outras"/>, na ordem.</summary>
         public EmpresasUsuario MontarEmpresasUsuario(params IEnumerable<Empresa> outras) => new(empresa.IdUsuario, [empresa, .. outras]);
+
+        /// <summary>A mesma linha com o CNPJ da empresa na contraparte, sem categoria do banco.</summary>
+        public LancamentoConta MontarLinhaComCnpj(LancamentoConta linha) =>
+            linha.SemCategoria().ComTextos(linha.Descricao, empresa.Cnpj);
     }
 }
