@@ -64,23 +64,23 @@ public sealed class EmpresasUsuario : IReadOnlyCollection<Empresa>
     /// <remarks>
     /// Interno pois a coleção não conhece o nome do usuário, que só o <see cref="Services.EmpresaFactory"/> confere.
     /// </remarks>
-    internal Result<Empresa, Erro> Criar(Cnpj cnpj, TextoObrigatorio nome, IReadOnlyCollection<AliasEmpresa> aliases)
+    internal Result<Empresa, Erro> Criar(Cnpj cnpj, TextoObrigatorio razaoSocial, IReadOnlyCollection<AliasEmpresa> aliases)
     {
         return Conferir(_empresas, cnpj, aliases)
-            .Map(() => Empresa.Criar(IdUsuario, cnpj, nome, aliases))
+            .Map(() => Empresa.Criar(IdUsuario, cnpj, razaoSocial, aliases))
             .Tap(_empresas.Add);
     }
 
-    /// <summary>Substitui o CNPJ, o nome e os aliases da empresa, que não conflita com ela mesma.</summary>
+    /// <summary>Substitui o CNPJ, a razão social e os aliases da empresa, que não conflita com ela mesma.</summary>
     /// <remarks>Interno pelo mesmo motivo do <see cref="Criar"/>.</remarks>
     /// <exception cref="ArgumentException">Quando a empresa não está na coleção.</exception>
-    internal UnitResult<Erro> Alterar(Empresa empresa, Cnpj cnpj, TextoObrigatorio nome, IReadOnlyCollection<AliasEmpresa> aliases)
+    internal UnitResult<Erro> Alterar(Empresa empresa, Cnpj cnpj, TextoObrigatorio razaoSocial, IReadOnlyCollection<AliasEmpresa> aliases)
     {
         if (!_empresas.Contains(empresa))
             throw new ArgumentException("A empresa não está entre as empresas do usuário.", nameof(empresa));
 
         return Conferir(_empresas.Where(e => e != empresa).ToArray(), cnpj, aliases)
-            .Tap(() => empresa.Alterar(cnpj, nome, aliases));
+            .Tap(() => empresa.Alterar(cnpj, razaoSocial, aliases));
     }
 
     public IEnumerator<Empresa> GetEnumerator() => _empresas.GetEnumerator();

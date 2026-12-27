@@ -23,16 +23,16 @@ public static class EmpresaFactory
         Usuario usuario,
         EmpresasUsuario empresasUsuario,
         Cnpj cnpj,
-        TextoObrigatorio nome,
+        TextoObrigatorio razaoSocial,
         IReadOnlyCollection<AliasEmpresa> aliases)
     {
         empresasUsuario.ConferirDono(usuario.Id, nameof(empresasUsuario));
 
         return ConferirAliases(usuario, aliases)
-            .Bind(() => empresasUsuario.Criar(cnpj, nome, aliases));
+            .Bind(() => empresasUsuario.Criar(cnpj, razaoSocial, aliases));
     }
 
-    /// <summary>Substitui o CNPJ, o nome e os aliases da empresa, com as mesmas falhas do <see cref="Criar"/>.</summary>
+    /// <summary>Substitui o CNPJ, a razão social e os aliases da empresa, com as mesmas falhas do <see cref="Criar"/>.</summary>
     /// <param name="aliases">Ao menos um.</param>
     /// <exception cref="ArgumentException">
     /// Quando as empresas são de outro usuário, a empresa não está entre elas ou não há alias: é bug de quem chama.
@@ -42,13 +42,13 @@ public static class EmpresaFactory
         EmpresasUsuario empresasUsuario,
         Empresa empresa,
         Cnpj cnpj,
-        TextoObrigatorio nome,
+        TextoObrigatorio razaoSocial,
         IReadOnlyCollection<AliasEmpresa> aliases)
     {
         empresasUsuario.ConferirDono(usuario.Id, nameof(empresasUsuario));
 
         return ConferirAliases(usuario, aliases)
-            .Bind(() => empresasUsuario.Alterar(empresa, cnpj, nome, aliases));
+            .Bind(() => empresasUsuario.Alterar(empresa, cnpj, razaoSocial, aliases));
     }
 
     private static UnitResult<Erro> ConferirAliases(Usuario usuario, IReadOnlyCollection<AliasEmpresa> aliases)

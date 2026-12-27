@@ -56,7 +56,7 @@ public sealed class ReconhecimentoEmpresaServiceTests
     [Theory, EmpresaAutoData]
     public void Reconhecer_Quando_TextoSemEmpresa_Deve_FicarVazio(Empresa empresa, TransacoesDeTeste transacoes, LancamentoConta linha)
     {
-        TransacaoConta saida = transacoes.SaidaDaConta(linha, $"PIX ENVIADO {empresa.Nome}", "LOJA FICTICIA");
+        TransacaoConta saida = transacoes.SaidaDaConta(linha, $"PIX ENVIADO {empresa.RazaoSocial}", "LOJA FICTICIA");
 
         ReconhecimentoEmpresaService.Reconhecer(saida, empresa.MontarEmpresasUsuario()).Should().HaveNoValue();
     }
