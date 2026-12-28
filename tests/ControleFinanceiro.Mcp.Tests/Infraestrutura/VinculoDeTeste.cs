@@ -77,6 +77,7 @@ internal sealed class VinculoDeTeste
         // Um fixture próprio, porque a conta de origem fica congelada no do teste.
         DomainFixture fixtureDestino = new();
         fixtureDestino.Inject(saida.IdUsuario);
+        fixtureDestino.Inject(await MontarContaDestinoAsync(fixtureDestino, (TransacaoConta)saida));
         LancamentoConta linhaEntrada = fixtureDestino.Create<LancamentoConta>().SemCategoria().NaContaComValor(saida.Data, saida.ValorAbsoluto);
         Transacao entrada = await GravarExtratoAsync(fixtureDestino, linhaEntrada);
 
@@ -95,6 +96,17 @@ internal sealed class VinculoDeTeste
         await dbContext.SaveChangesAsync();
 
         return transferencia;
+    }
+
+    /// <summary>Uma conta que o usuário pode ter junto com a de origem: não repete o banco e o final dela.</summary>
+    private async Task<ContaBancaria> MontarContaDestinoAsync(DomainFixture fixtureDestino, TransacaoConta saida)
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(saida.IdUsuario);
+        ContaBancaria contaOrigem = await dbContext.Contas.SingleAsync(c => c.Id == saida.IdConta);
+
+        return fixtureDestino
+            .Create<Generator<ContaBancaria>>()
+            .First(c => !c.PossuiBancoESufixo(contaOrigem.Banco, contaOrigem.Sufixo));
     }
 
     /// <summary>Desfaz pelo domínio, como a API faria, a transferência já gravada.</summary>
