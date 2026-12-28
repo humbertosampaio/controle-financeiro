@@ -5,19 +5,19 @@ using ControleFinanceiro.Domain.Services;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
-namespace ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarCategoria;
+namespace ControleFinanceiro.WebApi.Endpoints.Despesas.Alterar;
 
 /// <summary>
-/// Troca a categoria de uma despesa do usuário, de qualquer tipo. Não deixa a despesa sem categoria: para deixar uma
-/// categoria de lado, usa-se a Outros.
+/// Altera uma despesa do usuário, de qualquer tipo. Hoje, só a categoria pode mudar. Não deixa a despesa sem categoria:
+/// para deixar uma categoria de lado, usa-se a Outros.
 /// </summary>
-public sealed class AlterarCategoriaDespesaEndpoint : Endpoint<AlterarCategoriaDespesaRequest>
+public sealed class AlterarDespesaEndpoint : Endpoint<AlterarDespesaRequest>
 {
     private readonly IDespesaRepository _despesaRepository;
     private readonly ICategoriaDespesaRepository _categoriaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public AlterarCategoriaDespesaEndpoint(
+    public AlterarDespesaEndpoint(
         IDespesaRepository despesaRepository,
         ICategoriaDespesaRepository categoriaRepository,
         IUnitOfWork unitOfWork)
@@ -29,11 +29,11 @@ public sealed class AlterarCategoriaDespesaEndpoint : Endpoint<AlterarCategoriaD
 
     public override void Configure()
     {
-        Put("usuarios/{idUsuario}/despesas/{idDespesa}/categoria");
+        Patch("usuarios/{idUsuario}/despesas/{idDespesa}");
         AllowAnonymous();
     }
 
-    public override async Task HandleAsync(AlterarCategoriaDespesaRequest req, CancellationToken ct)
+    public override async Task HandleAsync(AlterarDespesaRequest req, CancellationToken ct)
     {
         Maybe<Despesa> despesa = await _despesaRepository.ObterAsync(IdDespesa.From(req.IdDespesa), ct);
         Maybe<CategoriaDespesa> categoria = await _categoriaRepository.ObterAsync(IdCategoriaDespesa.From(req.IdCategoria), ct);

@@ -4,11 +4,11 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 
-namespace ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarCategoria;
+namespace ControleFinanceiro.WebApi.Endpoints.Despesas.Alterar;
 
-public sealed class AlterarCategoriaDespesaValidator : Validator<AlterarCategoriaDespesaRequest>
+public sealed class AlterarDespesaValidator : Validator<AlterarDespesaRequest>
 {
-    public AlterarCategoriaDespesaValidator()
+    public AlterarDespesaValidator()
     {
         RuleFor(x => x.IdUsuario)
             .MustBeId(IdUsuario.TryFrom);
