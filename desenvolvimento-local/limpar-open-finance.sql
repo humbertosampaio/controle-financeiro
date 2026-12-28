@@ -13,10 +13,11 @@
 BEGIN;
 
 -- Parceladas nascem só da fatura (DespesaParceladaFactory); as parcelas saem pela FK id_despesa em cascata.
--- Adiadas sem recorrente nascem só da fatura (DespesaAdiada.CriarCobrada, com idDespesaRecorrente nulo).
+-- Adiadas sem recorrente nascem só da fatura (DespesaAdiada.CriarCobrada, com idDespesaRecorrente nulo). As que têm
+-- ligacao_recorrente também: a geração do mês as ligou à recorrente depois (DespesaAdiada.LigarRecorrente).
 DELETE FROM despesas
 WHERE tipo = 'parcelada'
-   OR (tipo = 'adiada' AND id_despesa_recorrente IS NULL);
+   OR (tipo = 'adiada' AND (id_despesa_recorrente IS NULL OR ligacao_recorrente IS NOT NULL));
 
 -- Adiadas geradas pelas recorrentes: sem cobrança nem estorno e com o pagamento reaberto (Pagamento.Reabrir: pendente,
 -- sem data e valor efetivos nem transação). As mudanças vão juntas por causa do CK_despesas_adiada_paga_cobrada e do

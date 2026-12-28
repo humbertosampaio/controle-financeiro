@@ -15,6 +15,9 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// <summary>A compra da fatura que cobrou a despesa, ou nulo enquanto nenhuma a cobrou.</summary>
     public Cobranca? Cobranca { get; private set; }
 
+    /// <summary>A ligação com a recorrente feita depois de a despesa existir, ou nulo quando ela nunca foi ligada.</summary>
+    public LigacaoRecorrente? LigacaoRecorrente { get; private set; }
+
     private DespesaAdiada()
     {
     }
@@ -118,6 +121,54 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
             && MesReferencia == fatura.Vencimento.Mes
             && fatura.Contem(IdCartao);
     }
+
+    /// <summary>Verdadeiro quando a despesa já foi ligada a uma recorrente e o usuário desfez a ligação.</summary>
+    public bool LigacaoRecorrenteFoiDesfeita => LigacaoRecorrente == LigacaoRecorrente.Desfeita;
+
+    /// <summary>
+    /// Verdadeiro quando a geração do mês pode ligar a despesa a uma recorrente: a fatura já a cobrou, ela não foi estornada e
+    /// não tem recorrente. A que teve a ligação desfeita fica de fora, para a geração não a refazer.
+    /// </summary>
+    public bool PodeLigarRecorrente =>
+        Cobranca is not null
+        && !Pagamento.FoiEstornado
+        && IdDespesaRecorrente is null
+        && !LigacaoRecorrenteFoiDesfeita;
+
+    /// <summary>
+    /// Verdadeiro quando a despesa é uma compra candidata à ligação com uma recorrente do beneficiário no cartão da
+    /// <paramref name="fatura"/>: ela <see cref="PodeLigarRecorrente"/>, é do beneficiário e consta na fatura.
+    /// </summary>
+    public bool EhCompraCandidata(FaturaCartao fatura, IdBeneficiario idBeneficiario)
+    {
+        return PodeLigarRecorrente
+            && IdBeneficiario == idBeneficiario
+            && ConstaNaFatura(fatura);
+    }
+
+    /// <summary>Liga a despesa que já existe à recorrente dela. O resto da despesa fica como está.</summary>
+    /// <remarks>
+    /// Interno porque só o <see cref="Services.GeracaoDespesasDoMesService"/> confere que a compra é da recorrente, e de
+    /// nenhuma outra.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// Quando a despesa não <see cref="PodeLigarRecorrente"/>: é bug de quem chama.
+    /// </exception>
+    internal void LigarRecorrente(IdDespesaRecorrente idDespesaRecorrente)
+    {
+        if (!PodeLigarRecorrente)
+            throw new InvalidOperationException("A despesa não pode ser ligada a uma recorrente.");
+
+        IdDespesaRecorrente = idDespesaRecorrente;
+        LigacaoRecorrente = LigacaoRecorrente.Vigente;
+    }
+
+    /// <summary>
+    /// A ligada à recorrente fica fora da conciliação: a compra já a cobrou quando ela nasceu, e ninguém confirmou o vínculo.
+    /// Desfazer o vínculo da compra não desfaz a ligação: a despesa volta a aguardar vínculo e continua fora, mesmo que o
+    /// usuário confirme outro depois.
+    /// </summary>
+    public override bool PassaPelaConciliacao => base.PassaPelaConciliacao && LigacaoRecorrente is null;
 
     /// <summary>
     /// Verdadeiro quando a despesa é a previsão que uma recorrente no crédito gerou no cartão: a lançada avulsa e a de

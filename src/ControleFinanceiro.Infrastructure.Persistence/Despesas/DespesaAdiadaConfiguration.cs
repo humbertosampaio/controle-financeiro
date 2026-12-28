@@ -17,6 +17,9 @@ internal sealed class DespesaAdiadaConfiguration : IEntityTypeConfiguration<Desp
             .HasForeignKey(d => d.IdCartao)
             .OnDelete(DeleteBehavior.NoAction);
 
+        entity.Property(d => d.LigacaoRecorrente)
+            .HasColumnName("ligacao_recorrente");
+
         // Complex type opcional: sem cobrança, as três colunas ficam nulas. As FKs para transacoes e os índices únicos vão
         // por SQL na migration, porque o EF não aceita complex type neles.
         entity.ComplexProperty(d => d.Cobranca, cobranca =>

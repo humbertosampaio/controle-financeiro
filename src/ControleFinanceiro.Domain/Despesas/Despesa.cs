@@ -25,7 +25,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     public DateOnly DataOcorrencia { get; protected set; }
     public FormaPagamento FormaPagamento { get; protected set; } = null!;
 
-    /// <summary>A recorrente que gerou a despesa, ou nulo quando ela não veio de uma.</summary>
+    /// <summary>A recorrente que gerou a despesa ou a que ela foi ligada depois, ou nulo quando ela não é de nenhuma.</summary>
     public IdDespesaRecorrente? IdDespesaRecorrente { get; protected set; }
 
     /// <summary>As transações cujo vínculo com esta despesa foi desfeito e não foi refeito à mão.</summary>
@@ -104,7 +104,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// espera do vínculo com a transação do extrato, que o agente sugere. A lançada avulsa também pode ganhar vínculo (a
     /// adiada cobrada depois por uma compra), mas fica fora, assim como as parcelas, que a conciliação automática vincula.
     /// </summary>
-    public bool PassaPelaConciliacao => IdDespesaRecorrente is not null;
+    public virtual bool PassaPelaConciliacao => IdDespesaRecorrente is not null;
 
     /// <summary>
     /// A transação do vínculo confirmado, o que o usuário fez com a despesa prevista pela recorrente: a saída que pagou a

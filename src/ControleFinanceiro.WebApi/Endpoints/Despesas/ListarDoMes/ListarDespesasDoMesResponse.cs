@@ -11,7 +11,7 @@ public sealed record class ListarDespesasDoMesResponse(IReadOnlyList<ListarDespe
     /// <see cref="FormaPagamento.Boleto"/>.
     /// </param>
     /// <param name="IdCartao">Só no crédito.</param>
-    /// <param name="IdDespesaRecorrente">A recorrente que gerou a despesa, quando ela veio de uma.</param>
+    /// <param name="IdDespesaRecorrente">A recorrente que gerou a despesa ou a que ela foi ligada depois, quando ela é de uma.</param>
     /// <param name="ValorProjetado">Na parcelada, o valor da parcela do mês, assim como os demais dados do pagamento.</param>
     /// <param name="ValorEfetivo">O que de fato saiu, só quando está pago.</param>
     /// <param name="StatusPagamento">
