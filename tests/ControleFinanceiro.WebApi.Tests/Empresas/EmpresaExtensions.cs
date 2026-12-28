@@ -1,16 +1,20 @@
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Alterar;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.ListarMovimentosDoMes;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
+using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Empresas;
 
-/// <summary>As empresas e os movimentos delas, compartilhados pelos testes das empresas.</summary>
+/// <summary>As empresas e as transações delas, importadas do extrato, compartilhadas pelos testes das empresas.</summary>
 internal static class EmpresaExtensions
 {
     extension(CadastrarEmpresaRequest empresa)
@@ -35,6 +39,25 @@ internal static class EmpresaExtensions
             resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
+        /// <summary>A única empresa gravada, lida do banco.</summary>
+        public async Task<Empresa> ObterEmpresaUnicaAsync() =>
+            (await api.ObterTodosAsync(db => db.Empresas)).Should().ContainSingle().Subject;
+
+        /// <summary>Cadastra o usuário e a empresa e importa a entrada do extrato como vinda dela.</summary>
+        public async Task<TransacaoConta> CadastrarEImportarEntradaEmpresaAsync(
+            CadastrarUsuarioRequest cadastro,
+            CadastrarEmpresaRequest empresa,
+            ExtratoDeTeste extrato)
+        {
+            LancamentoConta linha = empresa.MontarLinhaComCnpj(extrato.Entrada, extrato.Entrada.Data);
+            Guid idUsuario = await api.CadastrarUsuarioAsync(cadastro);
+            await api.CadastrarEmpresaAsync(idUsuario, empresa);
+            await api.ResponderConexaoAsync(extrato.ComEntrada(linha));
+            await api.SincronizarComSucessoAsync(idUsuario);
+
+            return (TransacaoConta)await api.ObterTransacaoAsync(idUsuario, linha);
+        }
+
         public async Task<ListarMovimentosEmpresaDoMesResponse> ListarMovimentosEmpresaComSucessoAsync(Guid idUsuario, MesReferencia mesReferencia)
         {
             using HttpResponseMessage resposta = await api.ListarMovimentosEmpresaAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
@@ -45,5 +68,17 @@ internal static class EmpresaExtensions
 
         public Task<HttpResponseMessage> ListarMovimentosEmpresaAsync(Guid idUsuario, int mes, int ano) =>
             api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/empresas/movimentos?ano={ano}&mes={mes}", UriKind.Relative));
+
+        public Task<HttpResponseMessage> RegistrarDevolucaoAporteAsync(Guid idUsuario, Guid idTransacao) =>
+            api.Client.PutAsync(MontarRotaDevolucaoAporte(idUsuario, idTransacao), content: null);
+
+        public async Task RegistrarDevolucaoAporteComSucessoAsync(Transacao transacao)
+        {
+            using HttpResponseMessage resposta = await api.RegistrarDevolucaoAporteAsync(transacao.IdUsuario.Value, transacao.Id.Value);
+            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
     }
+
+    private static Uri MontarRotaDevolucaoAporte(Guid idUsuario, Guid idTransacao) =>
+        new($"/api/usuarios/{idUsuario}/empresas/devolucoes-aporte/{idTransacao}", UriKind.Relative);
 }
