@@ -317,7 +317,7 @@ public sealed class VinculoParaModeloTests
             categoriaBanco: null,
             lancamento.Identidade);
         TransacaoCartao estorno = transacoes.DoCartao(cartao, linha);
-        ConciliacaoEstornosService.Conciliar(despesa.IdUsuario, [compra, estorno], [despesa]).Ligados.Should().Be(1);
+        ConciliacaoEstornosService.Conciliar(despesa.IdUsuario, [compra, estorno], [despesa]).Ligados.Should().ContainSingle();
         return estorno;
     }
 

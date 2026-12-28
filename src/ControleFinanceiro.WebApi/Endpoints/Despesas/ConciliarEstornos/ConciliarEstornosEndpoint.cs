@@ -32,6 +32,6 @@ public sealed class ConciliarEstornosEndpoint : Endpoint<ConciliarEstornosReques
         ConciliacaoEstornos conciliacao = await _conciliacaoEstornosAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), despesasNovas: [], ct);
 
         await _unitOfWork.CommitAsync(ct);
-        await Send.OkAsync(new ConciliarEstornosResponse(conciliacao.Ligados, conciliacao.SemCobranca), ct);
+        await Send.OkAsync(new ConciliarEstornosResponse(conciliacao.Ligados.Count, conciliacao.SemCobranca.Count), ct);
     }
 }

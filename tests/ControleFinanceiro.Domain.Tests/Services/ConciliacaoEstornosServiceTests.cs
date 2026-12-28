@@ -21,7 +21,7 @@ public sealed class ConciliacaoEstornosServiceTests
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 1, SemCobranca: 0));
+        DeveTerSeparado(result, ligados: [estorno], semCobranca: []);
         despesa.Cobranca!.IdTransacao.Should().Be(compra.Id);
         despesa.Cobranca.IdTransacaoEstorno.Should().Be(estorno.Id);
         despesa.Pagamento.FoiEstornado.Should().BeTrue();
@@ -36,7 +36,7 @@ public sealed class ConciliacaoEstornosServiceTests
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 1, SemCobranca: 0));
+        DeveTerSeparado(result, ligados: [estorno], semCobranca: []);
         despesa.Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
     }
 
@@ -52,7 +52,7 @@ public sealed class ConciliacaoEstornosServiceTests
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 1, SemCobranca: 0));
+        DeveTerSeparado(result, ligados: [estorno], semCobranca: []);
         despesa.Parcelas[0].Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
         ObterStatusParcelas(despesa).Should().Equal(StatusPagamento.Estornado, StatusPagamento.Cancelado, StatusPagamento.Cancelado);
     }
@@ -77,11 +77,11 @@ public sealed class ConciliacaoEstornosServiceTests
     {
         cenario.Cobrar(despesa, cenario.Importar(saida.AVista()));
         cenario.Cobrar(outraDespesa, cenario.Importar(saida.AVista()));
-        cenario.Importar(saida.AVista().MontarEstorno());
+        TransacaoCartao estorno = cenario.Importar(saida.AVista().MontarEstorno());
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa, outraDespesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 1));
+        DeveTerSeparado(result, ligados: [], semCobranca: [estorno]);
         despesa.Pagamento.EstaPendente.Should().BeTrue();
         outraDespesa.Pagamento.EstaPendente.Should().BeTrue();
     }
@@ -90,12 +90,12 @@ public sealed class ConciliacaoEstornosServiceTests
     public void Conciliar_Quando_DoisEstornosIguais_Deve_NaoLigarNenhum(CenarioEstorno cenario, DespesaAdiada despesa, SaidaDeTeste saida)
     {
         cenario.Cobrar(despesa, cenario.Importar(saida.AVista()));
-        cenario.Importar(saida.AVista().MontarEstorno());
-        cenario.Importar(saida.AVista().MontarEstorno());
+        TransacaoCartao estorno = cenario.Importar(saida.AVista().MontarEstorno());
+        TransacaoCartao outroEstorno = cenario.Importar(saida.AVista().MontarEstorno());
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 2));
+        DeveTerSeparado(result, ligados: [], semCobranca: [estorno, outroEstorno]);
         despesa.Pagamento.EstaPendente.Should().BeTrue();
     }
 
@@ -104,11 +104,11 @@ public sealed class ConciliacaoEstornosServiceTests
     {
         cenario.Cobrar(despesa, cenario.Importar(saida.AVista()));
         cenario.Importar(saida.AVista());
-        cenario.Importar(saida.AVista().MontarEstorno());
+        TransacaoCartao estorno = cenario.Importar(saida.AVista().MontarEstorno());
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 1));
+        DeveTerSeparado(result, ligados: [], semCobranca: [estorno]);
         despesa.Pagamento.EstaPendente.Should().BeTrue();
     }
 
@@ -116,25 +116,25 @@ public sealed class ConciliacaoEstornosServiceTests
     public void Conciliar_Quando_CompraAindaSemDespesa_Deve_EsperarADespesa(CenarioEstorno cenario, DespesaAdiada despesa, SaidaDeTeste saida)
     {
         TransacaoCartao compra = cenario.Importar(saida.AVista());
-        cenario.Importar(saida.AVista().MontarEstorno());
+        TransacaoCartao estorno = cenario.Importar(saida.AVista().MontarEstorno());
 
         ConciliacaoEstornos conciliacaoSemDespesa = cenario.Conciliar();
         cenario.Cobrar(despesa, compra);
         ConciliacaoEstornos conciliacaoComDespesa = cenario.Conciliar(despesa);
 
-        conciliacaoSemDespesa.Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 1));
-        conciliacaoComDespesa.Should().Be(new ConciliacaoEstornos(Ligados: 1, SemCobranca: 0));
+        DeveTerSeparado(conciliacaoSemDespesa, ligados: [], semCobranca: [estorno]);
+        DeveTerSeparado(conciliacaoComDespesa, ligados: [estorno], semCobranca: []);
     }
 
     [Theory, EstornoAutoData]
     public void Conciliar_Quando_ValorParcial_Deve_NaoLigar(CenarioEstorno cenario, DespesaAdiada despesa, SaidaDeTeste saida)
     {
         cenario.Cobrar(despesa, cenario.Importar(saida.AVista()));
-        cenario.Importar(saida.ComValor(saida.ValorPago - 0.01m));
+        TransacaoCartao estorno = cenario.Importar(saida.ComValor(saida.ValorPago - 0.01m));
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 1));
+        DeveTerSeparado(result, ligados: [], semCobranca: [estorno]);
         despesa.Pagamento.EstaPendente.Should().BeTrue();
     }
 
@@ -142,11 +142,11 @@ public sealed class ConciliacaoEstornosServiceTests
     public void Conciliar_Quando_EstornoNaFaturaSeguinte_Deve_NaoLigar(CenarioEstorno cenario, DespesaAdiada despesa, SaidaDeTeste saida)
     {
         cenario.Cobrar(despesa, cenario.Importar(saida.AVista()));
-        cenario.ImportarNaFaturaSeguinte(saida.AVista().MontarEstorno());
+        TransacaoCartao estorno = cenario.ImportarNaFaturaSeguinte(saida.AVista().MontarEstorno());
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 1));
+        DeveTerSeparado(result, ligados: [], semCobranca: [estorno]);
         despesa.Pagamento.EstaPendente.Should().BeTrue();
     }
 
@@ -159,11 +159,11 @@ public sealed class ConciliacaoEstornosServiceTests
         SaidaDeTeste saida)
     {
         cenario.Cobrar(despesa, cenario.Importar(saida.AVista()));
-        cenario.ImportarNoFinal(cartao.OutroFinal(outroSufixo), saida.AVista().MontarEstorno());
+        TransacaoCartao estorno = cenario.ImportarNoFinal(cartao.OutroFinal(outroSufixo), saida.AVista().MontarEstorno());
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 1));
+        DeveTerSeparado(result, ligados: [], semCobranca: [estorno]);
         despesa.Pagamento.EstaPendente.Should().BeTrue();
     }
 
@@ -175,7 +175,7 @@ public sealed class ConciliacaoEstornosServiceTests
 
         ConciliacaoEstornos result = cenario.Conciliar(despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 0));
+        DeveTerSeparado(result, ligados: [], semCobranca: []);
         despesa.Cobranca.Should().Be(cobrancaEstornada);
         despesa.Pagamento.FoiEstornado.Should().BeTrue();
     }
@@ -194,7 +194,7 @@ public sealed class ConciliacaoEstornosServiceTests
 
         ConciliacaoEstornos result = cenario.Conciliar(despesaJaEstornada, despesa);
 
-        result.Should().Be(new ConciliacaoEstornos(Ligados: 1, SemCobranca: 0));
+        DeveTerSeparado(result, ligados: [novoEstorno], semCobranca: []);
         despesa.Cobranca!.IdTransacaoEstorno.Should().Be(novoEstorno.Id);
     }
 
@@ -241,9 +241,15 @@ public sealed class ConciliacaoEstornosServiceTests
     }
 
     [Theory, EstornoAutoData]
-    public void Conciliar_Quando_ListasVazias_Deve_RetornarContagensZeradas(CenarioEstorno cenario)
+    public void Conciliar_Quando_ListasVazias_Deve_RetornarListasVazias(CenarioEstorno cenario)
     {
-        cenario.Conciliar().Should().Be(new ConciliacaoEstornos(Ligados: 0, SemCobranca: 0));
+        DeveTerSeparado(cenario.Conciliar(), ligados: [], semCobranca: []);
+    }
+
+    private static void DeveTerSeparado(ConciliacaoEstornos conciliacao, TransacaoCartao[] ligados, TransacaoCartao[] semCobranca)
+    {
+        conciliacao.Ligados.Should().BeEquivalentTo(ligados);
+        conciliacao.SemCobranca.Should().BeEquivalentTo(semCobranca);
     }
 
     [Theory, DomainAutoData]

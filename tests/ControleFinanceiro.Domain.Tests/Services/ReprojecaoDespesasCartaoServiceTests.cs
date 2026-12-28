@@ -241,7 +241,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     }
 
     [Theory, ReprojecaoAutoData]
-    public void Reprojetar_Quando_ParceladasEAdiadaComCicloNovo_Deve_ContarAsDespesasReprojetadas(
+    public void Reprojetar_Quando_ParceladasEAdiadaComCicloNovo_Deve_RetornarAsDespesasReprojetadas(
         Cartao cartao,
         CompraDeTeste compra,
         DespesaRecorrente recorrente,
@@ -261,7 +261,8 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
             [adiada],
             [recorrente]);
 
-        result.Should().Be(new ReprojecaoDespesasCartao(Parceladas: 2, Adiadas: 1));
+        result.Parceladas.Should().Equal(parceladas);
+        result.Adiadas.Should().Equal(adiada);
     }
 
     [Theory, ReprojecaoAutoData]
@@ -273,7 +274,8 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
 
         ReprojecaoDespesasCartao result = Reprojetar(cartao, cartao.MontarCartoesUsuario(), importacoes: [], despesa);
 
-        result.Should().Be(ReprojecaoDespesasCartao.Nenhuma);
+        result.Parceladas.Should().BeEmpty();
+        result.Adiadas.Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]

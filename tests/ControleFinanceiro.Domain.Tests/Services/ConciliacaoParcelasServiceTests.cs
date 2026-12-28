@@ -27,7 +27,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [transacao], semParcela: []);
         despesa.Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacao.Id);
         despesa.Parcelas.Where(p => p.NumeroParcela != 3).Should().OnlyContain(p => p.Cobranca == null);
     }
@@ -42,7 +42,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [terceira, quarta]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [quarta], semParcela: []);
         despesa.Parcelas[2].Cobranca!.IdTransacao.Should().Be(terceira.Id);
         despesa.Parcelas[3].Cobranca!.IdTransacao.Should().Be(quarta.Id);
     }
@@ -56,7 +56,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Vinculadas.Should().Be(1);
+        result.Vinculadas.Should().Equal(transacao);
         despesa.Parcelas[0].Cobranca.Should().Be(new Cobranca(transacao.Id, (ReaisPositivo)ValorMaior));
         despesa.Parcelas[0].Pagamento.Should().Be(pagamento);
     }
@@ -70,7 +70,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, [primeira, segunda]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:2, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [primeira, segunda], semParcela: []);
         gemeas.Select(d => d.Parcelas[2].Cobranca?.IdTransacao).Should().BeEquivalentTo([primeira.Id, segunda.Id]);
     }
 
@@ -186,7 +186,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [], semParcela: []);
         despesa.Parcelas.Select(p => p.Cobranca).Should().Equal(cobrancas);
     }
 
@@ -200,13 +200,13 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, [vinculada, livre]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [livre], semParcela: []);
         gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(vinculada.Id);
         gemeas[0].Parcelas[2].Cobranca!.IdTransacao.Should().Be(livre.Id);
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_VinculoFoiDesfeito_Deve_NaoRefazerEContarEmSemParcela(CompraDeTeste compra)
+    public void Conciliar_Quando_VinculoFoiDesfeito_Deve_NaoRefazerEDeixarSemParcela(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         TransacaoCartao transacao = compra.Transacao(compra.Parcela());
@@ -215,7 +215,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
+        DeveTerSeparado(result, vinculadas: [], semParcela: [transacao]);
         despesa.TransacoesCobranca.Should().BeEmpty();
     }
 
@@ -229,7 +229,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [transacao], semParcela: []);
         gemeas[0].TransacoesCobranca.Should().BeEmpty();
         gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacao.Id);
     }
@@ -249,7 +249,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, transacoes);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:2, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: transacoes, semParcela: []);
         gemeas[0].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[1].Id);
         gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[0].Id);
     }
@@ -269,32 +269,32 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas.Reverse().ToArray(), transacoes.Reverse().ToArray());
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:2, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: transacoes, semParcela: []);
         gemeas[0].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[1].Id);
         gemeas[1].Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacoes[0].Id);
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_TransacaoAMais_Deve_ContarEmSemParcela(CompraDeTeste compra)
+    public void Conciliar_Quando_TransacaoAMais_Deve_DeixarSemParcela(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
+        TransacaoCartao[] transacoes = [compra.Transacao(compra.Parcela()), compra.Transacao(compra.Parcela())];
 
-        ConciliacaoParcelas result = compra.Conciliar(
-            [despesa],
-            [compra.Transacao(compra.Parcela()), compra.Transacao(compra.Parcela())]);
+        ConciliacaoParcelas result = compra.Conciliar([despesa], transacoes);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:1));
+        result.Vinculadas.Should().ContainSingle();
+        result.SemParcela.Should().Equal(transacoes.Except(result.Vinculadas));
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_OutraData_Deve_ContarEmSemParcela(CompraDeTeste compra)
+    public void Conciliar_Quando_OutraData_Deve_DeixarSemParcela(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         TransacaoCartao transacao = compra.Transacao(compra.Parcela(data: despesa.DataOcorrencia.AddDays(1)));
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
+        DeveTerSeparado(result, vinculadas: [], semParcela: [transacao]);
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -306,23 +306,23 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:1, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [transacao], semParcela: []);
         despesa.Parcelas[2].Cobranca!.IdTransacao.Should().Be(transacao.Id);
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_TextoSemAlias_Deve_ContarEmSemParcela(CompraDeTeste compra, TextoObrigatorio textoSemAlias)
+    public void Conciliar_Quando_TextoSemAlias_Deve_DeixarSemParcela(CompraDeTeste compra, TextoObrigatorio textoSemAlias)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         TransacaoCartao transacao = compra.Transacao(compra.Parcela(descricao: textoSemAlias));
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
+        DeveTerSeparado(result, vinculadas: [], semParcela: [transacao]);
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_OutroBeneficiario_Deve_ContarEmSemParcela(CompraDeTeste compra, TextoObrigatorio textoOutroBeneficiario)
+    public void Conciliar_Quando_OutroBeneficiario_Deve_DeixarSemParcela(CompraDeTeste compra, TextoObrigatorio textoOutroBeneficiario)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         compra.CriarBeneficiario(textoOutroBeneficiario);
@@ -330,29 +330,29 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
+        DeveTerSeparado(result, vinculadas: [], semParcela: [transacao]);
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_OutroTotal_Deve_ContarEmSemParcela(CompraDeTeste compra)
+    public void Conciliar_Quando_OutroTotal_Deve_DeixarSemParcela(CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         TransacaoCartao transacao = compra.Transacao(compra.Parcela(total: 12));
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
+        DeveTerSeparado(result, vinculadas: [], semParcela: [transacao]);
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_OutroCartao_Deve_ContarEmSemParcela(CompraDeTeste compra, Cartao outroCartao, TransacoesDeTeste transacoes)
+    public void Conciliar_Quando_OutroCartao_Deve_DeixarSemParcela(CompraDeTeste compra, Cartao outroCartao, TransacoesDeTeste transacoes)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         TransacaoCartao transacao = transacoes.DoCartao(outroCartao, compra.Parcela());
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:1));
+        DeveTerSeparado(result, vinculadas: [], semParcela: [transacao]);
     }
 
     [Theory]
@@ -366,31 +366,31 @@ public sealed class ConciliacaoParcelasServiceTests
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Vinculadas.Should().Be(1);
+        result.Vinculadas.Should().Equal(transacao);
     }
 
     [Theory]
     [InlineUsuarioUnicoAutoData(50.00)]
     [InlineUsuarioUnicoAutoData(0.00)]
-    public void Conciliar_Quando_TransacaoNaoEhSaida_Deve_IgnorarSemContar(decimal valor, CompraDeTeste compra)
+    public void Conciliar_Quando_TransacaoNaoEhSaida_Deve_Ignorar(decimal valor, CompraDeTeste compra)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         TransacaoCartao transacao = compra.Transacao(compra.Parcela(valor: valor));
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [], semParcela: []);
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Conciliar_Quando_TransacaoAVista_Deve_IgnorarSemContar(CompraDeTeste compra, VinculoTransacaoServiceTests.SaidaDeTeste saida)
+    public void Conciliar_Quando_TransacaoAVista_Deve_Ignorar(CompraDeTeste compra, VinculoTransacaoServiceTests.SaidaDeTeste saida)
     {
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         TransacaoCartao transacao = compra.Transacao(saida.AVista());
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [], semParcela: []);
     }
 
     [Theory, DomainAutoData]
@@ -422,7 +422,7 @@ public sealed class ConciliacaoParcelasServiceTests
     }
 
     [Theory, DomainAutoData]
-    public void Conciliar_Quando_ListasVazias_Deve_RetornarContagensZeradas(IdUsuario idUsuario)
+    public void Conciliar_Quando_ListasVazias_Deve_RetornarListasVazias(IdUsuario idUsuario)
     {
         ConciliacaoParcelas result = ConciliacaoParcelasService.Conciliar(
             idUsuario,
@@ -430,7 +430,13 @@ public sealed class ConciliacaoParcelasServiceTests
             parceladas: [],
             transacoesParceladas: []);
 
-        result.Should().Be(new ConciliacaoParcelas(Vinculadas:0, SemParcela:0));
+        DeveTerSeparado(result, vinculadas: [], semParcela: []);
+    }
+
+    private static void DeveTerSeparado(ConciliacaoParcelas conciliacao, TransacaoCartao[] vinculadas, TransacaoCartao[] semParcela)
+    {
+        conciliacao.Vinculadas.Should().BeEquivalentTo(vinculadas);
+        conciliacao.SemParcela.Should().BeEquivalentTo(semParcela);
     }
 
     /// <summary>

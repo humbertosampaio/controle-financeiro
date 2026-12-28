@@ -33,6 +33,6 @@ public sealed class ConciliarParcelasEndpoint : Endpoint<ConciliarParcelasReques
         ConciliacaoParcelas conciliacao = await _conciliacaoParcelasAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), ct);
 
         await _unitOfWork.CommitAsync(ct);
-        await Send.OkAsync(new ConciliarParcelasResponse(conciliacao.Vinculadas, conciliacao.SemParcela), ct);
+        await Send.OkAsync(new ConciliarParcelasResponse(conciliacao.Vinculadas.Count, conciliacao.SemParcela.Count), ct);
     }
 }

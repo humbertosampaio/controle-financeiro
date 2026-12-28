@@ -99,7 +99,7 @@ public sealed class DespesasCartaoAliasAppService
             adiadasNovas.Count,
             parceladasCriadas.Novas.Count,
             parceladasCriadas.ParcelasLigadas,
-            conciliacaoEstornos.Ligados,
+            conciliacaoEstornos.Ligados.Count,
             pagamentosFatura);
     }
 
@@ -139,7 +139,7 @@ public sealed class DespesasCartaoAliasAppService
         await _despesaRepository.AdicionarAsync(novas, ct);
 
         DespesaParcelada[] todas = existentes.Concat(novas).ToArray();
-        int parcelasLigadas = ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios, todas, transacoesParceladas).Vinculadas;
+        int parcelasLigadas = ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios, todas, transacoesParceladas).Vinculadas.Count;
 
         HashSet<IdTransacao> transacoesCobrancaNovas = novas.SelectMany(d => d.TransacoesCobranca).ToHashSet();
         TransacaoCartao[] comprasNovas = transacoesParceladas.Where(t => transacoesCobrancaNovas.Contains(t.Id)).ToArray();

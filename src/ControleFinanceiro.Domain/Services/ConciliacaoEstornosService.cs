@@ -32,7 +32,7 @@ public static class ConciliacaoEstornosService
 
         TransacaoCartao[] transacoesSemEstornoLigado = ObterTransacoesSemEstornoLigado(transacoesFaturas, despesas);
 
-        int ligados = 0;
+        List<TransacaoCartao> ligados = [];
         foreach (ParEstorno par in Emparelhar(transacoesSemEstornoLigado))
         {
             Maybe<IDespesaDoCartao> despesaCobrada = ObterDespesaCobrada(par.Compra, despesas);
@@ -40,10 +40,15 @@ public static class ConciliacaoEstornosService
                 continue;
 
             Estornar(despesaCobrada.Value, par);
-            ligados++;
+            ligados.Add(par.Estorno);
         }
 
-        return new ConciliacaoEstornos(ligados, transacoesSemEstornoLigado.Count(t => t.EhEntrada) - ligados);
+        TransacaoCartao[] semCobranca = transacoesSemEstornoLigado
+            .Where(transacao => transacao.EhEntrada)
+            .Except(ligados)
+            .ToArray();
+
+        return new ConciliacaoEstornos(ligados, semCobranca);
     }
 
     /// <summary>

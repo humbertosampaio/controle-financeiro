@@ -49,7 +49,8 @@ public static class ConciliacaoParcelasService
         foreach (Vinculo vinculo in vinculos)
             Vincular(vinculo);
 
-        return new ConciliacaoParcelas(vinculos.Length, candidatas.Length - vinculos.Length);
+        TransacaoCartao[] vinculadas = vinculos.Select(vinculo => vinculo.Transacao).ToArray();
+        return new ConciliacaoParcelas(vinculadas, SemParcela: candidatas.Except(vinculadas).ToArray());
     }
 
     /// <returns>Vazio quando o texto da transação ainda não é alias de nenhum beneficiário.</returns>

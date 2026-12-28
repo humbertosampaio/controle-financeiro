@@ -34,9 +34,9 @@ public sealed class ConciliacaoFaturaEventHandler : IEventHandler<FaturaCartaoIm
 
         _logger.LogInformation(
             "Conciliação da fatura: {ParcelasVinculadas} parcelas vinculadas, {SemParcela} sem parcela, {EstornosLigados} estornos ligados, {SemCobranca} sem cobrança.",
-            conciliacaoParcelas.Vinculadas,
-            conciliacaoParcelas.SemParcela,
-            conciliacaoEstornos.Ligados,
-            conciliacaoEstornos.SemCobranca);
+            conciliacaoParcelas.Vinculadas.Count,
+            conciliacaoParcelas.SemParcela.Count,
+            conciliacaoEstornos.Ligados.Count,
+            conciliacaoEstornos.SemCobranca.Count);
     }
 }

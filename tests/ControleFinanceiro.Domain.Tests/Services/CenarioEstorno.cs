@@ -55,7 +55,7 @@ public sealed class CenarioEstorno
     {
         TransacaoCartao compra = Cobrar(despesa, Importar(linha));
         Importar(linha.MontarEstorno());
-        Conciliar(despesa).Ligados.Should().Be(1);
+        Conciliar(despesa).Ligados.Should().ContainSingle();
 
         return compra;
     }
