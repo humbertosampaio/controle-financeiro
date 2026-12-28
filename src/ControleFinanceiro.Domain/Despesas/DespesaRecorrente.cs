@@ -86,6 +86,11 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     public bool PossuiBeneficiarioEDescricao(IdBeneficiario idBeneficiario, TextoObrigatorio descricao) =>
         IdBeneficiario == idBeneficiario && (TextoNormalizado)Descricao == (TextoNormalizado)descricao;
 
+    public void AlterarMargemValor(MargemValor margemValor)
+    {
+        MargemValor = margemValor;
+    }
+
     /// <summary>Se o valor de uma compra está dentro da margem em torno do valor da recorrente.</summary>
     public bool ValorEstaProximoDe(ReaisPositivo valorCompra) => MargemValor.Aceita(referencia: Valor, valorCompra);
 }

@@ -7,6 +7,7 @@ using ControleFinanceiro.WebApi.Tests.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Tests.Categorias.RemoverAlias;
 using ControleFinanceiro.WebApi.Tests.Categorias.Renomear;
 using ControleFinanceiro.WebApi.Tests.Despesas.AlterarCategoria;
+using ControleFinanceiro.WebApi.Tests.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
@@ -44,6 +45,7 @@ public sealed class ApiFixture : DomainFixture
             .Customize(new RenomearBeneficiarioRequestCustomization())
             .Customize(new RemoverAliasBeneficiarioRequestCustomization())
             .Customize(new CadastrarDespesaRecorrenteRequestCustomization())
+            .Customize(new AlterarDespesaRecorrenteRequestCustomization())
             .Customize(new GerarDespesasDoMesRequestCustomization())
             .Customize(new AlterarCategoriaDespesaRequestCustomization())
             .Customize(new VincularTransacaoRequestCustomization())
