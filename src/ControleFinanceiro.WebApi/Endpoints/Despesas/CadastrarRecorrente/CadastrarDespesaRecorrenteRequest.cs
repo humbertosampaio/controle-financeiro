@@ -8,7 +8,7 @@ public sealed record class CadastrarDespesaRecorrenteRequest
     public Guid IdUsuario { get; init; }
 
     public Guid IdBeneficiario { get; init; }
-    public string? Descricao { get; init; }
+    public string Descricao { get; init; } = string.Empty;
     public Guid IdCategoria { get; init; }
 
     /// <summary>

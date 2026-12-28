@@ -10,6 +10,7 @@ using ControleFinanceiro.Infrastructure.Pluggy.Options;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
+using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
@@ -256,6 +257,17 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
             despesaRecorrente);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         CadastrarDespesaRecorrenteResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarDespesaRecorrenteResponse>();
+        return corpo!.Id;
+    }
+
+    /// <summary>Cadastra uma empresa do usuário pela API, conferindo o 201, e devolve o id dela.</summary>
+    public async Task<Guid> CadastrarEmpresaAsync(Guid idUsuario, CadastrarEmpresaRequest empresa)
+    {
+        using HttpResponseMessage resposta = await Client.PostAsJsonAsync(
+            new Uri($"/api/usuarios/{idUsuario}/empresas", UriKind.Relative),
+            empresa);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        CadastrarEmpresaResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarEmpresaResponse>();
         return corpo!.Id;
     }
 

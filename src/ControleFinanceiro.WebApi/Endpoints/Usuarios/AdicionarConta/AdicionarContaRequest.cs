@@ -11,5 +11,5 @@ public sealed record class AdicionarContaRequest
     /// <summary>Código do <see cref="Domain.Contas.TipoConta"/>.</summary>
     public int Tipo { get; init; }
 
-    public string? Sufixo { get; init; }
+    public string Sufixo { get; init; } = string.Empty;
 }

@@ -57,4 +57,15 @@ public sealed class Usuario : AggregateRoot<IdUsuario>
         return nome.QuantidadePalavras >= QuantidadeMinimaPalavrasNome
             && texto.ContemPalavras(nome);
     }
+
+    /// <summary>
+    /// Verdadeiro quando o <paramref name="texto"/> não distingue ninguém do usuário: todas as palavras dele estão no
+    /// <see cref="Nome"/>, em qualquer ordem, ou ele traz palavras seguidas do nome escritas juntas. Vale também para o texto
+    /// sem palavras.
+    /// </summary>
+    public bool NomeContem(TextoNormalizado texto)
+    {
+        TextoNormalizado nome = (TextoNormalizado)Nome;
+        return nome.ContemPalavras(texto) || nome.ContemSequencia(texto);
+    }
 }

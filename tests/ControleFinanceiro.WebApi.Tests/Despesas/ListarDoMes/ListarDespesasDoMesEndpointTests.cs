@@ -339,7 +339,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         return new(
             Id: Guid.Empty,
             recorrente.IdBeneficiario,
-            recorrente.Descricao!,
+            recorrente.Descricao,
             recorrente.IdCategoria,
             dataOcorrencia,
             recorrente.FormaPagamento,

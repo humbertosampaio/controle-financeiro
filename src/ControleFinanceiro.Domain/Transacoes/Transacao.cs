@@ -52,6 +52,9 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     /// </summary>
     public bool EhEntrada => Valor > 0;
 
+    /// <summary>Verdadeiro quando a transação é entrada ou saída, e não um lançamento de valor zero.</summary>
+    public bool MovimentaDinheiro => EhSaida || EhEntrada;
+
     public TextoObrigatorio Descricao { get; private set; } = null!;
     public string? Contraparte { get; private set; }
 
@@ -112,6 +115,12 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
         AliasTextoBeneficiario = lancamento.AliasTextoBeneficiario;
         Chave = chave;
     }
+
+    /// <summary>
+    /// Verdadeiro quando a descrição ou a contraparte traz o CNPJ, ou o de outro estabelecimento da mesma empresa
+    /// (<see cref="DocumentoMascarado.MencionaCnpj"/>).
+    /// </summary>
+    public bool MencionaCnpj(Cnpj cnpj) => DescricaoMascarada.MencionaCnpj(cnpj) || ContraparteMascarada.MencionaCnpj(cnpj);
 
     /// <summary>Verdadeiro quando o valor sem sinal é o mesmo, seja cada uma entrada ou saída.</summary>
     protected bool TemMesmoValorQue(Transacao outra) => ValorAbsoluto == outra.ValorAbsoluto;

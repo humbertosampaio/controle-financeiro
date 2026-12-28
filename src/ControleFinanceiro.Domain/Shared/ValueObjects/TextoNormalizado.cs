@@ -16,6 +16,12 @@ public sealed partial class TextoNormalizado : SimpleValueObject<string>
     /// </summary>
     public int QuantidadePalavras => ObterPalavras().Count;
 
+    /// <summary>
+    /// O texto só com as letras e os dígitos, juntos: <c>A.B.C.</c>, <c>A B C</c> e <c>ABC</c> dão o mesmo, porque cada banco
+    /// escreve de um jeito.
+    /// </summary>
+    public TextoNormalizado SemSeparadores => new(string.Concat(ListarPalavras()));
+
     private TextoNormalizado(string value) : base(value)
     {
     }
@@ -40,12 +46,45 @@ public sealed partial class TextoNormalizado : SimpleValueObject<string>
     /// </summary>
     public bool ContemPalavras(TextoNormalizado outro) => outro.ObterPalavras().IsSubsetOf(ObterPalavras());
 
-    private HashSet<string> ObterPalavras()
+    /// <summary>
+    /// Se o texto traz, em palavras inteiras e seguidas, o outro sem contar os separadores (<see cref="SemSeparadores"/>):
+    /// <c>PIX A.B.C.</c> traz <c>ABC</c>, e <c>ABCD</c> não. O texto sem palavras não está em nenhum.
+    /// </summary>
+    public bool ContemSequencia(TextoNormalizado outro)
+    {
+        string sequencia = outro.SemSeparadores;
+        string[] palavras = ListarPalavras();
+
+        return sequencia.Length > 0
+            && Enumerable.Range(start: 0, palavras.Length).Any(inicio => FormamSequencia(palavras.AsSpan(inicio), sequencia));
+    }
+
+    /// <summary>Se as primeiras palavras, juntas, dão a sequência inteira, sem sobrar parte de nenhuma.</summary>
+    private static bool FormamSequencia(ReadOnlySpan<string> palavras, ReadOnlySpan<char> sequencia)
+    {
+        foreach (string palavra in palavras)
+        {
+            if (!sequencia.StartsWith(palavra, StringComparison.Ordinal))
+                return false;
+
+            sequencia = sequencia[palavra.Length..];
+
+            if (sequencia.IsEmpty)
+                return true;
+        }
+
+        return false;
+    }
+
+    private HashSet<string> ObterPalavras() => ListarPalavras().ToHashSet();
+
+    /// <summary>As palavras na ordem do texto, com as repetidas.</summary>
+    private string[] ListarPalavras()
     {
         return Palavra()
             .Matches(Value)
             .Select(palavra => palavra.Value)
-            .ToHashSet();
+            .ToArray();
     }
 
     public static explicit operator TextoNormalizado(string? texto) => Criar(texto);

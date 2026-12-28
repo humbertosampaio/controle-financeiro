@@ -9,6 +9,8 @@ public sealed class Cnpj : Documento
 {
     private const int PesoMaximo = 9;
 
+    private const int QuantidadeCaracteresRaiz = 8;
+
     private Cnpj(string value) : base(value)
     {
     }
@@ -31,6 +33,9 @@ public sealed class Cnpj : Documento
                 "O documento não é um CNPJ válido")
             .Map(v => new Cnpj(v));
     }
+
+    /// <summary>Verdadeiro quando os dois são da mesma empresa: a raiz é comum à matriz e às filiais.</summary>
+    public bool TemMesmaRaizQue(Cnpj outro) => Value[..QuantidadeCaracteresRaiz] == outro.Value[..QuantidadeCaracteresRaiz];
 
     public static explicit operator Cnpj(string? numero) => Criar(numero).Value;
 }

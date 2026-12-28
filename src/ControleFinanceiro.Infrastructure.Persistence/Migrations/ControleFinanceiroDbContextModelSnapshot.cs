@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226063023_TransferenciasProprias";
+    public override string LastMigrationId => "20261227213424_DevolucoesAporte";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -432,6 +432,40 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_parcelas_despesa_valor_efetivo", "valor_pagamento_efetivo >= 0");
 
                         t.HasCheckConstraint("CK_parcelas_despesa_valor_projetado", "valor_pagamento_projetado >= 0");
+                    });
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Empresas.Empresa", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Cnpj")
+                    .IsRequired()
+                    .HasMaxLength(14)
+                    .HasColumnType("character varying(14)")
+                    .HasColumnName("cnpj");
+
+                b.Property<Guid>("IdUsuario")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id_usuario");
+
+                b.Property<string>("RazaoSocial")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("razao_social");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IdUsuario", "Cnpj")
+                    .IsUnique();
+
+                b.ToTable("empresas", t =>
+                    {
+                        t.HasCheckConstraint("CK_empresas_cnpj", "cnpj ~ '^[0-9A-Z]{12}[0-9]{2}$'");
+
+                        t.HasCheckConstraint("CK_empresas_razao_social", "btrim(razao_social) <> ''");
                     });
             });
 
@@ -1346,6 +1380,78 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("id_despesa")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.Empresas.Empresa", b =>
+            {
+                b.HasOne("ControleFinanceiro.Domain.Usuarios.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("IdUsuario")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.OwnsMany("ControleFinanceiro.Domain.Empresas.AliasEmpresa", "Aliases", b1 =>
+                    {
+                        var id = b1.Property<int>("id")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("integer");
+
+                        NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                        b1.Property<string>("TextoNormalizado")
+                            .IsRequired()
+                            .HasColumnType("text")
+                            .HasColumnName("texto_normalizado");
+
+                        b1.Property<string>("TextoOriginal")
+                            .IsRequired()
+                            .HasColumnType("text")
+                            .HasColumnName("texto_original");
+
+                        b1.Property<Guid>("id_empresa")
+                            .HasColumnType("uuid");
+
+                        b1.HasKey("id");
+
+                        b1.HasIndex("id_empresa");
+
+                        b1.ToTable("aliases_empresas", t =>
+                            {
+                                t.HasCheckConstraint("CK_aliases_empresas_texto_normalizado", "btrim(texto_normalizado) <> ''");
+                            });
+
+                        b1.WithOwner()
+                            .HasForeignKey("id_empresa");
+                    });
+
+                b.OwnsMany("ControleFinanceiro.Domain.Empresas.DevolucaoAporte", "DevolucoesAporte", b1 =>
+                    {
+                        b1.Property<Guid>("id_empresa")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid>("Value")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id_transacao");
+
+                        b1.HasKey("id_empresa", "Value");
+
+                        b1.HasIndex("Value");
+
+                        b1.ToTable("devolucoes_aporte");
+
+                        b1.HasOne("ControleFinanceiro.Domain.Transacoes.TransacaoConta", null)
+                            .WithMany()
+                            .HasForeignKey("Value")
+                            .OnDelete(DeleteBehavior.Cascade)
+                            .IsRequired();
+
+                        b1.WithOwner()
+                            .HasForeignKey("id_empresa");
+                    });
+
+                b.Navigation("Aliases");
+
+                b.Navigation("DevolucoesAporte");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Importacoes.Importacao", b =>

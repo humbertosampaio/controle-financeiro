@@ -197,4 +197,28 @@ public sealed class TransacaoContaTests
 
         entrada.PodeSerTransferenciaPropriaPara(transacoes.DaConta(saida)).Should().BeFalse();
     }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void MencionaCnpj_Quando_CnpjNaDescricao_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, LancamentoConta lancamento, Cnpj cnpj)
+    {
+        TransacaoConta transacao = transacoes.SaidaDaConta(lancamento, $"PIX ENVIADO {cnpj}", contraparte: null);
+
+        transacao.MencionaCnpj(cnpj).Should().BeTrue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void MencionaCnpj_Quando_CnpjNaContraparte_Deve_SerVerdadeiro(TransacoesDeTeste transacoes, LancamentoConta lancamento, Cnpj cnpj)
+    {
+        TransacaoConta transacao = transacoes.SaidaDaConta(lancamento, "PIX ENVIADO", cnpj);
+
+        transacao.MencionaCnpj(cnpj).Should().BeTrue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void MencionaCnpj_Quando_SemOCnpj_Deve_SerFalso(TransacoesDeTeste transacoes, LancamentoConta lancamento, Cnpj cnpj)
+    {
+        TransacaoConta transacao = transacoes.SaidaDaConta(lancamento, "PIX ENVIADO", contraparte: null);
+
+        transacao.MencionaCnpj(cnpj).Should().BeFalse();
+    }
 }

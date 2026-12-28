@@ -11,6 +11,8 @@ using ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Empresas.Alterar;
+using ControleFinanceiro.WebApi.Tests.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AdicionarConta;
@@ -45,7 +47,9 @@ public sealed class ApiFixture : DomainFixture
             .Customize(new GerarDespesasDoMesRequestCustomization())
             .Customize(new AlterarCategoriaDespesaRequestCustomization())
             .Customize(new VincularTransacaoRequestCustomization())
-            .Customize(new PagarFaturaRequestCustomization());
+            .Customize(new PagarFaturaRequestCustomization())
+            .Customize(new CadastrarEmpresaRequestCustomization())
+            .Customize(new AlterarEmpresaRequestCustomization());
     }
 
     public static new ApiFixture Create() => new();

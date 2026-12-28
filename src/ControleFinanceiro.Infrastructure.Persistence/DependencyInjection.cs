@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -14,6 +15,7 @@ using ControleFinanceiro.Infrastructure.Persistence.Cartoes;
 using ControleFinanceiro.Infrastructure.Persistence.Categorias;
 using ControleFinanceiro.Infrastructure.Persistence.Contas;
 using ControleFinanceiro.Infrastructure.Persistence.Despesas;
+using ControleFinanceiro.Infrastructure.Persistence.Empresas;
 using ControleFinanceiro.Infrastructure.Persistence.Importacoes;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.Infrastructure.Persistence.Transacoes;
@@ -69,7 +71,8 @@ public static class DependencyInjection
                 .AddTransient<ICategoriaDespesaRepository, CategoriaDespesaRepository>()
                 .AddTransient<IDespesaRecorrenteRepository, DespesaRecorrenteRepository>()
                 .AddTransient<IDespesaRepository, DespesaRepository>()
-                .AddTransient<ITransferenciaPropriaRepository, TransferenciaPropriaRepository>();
+                .AddTransient<ITransferenciaPropriaRepository, TransferenciaPropriaRepository>()
+                .AddTransient<IEmpresaRepository, EmpresaRepository>();
         }
 
         /// <summary>

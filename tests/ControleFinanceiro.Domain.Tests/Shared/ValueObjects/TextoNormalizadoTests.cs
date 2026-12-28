@@ -115,4 +115,60 @@ public sealed class TextoNormalizadoTests
 
         sut.QuantidadePalavras.Should().Be(3);
     }
+
+    [Theory]
+    [InlineData("A.B.C.")]
+    [InlineData("A B C")]
+    [InlineData("AB-C")]
+    [InlineData("ABC")]
+    public void SemSeparadores_Deve_JuntarAsLetrasEOsDigitos(string texto)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.SemSeparadores.Should().Be((TextoNormalizado)"ABC");
+    }
+
+    [Theory]
+    [InlineData("ABC", "A.B.C.")]
+    [InlineData("ABC", "A B C")]
+    [InlineData("A.B.C.", "ABC")]
+    [InlineData("A.B.C.", "A B C")]
+    [InlineData("A B C", "ABC")]
+    [InlineData("A B C", "A.B.C.")]
+    [InlineData("PIX RECEBIDO A.B.C. SERVICOS", "ABC")]
+    [InlineData("PIX A ABC", "ABC")]
+    [InlineData("PIX A A B C", "ABC")]
+    [InlineData("ABC SERVICOS LTDA", "abc serviços")]
+    public void ContemSequencia_Quando_PalavrasSeguidasFormamOOutro_Deve_SerVerdadeiro(string texto, string outro)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.ContemSequencia((TextoNormalizado)outro).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("ABCD", "ABC")]
+    [InlineData("A B CD", "ABC")]
+    [InlineData("XABC", "ABC")]
+    [InlineData("ABC2", "ABC")]
+    [InlineData("A PIX B C", "ABC")]
+    [InlineData("C B A", "ABC")]
+    [InlineData("PIX A B", "ABC")]
+    [InlineData("", "ABC")]
+    public void ContemSequencia_Quando_PalavrasNaoFormamOOutro_Deve_SerFalso(string texto, string outro)
+    {
+        TextoNormalizado sut = (TextoNormalizado)texto;
+
+        sut.ContemSequencia((TextoNormalizado)outro).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" - / ")]
+    public void ContemSequencia_Quando_OutroSemPalavras_Deve_SerFalso(string outro)
+    {
+        TextoNormalizado sut = (TextoNormalizado)"PIX ABC";
+
+        sut.ContemSequencia((TextoNormalizado)outro).Should().BeFalse();
+    }
 }
