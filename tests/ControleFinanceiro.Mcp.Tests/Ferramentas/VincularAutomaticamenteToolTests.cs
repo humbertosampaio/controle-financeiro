@@ -147,6 +147,22 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
         await DeveTerGravadoAsync(resultado, saida, despesa);
     }
 
+    // As duas saídas têm a contraparte do beneficiário, e só a outra traz o CNPJ da empresa.
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEhAporte_Deve_GravarOVinculo(Fixture fixture)
+    {
+        (Empresa empresa, LancamentoConta linhaAporte) = _vinculo.MontarAporte(fixture);
+        LancamentoConta linha = linhaAporte
+            .ComTextos(fixture.Create<TextoObrigatorio>(), linhaAporte.Contraparte)
+            .ComIdentidade(fixture.Create<IdentidadeLancamento>());
+        (Transacao saida, _, Despesa despesa) = await GravarDuasSaidasEDespesaAsync(fixture, linha, linhaAporte);
+        await _vinculo.GravarEmpresaAsync(empresa);
+
+        CallToolResult resultado = await VincularAsync(saida, despesa);
+
+        await DeveTerGravadoAsync(resultado, saida, despesa);
+    }
+
     [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEmOutroMes_Deve_GravarOVinculo(Fixture fixture)
     {

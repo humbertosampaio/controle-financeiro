@@ -23,8 +23,8 @@ public static class VinculoAutomaticoService
     /// </summary>
     /// <param name="beneficiario">O beneficiário da despesa.</param>
     /// <param name="saidasLivresMes">
-    /// As saídas que nenhuma despesa nem transferência própria usa com o mesmo <see cref="Transacao.MesDespesa"/> da
-    /// transação, com ou sem ela.
+    /// As saídas que podem ser despesa (<see cref="VinculoTransacaoService.PodeSerDespesa"/>) e que nenhuma despesa usa, com
+    /// o mesmo <see cref="Transacao.MesDespesa"/> da transação, com ou sem ela.
     /// </param>
     /// <param name="despesasPendentesMes">
     /// As despesas que aguardam vínculo no <see cref="Transacao.MesDespesa"/> da transação, com ou sem a própria despesa.

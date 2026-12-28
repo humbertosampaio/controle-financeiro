@@ -2,6 +2,8 @@ using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -21,6 +23,7 @@ public sealed class ConciliacaoParaModeloService
     private readonly IDespesaRepository _despesas;
     private readonly IBeneficiarioRepository _beneficiarios;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
+    private readonly IEmpresaRepository _empresas;
     private readonly IVisaoConciliacao _visaoConciliacao;
 
     public ConciliacaoParaModeloService(
@@ -28,18 +31,20 @@ public sealed class ConciliacaoParaModeloService
         IDespesaRepository despesas,
         IBeneficiarioRepository beneficiarios,
         ITransferenciaPropriaRepository transferenciasProprias,
+        IEmpresaRepository empresas,
         IVisaoConciliacao visaoConciliacao)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _beneficiarios = beneficiarios;
         _transferenciasProprias = transferenciasProprias;
+        _empresas = empresas;
         _visaoConciliacao = visaoConciliacao;
     }
 
     /// <summary>
-    /// As saídas do mês, da conta e do cartão, que não pagaram nem cobraram nenhuma despesa. Ficam de fora as entradas e a
-    /// saída que está numa transferência própria, que não é despesa.
+    /// As saídas do mês, da conta e do cartão, que não pagaram nem cobraram nenhuma despesa. Ficam de fora as entradas, a
+    /// saída que está numa transferência própria e o aporte numa empresa do usuário, que não são despesa.
     /// </summary>
     public async Task<TransacoesDoMesParaModelo> ListarTransacoesSemVinculoAsync(int mes, int ano, CancellationToken cancellationToken)
     {
@@ -51,8 +56,9 @@ public sealed class ConciliacaoParaModeloService
 
         IReadOnlyList<Transacao> transacoes = await _transacoes.ListarDoMesAsync(mesReferencia, cancellationToken);
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
+        EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
         Transacao[] saidas = transacoes
-            .Where(transacao => transacao.EhSaida && !transferenciasProprias.UsaTransacao(transacao.Id))
+            .Where(transacao => VinculoTransacaoService.PodeSerDespesa(transacao, transferenciasProprias, empresasUsuario))
             .ToArray();
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidas, cancellationToken);
 

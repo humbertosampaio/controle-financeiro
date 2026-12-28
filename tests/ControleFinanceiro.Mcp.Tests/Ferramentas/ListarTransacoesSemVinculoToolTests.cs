@@ -1,6 +1,7 @@
 using AutoFixture;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -110,6 +111,18 @@ public sealed class ListarTransacoesSemVinculoToolTests : IAsyncLifetime
         TransacoesDoMesLidas lidas = await ListarAsync(saida.Data);
 
         lidas.Transacoes.Select(t => t.Id).Should().Equal(saida.Id.Value);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_SaidaEhAporte_Deve_OmitirASaida(Fixture fixture)
+    {
+        (Empresa empresa, LancamentoConta linha) = _vinculo.MontarAporte(fixture);
+        (Transacao aporte, _) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, linha);
+        await _vinculo.GravarEmpresaAsync(empresa);
+
+        TransacoesDoMesLidas lidas = await ListarAsync(aporte.Data);
+
+        lidas.Transacoes.Should().BeEmpty();
     }
 
     // O lançamento gerado tem valor positivo: é uma entrada.

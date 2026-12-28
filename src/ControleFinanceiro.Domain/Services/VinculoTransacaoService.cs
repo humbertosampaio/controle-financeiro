@@ -57,6 +57,39 @@ public static class VinculoTransacaoService
         if (despesaQueUsaATransacao.HasValue)
             return new ErroTransacaoJaVinculada(despesaQueUsaATransacao.Value.Id);
 
+        UnitResult<Erro> conferencia = ConferirPodeSerDespesa(transacao, transferenciasProprias, empresasUsuario);
+        if (conferencia.IsFailure)
+            return conferencia.Error;
+
+        return despesa switch
+        {
+            DespesaSimples simples => VincularSimples(transacao, simples, refazerVinculoDesfeito),
+            DespesaAdiada adiada => VincularAdiada(transacao, adiada, cartoesDoUsuario, refazerVinculoDesfeito),
+            DespesaParcelada parcelada => VincularParcelada(transacao, parcelada, refazerVinculoDesfeito),
+            _ => throw new InvalidOperationException($"Despesa sem regra de vínculo: {despesa.GetType().Name}"),
+        };
+    }
+
+    /// <summary>
+    /// Se a transação é uma saída que pode ser despesa, já ligada a uma ou não: a transferência própria vigente e o aporte
+    /// numa empresa do usuário não podem.
+    /// </summary>
+    /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
+    /// <param name="empresasUsuario">Todas as empresas do usuário.</param>
+    /// <exception cref="ArgumentException">Quando as transferências ou as empresas são de outro usuário: é bug de quem chama.</exception>
+    public static bool PodeSerDespesa(Transacao transacao, TransferenciasProprias transferenciasProprias, EmpresasUsuario empresasUsuario)
+    {
+        transferenciasProprias.ConferirDono(transacao.IdUsuario, nameof(transferenciasProprias));
+        empresasUsuario.ConferirDono(transacao.IdUsuario, nameof(empresasUsuario));
+
+        return ConferirPodeSerDespesa(transacao, transferenciasProprias, empresasUsuario).IsSuccess;
+    }
+
+    private static UnitResult<Erro> ConferirPodeSerDespesa(
+        Transacao transacao,
+        TransferenciasProprias transferenciasProprias,
+        EmpresasUsuario empresasUsuario)
+    {
         if (!transacao.EhSaida)
             return ErroTransacaoNaoEhSaida.Instancia;
 
@@ -68,13 +101,7 @@ public static class VinculoTransacaoService
         if (empresaAporte.HasValue)
             return new ErroTransacaoEhAporte(empresaAporte.Value.Id, empresaAporte.Value.RazaoSocial);
 
-        return despesa switch
-        {
-            DespesaSimples simples => VincularSimples(transacao, simples, refazerVinculoDesfeito),
-            DespesaAdiada adiada => VincularAdiada(transacao, adiada, cartoesDoUsuario, refazerVinculoDesfeito),
-            DespesaParcelada parcelada => VincularParcelada(transacao, parcelada, refazerVinculoDesfeito),
-            _ => throw new InvalidOperationException($"Despesa sem regra de vínculo: {despesa.GetType().Name}"),
-        };
+        return UnitResult.Success<Erro>();
     }
 
     /// <summary>Só a saída da conta paga a simples. A parcela do cartão falha pela parcela, e a compra à vista, pela origem.</summary>
