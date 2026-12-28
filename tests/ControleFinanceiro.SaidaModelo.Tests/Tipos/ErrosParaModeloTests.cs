@@ -2,9 +2,11 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
@@ -100,7 +102,7 @@ public sealed class ErrosParaModeloTests
         LancamentoConta lancamento)
     {
         Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
-        Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Error;
+        Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Error;
 
         ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Vinculo.TransacaoJaVinculada);
     }
@@ -119,11 +121,50 @@ public sealed class ErrosParaModeloTests
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
                 cenario.Transferencias,
+                empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
                 refazerVinculoDesfeito: false)
             .Error;
 
         ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria);
+    }
+
+    // O erro só nasce no serviço, com a empresa que recebeu o aporte, e só a razão social dela vai à mensagem.
+    [Theory, EmpresaAutoData]
+    public void De_Quando_TransacaoEhAporte_Deve_LevarApenasARazaoSocialDaEmpresa(
+        Empresa empresa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha,
+        DespesaSimples despesa)
+    {
+        Erro erro = VinculoTransacaoService
+            .Vincular(
+                transacoes.DaConta(empresa.MontarLinhaComCnpj(linha).ComoSaida()),
+                despesa,
+                despesaQueUsaATransacao: Maybe<Despesa>.None,
+                transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+                empresa.MontarEmpresasUsuario(),
+                cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+                refazerVinculoDesfeito: false)
+            .Error;
+
+        string mensagem = ErrosParaModelo.De(erro).Mensagem;
+
+        mensagem.Should().Be($"A transação é um aporte na empresa \"{empresa.RazaoSocial}\", do próprio usuário, que não é despesa nem pagamento de fatura, e nada foi gravado: se ela não for um aporte, o usuário precisa corrigir o CNPJ ou os aliases dessa empresa antes.");
+    }
+
+    [Theory]
+    [InlineDomainAutoData(FormaDocumento.CpfPuro)]
+    [InlineDomainAutoData(FormaDocumento.CnpjComPontuacao)]
+    public void TransacaoEhAporte_Quando_RazaoSocialComDocumento_Deve_SairComODocumentoMascarado(
+        FormaDocumento forma,
+        DocumentosDeTeste documentos)
+    {
+        TextoObrigatorio razaoSocial = (TextoObrigatorio)$"FULANO FICTICIO {documentos.Em(forma)}";
+
+        string mensagem = ErrosParaModelo.Vinculo.TransacaoEhAporte(razaoSocial).Mensagem;
+
+        mensagem.Should().Contain($"\"FULANO FICTICIO {documentos.Mascarado(forma)}\"").And.NotContain(documentos.Em(forma));
     }
 
     [Theory, MemberData(nameof(FalhasListagemConexoes))]

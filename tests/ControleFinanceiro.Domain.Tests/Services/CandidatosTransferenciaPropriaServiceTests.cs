@@ -1,6 +1,7 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -281,6 +282,7 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesUsuario,
                 refazerVinculoDesfeito: false)
             .Should()

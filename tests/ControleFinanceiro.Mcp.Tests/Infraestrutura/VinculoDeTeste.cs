@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -101,6 +102,26 @@ internal sealed class VinculoDeTeste
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(transferencia.IdUsuario);
         TransferenciaPropria gravada = await dbContext.TransferenciasProprias.SingleAsync(t => t.Id == transferencia.Id);
         gravada.Desfazer().Should().Succeed();
+        await dbContext.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Uma empresa do usuário do servidor, ainda sem gravar, e uma saída da conta com o CNPJ dela na descrição, que só é
+    /// aporte depois do <see cref="GravarEmpresaAsync"/>.
+    /// </summary>
+    public (Empresa Empresa, LancamentoConta Aporte) MontarAporte(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario);
+        Empresa empresa = fixture.Create<Empresa>();
+        LancamentoConta saida = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();
+
+        return (empresa, saida.ComTextos((TextoObrigatorio)$"PIX {empresa.Cnpj}", saida.Contraparte));
+    }
+
+    public async Task GravarEmpresaAsync(Empresa empresa)
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(empresa.IdUsuario);
+        await dbContext.Empresas.AddAsync(empresa);
         await dbContext.SaveChangesAsync();
     }
 
@@ -224,6 +245,7 @@ internal sealed class VinculoDeTeste
                 despesasPendentesMes: [pendente],
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
                 transferenciasProprias: new TransferenciasProprias(pendente.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(pendente.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
                 registro)
             .Should().Succeed();

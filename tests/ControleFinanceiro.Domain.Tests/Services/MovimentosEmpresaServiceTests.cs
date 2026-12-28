@@ -244,6 +244,7 @@ public sealed class MovimentosEmpresaServiceTests
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
                 refazerVinculoDesfeito: false)
             .Should()

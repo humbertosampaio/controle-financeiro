@@ -2,8 +2,10 @@ using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
@@ -76,6 +78,7 @@ public sealed class VinculoAutomaticoServiceTests
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+            empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
             cenario.CriarRegistro(saida));
 
@@ -130,6 +133,7 @@ public sealed class VinculoAutomaticoServiceTests
             despesasPendentesMes: [],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+            empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: cartao.MontarCartoesUsuario(),
             cenario.CriarRegistro(compra));
 
@@ -190,6 +194,7 @@ public sealed class VinculoAutomaticoServiceTests
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: despesaQueUsa,
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+            empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
             cenario.CriarRegistro(cenario.Saida));
 
@@ -218,12 +223,45 @@ public sealed class VinculoAutomaticoServiceTests
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
             cenarioTransferencia.Transferencias,
+            empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
             cenario.CriarRegistro(saida));
 
         result.Should().Fail()
             .Which.Should().BeOfType<ErroTransacaoEmTransferenciaPropria>()
             .Which.IdTransferenciaPropria.Should().Be(transferencia.Id);
+        DeveContinuarComo(despesa, pendente);
+    }
+
+    [Theory, TransferenciaBeneficiarioUnicoAutoData]
+    public void Vincular_Quando_SaidaEhAporte_Deve_RetornarErroComAEmpresaSemMudarNada(
+        DespesaSimples despesa,
+        Empresa empresa,
+        CenarioVinculoAutomatico cenario,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha)
+    {
+        Pagamento pendente = despesa.Pagamento;
+        TransacaoConta aporte = transacoes.SaidaDaConta(
+            linha,
+            (TextoObrigatorio)$"PIX {empresa.Cnpj}",
+            cenario.Beneficiario.Aliases[0].Alias.TextoOriginal);
+
+        UnitResult<Erro> result = VinculoAutomaticoService.Vincular(
+            aporte,
+            despesa,
+            cenario.Beneficiario,
+            saidasLivresMes: [],
+            despesasPendentesMes: [despesa],
+            despesaQueUsaATransacao: Maybe<Despesa>.None,
+            transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+            empresa.MontarEmpresasUsuario(),
+            cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+            cenario.CriarRegistro(aporte));
+
+        result.Should().Fail()
+            .Which.Should().BeOfType<ErroTransacaoEhAporte>()
+            .Which.IdEmpresa.Should().Be(empresa.Id);
         DeveContinuarComo(despesa, pendente);
     }
 
@@ -318,6 +356,7 @@ public sealed class VinculoAutomaticoServiceTests
             despesasPendentesMes,
             despesaQueUsaATransacao: Maybe<Despesa>.None,
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+            empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
             registro ?? cenario.CriarRegistro(cenario.Saida));
     }

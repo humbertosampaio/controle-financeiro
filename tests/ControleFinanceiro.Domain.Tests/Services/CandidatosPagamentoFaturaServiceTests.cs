@@ -1,6 +1,7 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -256,7 +257,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
         Transacao saida = cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(simples.IdUsuario, transferencias: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(simples.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(simples.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, despesasMeses: [], despesasPagasSaidas: [simples]);
 
@@ -274,7 +275,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaSaida)
     {
         Transacao cobranca = cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m)).Single();
-        VinculoTransacaoService.Vincular(cobranca, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(cobranca, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(adiada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
         Transacao pagamento = cenario.Saida(linhaPagamento, vencimento.Value.AddDays(-1), (ReaisPositivo)100m);
         PagamentoFaturaService.Pagar(pagamento, cartao, vencimento.Mes, cartao.MontarCartoesUsuario(), [adiada], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: [])).Should().Succeed();
         cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);

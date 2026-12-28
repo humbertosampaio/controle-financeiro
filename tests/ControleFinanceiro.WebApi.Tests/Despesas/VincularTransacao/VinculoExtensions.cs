@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -106,6 +107,7 @@ internal static class VinculoExtensions
                         despesasPendentesMes: [pendente],
                         despesaQueUsaATransacao: Maybe<Despesa>.None,
                         transferenciasProprias: new TransferenciasProprias(pendente.IdUsuario, transferencias: []),
+                        empresasUsuario: new EmpresasUsuario(pendente.IdUsuario, empresas: []),
                         cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
                         registro)
                     .Should().Succeed();

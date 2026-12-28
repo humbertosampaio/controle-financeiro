@@ -5,8 +5,10 @@ using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Empresas;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Transferencias;
@@ -326,6 +328,35 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
             idUsuario,
             despesa.Id.Value,
             new VincularTransacaoRequest { IdTransacao = transferencia.IdSaida.Value });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
+        (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>()))
+            .Single()
+            .Pagamento.Should().Be(despesa.Pagamento);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_SaidaEhAporte_Deve_RetornarConflitoNaTransacaoSemPagar(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarEmpresaRequest empresa,
+        ExtratoDeTeste extrato,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        GerarDespesasDoMesRequest geracao)
+    {
+        LancamentoConta linha = empresa.MontarLinhaComCnpj(extrato.Saida, extrato.Saida.Data);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.CadastrarEmpresaAsync(idUsuario, empresa);
+        await _api.ResponderConexaoAsync(extrato.ComSaida(linha));
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        Transacao aporte = await _api.ObterTransacaoAsync(idUsuario, linha);
+        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(
+            idUsuario,
+            despesa.Id.Value,
+            new VincularTransacaoRequest { IdTransacao = aporte.Id.Value });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");

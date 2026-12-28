@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -30,6 +31,7 @@ public static class VinculoAutomaticoService
     /// </param>
     /// <param name="despesaQueUsaATransacao">A despesa que já usa a transação, se houver.</param>
     /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
+    /// <param name="empresasUsuario">Todas as empresas do usuário.</param>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário.</param>
     /// <param name="vinculoAutomatico">O registro deste vínculo, com a mesma transação.</param>
     /// <exception cref="ArgumentException">
@@ -44,6 +46,7 @@ public static class VinculoAutomaticoService
         IReadOnlyCollection<Despesa> despesasPendentesMes,
         Maybe<Despesa> despesaQueUsaATransacao,
         TransferenciasProprias transferenciasProprias,
+        EmpresasUsuario empresasUsuario,
         CartoesUsuario cartoesDoUsuario,
         VinculoAutomatico vinculoAutomatico)
     {
@@ -74,6 +77,7 @@ public static class VinculoAutomaticoService
                 despesa,
                 despesaQueUsaATransacao,
                 transferenciasProprias,
+                empresasUsuario,
                 cartoesDoUsuario,
                 refazerVinculoDesfeito: false)
             .Tap(() => despesa.RegistrarVinculoAutomatico(vinculoAutomatico));

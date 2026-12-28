@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -88,6 +89,7 @@ public sealed class CenarioVinculoAutomatico
                 despesasPendentesMes: [despesa],
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes),
                 registro)
             .Should().Succeed();
@@ -103,6 +105,7 @@ public sealed class CenarioVinculoAutomatico
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
                 refazerVinculoDesfeito: true)
             .Should().Succeed();

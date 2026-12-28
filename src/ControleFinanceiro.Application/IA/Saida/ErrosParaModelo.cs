@@ -1,5 +1,6 @@
 using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -8,7 +9,10 @@ using ControleFinanceiro.Domain.Transferencias;
 
 namespace ControleFinanceiro.Application.IA.Saida;
 
-/// <summary>As falhas previstas que vão ao modelo, cada uma com a mensagem fixa, agrupadas pelo contexto em que nascem.</summary>
+/// <summary>
+/// As falhas previstas que vão ao modelo, agrupadas pelo contexto em que nascem. A mensagem é fixa, menos a do
+/// <see cref="Vinculo.TransacaoEhAporte"/>, a única com dado do usuário.
+/// </summary>
 public static class ErrosParaModelo
 {
     /// <summary>O que o modelo pediu e não existe, ou não é válido, em qualquer ferramenta.</summary>
@@ -31,6 +35,12 @@ public static class ErrosParaModelo
         public static readonly ErroParaModelo TransacaoJaVinculada = Fixo("A transação já paga ou cobra uma despesa, e cada transação é ligada a uma só.");
 
         public static readonly ErroParaModelo TransacaoEmTransferenciaPropria = Fixo("A transação está numa transferência entre contas do próprio usuário, que não é despesa nem pagamento de fatura, e nada foi gravado: se ela não for uma transferência, o usuário precisa desfazer a transferência antes.");
+
+        /// <summary>
+        /// Leva a razão social, mascarada, porque sem ela o modelo não explica a recusa a quem tem mais de uma empresa.
+        /// </summary>
+        public static ErroParaModelo TransacaoEhAporte(TextoObrigatorio razaoSocial) =>
+            new((DocumentoMascarado)$"A transação é um aporte na empresa \"{razaoSocial}\", do próprio usuário, que não é despesa nem pagamento de fatura, e nada foi gravado: se ela não for um aporte, o usuário precisa corrigir o CNPJ ou os aliases dessa empresa antes.");
 
         public static readonly ErroParaModelo DespesaJaPaga = Fixo("A despesa já foi paga por outra saída.");
 
@@ -90,7 +100,8 @@ public static class ErrosParaModelo
     }
 
     /// <summary>
-    /// A mensagem fixa de um erro do domínio, sem a descrição dele nem a despesa ou a transferência que já usa a transação.
+    /// A mensagem de um erro do domínio, sem a descrição dele nem a despesa ou a transferência que já usa a transação. Só a
+    /// do aporte não é fixa: traz a razão social da empresa.
     /// </summary>
     /// <exception cref="InvalidOperationException">Quando o erro não tem mensagem mapeada.</exception>
     public static ErroParaModelo De(Erro erro)
@@ -99,6 +110,7 @@ public static class ErrosParaModelo
         {
             ErroTransacaoJaVinculada => Vinculo.TransacaoJaVinculada,
             ErroTransacaoEmTransferenciaPropria => Vinculo.TransacaoEmTransferenciaPropria,
+            ErroTransacaoEhAporte aporte => Vinculo.TransacaoEhAporte(aporte.RazaoSocial),
             ErroDespesaJaPaga => Vinculo.DespesaJaPaga,
             ErroDespesaJaCobrada => Vinculo.DespesaJaCobrada,
             ErroTransacaoNaoEhSaida => Vinculo.TransacaoNaoEhSaida,

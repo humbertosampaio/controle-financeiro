@@ -3,6 +3,7 @@ using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
@@ -195,6 +196,20 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria.Mensagem);
         await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_SaidaEhAporte_Deve_DevolverAMensagemComARazaoSocialSemGravar(Fixture fixture)
+    {
+        (Empresa empresa, LancamentoConta linha) = _vinculo.MontarAporte(fixture);
+        (Transacao aporte, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, linha);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(aporte, despesa);
+        await _vinculo.GravarEmpresaAsync(empresa);
+
+        CallToolResult resultado = await VincularAsync(aporte, despesa);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEhAporte(empresa.RazaoSocial).Mensagem);
+        await DeveContinuarSemVinculoAsync(despesa, aporte);
     }
 
     [Theory, DomainAutoData]

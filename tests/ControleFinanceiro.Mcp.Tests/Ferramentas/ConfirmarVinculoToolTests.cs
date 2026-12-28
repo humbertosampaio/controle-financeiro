@@ -2,6 +2,7 @@ using AutoFixture;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -133,6 +134,20 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria.Mensagem);
         await _vinculo.DeveEstarPendenteAsync(despesa, saida.MesDespesa);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_SaidaPassouASerAporte_Deve_DevolverAMensagemComARazaoSocialSemGravar(Fixture fixture)
+    {
+        (Empresa empresa, LancamentoConta linha) = _vinculo.MontarAporte(fixture);
+        (Transacao aporte, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, linha);
+        string resumo = await PreverAsync(aporte, despesa);
+        await _vinculo.GravarEmpresaAsync(empresa);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(aporte.Id.Value, despesa.Id.Value, resumo);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEhAporte(empresa.RazaoSocial).Mensagem);
+        await _vinculo.DeveEstarPendenteAsync(despesa, aporte.MesDespesa);
     }
 
     [Theory, DomainAutoData]
