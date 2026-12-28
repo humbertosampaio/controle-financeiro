@@ -29,8 +29,7 @@ public static class CandidatosTransferenciaPropriaService
         transferencias.ConferirDono(usuario.Id, nameof(transferencias));
 
         TransacaoConta[] transacoesLivres = transacoesConta
-            .Where(transacao => !transferencias.UsaTransacao(transacao.Id))
-            .Where(transacao => !despesasPagas.Any(despesa => despesa.UsaTransacao(transacao.Id)))
+            .Where(transacao => !UsoTransacaoService.EstaEmUso(transacao, despesasPagas, transferencias))
             .ToArray();
 
         (TransacaoConta Saida, TransacaoConta Entrada)[] paresPossiveis = transacoesLivres

@@ -44,7 +44,7 @@ public static class MovimentosEmpresaService
         IReadOnlyCollection<Despesa> despesasPagas,
         TransferenciasProprias transferencias)
     {
-        if (transferencias.UsaTransacao(transacao.Id) || despesasPagas.Any(despesa => despesa.UsaTransacao(transacao.Id)))
+        if (UsoTransacaoService.EstaEmUso(transacao, despesasPagas, transferencias))
             return TipoMovimentoEmpresa.EmUso;
 
         if (transacao.EhSaida)
