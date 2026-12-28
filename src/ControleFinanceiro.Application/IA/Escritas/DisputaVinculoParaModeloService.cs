@@ -49,7 +49,7 @@ public sealed class DisputaVinculoParaModeloService
         EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
         Transacao[] saidas = transacoesConta
             .Concat<Transacao>(transacoesCartao)
-            .Where(transacao => VinculoTransacaoService.PodeSerDespesa(transacao, transferenciasProprias, empresasUsuario))
+            .Where(transacao => ConferenciaSaidaService.PodePagarOuCobrarDespesa(transacao, transferenciasProprias, empresasUsuario))
             .ToArray();
 
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidas, cancellationToken);

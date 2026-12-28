@@ -631,61 +631,6 @@ public sealed class VinculoTransacaoServiceTests
         despesa.Parcelas.Skip(4).Should().OnlyContain(p => p.FoiCancelada);
     }
 
-    [Theory, EmpresaAutoData]
-    public void PodeSerDespesa_Quando_SaidaForaDeTransferenciaEDeEmpresa_Deve_SerVerdadeiro(
-        Empresa empresa,
-        TransacoesDeTeste transacoes,
-        LancamentoConta linha)
-    {
-        TransacaoConta saida = transacoes.DaConta(linha.SemCategoria().ComoSaida());
-
-        bool result = VinculoTransacaoService.PodeSerDespesa(
-            saida,
-            transferenciasProprias: new TransferenciasProprias(saida.IdUsuario, transferencias: []),
-            empresa.MontarEmpresasUsuario());
-
-        result.Should().BeTrue();
-    }
-
-    [Theory, EmpresaAutoData]
-    public void PodeSerDespesa_Quando_Entrada_Deve_SerFalso(Empresa empresa, TransacoesDeTeste transacoes, LancamentoConta linha)
-    {
-        TransacaoConta entrada = transacoes.DaConta(linha.SemCategoria().ComoEntrada());
-
-        bool result = VinculoTransacaoService.PodeSerDespesa(
-            entrada,
-            transferenciasProprias: new TransferenciasProprias(entrada.IdUsuario, transferencias: []),
-            empresa.MontarEmpresasUsuario());
-
-        result.Should().BeFalse();
-    }
-
-    [Theory, TransferenciaAutoData]
-    public void PodeSerDespesa_Quando_SaidaEmTransferenciaPropria_Deve_SerFalso(CenarioTransferencia cenario, LancamentoConta linha)
-    {
-        TransacaoConta saida = cenario.ObterTransacao(cenario.Transferir(linha).IdSaida);
-
-        bool result = VinculoTransacaoService.PodeSerDespesa(
-            saida,
-            cenario.Transferencias,
-            empresasUsuario: new EmpresasUsuario(saida.IdUsuario, empresas: []));
-
-        result.Should().BeFalse();
-    }
-
-    [Theory, EmpresaAutoData]
-    public void PodeSerDespesa_Quando_SaidaEhAporte_Deve_SerFalso(Empresa empresa, TransacoesDeTeste transacoes, LancamentoConta linha)
-    {
-        TransacaoConta aporte = transacoes.DaConta(empresa.MontarLinhaComCnpj(linha).ComoSaida());
-
-        bool result = VinculoTransacaoService.PodeSerDespesa(
-            aporte,
-            transferenciasProprias: new TransferenciasProprias(aporte.IdUsuario, transferencias: []),
-            empresa.MontarEmpresasUsuario());
-
-        result.Should().BeFalse();
-    }
-
     [Theory, VinculoAutoData]
     public void DesfazerVinculo_Quando_SimplesPagaPelaSaida_Deve_VoltarParaPendente(
         DespesaSimples despesa,
