@@ -21,5 +21,12 @@ public sealed record class CadastrarDespesaRecorrenteRequest
     public Guid? IdCartao { get; init; }
 
     public decimal Valor { get; init; }
+
+    /// <summary>
+    /// Quanto o valor da compra pode variar em torno do <see cref="Valor"/>, em porcentagem dele, de 0 a 100. Sem ela, vale
+    /// a <see cref="DespesasRecorrentesOptions.MargemValorPadrao"/>.
+    /// </summary>
+    public decimal? MargemValor { get; init; }
+
     public int DiaOcorrencia { get; init; }
 }

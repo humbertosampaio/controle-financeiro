@@ -227,6 +227,7 @@ internal sealed class VinculoDeTeste
                 await dbContext.Categorias.FirstAsync(),
                 FormaPagamento.Pix,
                 fixture.Create<ReaisPositivo>(),
+                fixture.Create<MargemValor>(),
                 fixture.Create<DiaOcorrenciaRecorrente>())
             .Value;
         await dbContext.DespesasRecorrentes.AddAsync(recorrente);

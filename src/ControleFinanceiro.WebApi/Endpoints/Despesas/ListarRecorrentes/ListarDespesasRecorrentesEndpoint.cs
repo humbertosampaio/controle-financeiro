@@ -44,6 +44,7 @@ public sealed class ListarDespesasRecorrentesEndpoint : Endpoint<ListarDespesasR
             despesaRecorrente.FormaPagamento,
             despesaRecorrente.IdCartao,
             despesaRecorrente.Valor,
+            despesaRecorrente.MargemValor,
             despesaRecorrente.DiaOcorrencia);
     }
 }

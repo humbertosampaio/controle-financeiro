@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227213424_DevolucoesAporte";
+    public override string LastMigrationId => "20261228170023_MargemValorRecorrente";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -309,6 +309,11 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id_usuario");
 
+                b.Property<decimal>("MargemValor")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("margem_valor");
+
                 b.Property<decimal>("Valor")
                     .HasPrecision(14, 2)
                     .HasColumnType("numeric(14,2)")
@@ -331,6 +336,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_recorrentes_descricao", "btrim(descricao) <> ''");
 
                         t.HasCheckConstraint("CK_despesas_recorrentes_dia_ocorrencia", "dia_ocorrencia BETWEEN 1 AND 28");
+
+                        t.HasCheckConstraint("CK_despesas_recorrentes_margem_valor", "margem_valor BETWEEN 0 AND 100");
 
                         t.HasCheckConstraint("CK_despesas_recorrentes_valor", "valor >= 0");
                     });

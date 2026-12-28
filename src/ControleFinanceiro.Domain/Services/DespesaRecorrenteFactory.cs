@@ -32,6 +32,7 @@ public static class DespesaRecorrenteFactory
         CategoriaDespesa categoria,
         Cartao cartao,
         ReaisPositivo valor,
+        MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia)
     {
         cartao.ConferirDono(idUsuario, nameof(cartao));
@@ -45,6 +46,7 @@ public static class DespesaRecorrenteFactory
             FormaPagamento.Credito,
             cartao.Id,
             valor,
+            margemValor,
             diaOcorrencia);
     }
 
@@ -61,6 +63,7 @@ public static class DespesaRecorrenteFactory
         CategoriaDespesa categoria,
         FormaPagamento formaPagamento,
         ReaisPositivo valor,
+        MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia)
     {
         if (formaPagamento == FormaPagamento.Credito)
@@ -75,6 +78,7 @@ public static class DespesaRecorrenteFactory
             formaPagamento,
             idCartao: null,
             valor,
+            margemValor,
             diaOcorrencia);
     }
 
@@ -87,6 +91,7 @@ public static class DespesaRecorrenteFactory
         FormaPagamento formaPagamento,
         IdCartao? idCartao,
         ReaisPositivo valor,
+        MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia)
     {
         beneficiario.ConferirDono(idUsuario, nameof(beneficiario));
@@ -104,6 +109,7 @@ public static class DespesaRecorrenteFactory
             formaPagamento,
             idCartao,
             valor,
+            margemValor,
             diaOcorrencia);
     }
 }

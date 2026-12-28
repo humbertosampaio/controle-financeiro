@@ -45,6 +45,9 @@ public sealed class CadastrarDespesaRecorrenteValidator : Validator<CadastrarDes
         RuleFor(x => x.Valor)
             .MustBeValueObject(ReaisPositivo.Criar);
 
+        RuleFor(x => x.MargemValor)
+            .MustBeValueObject(MargemValor.Criar);
+
         RuleFor(x => x.DiaOcorrencia)
             .MustBeValueObject(DiaOcorrenciaRecorrente.Criar);
     }

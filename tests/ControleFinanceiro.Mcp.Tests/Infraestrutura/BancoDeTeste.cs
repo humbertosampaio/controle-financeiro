@@ -168,6 +168,7 @@ internal sealed class BancoDeTeste
                 outros,
                 FormaPagamento.Pix,
                 fixture.Create<ReaisPositivo>(),
+                fixture.Create<MargemValor>(),
                 fixture.Create<DiaOcorrenciaRecorrente>())
             .Value;
 
