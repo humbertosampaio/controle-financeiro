@@ -3,11 +3,11 @@ using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 
-namespace ControleFinanceiro.WebApi.Endpoints.Categorias.Renomear;
+namespace ControleFinanceiro.WebApi.Endpoints.Categorias.Alterar;
 
-public sealed class RenomearCategoriaValidator : Validator<RenomearCategoriaRequest>
+public sealed class AlterarCategoriaValidator : Validator<AlterarCategoriaRequest>
 {
-    public RenomearCategoriaValidator()
+    public AlterarCategoriaValidator()
     {
         RuleFor(x => x.IdUsuario)
             .MustBeId(IdUsuario.TryFrom);

@@ -6,15 +6,17 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
-namespace ControleFinanceiro.WebApi.Endpoints.Categorias.Renomear;
+namespace ControleFinanceiro.WebApi.Endpoints.Categorias.Alterar;
 
-/// <summary>Troca o nome de uma categoria do usuário. Os aliases ficam, e a categoria Outros não é renomeada.</summary>
-public sealed class RenomearCategoriaEndpoint : Endpoint<RenomearCategoriaRequest>
+/// <summary>
+/// Altera uma categoria do usuário. Hoje, só o nome pode mudar. Os aliases ficam, e a categoria Outros não é renomeada.
+/// </summary>
+public sealed class AlterarCategoriaEndpoint : Endpoint<AlterarCategoriaRequest>
 {
     private readonly ICategoriaDespesaRepository _categoriaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public RenomearCategoriaEndpoint(ICategoriaDespesaRepository categoriaRepository, IUnitOfWork unitOfWork)
+    public AlterarCategoriaEndpoint(ICategoriaDespesaRepository categoriaRepository, IUnitOfWork unitOfWork)
     {
         _categoriaRepository = categoriaRepository;
         _unitOfWork = unitOfWork;
@@ -22,11 +24,11 @@ public sealed class RenomearCategoriaEndpoint : Endpoint<RenomearCategoriaReques
 
     public override void Configure()
     {
-        Put("usuarios/{idUsuario}/categorias/{idCategoria}/nome");
+        Patch("usuarios/{idUsuario}/categorias/{idCategoria}");
         AllowAnonymous();
     }
 
-    public override async Task HandleAsync(RenomearCategoriaRequest req, CancellationToken ct)
+    public override async Task HandleAsync(AlterarCategoriaRequest req, CancellationToken ct)
     {
         Maybe<CategoriaDespesa> categoria = await _categoriaRepository.ObterAsync(IdCategoriaDespesa.From(req.IdCategoria), ct);
         if (categoria.HasNoValue)

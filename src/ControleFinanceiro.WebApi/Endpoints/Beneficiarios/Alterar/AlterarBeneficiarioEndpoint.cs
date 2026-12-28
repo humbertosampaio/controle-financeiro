@@ -4,18 +4,18 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
-namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.Renomear;
+namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.Alterar;
 
 /// <summary>
-/// Troca o nome de um beneficiário do usuário. Os aliases ficam, e o nome pode repetir o de outro beneficiário: a busca
-/// casa só com os aliases.
+/// Altera um beneficiário do usuário. Hoje, só o nome pode mudar. Os aliases ficam, e o nome pode repetir o de outro
+/// beneficiário: a busca casa só com os aliases.
 /// </summary>
-public sealed class RenomearBeneficiarioEndpoint : Endpoint<RenomearBeneficiarioRequest>
+public sealed class AlterarBeneficiarioEndpoint : Endpoint<AlterarBeneficiarioRequest>
 {
     private readonly IBeneficiarioRepository _beneficiarioRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public RenomearBeneficiarioEndpoint(IBeneficiarioRepository beneficiarioRepository, IUnitOfWork unitOfWork)
+    public AlterarBeneficiarioEndpoint(IBeneficiarioRepository beneficiarioRepository, IUnitOfWork unitOfWork)
     {
         _beneficiarioRepository = beneficiarioRepository;
         _unitOfWork = unitOfWork;
@@ -23,11 +23,11 @@ public sealed class RenomearBeneficiarioEndpoint : Endpoint<RenomearBeneficiario
 
     public override void Configure()
     {
-        Put("usuarios/{idUsuario}/beneficiarios/{idBeneficiario}/nome");
+        Patch("usuarios/{idUsuario}/beneficiarios/{idBeneficiario}");
         AllowAnonymous();
     }
 
-    public override async Task HandleAsync(RenomearBeneficiarioRequest req, CancellationToken ct)
+    public override async Task HandleAsync(AlterarBeneficiarioRequest req, CancellationToken ct)
     {
         Maybe<Beneficiario> beneficiario = await _beneficiarioRepository.ObterAsync(IdBeneficiario.From(req.IdBeneficiario), ct);
         if (beneficiario.HasNoValue)
