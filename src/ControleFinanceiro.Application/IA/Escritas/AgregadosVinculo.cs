@@ -7,7 +7,7 @@ using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Application.IA.Escritas;
 
-/// <summary>O que está gravado e de que a regra do vínculo precisa para ligar a transação à despesa.</summary>
+/// <summary>O que está gravado e de que a regra do vínculo precisa para vincular a transação à despesa.</summary>
 /// <param name="DespesaQueUsaATransacao">A despesa que já usa a transação, se houver.</param>
 /// <param name="TransferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
 /// <param name="EmpresasUsuario">Todas as empresas do usuário.</param>

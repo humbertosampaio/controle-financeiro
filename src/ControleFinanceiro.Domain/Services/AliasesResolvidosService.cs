@@ -12,7 +12,7 @@ internal static class AliasesResolvidosService
 {
     /// <returns>
     /// Vazio quando a compra não menciona beneficiário ou quando nenhum beneficiário da lista tem o alias: a compra espera o
-    /// alias para ganhar despesa ou ser ligada a uma.
+    /// alias para ganhar despesa ou ser vinculada a uma.
     /// </returns>
     public static Maybe<IdBeneficiario> IdBeneficiarioDo(Alias? alias, IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario)
     {

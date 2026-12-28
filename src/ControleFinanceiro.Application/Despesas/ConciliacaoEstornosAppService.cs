@@ -8,8 +8,8 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
-/// Liga os estornos de todas as faturas já importadas às cobranças que eles devolveram, pelo
-/// <see cref="ConciliacaoEstornosService"/>. Só as despesas mudam, e chamar de novo não muda o que já foi ligado.
+/// Registra os estornos de todas as faturas já importadas nas cobranças que eles devolveram, pelo
+/// <see cref="ConciliacaoEstornosService"/>. Só as despesas mudam, e chamar de novo não muda o que já foi registrado.
 /// </summary>
 public sealed class ConciliacaoEstornosAppService
 {
@@ -48,7 +48,7 @@ public sealed class ConciliacaoEstornosAppService
     }
 
     /// <summary>
-    /// Liga à despesa recém-vinculada o estorno que a fatura já trouxe. Só a compra do cartão tem estorno: a saída da conta
+    /// Registra na despesa recém-vinculada o estorno que a fatura já trouxe. Só a compra do cartão tem estorno: a saída da conta
     /// não muda nada.
     /// </summary>
     /// <param name="transacao">A transação que acabou de ser vinculada, com o vínculo ainda só em memória.</param>

@@ -1,0 +1,68 @@
+using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared;
+using CSharpFunctionalExtensions;
+using FastEndpoints;
+
+namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesfazerLigacaoRecorrente;
+
+/// <summary>
+/// Desfaz a ligação que a geração do mês fez entre a compra que a fatura trouxe e uma despesa recorrente: a despesa volta a
+/// não ser de nenhuma recorrente, com a cobrança e o pagamento como estão, e a geração não a liga de novo. A despesa que não
+/// foi ligada, como a gerada pela recorrente, não tem o que desfazer (409).
+/// </summary>
+public sealed class DesfazerLigacaoRecorrenteEndpoint : Endpoint<DesfazerLigacaoRecorrenteRequest>
+{
+    private readonly IDespesaRepository _despesaRepository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public DesfazerLigacaoRecorrenteEndpoint(IDespesaRepository despesaRepository, IUnitOfWork unitOfWork)
+    {
+        _despesaRepository = despesaRepository;
+        _unitOfWork = unitOfWork;
+    }
+
+    public override void Configure()
+    {
+        Delete("usuarios/{idUsuario}/despesas/{idDespesa}/recorrente");
+        AllowAnonymous();
+    }
+
+    public override async Task HandleAsync(DesfazerLigacaoRecorrenteRequest req, CancellationToken ct)
+    {
+        Maybe<Despesa> despesa = await _despesaRepository.ObterAsync(IdDespesa.From(req.IdDespesa), ct);
+        if (despesa.HasNoValue)
+        {
+            await Send.NotFoundAsync(ct);
+            return;
+        }
+
+        UnitResult<Erro> ligacaoDesfeita = despesa.Value is DespesaAdiada adiada
+            ? adiada.DesfazerLigacaoRecorrente()
+            : ErroDespesaNaoLigadaRecorrente.Instancia;
+        if (ligacaoDesfeita.IsFailure)
+        {
+            await EnviarErroAsync(ligacaoDesfeita.Error, ct);
+            return;
+        }
+
+        await _unitOfWork.CommitAsync(ct);
+        await Send.NoContentAsync(ct);
+    }
+
+    private async Task EnviarErroAsync(Erro erro, CancellationToken ct)
+    {
+        switch (erro)
+        {
+            case ErroDespesaNaoLigadaRecorrente:
+                AddError(erro.Descricao);
+                await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
+                break;
+
+            default:
+                throw erro.CriarExcecaoStatusNaoMapeado();
+        }
+
+        Logger.RegistrarErro(erro);
+    }
+}

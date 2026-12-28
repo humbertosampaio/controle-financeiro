@@ -11,7 +11,7 @@ public sealed record class ListarDespesasDoMesResponse(IReadOnlyList<ListarDespe
     /// <see cref="FormaPagamento.Boleto"/>.
     /// </param>
     /// <param name="IdCartao">Só no crédito.</param>
-    /// <param name="IdDespesaRecorrente">A recorrente que gerou a despesa, quando ela veio de uma.</param>
+    /// <param name="IdDespesaRecorrente">A recorrente que gerou a despesa ou a que ela foi ligada depois, quando ela é de uma.</param>
     /// <param name="ValorProjetado">Na parcelada, o valor da parcela do mês, assim como os demais dados do pagamento.</param>
     /// <param name="ValorEfetivo">O que de fato saiu, só quando está pago.</param>
     /// <param name="StatusPagamento">
@@ -24,7 +24,7 @@ public sealed record class ListarDespesasDoMesResponse(IReadOnlyList<ListarDespe
     /// <param name="ValorCobrado">O valor da compra da fatura, só na despesa do cartão cobrada.</param>
     /// <param name="IdTransacaoEstorno">A entrada da fatura que devolveu a compra, só na despesa do cartão estornada.</param>
     /// <param name="VinculoAutomatico">
-    /// O registro do vínculo que o agente fez sem perguntar, só quando foi ele que ligou a transação do mês à despesa. Nulo
+    /// O registro do vínculo que o agente fez sem perguntar, só quando foi ele que vinculou a transação do mês à despesa. Nulo
     /// quando não foi o agente que a vinculou, ou quando não há vínculo.
     /// </param>
     /// <param name="Parcela">A parcela do mês, só na despesa parcelada.</param>

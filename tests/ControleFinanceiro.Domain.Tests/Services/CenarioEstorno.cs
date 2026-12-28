@@ -41,11 +41,11 @@ public sealed class CenarioEstorno
     public TransacaoCartao ImportarNaFaturaSeguinte(LancamentoCartao linha) =>
         Guardar(_transacoes.CopiarParaFaturaSeguinte().DoCartao(_cartao, linha));
 
-    /// <summary>Liga a compra à despesa, que fica cobrada por ela.</summary>
+    /// <summary>Vincula a compra à despesa, que fica cobrada por ela.</summary>
     /// <returns>A própria compra.</returns>
     public TransacaoCartao Cobrar(Despesa despesa, TransacaoCartao compra)
     {
-        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: _cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(_cartao.IdUsuario, _cartoes), refazerVinculoDesfeito: false).Should().Succeed();
         return compra;
     }
 
@@ -55,7 +55,7 @@ public sealed class CenarioEstorno
     {
         TransacaoCartao compra = Cobrar(despesa, Importar(linha));
         Importar(linha.MontarEstorno());
-        Conciliar(despesa).Ligados.Should().Be(1);
+        Conciliar(despesa).ComCobranca.Should().ContainSingle();
 
         return compra;
     }

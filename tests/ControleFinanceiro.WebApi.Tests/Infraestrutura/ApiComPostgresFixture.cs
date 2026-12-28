@@ -14,6 +14,7 @@ using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
+using ControleFinanceiro.WebApi.Tests.Despesas;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -25,6 +26,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Respawn;
+using System.Globalization;
 using System.Net;
 using Testcontainers.PostgreSql;
 using worker::ControleFinanceiro.Worker;
@@ -58,6 +60,12 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
 
     /// <summary>O itemId da segunda conexão da seção <c>Pluggy</c> da API dos testes.</summary>
     public const string ItemSegundaConexao = "7d4e2a9b-3c1f-4e8d-a6b5-9f8e7d6c5b4a";
+
+    /// <summary>
+    /// A margem padrão das recorrentes na API dos testes, diferente da do <c>appsettings.json</c>, para o teste provar que ela
+    /// vem da configuração.
+    /// </summary>
+    public const decimal MargemValorPadrao = 12.5m;
 
     /// <summary>A Pluggy que a API dos testes chama, num container do WireMock.</summary>
     public PluggySimulada PluggySimulada { get; } = new();
@@ -112,6 +120,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
             .WithWebHostBuilder(builder => _secaoPluggyFicticia
                 .Aggregate(builder, (montagem, chave) => montagem.UseSetting(chave.Key, chave.Value))
                 .UseEnvironment(AmbienteTestes)
+                .UseSetting(DespesasRecorrentesOptionsTests.ChaveMargemValorPadrao, MargemValorPadrao.ToString(CultureInfo.InvariantCulture))
                 .UseSetting("ConnectionStrings:controlefinanceiro", ConexaoDoContainer));
     }
 

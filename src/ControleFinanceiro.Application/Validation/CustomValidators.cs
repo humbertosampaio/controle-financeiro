@@ -32,6 +32,24 @@ public static class CustomValidators
         }
     }
 
+    extension<T, TValue>(IRuleBuilder<T, TValue?> ruleBuilder)
+        where TValue : struct
+    {
+        /// <summary>
+        /// Como o <c>MustBeValueObject</c> do valor obrigatório, mas o ausente passa: só o informado é conferido.
+        /// </summary>
+        public IRuleBuilderOptionsConditions<T, TValue?> MustBeValueObject<TValueObject>(
+            Func<TValue, Result<TValueObject>> factoryMethod)
+            where TValueObject : ValueObject
+        {
+            return ruleBuilder.Custom((property, context) =>
+            {
+                if (property is TValue informado)
+                    factoryMethod(informado).TapError(error => context.AddFailure(error));
+            });
+        }
+    }
+
     extension<T, TProperty>(IRuleBuilder<T, TProperty> ruleBuilder)
     {
         public IRuleBuilderOptionsConditions<T, TProperty> MustBeId<TId>(

@@ -130,8 +130,8 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
         return quantidade switch
         {
             0 => string.Empty,
-            1 => $" A fatura tem 1 estorno não ligado a nenhuma cobrança, no total de {total}, que não foi descontado.",
-            _ => $" A fatura tem {quantidade} estornos não ligados a nenhuma cobrança, no total de {total}, que não foram descontados.",
+            1 => $" A fatura tem 1 estorno sem cobrança, no total de {total}, que não foi descontado.",
+            _ => $" A fatura tem {quantidade} estornos sem cobrança, no total de {total}, que não foram descontados.",
         };
     }
 }

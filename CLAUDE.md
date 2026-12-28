@@ -1,6 +1,6 @@
 # Controle Financeiro
 
-Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e as faturas de vários bancos, cadastra renda e despesas fixas, liga cada transação à despesa que ela pagou e mostra o balanço do mês num lugar só. Por enquanto é de um usuário só (o dono do repositório).
+Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e as faturas de vários bancos, cadastra renda e despesas fixas, vincula cada transação à despesa que ela pagou e mostra o balanço do mês num lugar só. Por enquanto é de um usuário só (o dono do repositório).
 
 **O centro do MVP é o servidor MCP e o agente de conciliação**, não o CRUD. A integração com Open Finance (Pluggy), a B3, metas e o frontend vêm depois. Na dúvida sobre prioridade, a pergunta é: isso aproxima o agente de conciliar transações reais com uma taxa de acerto medida?
 

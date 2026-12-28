@@ -74,7 +74,7 @@ internal sealed class PagamentoFaturaDeTeste
     {
         (TransacaoCartao compra, TransacaoCartao estorno) = await GravarCompraEEstornoAsync(fixture, cartao);
         (DespesaAdiada adiada, Beneficiario beneficiario) = CobrarAdiada(fixture, cartao, compra);
-        ConciliacaoEstornosService.Conciliar(cartao.IdUsuario, [compra, estorno], [adiada]).Ligados.Should().Be(1);
+        ConciliacaoEstornosService.Conciliar(cartao.IdUsuario, [compra, estorno], [adiada]).ComCobranca.Should().ContainSingle();
 
         await _banco.GravarDespesaAsync(adiada, beneficiario);
         return adiada;

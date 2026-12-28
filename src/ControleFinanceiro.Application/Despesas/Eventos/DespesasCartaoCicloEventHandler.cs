@@ -29,7 +29,7 @@ public sealed class DespesasCartaoCicloEventHandler : IEventHandler<CicloFaturaC
 
         _logger.LogInformation(
             "Reprojeção das despesas do cartão no ciclo corrigido: {Parceladas} parceladas, {Adiadas} adiadas.",
-            reprojecao.Parceladas,
-            reprojecao.Adiadas);
+            reprojecao.Parceladas.Count,
+            reprojecao.Adiadas.Count);
     }
 }

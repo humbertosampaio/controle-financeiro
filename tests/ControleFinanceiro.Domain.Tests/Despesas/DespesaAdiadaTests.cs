@@ -382,10 +382,97 @@ public sealed class DespesaAdiadaTests
         sut.Pagamento.Should().Be(pendente);
     }
 
+    [Theory, CreditoAutoData]
+    public void DesfazerLigacaoRecorrente_Quando_Ligada_Deve_TirarARecorrenteEManterOResto(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaAdiada sut = cenario.ComprarELigar();
+        Cobranca cobranca = sut.Cobranca!;
+        Pagamento pagamento = sut.Pagamento;
+
+        UnitResult<Erro> result = sut.DesfazerLigacaoRecorrente();
+
+        result.Should().Succeed();
+        sut.IdDespesaRecorrente.Should().BeNull();
+        sut.LigacaoRecorrente.Should().Be(LigacaoRecorrente.Desfeita);
+        sut.Cobranca.Should().Be(cobranca);
+        sut.Pagamento.Should().Be(pagamento);
+    }
+
+    [Theory, CreditoAutoData]
+    public void DesfazerLigacaoRecorrente_Quando_PagaPelaFatura_Deve_TirarARecorrenteEManterOPagamento(
+        [Frozen] Cartao cartao,
+        CenarioLigacaoRecorrente cenario,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste pagamento)
+    {
+        DespesaAdiada sut = cenario.ComprarELigar();
+        TransacaoConta saidaFatura = PagarFatura(sut, cartao, transacoes, pagamento);
+
+        UnitResult<Erro> result = sut.DesfazerLigacaoRecorrente();
+
+        result.Should().Succeed();
+        sut.IdDespesaRecorrente.Should().BeNull();
+        sut.Pagamento.IdTransacao.Should().Be(saidaFatura.Id);
+    }
+
+    [Theory, CreditoAutoData]
+    public void DesfazerLigacaoRecorrente_Quando_JaDesfeita_Deve_Falhar(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaAdiada sut = cenario.ComprarELigar();
+        sut.DesfazerLigacaoRecorrente().Should().Succeed();
+
+        UnitResult<Erro> result = sut.DesfazerLigacaoRecorrente();
+
+        result.Should().FailWith(ErroDespesaNaoLigadaRecorrente.Instancia);
+        sut.LigacaoRecorrente.Should().Be(LigacaoRecorrente.Desfeita);
+    }
+
+    [Theory, DomainAutoData]
+    public void DesfazerLigacaoRecorrente_Quando_GeradaPelaRecorrente_Deve_FalharEManterARecorrente(
+        DespesaAdiada modelo,
+        IdDespesaRecorrente idDespesaRecorrente)
+    {
+        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+
+        UnitResult<Erro> result = sut.DesfazerLigacaoRecorrente();
+
+        result.Should().FailWith(ErroDespesaNaoLigadaRecorrente.Instancia);
+        sut.IdDespesaRecorrente.Should().Be(idDespesaRecorrente);
+    }
+
+    [Theory, CreditoAutoData]
+    public void DesfazerLigacaoRecorrente_Quando_CompraAvulsa_Deve_Falhar(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaAdiada sut = cenario.Comprar();
+
+        UnitResult<Erro> result = sut.DesfazerLigacaoRecorrente();
+
+        result.Should().FailWith(ErroDespesaNaoLigadaRecorrente.Instancia);
+        sut.LigacaoRecorrente.Should().BeNull();
+    }
+
+    [Theory, CreditoAutoData]
+    public void PassaPelaConciliacao_Quando_LigadaComOVinculoRefeito_Deve_ContinuarFora(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaAdiada sut = cenario.ComprarELigar();
+
+        cenario.TrocarCompra(sut);
+
+        sut.LigacaoRecorrente.Should().Be(LigacaoRecorrente.Vigente);
+        sut.PassaPelaConciliacao.Should().BeFalse();
+        sut.TemVinculoConfirmado.Should().BeFalse();
+    }
+
     /// <returns>A saída da conta que pagou a fatura.</returns>
     private static TransacaoConta CobrarEPagar(DespesaAdiada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra, SaidaDeTeste pagamento)
     {
         Cobrar(despesa, cartao, transacoes.DoCartao(cartao, compra.AVista()));
+        return PagarFatura(despesa, cartao, transacoes, pagamento);
+    }
+
+    /// <returns>A saída da conta que pagou a fatura.</returns>
+    private static TransacaoConta PagarFatura(DespesaAdiada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste pagamento)
+    {
         TransacaoConta saidaFatura = transacoes.DaConta(pagamento.AVista());
         PagamentoFaturaService
             .Pagar(saidaFatura, cartao, despesa.MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: []))

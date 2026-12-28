@@ -284,7 +284,7 @@ public sealed class VinculoParaModeloTests
 
     private static string ComEspacosComuns(string texto) => texto.Replace(EspacoNaoSeparavel, " ", StringComparison.Ordinal);
 
-    /// <summary>A compra da última parcela da despesa, no cartão dela, ligada à despesa: a parcela fica cobrada e pendente.</summary>
+    /// <summary>A compra da última parcela da despesa, no cartão dela, vinculada à despesa: a parcela fica cobrada e pendente.</summary>
     private static TransacaoCartao Cobrar(DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, LancamentoConta lancamento) =>
         Cobrar(despesa, cartao, transacoes, lancamento, numeroParcela: despesa.Parcelas.Count);
 
@@ -317,7 +317,7 @@ public sealed class VinculoParaModeloTests
             categoriaBanco: null,
             lancamento.Identidade);
         TransacaoCartao estorno = transacoes.DoCartao(cartao, linha);
-        ConciliacaoEstornosService.Conciliar(despesa.IdUsuario, [compra, estorno], [despesa]).Ligados.Should().Be(1);
+        ConciliacaoEstornosService.Conciliar(despesa.IdUsuario, [compra, estorno], [despesa]).ComCobranca.Should().ContainSingle();
         return estorno;
     }
 

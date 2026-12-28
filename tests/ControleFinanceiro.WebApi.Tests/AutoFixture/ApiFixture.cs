@@ -1,12 +1,13 @@
 using ControleFinanceiro.Tests.Shared.AutoFixture;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Realistas;
+using ControleFinanceiro.WebApi.Tests.Beneficiarios.Alterar;
 using ControleFinanceiro.WebApi.Tests.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Tests.Beneficiarios.RemoverAlias;
-using ControleFinanceiro.WebApi.Tests.Beneficiarios.Renomear;
+using ControleFinanceiro.WebApi.Tests.Categorias.Alterar;
 using ControleFinanceiro.WebApi.Tests.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Tests.Categorias.RemoverAlias;
-using ControleFinanceiro.WebApi.Tests.Categorias.Renomear;
-using ControleFinanceiro.WebApi.Tests.Despesas.AlterarCategoria;
+using ControleFinanceiro.WebApi.Tests.Despesas.Alterar;
+using ControleFinanceiro.WebApi.Tests.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
@@ -38,14 +39,15 @@ public sealed class ApiFixture : DomainFixture
             .Customize(new AlterarCicloFaturaCartaoRequestCustomization())
             .Customize(new AlterarPapelCartaoRequestCustomization())
             .Customize(new CadastrarLoteCategoriasRequestCustomization())
-            .Customize(new RenomearCategoriaRequestCustomization())
+            .Customize(new AlterarCategoriaRequestCustomization())
             .Customize(new RemoverAliasCategoriaRequestCustomization())
             .Customize(new CadastrarLoteBeneficiariosRequestCustomization())
-            .Customize(new RenomearBeneficiarioRequestCustomization())
+            .Customize(new AlterarBeneficiarioRequestCustomization())
             .Customize(new RemoverAliasBeneficiarioRequestCustomization())
             .Customize(new CadastrarDespesaRecorrenteRequestCustomization())
+            .Customize(new AlterarDespesaRecorrenteRequestCustomization())
             .Customize(new GerarDespesasDoMesRequestCustomization())
-            .Customize(new AlterarCategoriaDespesaRequestCustomization())
+            .Customize(new AlterarDespesaRequestCustomization())
             .Customize(new VincularTransacaoRequestCustomization())
             .Customize(new PagarFaturaRequestCustomization())
             .Customize(new CadastrarEmpresaRequestCustomization())

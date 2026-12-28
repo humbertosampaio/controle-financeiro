@@ -9,7 +9,7 @@ using ParcelaTransacao = (ControleFinanceiro.Domain.Despesas.ParcelaDaCompra Par
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Liga cada saída parcelada sem vínculo à parcela de mesmo número da mesma compra, reconhecida pela
+/// Vincula cada saída parcelada sem vínculo à parcela de mesmo número da mesma compra, reconhecida pela
 /// <see cref="ChaveCompraParcelada"/>, que passa a ser a cobrança da parcela. A saída cujo texto ainda não é alias de
 /// nenhum beneficiário espera o alias. Só vincula: não cria despesa, não altera transação e não toca nas cobranças
 /// existentes. A idempotência vem do estado, porque só entram transação livre e parcela sem cobrança. O vínculo desfeito
@@ -49,7 +49,8 @@ public static class ConciliacaoParcelasService
         foreach (Vinculo vinculo in vinculos)
             Vincular(vinculo);
 
-        return new ConciliacaoParcelas(vinculos.Length, candidatas.Length - vinculos.Length);
+        TransacaoCartao[] vinculadas = vinculos.Select(vinculo => vinculo.Transacao).ToArray();
+        return new ConciliacaoParcelas(vinculadas, SemParcela: candidatas.Except(vinculadas).ToArray());
     }
 
     /// <returns>Vazio quando o texto da transação ainda não é alias de nenhum beneficiário.</returns>

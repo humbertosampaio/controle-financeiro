@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -24,6 +25,7 @@ public sealed class LeituraParaModeloService
     private readonly IUsuarioRepository _usuarios;
     private readonly IUsuarioAtual _usuarioAtual;
     private readonly ICartaoRepository _cartoes;
+    private readonly IImportacaoFaturaRepository _importacoesFatura;
     private readonly CandidatosPagamentoFaturaAppService _candidatosPagamentoFaturaAppService;
 
     public LeituraParaModeloService(
@@ -33,6 +35,7 @@ public sealed class LeituraParaModeloService
         IUsuarioRepository usuarios,
         IUsuarioAtual usuarioAtual,
         ICartaoRepository cartoes,
+        IImportacaoFaturaRepository importacoesFatura,
         CandidatosPagamentoFaturaAppService candidatosPagamentoFaturaAppService)
     {
         _transacoes = transacoes;
@@ -41,6 +44,7 @@ public sealed class LeituraParaModeloService
         _usuarios = usuarios;
         _usuarioAtual = usuarioAtual;
         _cartoes = cartoes;
+        _importacoesFatura = importacoesFatura;
         _candidatosPagamentoFaturaAppService = candidatosPagamentoFaturaAppService;
     }
 
@@ -60,8 +64,9 @@ public sealed class LeituraParaModeloService
     }
 
     /// <summary>
-    /// Toda despesa recorrente do usuário, com a despesa que ela gerou no mês, quando já gerou: um mês ainda não gerado
-    /// mostra as recorrentes sem despesa, e não uma lista vazia.
+    /// Toda despesa recorrente do usuário, com a despesa dela no mês, gerada ou ligada, quando há uma: um mês ainda não gerado
+    /// mostra as recorrentes sem despesa, e não uma lista vazia. A sem despesa cuja fatura do mês já foi importada vem
+    /// indicada, porque a geração não cria mais nenhuma para ela.
     /// </summary>
     public async Task<DespesasFixasDoMesParaModelo> ListarDespesasFixasAsync(int mes, int ano, CancellationToken cancellationToken)
     {
@@ -73,16 +78,21 @@ public sealed class LeituraParaModeloService
 
         IReadOnlyList<DespesaRecorrente> recorrentes = await _recorrentes.ListarAsync(cancellationToken);
         IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarDoMesAsync(mesReferencia, cancellationToken);
+        CartoesUsuario cartoes = await _cartoes.ListarAsync(cancellationToken);
+        IReadOnlyList<ImportacaoFatura> importacoesFaturaMes = await _importacoesFatura.ListarEmAsync(mesReferencia, cancellationToken);
 
         // O índice único (id_despesa_recorrente, mes_referencia) garante no máximo uma despesa por recorrente no mês.
-        Dictionary<IdDespesaRecorrente, Despesa> geradas = despesasDoMes
+        Dictionary<IdDespesaRecorrente, Despesa> despesasPorRecorrente = despesasDoMes
             .Where(despesa => despesa.IdDespesaRecorrente is not null)
             .ToDictionary(despesa => despesa.IdDespesaRecorrente!.Value);
 
         return DespesasFixasDoMesParaModelo.De(
             mesReferencia,
             recorrentes
-                .Select(recorrente => recorrente.ParaModelo(geradas.GetValueOrDefault(recorrente.Id), mesReferencia))
+                .Select(recorrente => recorrente.ParaModelo(
+                    despesasPorRecorrente.GetValueOrDefault(recorrente.Id),
+                    GeracaoDespesasDoMesService.TemFaturaImportada(recorrente, cartoes, importacoesFaturaMes, mesReferencia),
+                    mesReferencia))
                 .ToArray());
     }
 
@@ -121,7 +131,7 @@ public sealed class LeituraParaModeloService
     }
 
     /// <summary>
-    /// As saídas da conta que provavelmente pagaram as faturas que vencem no mês e que ainda não foram ligadas a elas, pela
+    /// As saídas da conta que provavelmente pagaram as faturas que vencem no mês, sem que esse pagamento esteja registrado, pela
     /// <see cref="CandidatosPagamentoFaturaAppService.ListarCandidatosMesVencimentoAsync"/>. Nada é gravado.
     /// </summary>
     public async Task<CandidatosPagamentoFaturaParaModelo> ListarCandidatosPagamentoFaturaAsync(int mes, int ano, CancellationToken cancellationToken)

@@ -1,0 +1,34 @@
+using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+
+namespace ControleFinanceiro.Domain.Tests.Despesas;
+
+public sealed class DespesaRecorrenteTests
+{
+    [Theory, Valor100Margem20AutoData]
+    public void ValorEstaProximoDe_Quando_NoLimiteDaMargem_Deve_SerVerdadeiro(DespesaRecorrente sut)
+    {
+        sut.ValorEstaProximoDe((ReaisPositivo)120m).Should().BeTrue();
+    }
+
+    /// <remarks>O limite é da recorrente, e não da compra: 100 está a 20% de 125, mas 125 a mais de 20% de 100.</remarks>
+    [Theory, Valor100Margem20AutoData]
+    public void ValorEstaProximoDe_Quando_ForaDaMargemDaRecorrente_Deve_SerFalso(DespesaRecorrente sut)
+    {
+        sut.ValorEstaProximoDe((ReaisPositivo)125m).Should().BeFalse();
+    }
+
+    /// <summary>A recorrente de 100, com margem de 20%.</summary>
+    private sealed class Valor100Margem20AutoDataAttribute : DomainAutoDataAttribute
+    {
+        public Valor100Margem20AutoDataAttribute()
+            : base(fixture =>
+            {
+                fixture.Inject((ReaisPositivo)100m);
+                fixture.Inject((MargemValor)20m);
+            })
+        {
+        }
+    }
+}

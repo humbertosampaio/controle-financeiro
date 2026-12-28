@@ -97,6 +97,7 @@ public sealed class ListarDespesasRecorrentesEndpointTests : IAsyncLifetime
             requisicao.FormaPagamento,
             requisicao.IdCartao,
             requisicao.Valor,
+            requisicao.MargemValor!.Value,
             requisicao.DiaOcorrencia);
     }
 

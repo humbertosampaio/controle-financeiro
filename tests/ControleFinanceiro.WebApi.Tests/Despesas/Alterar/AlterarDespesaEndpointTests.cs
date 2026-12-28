@@ -1,0 +1,161 @@
+using ControleFinanceiro.Domain.Categorias;
+using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.Alterar;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
+using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Importacoes;
+using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using System.Net;
+using System.Net.Http.Json;
+
+namespace ControleFinanceiro.WebApi.Tests.Despesas.Alterar;
+
+[Collection(ApiCollection.Nome)]
+public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
+{
+    private readonly ApiComPostgresFixture _api;
+
+    public AlterarDespesaEndpointTests(ApiComPostgresFixture api)
+    {
+        _api = api;
+    }
+
+    public Task InitializeAsync() => _api.ResetarBancoAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_DespesaGeradaPorRecorrente_Deve_TrocarACategoria(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarLoteCategoriasRequest categorias,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        GerarDespesasDoMesRequest geracao,
+        AlterarDespesaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        IReadOnlyList<Guid> idsBeneficiarios = await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
+        Guid idOutros = (await _api.ObterTodosAsync(db => db.Categorias)).Single().Id.Value;
+        await _api.CadastrarDespesaRecorrenteAsync(
+            idUsuario,
+            recorrente with { IdBeneficiario = idsBeneficiarios[0], IdCategoria = idOutros, FormaPagamento = FormaPagamento.Pix, IdCartao = null });
+        using HttpResponseMessage gerada = await _api.Client.PostAsJsonAsync(
+            new Uri($"/api/usuarios/{idUsuario}/despesas/geracoes", UriKind.Relative),
+            geracao);
+        gerada.StatusCode.Should().Be(HttpStatusCode.OK);
+        Despesa despesa = (await _api.ObterTodosAsync(db => db.Despesas)).Single();
+        Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, despesa.Id.Value, requisicao with { IdCategoria = idCategoria });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _api.ObterTodosAsync(db => db.Despesas)).Single().IdCategoria.Should().Be(IdCategoriaDespesa.From(idCategoria));
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_DespesaParcelada_Deve_TrocarACategoriaSemMudarAsParcelas(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarLoteCategoriasRequest categorias,
+        AlterarDespesaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaParcelada original = (await _api.ObterParceladasAsync()).Single();
+        Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, original.Id.Value, requisicao with { IdCategoria = idCategoria });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        DespesaParcelada gravada = (await _api.ObterParceladasAsync()).Single();
+        gravada.IdCategoria.Should().Be(IdCategoriaDespesa.From(idCategoria));
+        gravada.Parcelas.Should().BeEquivalentTo(original.Parcelas);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_DespesaNaoExiste_Deve_RetornarNaoEncontrado(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteCategoriasRequest categorias,
+        AlterarDespesaRequest requisicao,
+        Guid idInexistente)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idInexistente, requisicao with { IdCategoria = idCategoria });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_DespesaDeOutroUsuario_Deve_RetornarNaoEncontradoSemAlterar(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarUsuarioRequest outroCadastro,
+        FaturaDeTeste fatura,
+        CadastrarLoteCategoriasRequest categorias,
+        AlterarDespesaRequest requisicao)
+    {
+        await _api.CadastrarEImportarFaturaAsync(outroCadastro, fatura);
+        DespesaParcelada doOutro = (await _api.ObterParceladasAsync()).Single();
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, doOutro.Id.Value, requisicao with { IdCategoria = idCategoria });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _api.ObterParceladasAsync()).Single().IdCategoria.Should().Be(doOutro.IdCategoria);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_CategoriaNaoExiste_Deve_RetornarNaoEncontradoSemAlterar(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        AlterarDespesaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaParcelada original = (await _api.ObterParceladasAsync()).Single();
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, original.Id.Value, requisicao);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _api.ObterParceladasAsync()).Single().IdCategoria.Should().Be(original.IdCategoria);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_CategoriaDeOutroUsuario_Deve_RetornarNaoEncontradoSemAlterar(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarUsuarioRequest outroCadastro,
+        FaturaDeTeste fatura,
+        CadastrarLoteCategoriasRequest categoriasDoOutro,
+        AlterarDespesaRequest requisicao)
+    {
+        Guid idOutroUsuario = await _api.CadastrarUsuarioAsync(outroCadastro);
+        Guid idCategoriaDoOutro = (await _api.CadastrarCategoriasAsync(idOutroUsuario, categoriasDoOutro))[0];
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaParcelada original = (await _api.ObterParceladasAsync()).Single();
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, original.Id.Value, requisicao with { IdCategoria = idCategoriaDoOutro });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _api.ObterParceladasAsync()).Single().IdCategoria.Should().Be(original.IdCategoria);
+    }
+
+    [Fact]
+    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    {
+        using HttpResponseMessage resposta = await AlterarAsync(Guid.Empty, Guid.Empty, new AlterarDespesaRequest { IdCategoria = Guid.Empty });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa", "idCategoria");
+    }
+
+    private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idDespesa, AlterarDespesaRequest requisicao)
+    {
+        return _api.Client.PatchAsJsonAsync(
+            new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}", UriKind.Relative),
+            requisicao);
+    }
+}

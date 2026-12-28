@@ -138,7 +138,7 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia, resumo);
 
-        new PagamentoFaturaLido(resultado.Json).Resumo.Should().Be(resumo).And.Contain("A fatura tem 1 estorno não ligado a nenhuma cobrança");
+        new PagamentoFaturaLido(resultado.Json).Resumo.Should().Be(resumo).And.Contain("A fatura tem 1 estorno sem cobrança");
         await _fatura.DeveEstarPagaPelaSaidaAsync(adiada, saida);
     }
 

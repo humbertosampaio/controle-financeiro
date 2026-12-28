@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227213424_DevolucoesAporte";
+    public override string LastMigrationId => "20261228170317_LigacaoRecorrente";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -252,6 +252,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_despesas_estorno_cobrada", "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");
 
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente", "ligacao_recorrente IS NULL OR (ligacao_recorrente = 0) = (id_despesa_recorrente IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente_so_adiada", "ligacao_recorrente IS NULL OR tipo = 'adiada'");
+
                         t.HasCheckConstraint("CK_despesas_nunca_cancelada", "status_pagamento <> 3");
 
                         t.HasCheckConstraint("CK_despesas_pagamento", "(status_pagamento = 1) = (data_pagamento_efetiva IS NOT NULL)");
@@ -309,6 +313,11 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id_usuario");
 
+                b.Property<decimal>("MargemValor")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("margem_valor");
+
                 b.Property<decimal>("Valor")
                     .HasPrecision(14, 2)
                     .HasColumnType("numeric(14,2)")
@@ -331,6 +340,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_recorrentes_descricao", "btrim(descricao) <> ''");
 
                         t.HasCheckConstraint("CK_despesas_recorrentes_dia_ocorrencia", "dia_ocorrencia BETWEEN 1 AND 28");
+
+                        t.HasCheckConstraint("CK_despesas_recorrentes_margem_valor", "margem_valor BETWEEN 0 AND 100");
 
                         t.HasCheckConstraint("CK_despesas_recorrentes_valor", "valor >= 0");
                     });
@@ -814,6 +825,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_despesas_estorno_cobrada", "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");
 
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente", "ligacao_recorrente IS NULL OR (ligacao_recorrente = 0) = (id_despesa_recorrente IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente_so_adiada", "ligacao_recorrente IS NULL OR tipo = 'adiada'");
+
                         t.HasCheckConstraint("CK_despesas_nunca_cancelada", "status_pagamento <> 3");
 
                         t.HasCheckConstraint("CK_despesas_pagamento", "(status_pagamento = 1) = (data_pagamento_efetiva IS NOT NULL)");
@@ -860,6 +875,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_estorno", "(status_pagamento = 2) = (id_transacao_estorno IS NOT NULL)");
 
                         t.HasCheckConstraint("CK_despesas_estorno_cobrada", "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");
+
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente", "ligacao_recorrente IS NULL OR (ligacao_recorrente = 0) = (id_despesa_recorrente IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente_so_adiada", "ligacao_recorrente IS NULL OR tipo = 'adiada'");
 
                         t.HasCheckConstraint("CK_despesas_nunca_cancelada", "status_pagamento <> 3");
 
@@ -1013,6 +1032,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id_cartao");
 
+                b.Property<int?>("LigacaoRecorrente")
+                    .HasColumnType("integer")
+                    .HasColumnName("ligacao_recorrente");
+
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Cobranca", "ControleFinanceiro.Domain.Despesas.DespesaAdiada.Cobranca#Cobranca", b1 =>
                     {
                         b1.Property<Guid>("IdTransacao")
@@ -1046,6 +1069,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_estorno", "(status_pagamento = 2) = (id_transacao_estorno IS NOT NULL)");
 
                         t.HasCheckConstraint("CK_despesas_estorno_cobrada", "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");
+
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente", "ligacao_recorrente IS NULL OR (ligacao_recorrente = 0) = (id_despesa_recorrente IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente_so_adiada", "ligacao_recorrente IS NULL OR tipo = 'adiada'");
 
                         t.HasCheckConstraint("CK_despesas_nunca_cancelada", "status_pagamento <> 3");
 
@@ -1086,6 +1113,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_estorno", "(status_pagamento = 2) = (id_transacao_estorno IS NOT NULL)");
 
                         t.HasCheckConstraint("CK_despesas_estorno_cobrada", "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");
+
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente", "ligacao_recorrente IS NULL OR (ligacao_recorrente = 0) = (id_despesa_recorrente IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_despesas_ligacao_recorrente_so_adiada", "ligacao_recorrente IS NULL OR tipo = 'adiada'");
 
                         t.HasCheckConstraint("CK_despesas_nunca_cancelada", "status_pagamento <> 3");
 

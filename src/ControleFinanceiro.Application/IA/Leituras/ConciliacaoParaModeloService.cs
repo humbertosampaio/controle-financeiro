@@ -71,7 +71,7 @@ public sealed class ConciliacaoParaModeloService
     }
 
     /// <summary>
-    /// As despesas do mês, de qualquer tipo, que aguardam a transação que as liga ao extrato, cada uma com o beneficiário.
+    /// As despesas do mês, de qualquer tipo, que aguardam a transação delas no extrato, cada uma com o beneficiário.
     /// A recorrente que ainda não gerou a despesa do mês fica de fora, e a do cartão já cobrada também.
     /// </summary>
     public async Task<DespesasPendentesDoMesParaModelo> ListarDespesasPendentesAsync(int mes, int ano, CancellationToken cancellationToken)

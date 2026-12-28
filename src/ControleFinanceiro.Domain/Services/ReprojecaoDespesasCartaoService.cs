@@ -47,21 +47,21 @@ public static class ReprojecaoDespesasCartaoService
         HashSet<MesReferencia> mesesFaturaImportada = ObterMesesFaturaImportada(cartao, cartoesUsuario, importacoesFaturas);
         CicloFatura ciclo = cartao.CicloFatura;
 
-        int quantidadeParceladas = 0;
+        List<DespesaParcelada> parceladasReprojetadas = [];
         foreach (DespesaParcelada parcelada in parceladas.Where(despesa => despesa.IdCartao == cartao.Id))
         {
             if (parcelada.ReprojetarVencimento(ciclo.DiaVencimento, mesesFaturaImportada))
-                quantidadeParceladas++;
+                parceladasReprojetadas.Add(parcelada);
         }
 
-        int quantidadeAdiadas = 0;
+        List<DespesaAdiada> adiadasReprojetadas = [];
         foreach (DespesaAdiada adiada in adiadas.Where(despesa => despesa.EhPrevisaoRecorrenteNo(cartao.Id)))
         {
             if (adiada.ReprojetarPrevisao(ciclo, ObterRecorrente(adiada, recorrentes).DiaOcorrencia, mesesFaturaImportada))
-                quantidadeAdiadas++;
+                adiadasReprojetadas.Add(adiada);
         }
 
-        return new ReprojecaoDespesasCartao(quantidadeParceladas, quantidadeAdiadas);
+        return new ReprojecaoDespesasCartao(parceladasReprojetadas, adiadasReprojetadas);
     }
 
     /// <summary>
@@ -77,7 +77,7 @@ public static class ReprojecaoDespesasCartaoService
             .Select(importacao => importacao.MesVencimento)
             .Distinct()
             .Select(mes => FaturaCartao.DoCartao(cartao.Id, cartoesUsuario, mes))
-            .Where(fatura => importacoesFaturas.Any(importacao => importacao.VencimentoImportado(fatura).HasValue))
+            .Where(fatura => fatura.FoiImportadaNoMes(importacoesFaturas))
             .Select(fatura => fatura.Vencimento.Mes)
             .ToHashSet();
     }

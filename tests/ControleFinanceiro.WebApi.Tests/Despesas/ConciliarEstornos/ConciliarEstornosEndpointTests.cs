@@ -14,7 +14,7 @@ using System.Net;
 namespace ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
 
 /// <summary>
-/// A fatura importada e ainda não tratada pelo worker: quem liga o estorno da compra é a rota. O
+/// A fatura importada e ainda não tratada pelo worker: quem registra o estorno da compra é a rota. O
 /// <see cref="FaturaDeTeste.Estorno"/>, que não devolve compra nenhuma, continua sempre sem cobrança.
 /// </summary>
 [Collection(ApiCollection.Nome)]
@@ -46,7 +46,7 @@ public sealed class ConciliarEstornosEndpointTests : IAsyncLifetime
 
         ConciliarEstornosResponse corpo = await _api.ConciliarEstornosComSucessoAsync(idUsuario);
 
-        corpo.Should().Be(new ConciliarEstornosResponse(Ligados: 2, SemCobranca: 1));
+        corpo.Should().Be(new ConciliarEstornosResponse(ComCobranca: 2, SemCobranca: 1));
         (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
             .Count(d => d.Pagamento.Status == StatusPagamento.Estornado).Should().Be(2);
         (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
@@ -54,7 +54,7 @@ public sealed class ConciliarEstornosEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_ChamadaDeNovo_Deve_NaoLigarNemMudarOBanco(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
+    public async Task Post_Quando_ChamadaDeNovo_Deve_NaoRegistrarNemMudarOBanco(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarFaturaAsync(idUsuario, fatura.ComEstornoIntegral(fatura.CompraAVista));
@@ -63,7 +63,7 @@ public sealed class ConciliarEstornosEndpointTests : IAsyncLifetime
 
         ConciliarEstornosResponse corpo = await _api.ConciliarEstornosComSucessoAsync(idUsuario);
 
-        corpo.Should().Be(new ConciliarEstornosResponse(Ligados: 0, SemCobranca: 1));
+        corpo.Should().Be(new ConciliarEstornosResponse(ComCobranca: 0, SemCobranca: 1));
         (await _api.ObterTodosAsync(db => db.Despesas)).Should().BeEquivalentTo(despesasConciliadas);
     }
 

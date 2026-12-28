@@ -47,6 +47,7 @@ public class DomainFixture : Fixture
             .Customize(new SugestaoVinculoCustomization())
             .Customize(new VinculoAutomaticoCustomization())
             .Customize(new DiaOcorrenciaRecorrenteCustomization())
+            .Customize(new MargemValorCustomization())
             .Customize(new TextoObrigatorioCustomization())
             .Customize(new AliasCustomization());
     }

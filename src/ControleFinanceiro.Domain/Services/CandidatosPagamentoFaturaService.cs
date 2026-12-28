@@ -15,7 +15,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// importação no mês e total positivo (<see cref="FaturaCartaoAberta"/>), e a saída livre, com o valor exatamente igual ao total
 /// e a data na janela do <see cref="VencimentoFatura.AceitaPagamentoEm"/>. Só vira candidato o par único nos dois
 /// sentidos: uma saída só para a fatura e uma fatura só para a saída, inclusive entre as faturas dos meses vizinhos, cujas
-/// janelas cruzam as dos meses pedidos (<see cref="MesesConferidos"/>). O empate e a ausência ficam para a ligação manual.
+/// janelas cruzam as dos meses pedidos (<see cref="MesesConferidos"/>). O empate e a ausência ficam para o pagamento manual.
 /// Nada é alterado.
 /// </summary>
 public static class CandidatosPagamentoFaturaService

@@ -18,6 +18,7 @@ internal sealed class DespesaRecorrenteConfiguration : IEntityTypeConfiguration<
         {
             tabela.HasCheckConstraint("CK_despesas_recorrentes_descricao", "btrim(descricao) <> ''");
             tabela.HasCheckConstraint("CK_despesas_recorrentes_valor", "valor >= 0");
+            tabela.HasCheckConstraint("CK_despesas_recorrentes_margem_valor", "margem_valor BETWEEN 0 AND 100");
             tabela.HasCheckConstraint("CK_despesas_recorrentes_dia_ocorrencia", "dia_ocorrencia BETWEEN 1 AND 28");
             tabela.HasCheckConstraint(
                 "CK_despesas_recorrentes_cartao",
@@ -71,6 +72,11 @@ internal sealed class DespesaRecorrenteConfiguration : IEntityTypeConfiguration<
 
         entity.Property(d => d.Valor)
             .HasColumnName("valor");
+
+        entity.Property(d => d.MargemValor)
+            .HasColumnName("margem_valor")
+            .HasPrecision(precision: 5, scale: 2)
+            .HasConversion(margem => margem.Value, valor => (MargemValor)valor);
 
         entity.Property(d => d.DiaOcorrencia)
             .HasColumnName("dia_ocorrencia")

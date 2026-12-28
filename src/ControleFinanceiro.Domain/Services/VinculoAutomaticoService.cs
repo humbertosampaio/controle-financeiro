@@ -10,7 +10,7 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Liga uma saída a uma despesa sem perguntar ao usuário, e o registra na despesa. A confiança é declarada pelo agente,
+/// Vincula uma saída a uma despesa sem perguntar ao usuário, e o registra na despesa. A confiança é declarada pelo agente,
 /// então o vínculo passa antes por uma trava objetiva: o texto da saída identifica o beneficiário da despesa, ela aguarda
 /// vínculo no <see cref="Transacao.MesDespesa"/> da saída, e as duas formam um par único nesse mês. O valor diferente do
 /// projetado não bloqueia, porque a despesa fixa varia.

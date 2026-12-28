@@ -7,8 +7,8 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
-/// Liga as saídas parceladas sem vínculo às parcelas da mesma compra, inclusive as já gravadas, pelo
-/// <see cref="ConciliacaoParcelasService"/>. Chamar de novo não muda o que já foi ligado.
+/// Vincula as saídas parceladas sem vínculo às parcelas da mesma compra, inclusive as já gravadas, pelo
+/// <see cref="ConciliacaoParcelasService"/>. Chamar de novo não muda o que já foi vinculado.
 /// </summary>
 public sealed class ConciliacaoParcelasAppService
 {

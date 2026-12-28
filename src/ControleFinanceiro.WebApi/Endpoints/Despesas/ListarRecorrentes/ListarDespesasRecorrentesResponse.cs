@@ -11,6 +11,7 @@ public sealed record class ListarDespesasRecorrentesResponse(
     /// <see cref="FormaPagamento.Boleto"/>.
     /// </param>
     /// <param name="IdCartao">Só no crédito.</param>
+    /// <param name="MargemValor">Quanto o valor da compra pode variar em torno do valor, em porcentagem dele.</param>
     public sealed record class DespesaRecorrente(
         Guid Id,
         Guid IdBeneficiario,
@@ -19,5 +20,6 @@ public sealed record class ListarDespesasRecorrentesResponse(
         int FormaPagamento,
         Guid? IdCartao,
         decimal Valor,
+        decimal MargemValor,
         int DiaOcorrencia);
 }

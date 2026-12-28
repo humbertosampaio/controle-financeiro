@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.Tests.Shared.Respostas;
 
-/// <summary>A despesa que uma recorrente gerou no mês, como o modelo a recebe.</summary>
+/// <summary>A despesa do mês, como o modelo a recebe.</summary>
 public sealed class DespesaDoMesLida
 {
     public Guid Id { get; }

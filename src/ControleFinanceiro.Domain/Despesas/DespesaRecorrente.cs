@@ -22,6 +22,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     public FormaPagamento FormaPagamento { get; private set; } = null!;
     public IdCartao? IdCartao { get; private set; }
     public ReaisPositivo Valor { get; private set; } = null!;
+    public MargemValor MargemValor { get; private set; } = null!;
     public DiaOcorrenciaRecorrente DiaOcorrencia { get; private set; } = null!;
 
     private DespesaRecorrente()
@@ -37,6 +38,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         FormaPagamento formaPagamento,
         IdCartao? idCartao,
         ReaisPositivo valor,
+        MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia)
             : base(id)
     {
@@ -47,6 +49,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         FormaPagamento = formaPagamento;
         IdCartao = idCartao;
         Valor = valor;
+        MargemValor = margemValor;
         DiaOcorrencia = diaOcorrencia;
     }
 
@@ -63,6 +66,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         FormaPagamento formaPagamento,
         IdCartao? idCartao,
         ReaisPositivo valor,
+        MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia)
     {
         return new DespesaRecorrente(
@@ -74,10 +78,19 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
             formaPagamento,
             idCartao,
             valor,
+            margemValor,
             diaOcorrencia);
     }
 
     /// <summary>Se é do mesmo beneficiário, com a mesma descrição sem contar caixa, acentos e espaços repetidos.</summary>
     public bool PossuiBeneficiarioEDescricao(IdBeneficiario idBeneficiario, TextoObrigatorio descricao) =>
         IdBeneficiario == idBeneficiario && (TextoNormalizado)Descricao == (TextoNormalizado)descricao;
+
+    public void AlterarMargemValor(MargemValor margemValor)
+    {
+        MargemValor = margemValor;
+    }
+
+    /// <summary>Se o valor de uma compra está dentro da margem em torno do valor da recorrente.</summary>
+    public bool ValorEstaProximoDe(ReaisPositivo valorCompra) => MargemValor.Aceita(referencia: Valor, valorCompra);
 }

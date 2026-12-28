@@ -70,7 +70,7 @@ public sealed class PagamentoFaturaParaModeloTests
 
         string? resumo = fatura.ParaModelo(estorno).Resumo;
 
-        resumo.Should().Be($"{fatura.ParaModelo().Resumo} A fatura tem 1 estorno não ligado a nenhuma cobrança, no total de R$ 20,00, que não foi descontado.");
+        resumo.Should().Be($"{fatura.ParaModelo().Resumo} A fatura tem 1 estorno sem cobrança, no total de R$ 20,00, que não foi descontado.");
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -81,7 +81,7 @@ public sealed class PagamentoFaturaParaModeloTests
 
         string? resumo = fatura.ParaModelo(estorno, outroEstorno).Resumo;
 
-        resumo.Should().EndWith(" A fatura tem 2 estornos não ligados a nenhuma cobrança, no total de R$ 50,50, que não foram descontados.");
+        resumo.Should().EndWith(" A fatura tem 2 estornos sem cobrança, no total de R$ 50,50, que não foram descontados.");
     }
 
     [Theory, PagamentoFaturaAutoData]

@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.Tests.Shared.Respostas;
 
-/// <summary>Uma despesa fixa como o modelo a recebe, com a despesa do mês quando ela já foi gerada.</summary>
+/// <summary>Uma despesa fixa como o modelo a recebe, com a despesa do mês quando há uma.</summary>
 public sealed class DespesaFixaLida
 {
     public Guid Id { get; }
@@ -10,6 +10,7 @@ public sealed class DespesaFixaLida
     public decimal Valor { get; }
     public int DiaOcorrencia { get; }
     public DespesaDoMesLida? DespesaDoMes { get; }
+    public bool? FaturaFoiImportada { get; }
 
     public DespesaFixaLida(JsonObject json)
     {
@@ -18,5 +19,6 @@ public sealed class DespesaFixaLida
         Valor = json["valor"]!.GetValue<decimal>();
         DiaOcorrencia = json["diaOcorrencia"]!.GetValue<int>();
         DespesaDoMes = json["despesaDoMes"] is JsonObject despesaDoMes ? new DespesaDoMesLida(despesaDoMes) : null;
+        FaturaFoiImportada = json["faturaFoiImportada"]?.GetValue<bool>();
     }
 }

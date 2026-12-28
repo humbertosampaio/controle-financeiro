@@ -20,6 +20,7 @@ internal sealed class CadastrarDespesaRecorrenteRequestCustomization : ICustomiz
             FormaPagamento = despesaRecorrente.FormaPagamento,
             IdCartao = despesaRecorrente.IdCartao,
             Valor = despesaRecorrente.Valor,
+            MargemValor = despesaRecorrente.MargemValor,
             DiaOcorrencia = despesaRecorrente.DiaOcorrencia,
         });
     }

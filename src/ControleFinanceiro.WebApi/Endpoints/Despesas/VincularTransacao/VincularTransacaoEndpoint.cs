@@ -13,7 +13,7 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 
 /// <summary>
-/// Liga uma saída a uma despesa do usuário: a da conta paga a despesa simples, e a compra do cartão cobra a despesa
+/// Vincula uma saída a uma despesa do usuário: a da conta paga a despesa simples, e a compra do cartão cobra a despesa
 /// adiada, também de outro cartão da mesma fatura, ou uma parcela, sem pagá-la. Na parcelada, a parcela vem do número informado na transação, e não da requisição.
 /// A compra que a fatura já estornou deixa a despesa estornada. A saída numa transferência própria vigente e o
 /// aporte numa empresa do usuário respondem 409.

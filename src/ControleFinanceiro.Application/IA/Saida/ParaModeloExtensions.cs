@@ -27,7 +27,8 @@ public static class ParaModeloExtensions
 
     extension(DespesaRecorrente recorrente)
     {
-        public DespesaFixaParaModelo ParaModelo(Despesa? despesaDoMes, MesReferencia mes) => DespesaFixaParaModelo.De(recorrente, despesaDoMes, mes);
+        public DespesaFixaParaModelo ParaModelo(Despesa? despesaDoMes, bool faturaFoiImportada, MesReferencia mes) =>
+            DespesaFixaParaModelo.De(recorrente, despesaDoMes, faturaFoiImportada, mes);
     }
 
     extension(Beneficiario beneficiario)

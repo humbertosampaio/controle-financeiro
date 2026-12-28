@@ -1,4 +1,3 @@
-using Ardalis.SmartEnum.EFCore;
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
@@ -74,7 +73,7 @@ public sealed class ControleFinanceiroDbContext : DbContext
 
         configurationBuilder.RegisterAllInVogenEfCoreConverters();
 
-        configurationBuilder.ConfigureSmartEnum();
+        configurationBuilder.ConfigurarSmartEnums();
 
         configurationBuilder
             .Properties<Banco>()

@@ -9,6 +9,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
+using Microsoft.Extensions.Options;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 
@@ -25,6 +26,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
     private readonly ICartaoRepository _cartaoRepository;
     private readonly IDespesaRecorrenteRepository _despesaRecorrenteRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly DespesasRecorrentesOptions _options;
 
     public CadastrarDespesaRecorrenteEndpoint(
         IUsuarioAtual usuarioAtual,
@@ -32,7 +34,8 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
         ICategoriaDespesaRepository categoriaRepository,
         ICartaoRepository cartaoRepository,
         IDespesaRecorrenteRepository despesaRecorrenteRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IOptions<DespesasRecorrentesOptions> options)
     {
         _usuarioAtual = usuarioAtual;
         _beneficiarioRepository = beneficiarioRepository;
@@ -40,6 +43,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
         _cartaoRepository = cartaoRepository;
         _despesaRecorrenteRepository = despesaRecorrenteRepository;
         _unitOfWork = unitOfWork;
+        _options = options.Value;
     }
 
     public override void Configure()
@@ -97,12 +101,13 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
         IdUsuario idUsuario = _usuarioAtual.Id;
         TextoObrigatorio descricao = (TextoObrigatorio)req.Descricao;
         ReaisPositivo valor = (ReaisPositivo)req.Valor;
+        MargemValor margemValor = (MargemValor)(req.MargemValor ?? _options.MargemValorPadrao!.Value);
         DiaOcorrenciaRecorrente diaOcorrencia = (DiaOcorrenciaRecorrente)req.DiaOcorrencia;
 
         if (cartao.TryGetValue(out Cartao? cartaoDoUsuario))
         {
             return DespesaRecorrenteFactory.CriarNoCredito(
-                idUsuario, recorrentesDoUsuario, beneficiario, descricao, categoria, cartaoDoUsuario, valor, diaOcorrencia);
+                idUsuario, recorrentesDoUsuario, beneficiario, descricao, categoria, cartaoDoUsuario, valor, margemValor, diaOcorrencia);
         }
 
         return DespesaRecorrenteFactory.CriarSemCartao(
@@ -113,6 +118,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
             categoria,
             FormaPagamento.FromValue(req.FormaPagamento),
             valor,
+            margemValor,
             diaOcorrencia);
     }
 

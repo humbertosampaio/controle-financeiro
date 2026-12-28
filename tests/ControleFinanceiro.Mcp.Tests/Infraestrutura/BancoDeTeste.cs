@@ -143,7 +143,42 @@ internal sealed class BancoDeTeste
     /// Grava uma despesa recorrente no Pix, com o beneficiário dela e a categoria Outros do usuário, criada na primeira
     /// recorrente dele. O usuário, a descrição, o valor e o dia vêm do <paramref name="fixture"/>.
     /// </summary>
-    public async Task<DespesaRecorrente> GravarRecorrenteAsync(IFixture fixture)
+    public Task<DespesaRecorrente> GravarRecorrenteAsync(IFixture fixture)
+    {
+        return GravarRecorrenteAsync(fixture, (beneficiario, descricao, outros) => DespesaRecorrenteFactory
+            .CriarSemCartao(
+                beneficiario.IdUsuario,
+                recorrentesDoUsuario: [],
+                beneficiario,
+                descricao,
+                outros,
+                FormaPagamento.Pix,
+                fixture.Create<ReaisPositivo>(),
+                fixture.Create<MargemValor>(),
+                fixture.Create<DiaOcorrenciaRecorrente>())
+            .Value);
+    }
+
+    /// <summary>Como a do Pix, no crédito do cartão, já gravado.</summary>
+    public Task<DespesaRecorrente> GravarRecorrenteNoCreditoAsync(IFixture fixture, Cartao cartao)
+    {
+        return GravarRecorrenteAsync(fixture, (beneficiario, descricao, outros) => DespesaRecorrenteFactory
+            .CriarNoCredito(
+                beneficiario.IdUsuario,
+                recorrentesDoUsuario: [],
+                beneficiario,
+                descricao,
+                outros,
+                cartao,
+                fixture.Create<ReaisPositivo>(),
+                fixture.Create<MargemValor>(),
+                fixture.Create<DiaOcorrenciaRecorrente>())
+            .Value);
+    }
+
+    private async Task<DespesaRecorrente> GravarRecorrenteAsync(
+        IFixture fixture,
+        Func<Beneficiario, TextoObrigatorio, CategoriaDespesa, DespesaRecorrente> criar)
     {
         IdUsuario idUsuario = fixture.Create<IdUsuario>();
 
@@ -159,23 +194,57 @@ internal sealed class BancoDeTeste
         Beneficiario beneficiario = BeneficiarioFactory
             .Resolver(idUsuario, beneficiariosDoUsuario: [], [new BeneficiarioNovo(descricao, alias: null)])
             .Value[0];
-        DespesaRecorrente recorrente = DespesaRecorrenteFactory
-            .CriarSemCartao(
-                idUsuario,
-                recorrentesDoUsuario: [],
-                beneficiario,
-                descricao,
-                outros,
-                FormaPagamento.Pix,
-                fixture.Create<ReaisPositivo>(),
-                fixture.Create<DiaOcorrenciaRecorrente>())
-            .Value;
+        DespesaRecorrente recorrente = criar(beneficiario, descricao, outros);
 
         await dbContext.Beneficiarios.AddAsync(beneficiario);
         await dbContext.DespesasRecorrentes.AddAsync(recorrente);
         await dbContext.SaveChangesAsync();
 
         return recorrente;
+    }
+
+    /// <summary>
+    /// Grava a despesa da compra que a fatura trouxe, já ligada à recorrente pela geração do mês em que a fatura vence.
+    /// </summary>
+    /// <param name="compra">Uma compra à vista gravada, da mesma importação, com o valor da recorrente.</param>
+    public async Task<DespesaAdiada> GravarDespesaLigadaAsync(
+        DespesaRecorrente recorrente,
+        Cartao cartao,
+        ImportacaoFatura importacao,
+        TransacaoCartao compra)
+    {
+        CartoesUsuario cartoes = cartao.MontarCartoesUsuario();
+        DespesaAdiada despesa = DespesaAdiada.Criar(
+            cartao.IdUsuario,
+            recorrente.IdBeneficiario,
+            compra.Descricao,
+            idCategoria: null,
+            dataOcorrencia: importacao.Vencimento,
+            recorrente.Valor,
+            cartao.Id,
+            importacao.Vencimento,
+            idDespesaRecorrente: null);
+        VinculoTransacaoService
+            .Vincular(
+                compra,
+                despesa,
+                despesaQueUsaATransacao: Maybe<Despesa>.None,
+                transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: []),
+                cartoes,
+                refazerVinculoDesfeito: false)
+            .Should()
+            .Succeed();
+        GeracaoDespesasDoMesService
+            .GerarParaMes(cartao.IdUsuario, [recorrente], cartoes, [despesa], [importacao], importacao.Vencimento.Mes)
+            .Value.Ligadas
+            .Should().Equal(despesa);
+
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(cartao.IdUsuario);
+        await dbContext.Despesas.AddAsync(despesa);
+        await dbContext.SaveChangesAsync();
+
+        return despesa;
     }
 
     /// <summary>Lê a despesa como está no banco, num contexto novo, para conferir o que o servidor gravou.</summary>

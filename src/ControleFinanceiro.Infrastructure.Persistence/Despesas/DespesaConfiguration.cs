@@ -56,6 +56,13 @@ internal sealed class DespesaConfiguration : IEntityTypeConfiguration<Despesa>
                 "CK_despesas_estorno",
                 $"(status_pagamento = {StatusPagamento.Estornado.Value}) = (id_transacao_estorno IS NOT NULL)");
 
+            tabela.HasCheckConstraint(
+                "CK_despesas_ligacao_recorrente_so_adiada",
+                $"ligacao_recorrente IS NULL OR tipo = '{TipoAdiada}'");
+            tabela.HasCheckConstraint(
+                "CK_despesas_ligacao_recorrente",
+                $"ligacao_recorrente IS NULL OR (ligacao_recorrente = {LigacaoRecorrente.Vigente.Value}) = (id_despesa_recorrente IS NOT NULL)");
+
             // Só a parcela é cancelada.
             tabela.HasCheckConstraint(
                 "CK_despesas_nunca_cancelada",

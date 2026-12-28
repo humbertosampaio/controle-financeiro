@@ -149,7 +149,7 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
 
     /// <summary>
     /// A parcela informada, quando é desta compra e ainda não tem cobrança. A que nasceu paga também serve: recebe a
-    /// cobrança, que liga a compra a ela, e o valor vigente continua o efetivo.
+    /// cobrança, que vincula a compra a ela, e o valor vigente continua o efetivo.
     /// </summary>
     internal Maybe<ParcelaDespesa> ObterParcelaSemCobranca(ParcelaDaCompra parcela)
     {

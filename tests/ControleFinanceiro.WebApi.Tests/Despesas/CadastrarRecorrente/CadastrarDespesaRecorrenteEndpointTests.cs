@@ -56,6 +56,7 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
         gravada.FormaPagamento.Should().Be(FormaPagamento.Credito);
         gravada.IdCartao.Should().Be(IdCartao.From(itens.IdCartao));
         gravada.Valor.Should().Be((ReaisPositivo)noCredito.Valor);
+        gravada.MargemValor.Should().Be((MargemValor)noCredito.MargemValor!.Value);
         gravada.DiaOcorrencia.Should().Be((DiaOcorrenciaRecorrente)noCredito.DiaOcorrencia);
     }
 
@@ -79,6 +80,28 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
         DespesaRecorrente gravada = (await _api.ObterTodosAsync(db => db.DespesasRecorrentes)).Should().ContainSingle().Subject;
         gravada.FormaPagamento.Should().Be(FormaPagamento.Pix);
         gravada.IdCartao.Should().BeNull();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_SemMargemValor_Deve_GravarADaConfiguracao(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        AdicionarCartaoRequest cartao,
+        CadastrarDespesaRecorrenteRequest requisicao)
+    {
+        ItensDoUsuario itens = await CadastrarUsuarioComItensAsync(cadastro, beneficiarios, cartao);
+        CadastrarDespesaRecorrenteRequest semMargem = itens.Aplicar(requisicao) with
+        {
+            FormaPagamento = FormaPagamento.Pix,
+            IdCartao = null,
+            MargemValor = null,
+        };
+
+        using HttpResponseMessage resposta = await CadastrarAsync(itens.IdUsuario, semMargem);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        DespesaRecorrente gravada = (await _api.ObterTodosAsync(db => db.DespesasRecorrentes)).Should().ContainSingle().Subject;
+        gravada.MargemValor.Should().Be((MargemValor)ApiComPostgresFixture.MargemValorPadrao);
     }
 
     [Theory, ApiAutoData]
@@ -150,6 +173,7 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
             FormaPagamento = FormaPagamento.Credito,
             IdCartao = null,
             Valor = -0.01m,
+            MargemValor = 100.01m,
             DiaOcorrencia = 29,
         };
 
@@ -157,7 +181,7 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo(
-            "idUsuario", "idBeneficiario", "descricao", "idCategoria", "idCartao", "valor", "diaOcorrencia");
+            "idUsuario", "idBeneficiario", "descricao", "idCategoria", "idCartao", "valor", "margemValor", "diaOcorrencia");
         (await ContarRecorrentesAsync()).Should().Be(0);
     }
 

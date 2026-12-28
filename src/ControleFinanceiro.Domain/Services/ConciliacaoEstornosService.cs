@@ -8,11 +8,11 @@ using ParEstorno = (ControleFinanceiro.Domain.Transacoes.TransacaoCartao Estorno
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Liga cada estorno da fatura do cartão à cobrança da compra que ele devolveu, reconhecida pelo
+/// Registra cada estorno da fatura do cartão na cobrança da compra que ele devolveu, reconhecida pelo
 /// <see cref="TransacaoCartao.EhEstornoDe"/>, e a despesa ou a parcela fica estornada. Só vale o par único nos dois
 /// sentidos: um estorno só para a compra e uma compra só para o estorno, tenha ela despesa ou não. O estorno sem par, com
-/// empate ou de compra ainda sem despesa não é ligado por palpite. Só as despesas mudam, cada uma sozinha, e as transações
-/// são apenas lidas. A idempotência vem do estado, porque só entram transações que nenhum estorno já ligou.
+/// empate ou de compra ainda sem despesa não é registrado por palpite. Só as despesas mudam, cada uma sozinha, e as transações
+/// são apenas lidas. A idempotência vem do estado, porque só entram transações que nenhuma cobrança estornada guarda.
 /// </summary>
 public static class ConciliacaoEstornosService
 {
@@ -30,20 +30,25 @@ public static class ConciliacaoEstornosService
         transacoesFaturas.ConferirDono(idUsuario, nameof(transacoesFaturas));
         despesas.ConferirDono(idUsuario, nameof(despesas));
 
-        TransacaoCartao[] transacoesSemEstornoLigado = ObterTransacoesSemEstornoLigado(transacoesFaturas, despesas);
+        TransacaoCartao[] transacoesSemEstornoRegistrado = ObterTransacoesSemEstornoRegistrado(transacoesFaturas, despesas);
 
-        int ligados = 0;
-        foreach (ParEstorno par in Emparelhar(transacoesSemEstornoLigado))
+        List<TransacaoCartao> comCobranca = [];
+        foreach (ParEstorno par in Emparelhar(transacoesSemEstornoRegistrado))
         {
             Maybe<IDespesaDoCartao> despesaCobrada = ObterDespesaCobrada(par.Compra, despesas);
             if (despesaCobrada.HasNoValue)
                 continue;
 
             Estornar(despesaCobrada.Value, par);
-            ligados++;
+            comCobranca.Add(par.Estorno);
         }
 
-        return new ConciliacaoEstornos(ligados, transacoesSemEstornoLigado.Count(t => t.EhEntrada) - ligados);
+        TransacaoCartao[] semCobranca = transacoesSemEstornoRegistrado
+            .Where(transacao => transacao.EhEntrada)
+            .Except(comCobranca)
+            .ToArray();
+
+        return new ConciliacaoEstornos(comCobranca, semCobranca);
     }
 
     /// <summary>
@@ -62,13 +67,13 @@ public static class ConciliacaoEstornosService
         transacoesFaturas.ConferirDono(idUsuario, nameof(transacoesFaturas));
         despesasCobradas.ConferirDono(idUsuario, nameof(despesasCobradas));
 
-        return ObterTransacoesSemEstornoLigado(transacoesFaturas, despesasCobradas)
+        return ObterTransacoesSemEstornoRegistrado(transacoesFaturas, despesasCobradas)
             .Where(transacao => transacao.EhEntrada && transacao.CompoeTotalFatura(fatura))
             .ToList();
     }
 
     /// <summary>As transações que nenhuma cobrança estornada guarda, nem como a compra, nem como o estorno.</summary>
-    private static TransacaoCartao[] ObterTransacoesSemEstornoLigado(
+    private static TransacaoCartao[] ObterTransacoesSemEstornoRegistrado(
         IReadOnlyCollection<TransacaoCartao> transacoesFaturas,
         IReadOnlyCollection<Despesa> despesasCobradas)
     {
@@ -80,10 +85,10 @@ public static class ConciliacaoEstornosService
     }
 
     /// <summary>Os pares em que o estorno só devolve aquela compra e a compra só é devolvida por aquele estorno.</summary>
-    private static ParesUnicos<TransacaoCartao, TransacaoCartao> Emparelhar(TransacaoCartao[] transacoesSemEstornoLigado)
+    private static ParesUnicos<TransacaoCartao, TransacaoCartao> Emparelhar(TransacaoCartao[] transacoesSemEstornoRegistrado)
     {
-        IEnumerable<ParEstorno> paresPossiveis = transacoesSemEstornoLigado
-            .SelectMany(estorno => transacoesSemEstornoLigado
+        IEnumerable<ParEstorno> paresPossiveis = transacoesSemEstornoRegistrado
+            .SelectMany(estorno => transacoesSemEstornoRegistrado
                 .Where(estorno.EhEstornoDe)
                 .Select(compra => (Estorno: estorno, Compra: compra)));
 
