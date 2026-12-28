@@ -148,7 +148,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
 
     /// <summary>Liga a despesa que já existe à recorrente dela. O resto da despesa fica como está.</summary>
     /// <remarks>
-    /// Interno porque só o <see cref="Services.GeracaoDespesasDoMesService"/> confere que a compra é da recorrente, e de
+    /// Interno porque só o <see cref="Services.LigacaoRecorrenteService"/> confere que a compra é da recorrente, e de
     /// nenhuma outra.
     /// </remarks>
     /// <exception cref="InvalidOperationException">

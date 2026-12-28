@@ -9,6 +9,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
@@ -45,7 +46,7 @@ public sealed class GerarDespesasDoMesEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         GerarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<GerarDespesasDoMesResponse>();
-        corpo.Should().Be(new GerarDespesasDoMesResponse(Geradas: 2, JaExistentes: 0));
+        corpo.Should().Be(new GerarDespesasDoMesResponse(Geradas: 2, Ligadas: 0, AConfirmar: 0, SemCompra: 0, JaExistentes: 0));
         List<Despesa> gravadas = await _api.ObterTodosAsync(db => db.Despesas);
         gravadas.Should().HaveCount(2).And.AllSatisfy(despesa =>
         {
@@ -79,7 +80,7 @@ public sealed class GerarDespesasDoMesEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         GerarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<GerarDespesasDoMesResponse>();
-        corpo.Should().Be(new GerarDespesasDoMesResponse(Geradas: 2, JaExistentes: 0));
+        corpo.Should().Be(new GerarDespesasDoMesResponse(Geradas: 2, Ligadas: 0, AConfirmar: 0, SemCompra: 0, JaExistentes: 0));
     }
 
     [Theory, ApiAutoData]
@@ -122,8 +123,50 @@ public sealed class GerarDespesasDoMesEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         GerarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<GerarDespesasDoMesResponse>();
-        corpo.Should().Be(new GerarDespesasDoMesResponse(Geradas: 0, JaExistentes: 2));
+        corpo.Should().Be(new GerarDespesasDoMesResponse(Geradas: 0, Ligadas: 0, AConfirmar: 0, SemCompra: 0, JaExistentes: 2));
         (await _api.ObterTodosAsync(db => db.Despesas)).Select(d => d.Id).Should().BeEquivalentTo(geradas);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_FaturaImportadaAntesDaGeracao_Deve_LigarACompraSemCriarOutraDespesa(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaAdiada compra = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        List<IdDespesa> idsDespesasAntes = (await _api.ObterTodosAsync(db => db.Despesas)).ConvertAll(d => d.Id);
+        Guid idRecorrente = await CadastrarRecorrenteDaCompraAsync(idUsuario, compra, recorrente, valor: compra.ValorVigente);
+
+        GerarDespesasDoMesResponse primeira = await GerarComSucessoAsync(idUsuario, fatura.MesVencimento);
+        GerarDespesasDoMesResponse segunda = await GerarComSucessoAsync(idUsuario, fatura.MesVencimento);
+
+        primeira.Should().Be(new GerarDespesasDoMesResponse(Geradas: 0, Ligadas: 1, AConfirmar: 0, SemCompra: 0, JaExistentes: 0));
+        segunda.Should().Be(new GerarDespesasDoMesResponse(Geradas: 0, Ligadas: 0, AConfirmar: 0, SemCompra: 0, JaExistentes: 1));
+        (await _api.ObterTodosAsync(db => db.Despesas)).Select(d => d.Id).Should().BeEquivalentTo(idsDespesasAntes);
+        DespesaAdiada ligada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        ligada.Id.Should().Be(compra.Id);
+        ligada.IdDespesaRecorrente.Should().Be(IdDespesaRecorrente.From(idRecorrente));
+        ligada.LigacaoRecorrente.Should().Be(LigacaoRecorrente.Vigente);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_CompraDaFaturaForaDaMargem_Deve_DeixarAConfirmarSemCriarDespesa(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaAdiada compra = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        List<IdDespesa> idsDespesasAntes = (await _api.ObterTodosAsync(db => db.Despesas)).ConvertAll(d => d.Id);
+        decimal valorForaDaMargem = compra.ValorVigente * 2;
+        await CadastrarRecorrenteDaCompraAsync(idUsuario, compra, recorrente, valorForaDaMargem);
+
+        GerarDespesasDoMesResponse corpo = await GerarComSucessoAsync(idUsuario, fatura.MesVencimento);
+
+        corpo.Should().Be(new GerarDespesasDoMesResponse(Geradas: 0, Ligadas: 0, AConfirmar: 1, SemCompra: 0, JaExistentes: 0));
+        (await _api.ObterTodosAsync(db => db.Despesas)).Select(d => d.Id).Should().BeEquivalentTo(idsDespesasAntes);
+        (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).IdDespesaRecorrente.Should().BeNull();
     }
 
     [Fact]
@@ -150,9 +193,7 @@ public sealed class GerarDespesasDoMesEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         IReadOnlyList<Guid> idsBeneficiarios = await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
         Guid idCartao = await _api.AdicionarCartaoAsync(idUsuario, cartao);
-        Guid idOutros = (await _api.ObterTodosAsync(db => db.Categorias))
-            .Single(c => c.IdUsuario == IdUsuario.From(idUsuario))
-            .Id.Value;
+        Guid idOutros = await ObterIdCategoriaOutrosAsync(idUsuario);
         CadastrarDespesaRecorrenteRequest doUsuario = recorrente with
         {
             IdBeneficiario = idsBeneficiarios[0],
@@ -167,6 +208,44 @@ public sealed class GerarDespesasDoMesEndpointTests : IAsyncLifetime
             doUsuario with { Descricao = "Streaming", FormaPagamento = FormaPagamento.Credito, IdCartao = idCartao });
 
         return new Recorrentes(idUsuario, idCartao, idNoPix, idNoCredito);
+    }
+
+    /// <summary>A recorrente no crédito do beneficiário e do cartão da compra, com margem de 20%.</summary>
+    private async Task<Guid> CadastrarRecorrenteDaCompraAsync(
+        Guid idUsuario,
+        DespesaAdiada compra,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        decimal valor)
+    {
+        Guid idOutros = await ObterIdCategoriaOutrosAsync(idUsuario);
+
+        return await _api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with
+        {
+            IdBeneficiario = compra.IdBeneficiario.Value,
+            IdCategoria = idOutros,
+            FormaPagamento = FormaPagamento.Credito,
+            IdCartao = compra.IdCartao.Value,
+            Valor = valor,
+            MargemValor = 20m,
+        });
+    }
+
+    /// <summary>A categoria que nasce com o usuário, a única dele nos testes desta classe.</summary>
+    private async Task<Guid> ObterIdCategoriaOutrosAsync(Guid idUsuario)
+    {
+        return (await _api.ObterTodosAsync(db => db.Categorias))
+            .Single(c => c.IdUsuario == IdUsuario.From(idUsuario))
+            .Id.Value;
+    }
+
+    private async Task<GerarDespesasDoMesResponse> GerarComSucessoAsync(Guid idUsuario, MesReferencia mesReferencia)
+    {
+        using HttpResponseMessage resposta = await GerarAsync(
+            idUsuario,
+            new GerarDespesasDoMesRequest { Ano = mesReferencia.Ano, Mes = mesReferencia.Mes });
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        return (await resposta.Content.ReadFromJsonAsync<GerarDespesasDoMesResponse>())!;
     }
 
     private Task<HttpResponseMessage> GerarAsync(Guid idUsuario, GerarDespesasDoMesRequest requisicao)
