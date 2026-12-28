@@ -9,9 +9,8 @@ using ArchLoader = ArchUnitNET.Loader.ArchLoader;
 namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
 
 /// <summary>
-/// O SmartEnum não ganha conversão na configuração: o <c>ConfigureSmartEnum()</c> do
-/// <see cref="ControleFinanceiroDbContext"/> já grava o <c>Value</c> de todos. A exceção é o SmartEnum dentro de
-/// complex type, que a convenção não alcança: a configuração que o declara entra na lista, com o comentário no lugar.
+/// O SmartEnum não ganha conversão na configuração: a convenção que o <see cref="ControleFinanceiroDbContext"/> liga já
+/// grava o <see cref="Ardalis.SmartEnum.SmartEnum{TEnum,TValue}.Value"/> de todos, também o de complex type e o declarado só numa filha da hierarquia.
 /// </summary>
 public sealed class ConversaoSmartEnumTests
 {
@@ -22,20 +21,16 @@ public sealed class ConversaoSmartEnumTests
         .LoadAssemblies(_persistence, typeof(SmartEnumConverter<,>).Assembly)
         .Build();
 
-    /// <summary>
-    /// Convertem o <c>Pagamento.Status</c>, que mora num complex type. São <c>internal</c>, então entram pelo nome: o
-    /// rename de uma delas faz o teste falhar.
-    /// </summary>
-    private const string ConfiguracoesComplexType =
-        @"^ControleFinanceiro\.Infrastructure\.Persistence\.Despesas\.(DespesaInteiraConfiguration|ParcelaDespesaConfiguration)$";
+    /// <summary>A convenção, a única que usa o conversor. É <c>internal</c>, então entra pelo nome: o rename faz o teste falhar.</summary>
+    private const string Convencao = @"^ControleFinanceiro\.Infrastructure\.Persistence\.Conventions\.SmartEnumConventions";
 
     [Fact]
     public void Persistence_Deve_NaoConverterSmartEnumNaConfiguracao()
     {
         Types().That().ResideInAssembly(_persistence)
-            .And().DoNotHaveFullNameMatching(ConfiguracoesComplexType)
+            .And().DoNotHaveFullNameMatching(Convencao)
             .Should().NotDependOnAny(Types().That().HaveFullNameMatching(@"^Ardalis\.SmartEnum\.EFCore\.SmartEnumConverter`\d+$"))
-            .Because("o ConfigureSmartEnum() do ControleFinanceiroDbContext já converte todo SmartEnum; só o de complex type, que ele não alcança, declara a conversão e entra na lista de exceções do teste")
+            .Because("a SmartEnumConventions já converte todo SmartEnum do domínio, onde quer que a propriedade esteja")
             .Check(_arquitetura);
     }
 }

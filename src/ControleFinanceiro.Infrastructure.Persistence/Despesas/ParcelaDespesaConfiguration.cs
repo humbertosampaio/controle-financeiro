@@ -1,4 +1,3 @@
-using Ardalis.SmartEnum.EFCore;
 using ControleFinanceiro.Domain.Despesas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -71,10 +70,8 @@ internal sealed class ParcelaDespesaConfiguration : IEntityTypeConfiguration<Par
             pagamento.Property(p => p.IdTransacao)
                 .HasColumnName("id_transacao_pagamento");
 
-            // O ConfigureSmartEnum do DbContext não alcança as propriedades de complex type.
             pagamento.Property(p => p.Status)
-                .HasColumnName("status_pagamento")
-                .HasConversion<SmartEnumConverter<StatusPagamento, int>>();
+                .HasColumnName("status_pagamento");
 
             pagamento.Property(p => p.DataProjetada)
                 .HasColumnName("data_pagamento_projetada");
