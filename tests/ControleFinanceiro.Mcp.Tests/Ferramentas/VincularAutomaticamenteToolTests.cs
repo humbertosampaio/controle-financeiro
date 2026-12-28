@@ -3,6 +3,7 @@ using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
@@ -146,6 +147,22 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
         await DeveTerGravadoAsync(resultado, saida, despesa);
     }
 
+    // As duas saídas têm a contraparte do beneficiário, e só a outra traz o CNPJ da empresa.
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEhAporte_Deve_GravarOVinculo(Fixture fixture)
+    {
+        (Empresa empresa, LancamentoConta linhaAporte) = _vinculo.MontarAporte(fixture);
+        LancamentoConta linha = linhaAporte
+            .ComTextos(fixture.Create<TextoObrigatorio>(), linhaAporte.Contraparte)
+            .ComIdentidade(fixture.Create<IdentidadeLancamento>());
+        (Transacao saida, _, Despesa despesa) = await GravarDuasSaidasEDespesaAsync(fixture, linha, linhaAporte);
+        await _vinculo.GravarEmpresaAsync(empresa);
+
+        CallToolResult resultado = await VincularAsync(saida, despesa);
+
+        await DeveTerGravadoAsync(resultado, saida, despesa);
+    }
+
     [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEmOutroMes_Deve_GravarOVinculo(Fixture fixture)
     {
@@ -195,6 +212,20 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria.Mensagem);
         await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_SaidaEhAporte_Deve_DevolverAMensagemComARazaoSocialSemGravar(Fixture fixture)
+    {
+        (Empresa empresa, LancamentoConta linha) = _vinculo.MontarAporte(fixture);
+        (Transacao aporte, Despesa despesa) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, linha);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(aporte, despesa);
+        await _vinculo.GravarEmpresaAsync(empresa);
+
+        CallToolResult resultado = await VincularAsync(aporte, despesa);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEhAporte(empresa.RazaoSocial).Mensagem);
+        await DeveContinuarSemVinculoAsync(despesa, aporte);
     }
 
     [Theory, DomainAutoData]

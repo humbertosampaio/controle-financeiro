@@ -3,6 +3,7 @@ using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Mcp.Tests.Infraestrutura;
@@ -109,6 +110,19 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         MesReferencia mesSaida = saida.MesDespesa;
 
         CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mesSaida.Mes, mesSaida.Ano);
+
+        new TransacoesDoMesLidas(resultado.Json).Transacoes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task ListarTransacoesSemVinculo_Quando_SaidaEhAporte_Deve_OmitirASaida(Fixture fixture)
+    {
+        (Empresa empresa, LancamentoConta linha) = _vinculo.MontarAporte(fixture);
+        (Transacao aporte, _) = await _vinculo.GravarSaidaEDespesaDoMesmoMesAsync(fixture, linha);
+        await _vinculo.GravarEmpresaAsync(empresa);
+        MesReferencia mesAporte = aporte.MesDespesa;
+
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mesAporte.Mes, mesAporte.Ano);
 
         new TransacoesDoMesLidas(resultado.Json).Transacoes.Should().BeEmpty();
     }

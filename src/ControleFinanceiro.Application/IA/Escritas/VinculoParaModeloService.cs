@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -95,6 +96,7 @@ public sealed class VinculoParaModeloService
             Despesa despesa,
             Maybe<Despesa> despesaQueUsaGravada,
             TransferenciasProprias transferenciasProprias,
+            EmpresasUsuario empresasUsuario,
             CartoesUsuario cartoesUsuario) = agregados;
         Maybe<Despesa> despesaQueUsaATransacao = _visaoConciliacao.PrepararVinculo(transacao, despesa, despesaQueUsaGravada);
 
@@ -104,6 +106,7 @@ public sealed class VinculoParaModeloService
                 despesa,
                 despesaQueUsaATransacao,
                 transferenciasProprias,
+                empresasUsuario,
                 cartoesUsuario,
                 refazerVinculoDesfeito || _visaoConciliacao.IgnoraVinculosDesfeitos)
             .MapError(ErrosParaModelo.De)

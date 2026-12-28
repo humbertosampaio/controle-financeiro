@@ -71,6 +71,7 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
                 MontarEsperada(renda)));
     }
 
+    // A empresa é cadastrada depois do vínculo, que recusaria o aporte.
     [Theory, ApiAutoData]
     public async Task Get_Quando_SaidaJaPagouDespesa_Deve_TrazerEmUso(
         CadastrarUsuarioRequest cadastro,
@@ -82,11 +83,11 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
     {
         LancamentoConta linha = empresa.MontarLinhaComCnpj(extrato.Saida, extrato.Saida.Data);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.CadastrarEmpresaAsync(idUsuario, empresa);
         await SincronizarAsync(idUsuario, extrato.ComSaida(linha));
         TransacaoConta saida = await ObterTransacaoContaAsync(idUsuario, linha);
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
         await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, saida.Id.Value);
+        await _api.CadastrarEmpresaAsync(idUsuario, empresa);
 
         ListarMovimentosEmpresaDoMesResponse corpo = await _api.ListarMovimentosEmpresaComSucessoAsync(idUsuario, saida.Data);
 

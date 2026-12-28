@@ -1,5 +1,7 @@
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -8,8 +10,8 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 
 /// <summary>
 /// Carrega o que disputa o vínculo num mês, para a trava do vínculo automático conferir se o par é único. O que conta como
-/// já vinculado é a <see cref="IVisaoConciliacao"/> que decide, e a saída numa transferência própria não disputa. Os
-/// repositórios enxergam só o usuário atual.
+/// já vinculado é a <see cref="IVisaoConciliacao"/> que decide, e a saída numa transferência própria e o aporte
+/// numa empresa do usuário não disputam. Os repositórios enxergam só o usuário atual.
 /// </summary>
 public sealed class DisputaVinculoParaModeloService
 {
@@ -17,6 +19,7 @@ public sealed class DisputaVinculoParaModeloService
     private readonly ITransacaoCartaoRepository _transacoesCartao;
     private readonly IDespesaRepository _despesas;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
+    private readonly IEmpresaRepository _empresas;
     private readonly IVisaoConciliacao _visaoConciliacao;
 
     public DisputaVinculoParaModeloService(
@@ -24,12 +27,14 @@ public sealed class DisputaVinculoParaModeloService
         ITransacaoCartaoRepository transacoesCartao,
         IDespesaRepository despesas,
         ITransferenciaPropriaRepository transferenciasProprias,
+        IEmpresaRepository empresas,
         IVisaoConciliacao visaoConciliacao)
     {
         _transacoesConta = transacoesConta;
         _transacoesCartao = transacoesCartao;
         _despesas = despesas;
         _transferenciasProprias = transferenciasProprias;
+        _empresas = empresas;
         _visaoConciliacao = visaoConciliacao;
     }
 
@@ -41,9 +46,10 @@ public sealed class DisputaVinculoParaModeloService
         IReadOnlyList<TransacaoConta> transacoesConta = await _transacoesConta.ListarDoMesAsync(mesDespesa, cancellationToken);
         IReadOnlyList<TransacaoCartao> transacoesCartao = await _transacoesCartao.ListarFaturaEmAsync(mesDespesa, cancellationToken);
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
+        EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
         Transacao[] saidas = transacoesConta
             .Concat<Transacao>(transacoesCartao)
-            .Where(transacao => transacao.EhSaida && !transferenciasProprias.UsaTransacao(transacao.Id))
+            .Where(transacao => ConferenciaSaidaService.PodePagarOuCobrarDespesa(transacao, transferenciasProprias, empresasUsuario))
             .ToArray();
 
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidas, cancellationToken);

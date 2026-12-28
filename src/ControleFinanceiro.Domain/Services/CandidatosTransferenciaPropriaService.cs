@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -9,28 +10,32 @@ namespace ControleFinanceiro.Domain.Services;
 /// <summary>
 /// Aponta todo par de saída e entrada que pode ser a mesma transferência entre contas do usuário
 /// (<see cref="TransacaoConta.PodeSerTransferenciaPropriaPara"/>), sem gravar nada. Ficam de fora a saída que já pagou uma despesa
-/// ou uma fatura, a ponta de uma transferência vigente e o par que o usuário desfez, que por isso também não contam no
-/// empate. O par empatado é apontado, e o <see cref="CandidatoTransferenciaPropria.EhParUnico"/> diz que ele empata.
+/// ou uma fatura, a ponta de uma transferência vigente, a transação de uma empresa do usuário, mesmo com o nome dele no texto,
+/// e o par que ele desfez, que por isso também não contam no empate. O par empatado é apontado, e o
+/// <see cref="CandidatoTransferenciaPropria.EhParUnico"/> diz que ele empata.
 /// </summary>
 public static class CandidatosTransferenciaPropriaService
 {
     /// <param name="transacoesConta">As transações de todas as contas do usuário: sem uma delas, o empate não aparece.</param>
     /// <param name="despesasPagas">As despesas que alguma das saídas já pagou, inteiras ou por uma das parcelas.</param>
     /// <param name="transferencias">Todas as transferências do usuário, vigentes e desfeitas.</param>
+    /// <param name="empresasUsuario">Todas as empresas do usuário.</param>
     /// <exception cref="ArgumentException">Quando um item das listas é de outro usuário: é bug de quem chama.</exception>
     public static IReadOnlyList<CandidatoTransferenciaPropria> Apontar(
         Usuario usuario,
         IReadOnlyCollection<TransacaoConta> transacoesConta,
         IReadOnlyCollection<Despesa> despesasPagas,
-        TransferenciasProprias transferencias)
+        TransferenciasProprias transferencias,
+        EmpresasUsuario empresasUsuario)
     {
         transacoesConta.ConferirDono(usuario.Id, nameof(transacoesConta));
         despesasPagas.ConferirDono(usuario.Id, nameof(despesasPagas));
         transferencias.ConferirDono(usuario.Id, nameof(transferencias));
+        empresasUsuario.ConferirDono(usuario.Id, nameof(empresasUsuario));
 
         TransacaoConta[] transacoesLivres = transacoesConta
-            .Where(transacao => !transferencias.UsaTransacao(transacao.Id))
-            .Where(transacao => !despesasPagas.Any(despesa => despesa.UsaTransacao(transacao.Id)))
+            .Where(transacao => !UsoTransacaoService.EstaEmUso(transacao, despesasPagas, transferencias))
+            .Where(transacao => ReconhecimentoEmpresaService.Reconhecer(transacao, empresasUsuario).HasNoValue)
             .ToArray();
 
         (TransacaoConta Saida, TransacaoConta Entrada)[] paresPossiveis = transacoesLivres

@@ -2,6 +2,7 @@ using AutoFixture;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -124,7 +125,7 @@ internal sealed class PagamentoFaturaDeTeste
     private static (DespesaAdiada Adiada, Beneficiario Beneficiario) CobrarAdiada(IFixture fixture, Cartao cartao, TransacaoCartao compra)
     {
         (DespesaAdiada adiada, Beneficiario beneficiario) = MontarAdiada(fixture, cartao, compra, cartao.ObterVencimentoNoMes(compra.Data));
-        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(adiada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         return (adiada, beneficiario);
     }

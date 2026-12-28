@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -116,7 +117,7 @@ internal sealed class BancoDeTeste
         DespesaParcelada parcelada = DespesaParceladaFactory
             .CriarDaFatura(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, cartao.FaturaCom(importacao.Vencimento, parcela), parceladasDoUsuario: [])
             .Single();
-        VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(parcelada.IdUsuario, transferencias: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(parcelada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(parcelada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(cartao.IdUsuario);
         await dbContext.Cartoes.AddAsync(cartao);

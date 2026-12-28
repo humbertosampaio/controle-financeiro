@@ -1,5 +1,7 @@
 using AutoFixture;
 using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Mcp.Tests.Infraestrutura;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using ControleFinanceiro.Tests.Shared.Respostas;
@@ -68,6 +70,19 @@ public sealed class ListarCandidatosPagamentoFaturaToolTests : IAsyncLifetime
         VinculoDeTeste vinculo = new(_servidor);
         CandidatoPagamentoFaturaGravado candidatoGravado = await _fatura.GravarCandidatoPagamentoFaturaAsync(fixture, vinculo.MontarSaidaTransferencia(fixture));
         await vinculo.GravarTransferenciaPropriaAsync(candidatoGravado.Saida);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ListarCandidatosPagamentoFaturaAsync(candidatoGravado.Vencimento.Mes);
+
+        new CandidatosPagamentoFaturaLidos(resultado.Json).Candidatos.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_SaidaEhAporte_Deve_OmitirOCandidato(Fixture fixture)
+    {
+        VinculoDeTeste vinculo = new(_servidor);
+        (Empresa empresa, LancamentoConta linha) = vinculo.MontarAporte(fixture);
+        CandidatoPagamentoFaturaGravado candidatoGravado = await _fatura.GravarCandidatoPagamentoFaturaAsync(fixture, linha);
+        await vinculo.GravarEmpresaAsync(empresa);
 
         CallToolResult resultado = await _servidor.ClienteMcp.ListarCandidatosPagamentoFaturaAsync(candidatoGravado.Vencimento.Mes);
 

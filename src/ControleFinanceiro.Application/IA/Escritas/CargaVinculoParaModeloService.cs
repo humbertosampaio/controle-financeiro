@@ -1,6 +1,7 @@
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using CSharpFunctionalExtensions;
@@ -16,17 +17,20 @@ public sealed class CargaVinculoParaModeloService
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRepository _despesas;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
+    private readonly IEmpresaRepository _empresas;
     private readonly ICartaoRepository _cartoes;
 
     public CargaVinculoParaModeloService(
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
         ITransferenciaPropriaRepository transferenciasProprias,
+        IEmpresaRepository empresas,
         ICartaoRepository cartoes)
     {
         _transacoes = transacoes;
         _despesas = despesas;
         _transferenciasProprias = transferenciasProprias;
+        _empresas = empresas;
         _cartoes = cartoes;
     }
 
@@ -47,9 +51,16 @@ public sealed class CargaVinculoParaModeloService
 
         Maybe<Despesa> despesaQueUsaATransacao = await _despesas.ObterQueUsaAsync(transacao.Value, cancellationToken);
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
+        EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
         CartoesUsuario cartoesUsuario = await _cartoes.ListarAsync(cancellationToken);
 
-        return new AgregadosVinculo(transacao.Value, despesa.Value, despesaQueUsaATransacao, transferenciasProprias, cartoesUsuario);
+        return new AgregadosVinculo(
+            transacao.Value,
+            despesa.Value,
+            despesaQueUsaATransacao,
+            transferenciasProprias,
+            empresasUsuario,
+            cartoesUsuario);
     }
 
     private async Task<Maybe<Transacao>> ObterTransacaoAsync(Guid idTransacao, CancellationToken cancellationToken)

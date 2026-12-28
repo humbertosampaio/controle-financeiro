@@ -1,6 +1,7 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Tests.Services;
@@ -62,6 +63,7 @@ public sealed class DespesaVinculosAutomaticosTests
                 sut,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
                 transferenciasProprias: new TransferenciasProprias(sut.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(sut.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(sut.IdUsuario, cartoes: []),
                 refazerVinculoDesfeito: true)
             .Should().FailWith(ErroDespesaJaPaga.Instancia);

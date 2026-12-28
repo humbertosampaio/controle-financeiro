@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -76,6 +77,7 @@ public sealed class VinculoAutomaticoParaModeloService
             Despesa despesa,
             Maybe<Despesa> despesaQueUsaATransacao,
             TransferenciasProprias transferenciasProprias,
+            EmpresasUsuario empresasUsuario,
             CartoesUsuario cartoesUsuario) = agregados;
 
         // O Value é seguro: a FK garante o beneficiário da despesa, que é do mesmo usuário.
@@ -91,6 +93,7 @@ public sealed class VinculoAutomaticoParaModeloService
                 disputa.DespesasPendentes,
                 despesaQueUsaATransacao,
                 transferenciasProprias,
+                empresasUsuario,
                 cartoesUsuario,
                 registro)
             .MapError(ErrosParaModelo.De)

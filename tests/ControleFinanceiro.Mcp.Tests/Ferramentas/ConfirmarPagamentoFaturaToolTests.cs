@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Mcp.Tests.Infraestrutura;
@@ -111,6 +112,20 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia, resumo);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria.Mensagem);
+        await _fatura.DeveEstarPendenteAsync(adiada);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Confirmar_Quando_SaidaPassouASerAporte_Deve_DevolverAMensagemComARazaoSocialSemGravar(Fixture fixture)
+    {
+        (Empresa empresa, LancamentoConta linha) = _vinculo.MontarAporte(fixture);
+        (Cartao cartao, DespesaAdiada adiada, Transacao aporte) = await _fatura.GravarAsync(fixture, linha);
+        string resumo = await PreverAsync(aporte, cartao, adiada.MesReferencia);
+        await _vinculo.GravarEmpresaAsync(empresa);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarPagamentoFaturaAsync(aporte.Id.Value, cartao.Id.Value, adiada.MesReferencia, resumo);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoEhAporte(empresa.RazaoSocial).Mensagem);
         await _fatura.DeveEstarPendenteAsync(adiada);
     }
 

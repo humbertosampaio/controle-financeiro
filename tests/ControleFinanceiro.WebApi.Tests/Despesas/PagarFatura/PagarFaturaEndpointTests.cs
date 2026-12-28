@@ -6,9 +6,11 @@ using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
+using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Empresas;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Transferencias;
@@ -180,6 +182,30 @@ public sealed class PagarFaturaEndpointTests : IAsyncLifetime
         TransacaoConta saida = await _api.ObterTransacaoContaAsync(transferencia.IdSaida);
 
         using HttpResponseMessage resposta = await _api.PagarFaturaAsync(idUsuario, requisicao.Pagando(saida, fisico.IdCartao, fisico.MesReferencia));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
+        (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>())).Should().OnlyContain(d => !d.Pagamento.EstaPago);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_SaidaEhAporte_Deve_RetornarConflitoNaTransacaoSemPagar(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarEmpresaRequest empresa,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        LancamentoConta linha = empresa.MontarLinhaComCnpj(extrato.Saida, extrato.Saida.Data);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.CadastrarEmpresaAsync(idUsuario, empresa);
+        await _api.ResponderConexaoAsync(extrato.ComSaida(linha));
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
+        DespesaAdiada fisico = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Transacao aporte = await _api.ObterTransacaoAsync(idUsuario, linha);
+
+        using HttpResponseMessage resposta = await _api.PagarFaturaAsync(idUsuario, requisicao.Pagando(aporte, fisico.IdCartao, fisico.MesReferencia));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");

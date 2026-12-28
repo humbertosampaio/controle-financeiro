@@ -4,8 +4,9 @@ using System.Text.Json.Serialization;
 namespace ControleFinanceiro.Application.IA.Saida;
 
 /// <summary>
-/// Uma falha prevista, com mensagem fixa que diz ao modelo o que corrigir. Nunca repete a entrada nem o erro de quem
-/// falhou. As mensagens ficam no <see cref="ErrosParaModelo"/>, agrupadas por contexto.
+/// Uma falha prevista, com a mensagem que diz ao modelo o que corrigir. Nunca repete a entrada nem o erro de quem
+/// falhou. As mensagens ficam no <see cref="ErrosParaModelo"/>, agrupadas por contexto, e são fixas, menos a do
+/// <see cref="ErrosParaModelo.Vinculo.TransacaoEhAporte"/>.
 /// </summary>
 public sealed record ErroParaModelo : ISaidaModelo
 {
