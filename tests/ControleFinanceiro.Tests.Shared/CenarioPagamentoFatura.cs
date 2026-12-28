@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -75,7 +76,27 @@ public sealed class CenarioPagamentoFatura
         MesReferencia mesVencimento,
         TransferenciasProprias transferenciasProprias)
     {
-        return Apontar(cartoesUsuario, mesVencimento, despesasMeses: [], despesasPagasSaidas: [], transferenciasProprias);
+        return Apontar(
+            cartoesUsuario,
+            mesVencimento,
+            despesasMeses: [],
+            despesasPagasSaidas: [],
+            transferenciasProprias,
+            new EmpresasUsuario(_idUsuario, empresas: []));
+    }
+
+    public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
+        CartoesUsuario cartoesUsuario,
+        MesReferencia mesVencimento,
+        EmpresasUsuario empresasUsuario)
+    {
+        return Apontar(
+            cartoesUsuario,
+            mesVencimento,
+            despesasMeses: [],
+            despesasPagasSaidas: [],
+            new TransferenciasProprias(_idUsuario, transferencias: []),
+            empresasUsuario);
     }
 
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
@@ -89,7 +110,8 @@ public sealed class CenarioPagamentoFatura
             mesVencimento,
             despesasMeses,
             despesasPagasSaidas,
-            new TransferenciasProprias(_idUsuario, transferencias: []));
+            new TransferenciasProprias(_idUsuario, transferencias: []),
+            new EmpresasUsuario(_idUsuario, empresas: []));
     }
 
     private IReadOnlyList<CandidatoPagamentoFatura> Apontar(
@@ -97,7 +119,8 @@ public sealed class CenarioPagamentoFatura
         MesReferencia mesVencimento,
         IReadOnlyCollection<Despesa> despesasMeses,
         IReadOnlyCollection<Despesa> despesasPagasSaidas,
-        TransferenciasProprias transferenciasProprias)
+        TransferenciasProprias transferenciasProprias,
+        EmpresasUsuario empresasUsuario)
     {
         return CandidatosPagamentoFaturaService.Apontar(
             _idUsuario,
@@ -108,6 +131,7 @@ public sealed class CenarioPagamentoFatura
             _saidasConta,
             despesasMeses,
             despesasPagasSaidas,
-            transferenciasProprias);
+            transferenciasProprias,
+            empresasUsuario);
     }
 }
