@@ -2,9 +2,12 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
+using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Empresas;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Transferencias;
@@ -81,6 +84,27 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
 
         respostaTransferenciaVigente.Pendencias.Should().NotContain(p => p.Texto == textoSaida);
         respostaTransferenciaDesfeita.Pendencias.Should().ContainSingle(p => p.Texto == textoSaida);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_EmpresaDoAporteCadastrada_Deve_TirarOTextoDaFila(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarEmpresaRequest empresa,
+        ExtratoDeTeste extrato)
+    {
+        LancamentoConta linha = empresa.MontarLinhaComCnpj(extrato.Saida, extrato.Saida.Data);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extrato.ComSaida(linha));
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        Transacao aporte = await _api.ObterTransacaoAsync(idUsuario, linha);
+        string textoAporte = aporte.AliasTextoBeneficiario!.TextoNormalizado;
+
+        ListarPendenciasBeneficiarioResponse respostaSemEmpresa = await ListarComSucessoAsync(idUsuario);
+        await _api.CadastrarEmpresaAsync(idUsuario, empresa);
+        ListarPendenciasBeneficiarioResponse respostaComEmpresa = await ListarComSucessoAsync(idUsuario);
+
+        respostaSemEmpresa.Pendencias.Should().ContainSingle(p => p.Texto == textoAporte);
+        respostaComEmpresa.Pendencias.Should().NotContain(p => p.Texto == textoAporte);
     }
 
     [Fact]
