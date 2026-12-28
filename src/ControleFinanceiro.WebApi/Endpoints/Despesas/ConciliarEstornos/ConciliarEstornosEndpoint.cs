@@ -7,8 +7,8 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarEstornos;
 
 /// <summary>
-/// Liga os estornos das faturas já importadas às cobranças que eles devolveram, pelo
-/// <see cref="ConciliacaoEstornosAppService"/>. Chamar de novo não muda o que já foi ligado.
+/// Registra os estornos das faturas já importadas nas cobranças que eles devolveram, pelo
+/// <see cref="ConciliacaoEstornosAppService"/>. Chamar de novo não muda o que já foi registrado.
 /// </summary>
 public sealed class ConciliarEstornosEndpoint : Endpoint<ConciliarEstornosRequest, ConciliarEstornosResponse>
 {
@@ -32,6 +32,6 @@ public sealed class ConciliarEstornosEndpoint : Endpoint<ConciliarEstornosReques
         ConciliacaoEstornos conciliacao = await _conciliacaoEstornosAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), despesasNovas: [], ct);
 
         await _unitOfWork.CommitAsync(ct);
-        await Send.OkAsync(new ConciliarEstornosResponse(conciliacao.Ligados.Count, conciliacao.SemCobranca.Count), ct);
+        await Send.OkAsync(new ConciliarEstornosResponse(conciliacao.ComCobranca.Count, conciliacao.SemCobranca.Count), ct);
     }
 }

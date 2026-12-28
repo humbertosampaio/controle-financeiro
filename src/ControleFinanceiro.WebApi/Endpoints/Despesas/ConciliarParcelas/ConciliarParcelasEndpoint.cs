@@ -7,8 +7,8 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarParcelas;
 
 /// <summary>
-/// Liga as saídas parceladas sem vínculo às parcelas da mesma compra, inclusive as já gravadas, pelo
-/// <see cref="ConciliacaoParcelasAppService"/>. Chamar de novo não muda o que já foi ligado nem refaz o
+/// Vincula as saídas parceladas sem vínculo às parcelas da mesma compra, inclusive as já gravadas, pelo
+/// <see cref="ConciliacaoParcelasAppService"/>. Chamar de novo não muda o que já foi vinculado nem refaz o
 /// vínculo desfeito.
 /// </summary>
 public sealed class ConciliarParcelasEndpoint : Endpoint<ConciliarParcelasRequest, ConciliarParcelasResponse>

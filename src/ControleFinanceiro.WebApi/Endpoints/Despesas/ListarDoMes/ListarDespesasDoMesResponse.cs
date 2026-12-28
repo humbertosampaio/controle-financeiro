@@ -24,7 +24,7 @@ public sealed record class ListarDespesasDoMesResponse(IReadOnlyList<ListarDespe
     /// <param name="ValorCobrado">O valor da compra da fatura, só na despesa do cartão cobrada.</param>
     /// <param name="IdTransacaoEstorno">A entrada da fatura que devolveu a compra, só na despesa do cartão estornada.</param>
     /// <param name="VinculoAutomatico">
-    /// O registro do vínculo que o agente fez sem perguntar, só quando foi ele que ligou a transação do mês à despesa. Nulo
+    /// O registro do vínculo que o agente fez sem perguntar, só quando foi ele que vinculou a transação do mês à despesa. Nulo
     /// quando não foi o agente que a vinculou, ou quando não há vínculo.
     /// </param>
     /// <param name="Parcela">A parcela do mês, só na despesa parcelada.</param>

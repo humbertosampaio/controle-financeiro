@@ -12,8 +12,8 @@ namespace ControleFinanceiro.Domain.Services;
 /// <summary>
 /// Paga a fatura do cartão com uma saída da conta: as despesas cobradas e pendentes dos cartões da mesma fatura, no mês
 /// de vencimento, ficam pagas pela saída, com a data dela e o valor cobrado. Cada despesa muda sozinha, e a transação e
-/// os cartões são apenas lidos. Só a ligação é explícita: se a saída é mesmo o pagamento da fatura cabe a quem liga, então
-/// valor e data não bloqueiam. Uma saída paga a fatura inteira: repetir com a mesma saída e a mesma fatura paga as
+/// os cartões são apenas lidos. Só a escolha da saída é explícita: se a saída é mesmo o pagamento da fatura cabe a quem a
+/// escolhe, então valor e data não bloqueiam. Uma saída paga a fatura inteira: repetir com a mesma saída e a mesma fatura paga as
 /// cobranças que chegaram depois, e outra saída é recusada. A saída que está numa transferência própria e o aporte numa
 /// empresa do usuário não pagam fatura, e também são recusados. O pagamento se desfaz pela saída, e a cobrança fica.
 /// </summary>

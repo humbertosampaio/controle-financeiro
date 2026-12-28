@@ -6,10 +6,10 @@ using Microsoft.Extensions.Logging;
 namespace ControleFinanceiro.Application.Despesas.Eventos;
 
 /// <summary>
-/// Concilia a fatura importada: liga às parcelas as saídas parceladas, e as que tinham ficado sem parcela, pelo
-/// <see cref="ConciliacaoParcelasAppService"/>, e depois os estornos às cobranças, pelo
+/// Concilia a fatura importada: vincula às parcelas as saídas parceladas, e as que tinham ficado sem parcela, pelo
+/// <see cref="ConciliacaoParcelasAppService"/>, e depois registra os estornos nas cobranças, pelo
 /// <see cref="ConciliacaoEstornosAppService"/>. Um tratador só, porque a parcela precisa estar cobrada para ser estornada,
-/// e a ordem entre tratadores não é garantida. Uma fatura com dois cartões gera dois eventos: o segundo não liga nada.
+/// e a ordem entre tratadores não é garantida. Uma fatura com dois cartões gera dois eventos: o segundo não muda nada.
 /// </summary>
 public sealed class ConciliacaoFaturaEventHandler : IEventHandler<FaturaCartaoImportadaEvent>
 {
@@ -33,10 +33,10 @@ public sealed class ConciliacaoFaturaEventHandler : IEventHandler<FaturaCartaoIm
         ConciliacaoEstornos conciliacaoEstornos = await _conciliacaoEstornosAppService.ConciliarAsync(evento.IdUsuario, despesasNovas: [], ct);
 
         _logger.LogInformation(
-            "Conciliação da fatura: {ParcelasVinculadas} parcelas vinculadas, {SemParcela} sem parcela, {EstornosLigados} estornos ligados, {SemCobranca} sem cobrança.",
+            "Conciliação da fatura: {ParcelasVinculadas} parcelas vinculadas, {SemParcela} sem parcela, {EstornosComCobranca} estornos com cobrança, {SemCobranca} sem cobrança.",
             conciliacaoParcelas.Vinculadas.Count,
             conciliacaoParcelas.SemParcela.Count,
-            conciliacaoEstornos.Ligados.Count,
+            conciliacaoEstornos.ComCobranca.Count,
             conciliacaoEstornos.SemCobranca.Count);
     }
 }

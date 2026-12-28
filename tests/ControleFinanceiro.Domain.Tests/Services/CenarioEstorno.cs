@@ -41,7 +41,7 @@ public sealed class CenarioEstorno
     public TransacaoCartao ImportarNaFaturaSeguinte(LancamentoCartao linha) =>
         Guardar(_transacoes.CopiarParaFaturaSeguinte().DoCartao(_cartao, linha));
 
-    /// <summary>Liga a compra à despesa, que fica cobrada por ela.</summary>
+    /// <summary>Vincula a compra à despesa, que fica cobrada por ela.</summary>
     /// <returns>A própria compra.</returns>
     public TransacaoCartao Cobrar(Despesa despesa, TransacaoCartao compra)
     {
@@ -55,7 +55,7 @@ public sealed class CenarioEstorno
     {
         TransacaoCartao compra = Cobrar(despesa, Importar(linha));
         Importar(linha.MontarEstorno());
-        Conciliar(despesa).Ligados.Should().ContainSingle();
+        Conciliar(despesa).ComCobranca.Should().ContainSingle();
 
         return compra;
     }

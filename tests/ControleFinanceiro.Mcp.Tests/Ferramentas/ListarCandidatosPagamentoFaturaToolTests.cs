@@ -11,7 +11,7 @@ using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
 
-/// <summary>Os candidatos a pagamento de fatura pelo processo real, como o modelo os recebe para ligar a fatura.</summary>
+/// <summary>Os candidatos a pagamento de fatura pelo processo real, como o modelo os recebe para pagar a fatura.</summary>
 [Collection(ServidorMcpCollection.Nome)]
 public sealed class ListarCandidatosPagamentoFaturaToolTests : IAsyncLifetime
 {

@@ -9,7 +9,7 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Liga uma saída a uma despesa e desfaz essa ligação. A saída da conta paga a despesa simples, e a compra do cartão
+/// Vincula uma saída a uma despesa e desfaz esse vínculo. A saída da conta paga a despesa simples, e a compra do cartão
 /// cobra a despesa adiada ou uma parcela, sem pagá-la. Só a despesa muda, e a transação é apenas lida. Uma saída é usada
 /// por no máximo uma despesa: o serviço recusa a transação já usada, e os índices únicos são a rede para duas requisições
 /// ao mesmo tempo. A saída que está numa transferência própria e o aporte numa empresa do usuário não são despesa, e
@@ -128,7 +128,7 @@ public static class VinculoTransacaoService
     /// <remarks>
     /// O mês da parcela não entra na conferência, para um fechamento deslocado por feriado não impedir o vínculo. A chave
     /// da compra leva o beneficiário da própria despesa, porque o beneficiário não bloqueia o vínculo: a conferência é de
-    /// cartão, data, total e número, e a parcela de texto ainda sem alias pode ser ligada à mão. Interno para a
+    /// cartão, data, total e número, e a parcela de texto ainda sem alias pode ser vinculada à mão. Interno para a
     /// <see cref="ConciliacaoParcelasService"/>, que já conferiu o usuário, a saída e a transação livre.
     /// </remarks>
     internal static Result<VinculoTransacao, Erro> VincularParcelada(TransacaoCartao compra, DespesaParcelada parcelada, bool refazerVinculoDesfeito)

@@ -13,7 +13,7 @@ namespace ControleFinanceiro.Domain.Services;
 public static class ConferenciaSaidaService
 {
     /// <summary>
-    /// Se a transação é uma saída que pode pagar ou cobrar uma despesa, já ligada a uma ou não: a transferência própria
+    /// Se a transação é uma saída que pode pagar ou cobrar uma despesa, já vinculada a uma ou não: a transferência própria
     /// vigente e o aporte numa empresa do usuário não podem.
     /// </summary>
     /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>

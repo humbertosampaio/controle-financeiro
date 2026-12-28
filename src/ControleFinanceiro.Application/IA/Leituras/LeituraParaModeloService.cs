@@ -131,7 +131,7 @@ public sealed class LeituraParaModeloService
     }
 
     /// <summary>
-    /// As saídas da conta que provavelmente pagaram as faturas que vencem no mês e que ainda não foram ligadas a elas, pela
+    /// As saídas da conta que provavelmente pagaram as faturas que vencem no mês, sem que esse pagamento esteja registrado, pela
     /// <see cref="CandidatosPagamentoFaturaAppService.ListarCandidatosMesVencimentoAsync"/>. Nada é gravado.
     /// </summary>
     public async Task<CandidatosPagamentoFaturaParaModelo> ListarCandidatosPagamentoFaturaAsync(int mes, int ano, CancellationToken cancellationToken)

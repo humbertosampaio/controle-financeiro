@@ -692,7 +692,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
         vinculacao.VinculosEscolhidos.Should().BeEmpty();
         vinculacao.Pendentes.Should().ContainSingle().Which.Falha.Should().Be(
-            "A ferramenta confirmar_vinculo do servidor MCP devolveu erro: A transação já paga ou cobra uma despesa, e cada transação é ligada a uma só.");
+            "A ferramenta confirmar_vinculo do servidor MCP devolveu erro: A transação já paga ou cobra uma despesa, e cada transação é vinculada a uma só.");
         await DeveContinuarSemVinculoAsync(despesa, saida);
     }
 

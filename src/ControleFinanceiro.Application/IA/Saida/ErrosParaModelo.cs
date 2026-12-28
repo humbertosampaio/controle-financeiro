@@ -32,7 +32,7 @@ public static class ErrosParaModelo
     /// <summary>O vínculo entre uma transação e a despesa que ela paga ou cobra, também no pagamento da fatura.</summary>
     public static class Vinculo
     {
-        public static readonly ErroParaModelo TransacaoJaVinculada = Fixo("A transação já paga ou cobra uma despesa, e cada transação é ligada a uma só.");
+        public static readonly ErroParaModelo TransacaoJaVinculada = Fixo("A transação já paga ou cobra uma despesa, e cada transação é vinculada a uma só.");
 
         public static readonly ErroParaModelo TransacaoEmTransferenciaPropria = Fixo("A transação está numa transferência entre contas do próprio usuário, que não é despesa nem pagamento de fatura, e nada foi gravado: se ela não for uma transferência, o usuário precisa desfazer a transferência antes.");
 

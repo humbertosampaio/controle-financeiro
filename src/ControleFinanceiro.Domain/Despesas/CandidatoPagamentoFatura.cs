@@ -5,7 +5,7 @@ namespace ControleFinanceiro.Domain.Despesas;
 
 /// <summary>
 /// A saída da conta que provavelmente pagou uma fatura: o valor é exatamente o total dela e a data cai na janela em torno
-/// do vencimento. É só uma sugestão, calculada na hora e nunca gravada: a ligação continua explícita, pelo
+/// do vencimento. É só uma sugestão, calculada na hora e nunca gravada: o pagamento continua explícito, pelo
 /// <see cref="Services.PagamentoFaturaService"/>.
 /// </summary>
 public sealed class CandidatoPagamentoFatura : ValueObject

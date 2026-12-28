@@ -11,8 +11,8 @@ namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
 /// Cria as despesas adiadas das compras à vista que uma fatura trouxe sem despesa prevista. Cada uma nasce cobrada pela
-/// compra e pendente. Só cria, nunca altera uma despesa existente: a prevista continua sem cobrança, para quem vincula
-/// ligá-la à compra. Cada adiada prevista, pela regra do <see cref="DespesaAdiada.EhPrevisaoDe"/>, cobre uma compra só,
+/// compra e pendente. Só cria, nunca altera uma despesa existente: a prevista continua sem cobrança, para ser vinculada
+/// à compra depois. Cada adiada prevista, pela regra do <see cref="DespesaAdiada.EhPrevisaoDe"/>, cobre uma compra só,
 /// e a compra seguinte do mesmo beneficiário na mesma fatura ganha despesa.
 /// </summary>
 public static class DespesaAdiadaFactory

@@ -87,8 +87,8 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
         PagamentosRealizadosPor(idTransacao).Count > 0 || PagamentoCobradoPor(idTransacao).HasValue;
 
     /// <summary>
-    /// Verdadeiro quando o pagamento do mês está pendente e nenhuma compra do cartão o cobrou: falta a transação que liga
-    /// a despesa ao extrato. A despesa cobrada e pendente só da fatura já tem a dela.
+    /// Verdadeiro quando o pagamento do mês está pendente e nenhuma compra do cartão o cobrou: falta a transação dela
+    /// no extrato. A despesa cobrada e pendente só da fatura já tem a dela.
     /// </summary>
     public bool AguardaVinculo(MesReferencia mesReferencia)
     {
@@ -149,7 +149,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// <summary>Verdadeiro quando o vínculo da transação com esta despesa foi desfeito, e só um vínculo manual o refaz.</summary>
     public bool VinculoFoiDesfeito(IdTransacao idTransacao) => _vinculosDesfeitos.Contains((VinculoDesfeito)idTransacao);
 
-    /// <summary>Verdadeiro quando o vínculo que liga hoje a transação a esta despesa foi feito pelo agente, sem perguntar.</summary>
+    /// <summary>Verdadeiro quando o vínculo vigente da transação com esta despesa foi feito pelo agente, sem perguntar.</summary>
     public bool VinculoEhAutomatico(IdTransacao idTransacao) =>
         _vinculosAutomaticos.Exists(v => v.IdTransacao == idTransacao) && UsaTransacao(idTransacao);
 
