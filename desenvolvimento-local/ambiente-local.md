@@ -56,7 +56,7 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
 
 ## Recomeçar do zero
 
-Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, os vínculos e as cobranças ligados a elas, as transferências próprias entre elas, inclusive as desfeitas, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox. Ficam o usuário, os cartões, os beneficiários e as categorias com os aliases, as despesas recorrentes e as geradas por elas, pendentes de novo. A sincronização acha os cartões cadastrados pelo final e só cria os que faltam. Os comandos rodam da raiz do repositório.
+Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, os vínculos e as cobranças ligados a elas, as transferências próprias entre elas, inclusive as desfeitas, as marcas de devolução de aporte, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox. Ficam o usuário, os cartões, os beneficiários, as categorias e as empresas com os aliases, as despesas recorrentes e as geradas por elas, pendentes de novo. A sincronização acha os cartões cadastrados pelo final e só cria os que faltam. Os comandos rodam da raiz do repositório.
 
 1. **Backup do banco** em `dados/`, com o AppHost rodando (o container do Postgres se chama `database`):
 
