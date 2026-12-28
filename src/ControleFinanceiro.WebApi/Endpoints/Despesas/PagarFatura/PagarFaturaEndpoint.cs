@@ -1,6 +1,7 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -22,6 +23,7 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
     private readonly ITransacaoRepository _transacaoRepository;
     private readonly ICartaoRepository _cartaoRepository;
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
+    private readonly IEmpresaRepository _empresaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public PagarFaturaEndpoint(
@@ -29,12 +31,14 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
         ITransacaoRepository transacaoRepository,
         ICartaoRepository cartaoRepository,
         ITransferenciaPropriaRepository transferenciaPropriaRepository,
+        IEmpresaRepository empresaRepository,
         IUnitOfWork unitOfWork)
     {
         _despesaRepository = despesaRepository;
         _transacaoRepository = transacaoRepository;
         _cartaoRepository = cartaoRepository;
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
+        _empresaRepository = empresaRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -60,9 +64,10 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
         IReadOnlyList<Despesa> despesasDoMes = await _despesaRepository.ListarDoMesAsync(mesVencimento, ct);
         IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesaRepository.ListarPeloPagamentoAsync(idTransacao, ct);
         TransferenciasProprias transferenciasProprias = await _transferenciaPropriaRepository.ListarAsync(ct);
+        EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 
         await PagamentoFaturaService
-            .Pagar(saida.Value, cartao.Value, mesVencimento, cartoes, despesasDoMes, despesasPagasPelaSaida, transferenciasProprias)
+            .Pagar(saida.Value, cartao.Value, mesVencimento, cartoes, despesasDoMes, despesasPagasPelaSaida, transferenciasProprias, empresasUsuario)
             .Tap(() => _unitOfWork.CommitAsync(ct))
             .Match(
                 pagamento => Send.OkAsync(Ler(pagamento, mesVencimento), ct),
@@ -107,7 +112,10 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
     {
         switch (erro)
         {
-            case ErroTransacaoJaVinculada or ErroTransacaoPagaOutraFatura or ErroTransacaoEmTransferenciaPropria:
+            case ErroTransacaoJaVinculada
+                or ErroTransacaoPagaOutraFatura
+                or ErroTransacaoEmTransferenciaPropria
+                or ErroTransacaoEhAporte:
                 AddError(r => r.IdTransacao, erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;

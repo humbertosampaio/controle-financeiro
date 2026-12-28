@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Beneficiarios.Eventos;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -12,10 +13,12 @@ using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
+using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Empresas;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Transferencias;
@@ -168,6 +171,33 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Should().OnlyContain(m => m.FoiProcessada);
     }
 
+    // A empresa é cadastrada depois do pagamento, que recusaria o aporte.
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_SaidaQuePagouAFaturaPassouASerAporte_Deve_CriarADespesaPendente(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarEmpresaRequest empresa,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        LancamentoConta linha = empresa.MontarLinhaComCnpj(extrato.Saida, extrato.Saida.Data);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extrato.ComSaida(linha));
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        await ImportarFaturaComCompraSemAliasAsync(idUsuario, fatura.Completa(), compraSemAlias: fatura.CompraAVista);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, linha);
+        await PagarFaturaImportadaAsync(idUsuario, saida, fatura, requisicao);
+        await _api.CadastrarEmpresaAsync(idUsuario, empresa);
+        await CadastrarAliasAsync(idUsuario, fatura.CompraAVista);
+
+        await _api.ProcessarOutboxAsync();
+
+        DespesaAdiada criada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        criada.Pagamento.Status.Should().Be(StatusPagamento.Pendente);
+        (await _api.ObterTodosAsync(db => db.Despesas)).Should().Contain(d => d.UsaTransacao(saida.Id));
+        (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Should().OnlyContain(m => m.FoiProcessada);
+    }
+
     // A fatura já está paga: sem o estorno antes, a repetição do pagamento pagaria a despesa nova pela mesma saída.
     [Theory, ApiAutoData]
     public async Task ProcessarOutbox_Quando_FaturaJaPagaComEstornoDaCompra_Deve_CriarADespesaEstornadaSemPagar(
@@ -254,10 +284,15 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         await ImportarFaturaComCompraSemAliasAsync(idUsuario, fatura, compraSemAlias);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == cenario.SufixoFisico);
-        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.Id, cenario.MesVencimento));
+        await PagarFaturaImportadaAsync(idUsuario, saida, cenario, requisicao);
 
         return saida;
+    }
+
+    private async Task PagarFaturaImportadaAsync(Guid idUsuario, Transacao saida, FaturaDeTeste cenario, PagarFaturaRequest requisicao)
+    {
+        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == cenario.SufixoFisico);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.Id, cenario.MesVencimento));
     }
 
     /// <summary>Importa a fatura com alias em todos os textos, menos no da <paramref name="compraSemAlias"/>.</summary>
@@ -291,7 +326,8 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
                     new CartoesUsuario(saida.IdUsuario, cartoes),
                     despesas.Where(d => d.PagamentoDoMes(fatura.MesVencimento).HasValue).ToList(),
                     despesasPagasPelaSaida: [],
-                    transferenciasProprias: new TransferenciasProprias(saida.IdUsuario, transferencias: []))
+                    transferenciasProprias: new TransferenciasProprias(saida.IdUsuario, transferencias: []),
+                    empresasUsuario: new EmpresasUsuario(saida.IdUsuario, empresas: []))
                 .Should().Succeed();
 
             return await db.SaveChangesAsync();

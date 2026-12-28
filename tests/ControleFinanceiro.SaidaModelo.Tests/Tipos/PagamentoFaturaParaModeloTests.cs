@@ -165,7 +165,7 @@ public sealed class PagamentoFaturaParaModeloTests
 
             Cartao = cartao;
             Saida = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
-            Pagamento = PagamentoFaturaService.Pagar(Saida, cartao, despesas[0].MesReferencia, cartao.MontarCartoesUsuario(), despesas, despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: [])).Value;
+            Pagamento = PagamentoFaturaService.Pagar(Saida, cartao, despesas[0].MesReferencia, cartao.MontarCartoesUsuario(), despesas, despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: [])).Value;
         }
 
         public PagamentoFaturaParaModelo ParaModelo(params TransacaoCartao[] estornosSemCobranca) =>

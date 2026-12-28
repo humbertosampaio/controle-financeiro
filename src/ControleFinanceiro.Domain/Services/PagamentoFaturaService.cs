@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -13,8 +14,8 @@ namespace ControleFinanceiro.Domain.Services;
 /// de vencimento, ficam pagas pela saída, com a data dela e o valor cobrado. Cada despesa muda sozinha, e a transação e
 /// os cartões são apenas lidos. Só a ligação é explícita: se a saída é mesmo o pagamento da fatura cabe a quem liga, então
 /// valor e data não bloqueiam. Uma saída paga a fatura inteira: repetir com a mesma saída e a mesma fatura paga as
-/// cobranças que chegaram depois, e outra saída é recusada. A saída que está numa transferência própria não paga fatura, e
-/// também é recusada. O pagamento se desfaz pela saída, e a cobrança fica.
+/// cobranças que chegaram depois, e outra saída é recusada. A saída que está numa transferência própria e o aporte numa
+/// empresa do usuário não pagam fatura, e também são recusados. O pagamento se desfaz pela saída, e a cobrança fica.
 /// </summary>
 public static class PagamentoFaturaService
 {
@@ -25,8 +26,10 @@ public static class PagamentoFaturaService
     /// <param name="despesasDoMes">As despesas do usuário com pagamento no mês de vencimento, e só as dele.</param>
     /// <param name="despesasPagasPelaSaida">As despesas que a saída já pagou, inteiras ou por uma das parcelas.</param>
     /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
+    /// <param name="empresasUsuario">Todas as empresas do usuário.</param>
     /// <exception cref="ArgumentException">
-    /// Quando a saída, o cartão, as transferências ou um item das listas é de outro usuário: é bug de quem chama.
+    /// Quando a saída, o cartão, as transferências, as empresas ou um item das listas é de outro usuário: é bug de quem
+    /// chama.
     /// </exception>
     public static Result<PagamentoFatura, Erro> Pagar(
         Transacao saida,
@@ -35,27 +38,25 @@ public static class PagamentoFaturaService
         CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
         IReadOnlyCollection<Despesa> despesasPagasPelaSaida,
-        TransferenciasProprias transferenciasProprias)
+        TransferenciasProprias transferenciasProprias,
+        EmpresasUsuario empresasUsuario)
     {
-        ConferirUsuario(saida, cartao, cartoesDoUsuario, despesasDoMes, despesasPagasPelaSaida, transferenciasProprias);
-
-        if (!saida.EhSaida)
-            return ErroTransacaoNaoEhSaida.Instancia;
-
-        if (saida is not TransacaoConta)
-            return ErroOrigemIncompativelComDespesa.Instancia;
+        ConferirUsuario(saida, cartao, cartoesDoUsuario, despesasDoMes, despesasPagasPelaSaida, transferenciasProprias, empresasUsuario);
 
         if (despesasPagasPelaSaida.OfType<DespesaSimples>().FirstOrDefault() is DespesaSimples simples)
             return new ErroTransacaoJaVinculada(simples.Id);
-
-        Maybe<TransferenciaPropria> transferenciaVigente = transferenciasProprias.ObterDaTransacao(saida.Id);
-        if (transferenciaVigente.HasValue)
-            return new ErroTransacaoEmTransferenciaPropria(transferenciaVigente.Value.Id);
 
         FaturaCartao fatura = FaturaCartao.DoCartao(cartao.Id, cartoesDoUsuario, mesVencimento);
 
         if (despesasPagasPelaSaida.Any(d => d is not IDespesaDoCartao doCartao || !doCartao.FoiPagaApenasPelaFatura(fatura, saida.Id)))
             return ErroTransacaoPagaOutraFatura.Instancia;
+
+        UnitResult<Erro> conferencia = ConferenciaSaidaService.ConferirPodePagarOuCobrarDespesa(saida, transferenciasProprias, empresasUsuario);
+        if (conferencia.IsFailure)
+            return conferencia.Error;
+
+        if (saida is not TransacaoConta)
+            return ErroOrigemIncompativelComDespesa.Instancia;
 
         if (SaidaPagamentoFatura(fatura, despesasDoMes).Where(id => id != saida.Id).HasValue)
             return ErroFaturaPagaPorOutraSaida.Instancia;
@@ -122,12 +123,14 @@ public static class PagamentoFaturaService
         CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<Despesa> despesasDoMes,
         IReadOnlyCollection<Despesa> despesasPagasPelaSaida,
-        TransferenciasProprias transferenciasProprias)
+        TransferenciasProprias transferenciasProprias,
+        EmpresasUsuario empresasUsuario)
     {
         cartao.ConferirDono(saida.IdUsuario, nameof(cartao));
         cartoesDoUsuario.ConferirDono(saida.IdUsuario, nameof(cartoesDoUsuario));
         despesasDoMes.ConferirDono(saida.IdUsuario, nameof(despesasDoMes));
         despesasPagasPelaSaida.ConferirDono(saida.IdUsuario, nameof(despesasPagasPelaSaida));
         transferenciasProprias.ConferirDono(saida.IdUsuario, nameof(transferenciasProprias));
+        empresasUsuario.ConferirDono(saida.IdUsuario, nameof(empresasUsuario));
     }
 }

@@ -1,6 +1,7 @@
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -27,6 +28,7 @@ public sealed class PagamentoFaturaParaModeloService
     private readonly IDespesaRepository _despesas;
     private readonly ICartaoRepository _cartoes;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
+    private readonly IEmpresaRepository _empresas;
     private readonly ILogger<PagamentoFaturaParaModeloService> _logger;
 
     public PagamentoFaturaParaModeloService(
@@ -35,6 +37,7 @@ public sealed class PagamentoFaturaParaModeloService
         IDespesaRepository despesas,
         ICartaoRepository cartoes,
         ITransferenciaPropriaRepository transferenciasProprias,
+        IEmpresaRepository empresas,
         ILogger<PagamentoFaturaParaModeloService> logger)
     {
         _transacoes = transacoes;
@@ -42,6 +45,7 @@ public sealed class PagamentoFaturaParaModeloService
         _despesas = despesas;
         _cartoes = cartoes;
         _transferenciasProprias = transferenciasProprias;
+        _empresas = empresas;
         _logger = logger;
     }
 
@@ -108,6 +112,7 @@ public sealed class PagamentoFaturaParaModeloService
         IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarDoMesAsync(mesVencimento, cancellationToken);
         IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesas.ListarPeloPagamentoAsync(saida.Value.Id, cancellationToken);
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
+        EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
 
         Result<PagamentoFatura, Erro> pagamento = PagamentoFaturaService
             .Pagar(
@@ -117,7 +122,8 @@ public sealed class PagamentoFaturaParaModeloService
                 cartoesDoUsuario,
                 despesasDoMes,
                 despesasPagasPelaSaida,
-                transferenciasProprias);
+                transferenciasProprias,
+                empresasUsuario);
         if (pagamento.IsFailure)
             return ErrosParaModelo.De(pagamento.Error);
 
