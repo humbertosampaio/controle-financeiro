@@ -15,7 +15,7 @@ public sealed class DespesaFixaParaModeloTests
     [Theory, RecorrenteSemCartaoAutoData]
     public void Serializar_Quando_SemDespesaDoMes_Deve_TerSomenteOsCamposDaRecorrente(DespesaRecorrente recorrente, MesReferencia mes)
     {
-        JsonObject json = recorrente.ParaModelo(despesaDoMes: null, mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(despesaDoMes: null, faturaFoiImportada: false, mes).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("id", "descricao", "valor", "diaOcorrencia");
     }
@@ -25,7 +25,7 @@ public sealed class DespesaFixaParaModeloTests
     {
         Despesa despesaDoMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
 
-        JsonObject json = recorrente.ParaModelo(despesaDoMes, mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(despesaDoMes, faturaFoiImportada: false, mes).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("id", "descricao", "valor", "diaOcorrencia", "despesaDoMes");
         json["despesaDoMes"]!.AsObject()
@@ -33,12 +33,31 @@ public sealed class DespesaFixaParaModeloTests
             .Should().BeEquivalentTo("id", "descricao", "dataOcorrencia", "valor", "mes", "status");
     }
 
+    [Theory, DomainAutoData]
+    public void Serializar_Quando_SemDespesaDoMesComFaturaImportada_Deve_IndicarAFaturaImportada(DespesaRecorrente recorrente, MesReferencia mes)
+    {
+        JsonObject json = recorrente.ParaModelo(despesaDoMes: null, faturaFoiImportada: true, mes).Serializar();
+
+        json.Select(campo => campo.Key).Should().BeEquivalentTo("id", "descricao", "valor", "diaOcorrencia", "faturaFoiImportada");
+        new DespesaFixaLida(json).FaturaFoiImportada.Should().BeTrue();
+    }
+
+    [Theory, RecorrenteSemCartaoAutoData]
+    public void Serializar_Quando_ComDespesaDoMesEFaturaImportada_Deve_OmitirAFaturaImportada(DespesaRecorrente recorrente, MesReferencia mes)
+    {
+        Despesa despesaDoMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
+
+        JsonObject json = recorrente.ParaModelo(despesaDoMes, faturaFoiImportada: true, mes).Serializar();
+
+        json.Select(campo => campo.Key).Should().BeEquivalentTo("id", "descricao", "valor", "diaOcorrencia", "despesaDoMes");
+    }
+
     [Theory, RecorrenteSemCartaoAutoData]
     public void Serializar_Deve_LevarOsValoresDaRecorrenteEDaDespesaDoMes(DespesaRecorrente recorrente, MesReferencia mes)
     {
         Despesa despesaDoMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
 
-        JsonObject json = recorrente.ParaModelo(despesaDoMes, mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(despesaDoMes, faturaFoiImportada: false, mes).Serializar();
 
         DespesaFixaLida despesaFixa = new(json);
         despesaFixa.Id.Should().Be(recorrente.Id.Value);
@@ -62,7 +81,7 @@ public sealed class DespesaFixaParaModeloTests
         DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
         Despesa despesaDoMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
 
-        JsonObject json = recorrente.ParaModelo(despesaDoMes, mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(despesaDoMes, faturaFoiImportada: false, mes).Serializar();
 
         string esperada = $"ALUGUEL {documentos.Mascarado(forma)}";
         DespesaFixaLida despesaFixa = new(json);

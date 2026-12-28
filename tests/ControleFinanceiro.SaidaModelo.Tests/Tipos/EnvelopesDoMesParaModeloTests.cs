@@ -31,7 +31,7 @@ public sealed class EnvelopesDoMesParaModeloTests
     [Theory, DomainAutoData]
     public void SerializarDespesasFixas_Deve_TerOMesEAsDespesasFixas(DespesaRecorrente recorrente, MesReferencia mes)
     {
-        JsonObject json = DespesasFixasDoMesParaModelo.De(mes, [recorrente.ParaModelo(despesaDoMes: null, mes)]).Serializar();
+        JsonObject json = DespesasFixasDoMesParaModelo.De(mes, [recorrente.ParaModelo(despesaDoMes: null, faturaFoiImportada: false, mes)]).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "despesasFixas");
         DespesasFixasDoMesLidas lidas = new(json);

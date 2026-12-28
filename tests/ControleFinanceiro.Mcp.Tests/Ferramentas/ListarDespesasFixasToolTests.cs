@@ -1,7 +1,10 @@
 using AutoFixture;
 using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Mcp.Tests.Infraestrutura;
 using ControleFinanceiro.Tests.Shared;
@@ -84,6 +87,49 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Listar_Quando_FaturaImportadaSemDespesaDoMes_Deve_IndicarAFaturaImportada(Fixture fixture)
+    {
+        (Cartao cartao, ImportacaoFatura importacao) = MontarFatura(fixture);
+        await _banco.GravarFaturaAsync(cartao, importacao, lancamentos: []);
+        await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+
+        DespesaFixaLida fixa = (await ListarAsync(importacao.Vencimento.Mes)).DespesasFixas.Single();
+
+        fixa.FaturaFoiImportada.Should().BeTrue();
+        fixa.DespesaDoMes.Should().BeNull();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_FaturaDoMesNaoImportada_Deve_OmitirAFaturaImportada(Fixture fixture)
+    {
+        (Cartao cartao, ImportacaoFatura importacao) = MontarFatura(fixture);
+        await _banco.GravarFaturaAsync(cartao, importacao, lancamentos: []);
+        await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+
+        DespesaFixaLida fixa = (await ListarAsync(importacao.Vencimento.Mes.Posterior())).DespesasFixas.Single();
+
+        fixa.FaturaFoiImportada.Should().BeNull();
+        fixa.DespesaDoMes.Should().BeNull();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_CompraDaFaturaLigada_Deve_TrazerADespesaDoMesSemAFaturaImportada(Fixture fixture)
+    {
+        (Cartao cartao, ImportacaoFatura importacao) = MontarFatura(fixture);
+        ReaisPositivo valor = fixture.Freeze<ReaisPositivo>();
+        LancamentoCartao linha = fixture.Create<LancamentoCartao>().SemCategoria();
+        LancamentoCartao compraAVista = linha.NaFatura(linha.Data, parcela: null).NoCartaoComValor(-valor);
+        TransacaoCartao compra = (await _banco.GravarFaturaAsync(cartao, importacao, [compraAVista])).Single();
+        DespesaRecorrente recorrente = await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+        DespesaAdiada despesa = await _banco.GravarDespesaLigadaAsync(recorrente, cartao, importacao, compra);
+
+        DespesaFixaLida fixa = (await ListarAsync(importacao.Vencimento.Mes)).DespesasFixas.Single();
+
+        fixa.DespesaDoMes!.Id.Should().Be(despesa.Id.Value);
+        fixa.FaturaFoiImportada.Should().BeNull();
+    }
+
+    [Theory, DomainAutoData]
     public async Task Listar_Quando_DespesaDeOutroMes_Deve_TrazerARecorrenteSemDespesaDoMes(MesReferencia mes, Fixture fixture)
     {
         fixture.Inject(_servidor.Usuario.Id);
@@ -136,6 +182,17 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
 
         resultado.Json.Select(campo => campo.Key).Should().Equal("erro");
         resultado.Texto.Should().NotContain("13");
+    }
+
+    /// <summary>Um cartão do usuário do servidor e a importação de uma fatura dele, ainda não gravados.</summary>
+    private (Cartao Cartao, ImportacaoFatura Importacao) MontarFatura(Fixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+
+        // O Postgres só grava o instante em UTC, como o TimeProvider da aplicação o dá.
+        fixture.Inject(fixture.Create<DateTimeOffset>().ToUniversalTime());
+
+        return (fixture.Freeze<Cartao>(), fixture.Create<ImportacaoFatura>());
     }
 
     private async Task<DespesasFixasDoMesLidas> ListarAsync(MesReferencia mes)

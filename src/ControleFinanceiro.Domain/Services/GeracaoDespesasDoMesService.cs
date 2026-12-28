@@ -92,9 +92,10 @@ public static class GeracaoDespesasDoMesService
 
     /// <summary>
     /// Verdadeiro quando a recorrente é no crédito e a fatura do cartão dela que vence no mês já foi importada, por qualquer
-    /// final. Lê a recorrente, os cartões e as importações, por isso mora aqui.
+    /// final: sem despesa no mês, ela não ganha uma na geração. Lê a recorrente, os cartões e as importações, por isso mora aqui.
     /// </summary>
-    private static bool TemFaturaImportada(
+    /// <exception cref="ArgumentException">Quando o cartão da recorrente no crédito não está na lista.</exception>
+    public static bool TemFaturaImportada(
         DespesaRecorrente recorrente,
         CartoesUsuario cartoesDoUsuario,
         IEnumerable<ImportacaoFatura> importacoesFaturaMes,

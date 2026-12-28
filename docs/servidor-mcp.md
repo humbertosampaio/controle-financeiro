@@ -207,7 +207,7 @@ Faça as perguntas em ordem, numa conversa nova, em cada cliente. Troque `<mês>
 |---|---|---|
 | "O servidor do controle financeiro está de pé?" | `verificar_servidor` | banco `disponivel` |
 | "Quais transações tive em `<mês>`?" | `listar_transacoes` | as transações das contas e dos cartões, com data, valor, descrição e contraparte |
-| "Quais despesas fixas ainda estão pendentes em `<mês>`?" | `listar_despesas_fixas` | as despesas fixas com o status do mês (Pago, Pendente ou Estornado) |
+| "Quais despesas fixas ainda estão pendentes em `<mês>`?" | `listar_despesas_fixas` | as despesas fixas com o status do mês (Pago, Pendente ou Estornado); a do cartão sem despesa no mês, com a fatura já importada, vem com `faturaFoiImportada` |
 | "Como está o balanço de `<mês>`?" | `balanco_mensal` | renda líquida, total pago, total pendente e saldo previsto |
 | "Quais saídas de `<mês>` ainda não estão ligadas a nenhuma despesa?" | `listar_transacoes_sem_vinculo` | só saídas, com id, data, valor, descrição e contraparte; a já ligada a uma despesa, a compra que cobrou uma despesa, a que está numa transferência própria, o aporte numa empresa sua e as entradas não aparecem |
 | "Quais despesas de `<mês>` ainda esperam a transação que as pagou?" | `listar_despesas_pendentes` | cada despesa pendente com o beneficiário (nome e aliases, sem id); a paga e a do cartão já cobrada por uma compra não aparecem |

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace ControleFinanceiro.Application.IA.Saida;
 
-/// <summary>O que o modelo vê de uma despesa recorrente num mês, com a despesa que ela gerou nele, quando já gerou.</summary>
+/// <summary>O que o modelo vê de uma despesa recorrente num mês, com a despesa dela nele, gerada ou ligada, quando há uma.</summary>
 public sealed record DespesaFixaParaModelo : ISaidaModelo
 {
     [JsonPropertyName("id")]
@@ -20,32 +20,43 @@ public sealed record DespesaFixaParaModelo : ISaidaModelo
     [JsonPropertyName("diaOcorrencia")]
     public int DiaOcorrencia { get; }
 
-    /// <summary>Omitida quando a despesa do mês ainda não foi gerada.</summary>
+    /// <summary>Omitida quando a recorrente não tem despesa no mês.</summary>
     [JsonPropertyName("despesaDoMes")]
     public DespesaParaModelo? DespesaDoMes { get; }
+
+    /// <summary>
+    /// Verdadeiro quando a recorrente não tem despesa no mês e a fatura dela já foi importada: a geração do mês não cria outra
+    /// despesa, só liga a compra da fatura que não deixar dúvida. Não diz se o mês já foi gerado. Omitido nos demais casos.
+    /// </summary>
+    [JsonPropertyName("faturaFoiImportada")]
+    public bool? FaturaFoiImportada { get; }
 
     private DespesaFixaParaModelo(
         IdDespesaRecorrente id,
         DocumentoMascarado descricao,
         Reais valor,
         DiaOcorrenciaRecorrente diaOcorrencia,
-        DespesaParaModelo? despesaDoMes)
+        DespesaParaModelo? despesaDoMes,
+        bool? faturaFoiImportada)
     {
         Id = id.Value;
         Descricao = descricao.ConteudoOuVazio;
         Valor = valor;
         DiaOcorrencia = diaOcorrencia;
         DespesaDoMes = despesaDoMes;
+        FaturaFoiImportada = faturaFoiImportada;
     }
 
-    /// <param name="despesaDoMes">A despesa que a recorrente gerou no mês, ou nulo quando ainda não gerou.</param>
-    public static DespesaFixaParaModelo De(DespesaRecorrente recorrente, Despesa? despesaDoMes, MesReferencia mes)
+    /// <param name="despesaDoMes">A despesa da recorrente no mês, ou nulo quando ela não tem uma.</param>
+    /// <param name="faturaFoiImportada">Se a fatura da recorrente no crédito que vence no mês já foi importada.</param>
+    public static DespesaFixaParaModelo De(DespesaRecorrente recorrente, Despesa? despesaDoMes, bool faturaFoiImportada, MesReferencia mes)
     {
         return new DespesaFixaParaModelo(
             recorrente.Id,
             (DocumentoMascarado)recorrente.Descricao,
             recorrente.Valor,
             recorrente.DiaOcorrencia,
-            despesaDoMes is null ? null : DespesaParaModelo.De(despesaDoMes, mes));
+            despesaDoMes is null ? null : DespesaParaModelo.De(despesaDoMes, mes),
+            faturaFoiImportada && despesaDoMes is null ? true : null);
     }
 }
