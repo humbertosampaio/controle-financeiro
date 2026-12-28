@@ -1,10 +1,10 @@
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
@@ -79,9 +79,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
     /// <summary>Cadastra a recorrente no Pix, com a categoria Outros do usuário.</summary>
     private async Task<Guid> CadastrarNoPixAsync(Guid idUsuario, Guid idBeneficiario, CadastrarDespesaRecorrenteRequest requisicao)
     {
-        Guid idOutros = (await _api.ObterTodosAsync(db => db.Categorias))
-            .Single(c => c.IdUsuario == IdUsuario.From(idUsuario))
-            .Id.Value;
+        Guid idOutros = await _api.ObterIdCategoriaOutrosAsync(idUsuario);
 
         return await _api.CadastrarDespesaRecorrenteAsync(
             idUsuario,

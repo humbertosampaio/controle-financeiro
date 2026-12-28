@@ -148,6 +148,15 @@ public sealed class GeracaoDespesasDoMesLigacaoTests
     }
 
     [Theory, CreditoAutoData]
+    public void GerarParaMes_Quando_LigacaoDesfeita_Deve_DeixarSemCompra(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaAdiada compra = cenario.ComprarELigar(100m);
+        compra.DesfazerLigacaoRecorrente().Should().Succeed();
+
+        DeveDeixarSemCompra(cenario, compra);
+    }
+
+    [Theory, CreditoAutoData]
     public void GerarParaMes_Quando_DespesaAvulsaSemCobranca_Deve_DeixarSemCompra(CenarioLigacaoRecorrente cenario)
     {
         DespesaAdiada despesaAvulsa = cenario.Prever(100m);

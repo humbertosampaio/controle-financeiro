@@ -164,6 +164,20 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     }
 
     /// <summary>
+    /// Tira a recorrente e registra a ligação como desfeita, para a geração do mês não a refazer. O resto da despesa fica como
+    /// está, também na já paga pela fatura. Falha com <see cref="ErroDespesaNaoLigadaRecorrente"/> quando não há ligação vigente.
+    /// </summary>
+    public UnitResult<Erro> DesfazerLigacaoRecorrente()
+    {
+        if (LigacaoRecorrente != LigacaoRecorrente.Vigente)
+            return ErroDespesaNaoLigadaRecorrente.Instancia;
+
+        IdDespesaRecorrente = null;
+        LigacaoRecorrente = LigacaoRecorrente.Desfeita;
+        return UnitResult.Success<Erro>();
+    }
+
+    /// <summary>
     /// A ligada à recorrente fica fora da conciliação: a compra já a cobrou quando ela nasceu, e ninguém confirmou o vínculo.
     /// Desfazer o vínculo da compra não desfaz a ligação: a despesa volta a aguardar vínculo e continua fora, mesmo que o
     /// usuário confirme outro depois.
