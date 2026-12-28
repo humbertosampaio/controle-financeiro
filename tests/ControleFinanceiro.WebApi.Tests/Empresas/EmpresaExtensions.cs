@@ -77,6 +77,9 @@ internal static class EmpresaExtensions
             using HttpResponseMessage resposta = await api.RegistrarDevolucaoAporteAsync(transacao.IdUsuario.Value, transacao.Id.Value);
             resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
+
+        public Task<HttpResponseMessage> DesfazerDevolucaoAporteAsync(Guid idUsuario, Guid idTransacao) =>
+            api.Client.DeleteAsync(MontarRotaDevolucaoAporte(idUsuario, idTransacao));
     }
 
     private static Uri MontarRotaDevolucaoAporte(Guid idUsuario, Guid idTransacao) =>
