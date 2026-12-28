@@ -225,6 +225,7 @@ classDiagram
     FaturaCartaoAberta *-- FaturaCartao
     FaturaCartaoAberta *-- VencimentoFatura : o vencimento real
     FaturaCartao ..> TransacaoCartao : CalcularTotal
+    FaturaCartao ..> ImportacaoFatura : FoiImportadaNoMes
     CandidatoPagamentoFatura ..> TransacaoConta : IdSaida
     DespesaParcelada "1" *-- "*" ParcelaDespesa
     DespesaInteira *-- Pagamento

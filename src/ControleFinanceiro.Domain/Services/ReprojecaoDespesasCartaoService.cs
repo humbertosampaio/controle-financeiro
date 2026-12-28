@@ -77,7 +77,7 @@ public static class ReprojecaoDespesasCartaoService
             .Select(importacao => importacao.MesVencimento)
             .Distinct()
             .Select(mes => FaturaCartao.DoCartao(cartao.Id, cartoesUsuario, mes))
-            .Where(fatura => importacoesFaturas.Any(importacao => importacao.VencimentoImportado(fatura).HasValue))
+            .Where(fatura => fatura.FoiImportadaNoMes(importacoesFaturas))
             .Select(fatura => fatura.Vencimento.Mes)
             .ToHashSet();
     }

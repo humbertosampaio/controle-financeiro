@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.Extensions;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -7,7 +8,7 @@ namespace ControleFinanceiro.Domain.Cartoes;
 /// <summary>
 /// A fatura de um mês de vencimento: os cartões que saem nela, pela regra do <see cref="Cartao.EhDaMesmaFaturaQue"/>,
 /// como os finais do C6, o banco e o vencimento, que são os mesmos para todos eles. Existe também sem importação, com o
-/// vencimento projetado, e não traz lançamentos: quem os traz é a <see cref="Importacoes.FaturaOpenFinance"/>, lida da fonte.
+/// vencimento projetado, e não traz lançamentos: quem os traz é a <see cref="FaturaOpenFinance"/>, lida da fonte.
 /// </summary>
 public sealed class FaturaCartao : ValueObject
 {
@@ -63,6 +64,14 @@ public sealed class FaturaCartao : ValueObject
     }
 
     public bool Contem(IdCartao idCartao) => _cartoes.Contains(idCartao);
+
+    /// <summary>
+    /// Se alguma das <paramref name="importacoes"/> trouxe a fatura do mês de vencimento desta, por qualquer cartão dela, mesmo
+    /// com o vencimento noutro dia (<see cref="ImportacaoFatura.VencimentoImportado"/>). A pergunta sobre o vencimento exato é
+    /// a <see cref="ImportacaoFaturaExtensions.TrouxeramFatura"/>.
+    /// </summary>
+    public bool FoiImportadaNoMes(IEnumerable<ImportacaoFatura> importacoes) =>
+        importacoes.Any(importacao => importacao.VencimentoImportado(this).HasValue);
 
     /// <summary>
     /// O total da fatura nas <paramref name="transacoes"/>: a soma das que a compõem

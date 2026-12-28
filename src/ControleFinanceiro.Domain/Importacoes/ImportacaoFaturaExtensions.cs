@@ -8,7 +8,8 @@ public static class ImportacaoFaturaExtensions
     {
         /// <summary>
         /// Se alguma das importações trouxe a <paramref name="fatura"/> (<see cref="ImportacaoFatura.TrouxeFatura"/>), isto
-        /// é, se ela já foi importada.
+        /// é, se ela já foi importada com o vencimento exato. A pergunta que aceita outro dia do mês é a
+        /// <see cref="FaturaCartao.FoiImportadaNoMes"/>.
         /// </summary>
         public bool TrouxeramFatura(FaturaCartao fatura) => importacoes.Any(importacao => importacao.TrouxeFatura(fatura));
     }
