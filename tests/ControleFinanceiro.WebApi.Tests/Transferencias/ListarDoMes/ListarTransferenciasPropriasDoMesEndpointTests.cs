@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Transferencias.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
@@ -211,6 +212,31 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         await _api.DesfazerTransferenciaComSucessoAsync(transferencia);
 
         ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(transferencia.IdUsuario.Value, origem.Saida.Data);
+
+        corpo.TransferenciasProprias.Should().BeEmpty();
+        corpo.Candidatos.Should().BeEmpty();
+    }
+
+    // Sem a empresa, o par seria conclusivo, e o worker o gravaria.
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_SaidaParaEmpresaComNomeDoUsuario_Deve_NaoTrazerNemComoCandidato(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarEmpresaRequest empresa,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino)
+    {
+        LancamentoConta saidaComNome = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saidaEmpresa = saidaComNome.ComTextos(
+            (TextoObrigatorio)$"{saidaComNome.Descricao} {empresa.Cnpj}",
+            contraparte: null);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.CadastrarEmpresaAsync(idUsuario, empresa);
+        await _api.ResponderDuasConexoesAsync(
+            origem.ComSaida(saidaEmpresa),
+            destino.ComEntrada(saidaComNome.MontarEntradaTransferencia(diasDepois: 0)));
+        await _api.SincronizarEProcessarAsync(idUsuario);
+
+        ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(idUsuario, saidaEmpresa.Data);
 
         corpo.TransferenciasProprias.Should().BeEmpty();
         corpo.Candidatos.Should().BeEmpty();

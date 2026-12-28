@@ -1,5 +1,6 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -20,19 +21,22 @@ public sealed class CandidatosTransferenciaPropriaAppService
     private readonly ITransacaoContaRepository _transacaoContaRepository;
     private readonly IDespesaRepository _despesaRepository;
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
+    private readonly IEmpresaRepository _empresaRepository;
 
     public CandidatosTransferenciaPropriaAppService(
         IUsuarioAtual usuarioAtual,
         IUsuarioRepository usuarioRepository,
         ITransacaoContaRepository transacaoContaRepository,
         IDespesaRepository despesaRepository,
-        ITransferenciaPropriaRepository transferenciaPropriaRepository)
+        ITransferenciaPropriaRepository transferenciaPropriaRepository,
+        IEmpresaRepository empresaRepository)
     {
         _usuarioAtual = usuarioAtual;
         _usuarioRepository = usuarioRepository;
         _transacaoContaRepository = transacaoContaRepository;
         _despesaRepository = despesaRepository;
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
+        _empresaRepository = empresaRepository;
     }
 
     /// <summary>Todo par possível, conclusivo ou não.</summary>
@@ -46,6 +50,7 @@ public sealed class CandidatosTransferenciaPropriaAppService
         IdTransacao[] idsSaidas = transacoesConta.Where(t => t.EhSaida).Select(t => t.Id).ToArray();
         IReadOnlyList<Despesa> despesasPagas = await _despesaRepository.ListarPagasPorAsync(idsSaidas, ct);
         TransferenciasProprias transferencias = await _transferenciaPropriaRepository.ListarAsync(ct);
+        EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 
         Dictionary<IdTransacao, TransacaoConta> transacoesPorId = transacoesConta.ToDictionary(t => t.Id);
 
@@ -54,7 +59,8 @@ public sealed class CandidatosTransferenciaPropriaAppService
                 usuario.GetValueOrThrow(new InvalidOperationException("O usuário atual não existe.")),
                 transacoesConta,
                 despesasPagas,
-                transferencias)
+                transferencias,
+                empresasUsuario)
             .Select(candidato => new CandidatoTransferenciaPropriaDto(
                 candidato,
                 transacoesPorId[candidato.Par.IdSaida],

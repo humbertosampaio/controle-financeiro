@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -60,10 +61,16 @@ public sealed class CenarioTransferencia
     }
 
     public IReadOnlyList<CandidatoTransferenciaPropria> Apontar(params Despesa[] despesasPagas) =>
-        CandidatosTransferenciaPropriaService.Apontar(_usuario, _importadas, despesasPagas, Transferencias);
+        Apontar(despesasPagas, new EmpresasUsuario(_usuario.Id, empresas: []));
+
+    public IReadOnlyList<CandidatoTransferenciaPropria> Apontar(EmpresasUsuario empresasUsuario) =>
+        Apontar(despesasPagas: [], empresasUsuario);
 
     /// <summary>A transação já importada com o id, como uma ponta da transferência.</summary>
     public TransacaoConta ObterTransacao(IdTransacao idTransacao) => _importadas.Single(t => t.Id == idTransacao);
+
+    private IReadOnlyList<CandidatoTransferenciaPropria> Apontar(Despesa[] despesasPagas, EmpresasUsuario empresasUsuario) =>
+        CandidatosTransferenciaPropriaService.Apontar(_usuario, _importadas, despesasPagas, Transferencias, empresasUsuario);
 
     private static LancamentoConta MontarSaida(LancamentoConta linha) => linha.SemCategoria().ComoSaida();
 

@@ -86,7 +86,8 @@ internal sealed class VinculoDeTeste
                 _servidor.Usuario,
                 [(TransacaoConta)saida, (TransacaoConta)entrada],
                 despesasPagas: [],
-                transferencias))
+                transferencias,
+                new EmpresasUsuario(saida.IdUsuario, empresas: [])))
             .Single();
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(saida.IdUsuario);
