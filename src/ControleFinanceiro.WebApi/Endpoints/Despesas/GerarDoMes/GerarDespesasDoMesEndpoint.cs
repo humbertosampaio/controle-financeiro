@@ -9,7 +9,7 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 
 /// <summary>
-/// Gera as despesas do mês a partir das recorrentes do usuário. Só cria as que faltam: chamar de novo para o mesmo mês
+/// Gera as despesas do mês a partir das recorrentes do usuário vigentes nele. Só cria as que faltam: chamar de novo para o mesmo mês
 /// não duplica nada. Para a recorrente no crédito cuja fatura do mês já foi importada, não cria: liga a ela a despesa da única
 /// compra que pode ser a dela e conta as que o usuário precisa confirmar.
 /// </summary>

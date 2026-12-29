@@ -12,7 +12,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// todo mês, e cada despesa gerada é a desse padrão num mês de referência. Gera só as que faltam: a recorrente que
 /// já tem despesa no mês fica de fora, então gerar o mesmo mês de novo não duplica nada. A recorrente no crédito cuja fatura
 /// do mês já foi importada também não ganha despesa nova, porque a compra, se houve, já virou uma: o
-/// <see cref="LigacaoRecorrenteService"/> liga a que existe.
+/// <see cref="LigacaoRecorrenteService"/> liga a que existe. A recorrente que ainda não é vigente no mês fica de fora de tudo.
 /// </summary>
 public static class GeracaoDespesasDoMesService
 {
@@ -48,6 +48,7 @@ public static class GeracaoDespesasDoMesService
             .ToHashSet();
 
         ILookup<bool, DespesaRecorrente> recorrentesPorTerDespesa = recorrentes
+            .Where(recorrente => recorrente.EstaVigenteEm(mesReferencia))
             .ToLookup(recorrente => idsRecorrentesComDespesa.Contains(recorrente.Id));
         ILookup<bool, DespesaRecorrente> semDespesaPorFaturaImportada = recorrentesPorTerDespesa[false]
             .ToLookup(recorrente => TemFaturaImportada(recorrente, cartoesDoUsuario, importacoesFaturaMes, mesReferencia));

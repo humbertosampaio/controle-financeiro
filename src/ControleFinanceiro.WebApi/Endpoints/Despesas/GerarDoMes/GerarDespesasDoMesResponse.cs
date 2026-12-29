@@ -1,5 +1,6 @@
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 
+/// <summary>As contagens da geração. A recorrente que ainda não é vigente no mês não entra em nenhuma delas.</summary>
 /// <param name="Geradas">Quantas despesas a geração criou: uma por recorrente sem despesa no mês cuja fatura, no crédito, ainda não foi importada.</param>
 /// <param name="Ligadas">Quantas despesas que a fatura importada já tinha trazido foram ligadas à recorrente delas.</param>
 /// <param name="AConfirmar">

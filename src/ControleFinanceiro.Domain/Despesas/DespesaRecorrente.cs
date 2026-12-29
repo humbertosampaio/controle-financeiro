@@ -96,6 +96,9 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         MargemValor = margemValor;
     }
 
+    /// <summary>Se a recorrente já vale no mês de referência.</summary>
+    public bool EstaVigenteEm(MesReferencia mesReferencia) => MesInicio.Alcanca(mesReferencia);
+
     /// <summary>Se o valor de uma compra está dentro da margem em torno do valor da recorrente.</summary>
     public bool ValorEstaProximoDe(ReaisPositivo valorCompra) => MargemValor.Aceita(referencia: Valor, valorCompra);
 }
