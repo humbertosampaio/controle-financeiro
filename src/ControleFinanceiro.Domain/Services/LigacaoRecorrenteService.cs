@@ -41,7 +41,7 @@ public static class LigacaoRecorrenteService
         ILookup<MesReferencia, DespesaAdiada> adiadasPorMes = adiadas.ToLookup(despesa => despesa.MesReferencia);
 
         List<DespesaAdiada> ligadas = [];
-        foreach (MesReferencia mes in importacoesFaturas.Select(importacao => importacao.MesVencimento).Distinct())
+        foreach (MesReferencia mes in importacoesFaturas.ListarMesesVencimento())
         {
             DespesaAdiada[] adiadasDoMes = adiadasPorMes[mes].ToArray();
             DespesaRecorrente[] recorrentesSemDespesa = ListarRecorrentesSemDespesaNoMes(recorrentes, adiadasDoMes, mes)
