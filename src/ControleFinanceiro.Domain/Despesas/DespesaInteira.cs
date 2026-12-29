@@ -43,6 +43,19 @@ public abstract class DespesaInteira : Despesa
         Pagamento = pagamento;
     }
 
+    /// <summary>Leva à despesa a categoria da recorrente dela.</summary>
+    /// <remarks>
+    /// Interno porque só o <see cref="Services.AlteracaoCategoriaRecorrenteService"/> confere que a categoria é a da recorrente.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">Quando a despesa não é da recorrente: é bug de quem chama.</exception>
+    internal void AssumirCategoriaRecorrente(IdDespesaRecorrente idDespesaRecorrente, IdCategoriaDespesa idCategoria)
+    {
+        if (IdDespesaRecorrente != idDespesaRecorrente)
+            throw new InvalidOperationException("A despesa não é da recorrente.");
+
+        IdCategoria = idCategoria;
+    }
+
     public override Maybe<Pagamento> PagamentoDoMes(MesReferencia mesReferencia) =>
         MesReferencia == mesReferencia ? Pagamento : Maybe<Pagamento>.None;
 

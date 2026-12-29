@@ -50,5 +50,9 @@ public sealed class CadastrarDespesaRecorrenteValidator : Validator<CadastrarDes
 
         RuleFor(x => x.DiaOcorrencia)
             .MustBeValueObject(DiaOcorrenciaRecorrente.Criar);
+
+        RuleFor(x => x.Inicio)
+            .NotNull()
+            .SetValidator(new InicioRecorrenteDtoValidator());
     }
 }

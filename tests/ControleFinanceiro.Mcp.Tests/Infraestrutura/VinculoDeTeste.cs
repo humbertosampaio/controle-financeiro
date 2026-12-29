@@ -228,7 +228,8 @@ internal sealed class VinculoDeTeste
                 FormaPagamento.Pix,
                 fixture.Create<ReaisPositivo>(),
                 fixture.Create<MargemValor>(),
-                fixture.Create<DiaOcorrenciaRecorrente>())
+                fixture.Create<DiaOcorrenciaRecorrente>(),
+                fixture.Create<MesInicioRecorrente>())
             .Value;
         await dbContext.DespesasRecorrentes.AddAsync(recorrente);
         await dbContext.SaveChangesAsync();

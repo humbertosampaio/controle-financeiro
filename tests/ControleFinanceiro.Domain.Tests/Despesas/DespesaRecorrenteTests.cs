@@ -19,6 +19,20 @@ public sealed class DespesaRecorrenteTests
         sut.ValorEstaProximoDe((ReaisPositivo)125m).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineDomainAutoData(0)]
+    [InlineDomainAutoData(1)]
+    public void EstaVigenteEm_Quando_NoInicioOuDepois_Deve_SerVerdadeiro(int mesesDepoisInicio, DespesaRecorrente sut)
+    {
+        sut.EstaVigenteEm(sut.MesInicio.Value.Posterior(mesesDepoisInicio)).Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void EstaVigenteEm_Quando_MesAnteriorAoInicio_Deve_SerFalso(DespesaRecorrente sut)
+    {
+        sut.EstaVigenteEm(sut.MesInicio.Value.Anterior()).Should().BeFalse();
+    }
+
     /// <summary>A recorrente de 100, com margem de 20%.</summary>
     private sealed class Valor100Margem20AutoDataAttribute : DomainAutoDataAttribute
     {

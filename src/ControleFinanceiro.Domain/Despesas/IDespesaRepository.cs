@@ -12,6 +12,9 @@ public interface IDespesaRepository
 
     Task<IReadOnlyList<DespesaAdiada>> ListarAdiadasAsync(CancellationToken cancellationToken);
 
+    /// <summary>As despesas da recorrente em todos os meses, geradas por ela ou ligadas a ela.</summary>
+    Task<IReadOnlyList<DespesaInteira>> ListarDaRecorrenteAsync(IdDespesaRecorrente idDespesaRecorrente, CancellationToken cancellationToken);
+
     Task<Maybe<Despesa>> ObterAsync(IdDespesa idDespesa, CancellationToken cancellationToken);
 
     /// <summary>A despesa que a compra do cartão cobrou, a adiada ou a parcelada por uma das parcelas.</summary>

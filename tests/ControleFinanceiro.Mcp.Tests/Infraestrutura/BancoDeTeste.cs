@@ -155,7 +155,8 @@ internal sealed class BancoDeTeste
                 FormaPagamento.Pix,
                 fixture.Create<ReaisPositivo>(),
                 fixture.Create<MargemValor>(),
-                fixture.Create<DiaOcorrenciaRecorrente>())
+                fixture.Create<DiaOcorrenciaRecorrente>(),
+                fixture.Create<MesInicioRecorrente>())
             .Value);
     }
 
@@ -172,7 +173,8 @@ internal sealed class BancoDeTeste
                 cartao,
                 fixture.Create<ReaisPositivo>(),
                 fixture.Create<MargemValor>(),
-                fixture.Create<DiaOcorrenciaRecorrente>())
+                fixture.Create<DiaOcorrenciaRecorrente>(),
+                fixture.Create<MesInicioRecorrente>())
             .Value);
     }
 

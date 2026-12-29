@@ -1,16 +1,26 @@
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.AlterarRecorrente;
 
 /// <summary>
-/// Monta o <see cref="AlterarDespesaRecorrenteRequest"/> com uma <see cref="MargemValor"/> do fixture. Os ids ficam
-/// de fora: vêm da rota, que vence o corpo.
+/// Monta o <see cref="AlterarDespesaRecorrenteRequest"/> com a margem e o início de uma
+/// <see cref="DespesaRecorrente"/> do fixture. A categoria fica
+/// de fora: precisa existir no banco, e o caso que a troca a informa. Os outros ids vêm da rota, que vence o corpo.
 /// </summary>
 internal sealed class AlterarDespesaRecorrenteRequestCustomization : ICustomization
 {
     public void Customize(IFixture fixture)
     {
-        fixture.Register((MargemValor margemValor) => new AlterarDespesaRecorrenteRequest { MargemValor = margemValor });
+        fixture.Register((DespesaRecorrente despesaRecorrente) => new AlterarDespesaRecorrenteRequest
+        {
+            MargemValor = despesaRecorrente.MargemValor,
+            Inicio = new InicioRecorrenteDto
+            {
+                Ano = despesaRecorrente.MesInicio.Value.Ano,
+                Mes = despesaRecorrente.MesInicio.Value.Mes,
+            },
+        });
     }
 }

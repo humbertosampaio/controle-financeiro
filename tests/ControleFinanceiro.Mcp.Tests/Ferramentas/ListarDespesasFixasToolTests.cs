@@ -1,4 +1,5 @@
 using AutoFixture;
+using AutoFixture.Xunit2;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
@@ -84,6 +85,31 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
         resultado.Texto.Should().NotContain(recorrente.IdBeneficiario.Value.ToString())
             .And.NotContain(recorrente.IdCategoria.Value.ToString())
             .And.NotContain(recorrente.IdUsuario.Value.ToString());
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_RecorrenteNaoVigenteSemDespesaDoMes_Deve_NaoTrazerA([Frozen] MesInicioRecorrente mesInicio, Fixture fixture)
+    {
+        MesReferencia mesAnterior = mesInicio.Value.Anterior();
+        fixture.Inject(_servidor.Usuario.Id);
+        await _banco.GravarRecorrenteAsync(fixture);
+
+        DespesasFixasDoMesLidas lidas = await ListarAsync(mesAnterior);
+
+        lidas.DespesasFixas.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_RecorrenteNaoVigenteComDespesaDoMes_Deve_TrazerADespesa([Frozen] MesInicioRecorrente mesInicio, Fixture fixture)
+    {
+        MesReferencia mesAnterior = mesInicio.Value.Anterior();
+        fixture.Inject(_servidor.Usuario.Id);
+        DespesaRecorrente recorrente = await _banco.GravarRecorrenteAsync(fixture);
+        Despesa despesa = await _banco.GravarDespesaDoMesAsync(recorrente, mesAnterior);
+
+        DespesasFixasDoMesLidas lidas = await ListarAsync(mesAnterior);
+
+        lidas.DespesasFixas.Single().DespesaDoMes!.Id.Should().Be(despesa.Id.Value);
     }
 
     [Theory, DomainAutoData]

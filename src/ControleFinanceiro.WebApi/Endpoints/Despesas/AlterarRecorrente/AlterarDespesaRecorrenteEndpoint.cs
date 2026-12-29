@@ -1,21 +1,34 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 
-/// <summary>Altera uma despesa recorrente do usuário. Hoje, só a margem de valor pode mudar.</summary>
+/// <summary>
+/// Altera a margem de valor, a categoria e o mês de início de uma despesa recorrente do usuário, juntos ou sozinhos. A
+/// categoria que não é do usuário responde 422, e o início posterior a uma despesa já gravada, 409: nos dois casos, nada
+/// muda. As despesas já gravadas recebem a categoria nova depois, pelo worker.
+/// </summary>
 public sealed class AlterarDespesaRecorrenteEndpoint : Endpoint<AlterarDespesaRecorrenteRequest>
 {
     private readonly IDespesaRecorrenteRepository _despesaRecorrenteRepository;
+    private readonly IDespesaRepository _despesaRepository;
+    private readonly ICategoriaDespesaRepository _categoriaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public AlterarDespesaRecorrenteEndpoint(
         IDespesaRecorrenteRepository despesaRecorrenteRepository,
+        IDespesaRepository despesaRepository,
+        ICategoriaDespesaRepository categoriaRepository,
         IUnitOfWork unitOfWork)
     {
         _despesaRecorrenteRepository = despesaRecorrenteRepository;
+        _despesaRepository = despesaRepository;
+        _categoriaRepository = categoriaRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -36,9 +49,60 @@ public sealed class AlterarDespesaRecorrenteEndpoint : Endpoint<AlterarDespesaRe
             return;
         }
 
-        despesaRecorrente.Value.AlterarMargemValor((MargemValor)req.MargemValor!.Value);
+        Maybe<CategoriaDespesa> categoria = req.IdCategoria is Guid idCategoria
+            ? await _categoriaRepository.ObterAsync(IdCategoriaDespesa.From(idCategoria), ct)
+            : Maybe<CategoriaDespesa>.None;
+        if (req.IdCategoria is not null && categoria.HasNoValue)
+        {
+            AddError(r => r.IdCategoria, MensagensDespesaRecorrente.CategoriaNaoEncontrada);
+            await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
+            return;
+        }
+
+        if (req.Inicio is InicioRecorrenteDto inicio)
+        {
+            UnitResult<Erro> alteracao = await AlterarInicioAsync(despesaRecorrente.Value, (MesInicioRecorrente)(inicio.Mes, inicio.Ano), ct);
+            if (alteracao.IsFailure)
+            {
+                await EnviarErroAsync(alteracao.Error, ct);
+                return;
+            }
+        }
+
+        if (req.MargemValor is decimal margemValor)
+            despesaRecorrente.Value.AlterarMargemValor((MargemValor)margemValor);
+
+        if (categoria.HasValue)
+            AlteracaoCategoriaRecorrenteService.Alterar(despesaRecorrente.Value, categoria.Value);
+
         await _unitOfWork.CommitAsync(ct);
 
         await Send.NoContentAsync(ct);
+    }
+
+    private async Task<UnitResult<Erro>> AlterarInicioAsync(
+        DespesaRecorrente despesaRecorrente,
+        MesInicioRecorrente mesInicio,
+        CancellationToken ct)
+    {
+        IReadOnlyList<DespesaInteira> despesasGravadas = await _despesaRepository.ListarDaRecorrenteAsync(despesaRecorrente.Id, ct);
+
+        return AlteracaoInicioRecorrenteService.Alterar(despesaRecorrente, despesasGravadas, mesInicio);
+    }
+
+    private async Task EnviarErroAsync(Erro erro, CancellationToken ct)
+    {
+        switch (erro)
+        {
+            case ErroInicioPosteriorDespesaGravada:
+                AddError(r => r.Inicio!, erro.Descricao);
+                await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
+                break;
+
+            default:
+                throw erro.CriarExcecaoStatusNaoMapeado();
+        }
+
+        Logger.RegistrarErro(erro);
     }
 }

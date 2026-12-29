@@ -1,7 +1,7 @@
 namespace ControleFinanceiro.Domain.Despesas;
 
 /// <summary>
-/// A geração das despesas de um mês: o que foi feito de cada recorrente. Cada uma está num grupo só.
+/// A geração das despesas de um mês: o que foi feito de cada recorrente vigente no mês. Cada uma está num grupo só.
 /// </summary>
 /// <param name="Geradas">As despesas criadas, uma por recorrente, que quem chama grava.</param>
 /// <param name="Ligadas">As despesas que a fatura importada já tinha trazido e que foram ligadas à recorrente delas.</param>

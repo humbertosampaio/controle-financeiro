@@ -35,7 +35,7 @@ internal static class LigacaoRecorrenteService
         ParesUnicos<DespesaRecorrente, DespesaAdiada> paresSemDuvida = new(paresDentroDaMargem);
 
         foreach ((DespesaRecorrente recorrente, DespesaAdiada compra) in paresSemDuvida)
-            compra.LigarRecorrente(recorrente.Id);
+            compra.LigarRecorrente(recorrente.Id, recorrente.IdCategoria);
 
         return paresSemDuvida.Select(par => par.Segundo).ToArray();
     }

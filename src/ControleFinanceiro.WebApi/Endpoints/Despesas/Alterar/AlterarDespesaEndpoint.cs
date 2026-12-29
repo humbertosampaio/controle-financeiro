@@ -2,6 +2,7 @@ using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
@@ -9,7 +10,8 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.Alterar;
 
 /// <summary>
 /// Altera uma despesa do usuário, de qualquer tipo. Hoje, só a categoria pode mudar. Não deixa a despesa sem categoria:
-/// para deixar uma categoria de lado, usa-se a Outros.
+/// para deixar uma categoria de lado, usa-se a Outros. A despesa com recorrente responde 409: a categoria dela se troca na
+/// recorrente.
 /// </summary>
 public sealed class AlterarDespesaEndpoint : Endpoint<AlterarDespesaRequest>
 {
@@ -43,8 +45,30 @@ public sealed class AlterarDespesaEndpoint : Endpoint<AlterarDespesaRequest>
             return;
         }
 
-        AlteracaoCategoriaDespesaService.Alterar(despesa.Value, categoria.Value);
+        UnitResult<Erro> alteracao = AlteracaoCategoriaDespesaService.Alterar(despesa.Value, categoria.Value);
+        if (alteracao.IsFailure)
+        {
+            await EnviarErroAsync(alteracao.Error, ct);
+            return;
+        }
+
         await _unitOfWork.CommitAsync(ct);
         await Send.NoContentAsync(ct);
+    }
+
+    private async Task EnviarErroAsync(Erro erro, CancellationToken ct)
+    {
+        switch (erro)
+        {
+            case ErroCategoriaDefinidaRecorrente:
+                AddError(r => r.IdCategoria, erro.Descricao);
+                await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
+                break;
+
+            default:
+                throw erro.CriarExcecaoStatusNaoMapeado();
+        }
+
+        Logger.RegistrarErro(erro);
     }
 }

@@ -21,5 +21,6 @@ public sealed record class ListarDespesasRecorrentesResponse(
         Guid? IdCartao,
         decimal Valor,
         decimal MargemValor,
-        int DiaOcorrencia);
+        int DiaOcorrencia,
+        InicioRecorrenteDto Inicio);
 }

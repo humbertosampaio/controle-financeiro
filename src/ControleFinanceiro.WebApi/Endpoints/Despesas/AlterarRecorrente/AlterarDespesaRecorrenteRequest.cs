@@ -9,8 +9,16 @@ public sealed record class AlterarDespesaRecorrenteRequest
     public Guid IdDespesaRecorrente { get; init; }
 
     /// <summary>
-    /// A <see cref="Domain.Despesas.MargemValor"/> nova, em porcentagem do valor da recorrente, de 0 a 100. Obrigatória por
-    /// ser o único campo que a rota altera: sem ela, a requisição não muda nada.
+    /// A <see cref="Domain.Despesas.MargemValor"/> nova, em porcentagem do valor da recorrente, de 0 a 100. Sem ela, a
+    /// margem não muda.
     /// </summary>
     public decimal? MargemValor { get; init; }
+
+    /// <summary>
+    /// A categoria nova, que passa a valer para todas as despesas da recorrente. Sem ela, a categoria não muda.
+    /// </summary>
+    public Guid? IdCategoria { get; init; }
+
+    /// <summary>O início novo. Sem ele, o início não muda.</summary>
+    public InicioRecorrenteDto? Inicio { get; init; }
 }

@@ -1,6 +1,8 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared;
 using SaidaDeTeste = ControleFinanceiro.Domain.Tests.Services.VinculoTransacaoServiceTests.SaidaDeTeste;
@@ -13,10 +15,13 @@ namespace ControleFinanceiro.Domain.Tests.Services;
 public sealed class GeracaoDespesasDoMesLigacaoTests
 {
     [Theory, CreditoAutoData]
-    public void GerarParaMes_Quando_UmaCompraDentroDaMargem_Deve_LigarMantendoOsDadosDaCompra(CenarioLigacaoRecorrente cenario)
+    public void GerarParaMes_Quando_UmaCompraDentroDaMargem_Deve_LigarComACategoriaDaRecorrenteMantendoOResto(
+        CenarioLigacaoRecorrente cenario,
+        CategoriaDespesa categoriaAnterior)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
         DespesaAdiada compra = cenario.Comprar(120m);
+        AlteracaoCategoriaDespesaService.Alterar(compra, categoriaAnterior).Should().Succeed();
         cenario.TrocarCompra(compra);
         VinculoDesfeito[] vinculosDesfeitos = compra.VinculosDesfeitos.ToArray();
         TextoObrigatorio descricao = compra.Descricao;
@@ -31,9 +36,40 @@ public sealed class GeracaoDespesasDoMesLigacaoTests
         compra.Descricao.Should().Be(descricao);
         compra.Cobranca.Should().Be(cobranca);
         compra.Pagamento.Should().Be(pagamento);
-        compra.IdCategoria.Should().BeNull();
+        compra.IdCategoria.Should().Be(recorrente.IdCategoria);
         vinculosDesfeitos.Should().NotBeEmpty();
         compra.VinculosDesfeitos.Should().Equal(vinculosDesfeitos);
+    }
+
+    [Theory, CreditoAutoData]
+    public void GerarParaMes_Quando_InicioNoMesDoVencimento_Deve_LigarACompra(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaAdiada compra = cenario.Comprar(100m);
+        DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m, (MesInicioRecorrente)compra.MesReferencia);
+
+        GeracaoDespesasDoMes result = cenario.Gerar([recorrente], compra);
+
+        DeveTerSeparado(result, ligadas: [compra], aConfirmar: [], semCompra: []);
+    }
+
+    [Theory, CreditoAutoData]
+    public void GerarParaMes_Quando_InicioDepoisDoMesDoVencimento_Deve_DeixarACompraComoEstava(
+        CenarioLigacaoRecorrente cenario,
+        CategoriaDespesa categoriaCompra)
+    {
+        DespesaAdiada compra = cenario.Comprar(100m);
+        AlteracaoCategoriaDespesaService.Alterar(compra, categoriaCompra).Should().Succeed();
+        DespesaRecorrente recorrenteNaoVigente = cenario.CriarRecorrente(
+            valor: 100m,
+            margem: 0m,
+            (MesInicioRecorrente)compra.MesReferencia.Posterior());
+
+        GeracaoDespesasDoMes result = cenario.Gerar([recorrenteNaoVigente], compra);
+
+        DeveTerSeparado(result, ligadas: [], aConfirmar: [], semCompra: []);
+        compra.IdDespesaRecorrente.Should().BeNull();
+        compra.LigacaoRecorrente.Should().BeNull();
+        compra.IdCategoria.Should().Be(categoriaCompra.Id);
     }
 
     [Theory, CreditoAutoData]

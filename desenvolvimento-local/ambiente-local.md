@@ -106,7 +106,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
    docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD psql -U postgres -d controlefinanceiro -At -c 'SELECT count(*) FROM mensagens_outbox WHERE processada_em IS NULL'"
    ```
 
-7. **Geração dos meses de novo**: o bloco gera os meses guardados no passo 2 e mostra as contagens de cada um. A geração cria também a despesa da recorrente que você cadastrou depois de ter gerado aquele mês, e a da recorrente no crédito cuja fatura não voltou na sincronização: a contagem `geradas` acima de zero diz que isso aconteceu, e não há rota que apague a despesa. A ligação que você tinha desfeito se perde com a limpeza, e a geração a refaz: desfaça-a outra vez.
+7. **Geração dos meses de novo**: o bloco gera os meses guardados no passo 2 e mostra as contagens de cada um. A geração só alcança as recorrentes vigentes no mês, e não liga as compras das outras: antes de rodar o bloco, confira o mês de início de cada uma e corrija o que estiver errado pelo `PATCH /api/usuarios/{idUsuario}/despesas-recorrentes/{id}`. Ela cria também a despesa da recorrente que você cadastrou depois de ter gerado aquele mês, e a da recorrente no crédito cuja fatura não voltou na sincronização: a contagem `geradas` acima de zero diz que isso aconteceu, e não há rota que apague a despesa. A ligação que você tinha desfeito se perde com a limpeza, e a geração a refaz: desfaça-a outra vez.
 
    ```powershell
    $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value

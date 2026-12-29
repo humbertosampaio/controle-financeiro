@@ -7,7 +7,7 @@ namespace ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
 
 /// <summary>
 /// Testes de unidade, sem API nem banco: as regras que o validator acrescenta ao domínio, o cartão no crédito e só
-/// nele. Os demais campos só delegam aos value objects e aos ids, já testados no domínio; que cada regra está ligada ao
+/// nele, e o início obrigatório. Os demais campos só delegam aos value objects e aos ids, já testados no domínio; que cada regra está ligada ao
 /// campo certo, o teste de integração do endpoint confere.
 /// </summary>
 public sealed class CadastrarDespesaRecorrenteValidatorTests
@@ -88,5 +88,13 @@ public sealed class CadastrarDespesaRecorrenteValidatorTests
             requisicao with { FormaPagamento = formaPagamento });
 
         resultado.ShouldHaveValidationErrorFor(r => r.FormaPagamento);
+    }
+
+    [Theory, ApiAutoData]
+    public void Validate_Quando_InicioNulo_Deve_RetornarErroNoInicio(CadastrarDespesaRecorrenteRequest requisicao)
+    {
+        TestValidationResult<CadastrarDespesaRecorrenteRequest> resultado = _sut.TestValidate(requisicao with { Inicio = null! });
+
+        resultado.ShouldHaveValidationErrorFor(r => r.Inicio);
     }
 }

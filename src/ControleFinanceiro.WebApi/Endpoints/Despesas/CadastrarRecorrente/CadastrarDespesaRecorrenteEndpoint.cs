@@ -64,7 +64,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
             AddError(r => r.IdBeneficiario, "O beneficiário não está entre os do usuário");
 
         if (categoria.HasNoValue)
-            AddError(r => r.IdCategoria, "A categoria não está entre as do usuário");
+            AddError(r => r.IdCategoria, MensagensDespesaRecorrente.CategoriaNaoEncontrada);
 
         if (req.IdCartao is not null && cartao.HasNoValue)
             AddError(r => r.IdCartao, "O cartão não está entre os do usuário");
@@ -103,11 +103,12 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
         ReaisPositivo valor = (ReaisPositivo)req.Valor;
         MargemValor margemValor = (MargemValor)(req.MargemValor ?? _options.MargemValorPadrao!.Value);
         DiaOcorrenciaRecorrente diaOcorrencia = (DiaOcorrenciaRecorrente)req.DiaOcorrencia;
+        MesInicioRecorrente mesInicio = (MesInicioRecorrente)(req.Inicio.Mes, req.Inicio.Ano);
 
         if (cartao.TryGetValue(out Cartao? cartaoDoUsuario))
         {
             return DespesaRecorrenteFactory.CriarNoCredito(
-                idUsuario, recorrentesDoUsuario, beneficiario, descricao, categoria, cartaoDoUsuario, valor, margemValor, diaOcorrencia);
+                idUsuario, recorrentesDoUsuario, beneficiario, descricao, categoria, cartaoDoUsuario, valor, margemValor, diaOcorrencia, mesInicio);
         }
 
         return DespesaRecorrenteFactory.CriarSemCartao(
@@ -119,7 +120,8 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
             FormaPagamento.FromValue(req.FormaPagamento),
             valor,
             margemValor,
-            diaOcorrencia);
+            diaOcorrencia,
+            mesInicio);
     }
 
     private async Task EnviarErroAsync(Erro erro, CancellationToken ct)

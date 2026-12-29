@@ -29,6 +29,16 @@ internal sealed class DespesaRepository : IDespesaRepository
     public async Task<IReadOnlyList<DespesaAdiada>> ListarAdiadasAsync(CancellationToken cancellationToken) =>
         await _dbSet.OfType<DespesaAdiada>().ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DespesaInteira>> ListarDaRecorrenteAsync(
+        IdDespesaRecorrente idDespesaRecorrente,
+        CancellationToken cancellationToken)
+    {
+        return await _dbSet
+            .OfType<DespesaInteira>()
+            .Where(d => d.IdDespesaRecorrente == idDespesaRecorrente)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Maybe<Despesa>> ObterAsync(IdDespesa idDespesa, CancellationToken cancellationToken) =>
         await _dbSet.FindAsync([idDespesa], cancellationToken);
 

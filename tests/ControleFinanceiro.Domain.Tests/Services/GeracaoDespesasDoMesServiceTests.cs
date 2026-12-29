@@ -92,6 +92,43 @@ public sealed class GeracaoDespesasDoMesServiceTests
     }
 
     [Theory, DomainAutoData]
+    public void GerarParaMes_Quando_MesDeInicio_Deve_GerarADespesa(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] MesInicioRecorrente mesInicio,
+        Fixture fixture)
+    {
+        fixture.Inject(FormaPagamento.Pix);
+        DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
+
+        Result<GeracaoDespesasDoMes> result = GeracaoDespesasDoMesService.GerarParaMes(
+            idUsuario, [recorrente], cartoesDoUsuario: new CartoesUsuario(idUsuario, cartoes: []), despesasDoMes: [], importacoesFaturaMes: [], mesInicio);
+
+        result.Should().Succeed()
+            .Which.Geradas.Should().ContainSingle()
+            .Which.IdDespesaRecorrente.Should().Be(recorrente.Id);
+    }
+
+    [Theory, DomainAutoData]
+    public void GerarParaMes_Quando_RecorrenteNaoVigente_Deve_DeixarDeForaDeTodosOsGrupos(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] MesInicioRecorrente mesInicio,
+        Fixture fixture)
+    {
+        fixture.Inject(FormaPagamento.Pix);
+        DespesaRecorrente recorrenteNaoVigente = fixture.Create<DespesaRecorrente>();
+
+        Result<GeracaoDespesasDoMes> result = GeracaoDespesasDoMesService.GerarParaMes(
+            idUsuario, [recorrenteNaoVigente], cartoesDoUsuario: new CartoesUsuario(idUsuario, cartoes: []), despesasDoMes: [], importacoesFaturaMes: [], mesInicio.Value.Anterior());
+
+        GeracaoDespesasDoMes geracao = result.Should().Succeed().Subject;
+        geracao.Geradas.Should().BeEmpty();
+        geracao.Ligadas.Should().BeEmpty();
+        geracao.AConfirmar.Should().BeEmpty();
+        geracao.SemCompra.Should().BeEmpty();
+        geracao.JaComDespesa.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
     public void GerarParaMes_Quando_SemDespesasRecorrentes_Deve_RetornarListaVazia(
         IdUsuario idUsuario,
         MesReferencia mesReferencia)

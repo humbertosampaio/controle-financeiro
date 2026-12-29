@@ -21,6 +21,9 @@ internal sealed class DespesaRecorrenteConfiguration : IEntityTypeConfiguration<
             tabela.HasCheckConstraint("CK_despesas_recorrentes_margem_valor", "margem_valor BETWEEN 0 AND 100");
             tabela.HasCheckConstraint("CK_despesas_recorrentes_dia_ocorrencia", "dia_ocorrencia BETWEEN 1 AND 28");
             tabela.HasCheckConstraint(
+                "CK_despesas_recorrentes_mes_inicio",
+                "mes_inicio >= DATE '1970-01-01' AND mes_inicio = date_trunc('month', mes_inicio::timestamp)::date");
+            tabela.HasCheckConstraint(
                 "CK_despesas_recorrentes_cartao",
                 $"(forma_pagamento = {FormaPagamento.Credito.Value}) = (id_cartao IS NOT NULL)");
         });
@@ -81,5 +84,9 @@ internal sealed class DespesaRecorrenteConfiguration : IEntityTypeConfiguration<
         entity.Property(d => d.DiaOcorrencia)
             .HasColumnName("dia_ocorrencia")
             .HasConversion(dia => dia.Value, valor => (DiaOcorrenciaRecorrente)valor);
+
+        entity.Property(d => d.MesInicio)
+            .HasColumnName("mes_inicio")
+            .HasConversion(inicio => inicio.Value.Inicio, data => (MesInicioRecorrente)data);
     }
 }

@@ -27,10 +27,11 @@ public sealed class DespesaRecorrenteFactoryTests
         Cartao cartao,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         Result<DespesaRecorrente, Erro> result = DespesaRecorrenteFactory.CriarNoCredito(
-            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, cartao, valor, margemValor, diaOcorrencia);
+            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, cartao, valor, margemValor, diaOcorrencia, mesInicio);
 
         DespesaRecorrente despesa = result.Should().Succeed().Subject;
         despesa.IdUsuario.Should().Be(idUsuario);
@@ -42,6 +43,7 @@ public sealed class DespesaRecorrenteFactoryTests
         despesa.Valor.Should().Be(valor);
         despesa.MargemValor.Should().Be(margemValor);
         despesa.DiaOcorrencia.Should().Be(diaOcorrencia);
+        despesa.MesInicio.Should().Be(mesInicio);
     }
 
     [Theory]
@@ -55,12 +57,13 @@ public sealed class DespesaRecorrenteFactoryTests
         CategoriaDespesa categoria,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         FormaPagamento formaPagamento = FormaPagamento.FromValue(valorFormaPagamento);
 
         Result<DespesaRecorrente, Erro> result = DespesaRecorrenteFactory.CriarSemCartao(
-            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, formaPagamento, valor, margemValor, diaOcorrencia);
+            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, formaPagamento, valor, margemValor, diaOcorrencia, mesInicio);
 
         DespesaRecorrente despesa = result.Should().Succeed().Subject;
         despesa.IdUsuario.Should().Be(idUsuario);
@@ -76,10 +79,11 @@ public sealed class DespesaRecorrenteFactoryTests
         CategoriaDespesa categoria,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         Action act = () => DespesaRecorrenteFactory.CriarSemCartao(
-            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, FormaPagamento.Credito, valor, margemValor, diaOcorrencia);
+            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, FormaPagamento.Credito, valor, margemValor, diaOcorrencia, mesInicio);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("formaPagamento");
     }
@@ -93,10 +97,11 @@ public sealed class DespesaRecorrenteFactoryTests
         CategoriaDespesa categoria,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         Action act = () => DespesaRecorrenteFactory.CriarNoCredito(
-            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, cartaoDeOutroUsuario, valor, margemValor, diaOcorrencia);
+            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, cartaoDeOutroUsuario, valor, margemValor, diaOcorrencia, mesInicio);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartao");
     }
@@ -109,10 +114,11 @@ public sealed class DespesaRecorrenteFactoryTests
         CategoriaDespesa categoria,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         Action act = () => DespesaRecorrenteFactory.CriarSemCartao(
-            idUsuario, recorrentesDoUsuario: [], beneficiarioDeOutroUsuario, descricao, categoria, FormaPagamento.Pix, valor, margemValor, diaOcorrencia);
+            idUsuario, recorrentesDoUsuario: [], beneficiarioDeOutroUsuario, descricao, categoria, FormaPagamento.Pix, valor, margemValor, diaOcorrencia, mesInicio);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiario");
     }
@@ -125,10 +131,11 @@ public sealed class DespesaRecorrenteFactoryTests
         TextoObrigatorio descricao,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         Action act = () => DespesaRecorrenteFactory.CriarSemCartao(
-            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoriaDeOutroUsuario, FormaPagamento.Pix, valor, margemValor, diaOcorrencia);
+            idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoriaDeOutroUsuario, FormaPagamento.Pix, valor, margemValor, diaOcorrencia, mesInicio);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoria");
     }
@@ -142,10 +149,11 @@ public sealed class DespesaRecorrenteFactoryTests
         CategoriaDespesa categoria,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         Action act = () => DespesaRecorrenteFactory.CriarSemCartao(
-            idUsuario, [recorrenteDeOutroUsuario], beneficiario, descricao, categoria, FormaPagamento.Pix, valor, margemValor, diaOcorrencia);
+            idUsuario, [recorrenteDeOutroUsuario], beneficiario, descricao, categoria, FormaPagamento.Pix, valor, margemValor, diaOcorrencia, mesInicio);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("recorrentesDoUsuario");
     }
@@ -157,14 +165,15 @@ public sealed class DespesaRecorrenteFactoryTests
         CategoriaDespesa categoria,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         DespesaRecorrente existente = DespesaRecorrenteFactory
-            .CriarSemCartao(idUsuario, recorrentesDoUsuario: [], beneficiario, (TextoObrigatorio)"Condomínio", categoria, FormaPagamento.Boleto, valor, margemValor, diaOcorrencia)
+            .CriarSemCartao(idUsuario, recorrentesDoUsuario: [], beneficiario, (TextoObrigatorio)"Condomínio", categoria, FormaPagamento.Boleto, valor, margemValor, diaOcorrencia, mesInicio)
             .Value;
 
         Result<DespesaRecorrente, Erro> result = DespesaRecorrenteFactory.CriarSemCartao(
-            idUsuario, [existente], beneficiario, (TextoObrigatorio)"  condominio ", categoria, FormaPagamento.Pix, valor, margemValor, diaOcorrencia);
+            idUsuario, [existente], beneficiario, (TextoObrigatorio)"  condominio ", categoria, FormaPagamento.Pix, valor, margemValor, diaOcorrencia, mesInicio);
 
         result.Should().Fail()
             .Which.Should().BeOfType<ErroDespesaRecorrenteJaCadastrada>()
@@ -178,14 +187,15 @@ public sealed class DespesaRecorrenteFactoryTests
         CategoriaDespesa categoria,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         DespesaRecorrente existente = DespesaRecorrenteFactory
-            .CriarSemCartao(idUsuario, recorrentesDoUsuario: [], beneficiario, (TextoObrigatorio)"Condomínio", categoria, FormaPagamento.Boleto, valor, margemValor, diaOcorrencia)
+            .CriarSemCartao(idUsuario, recorrentesDoUsuario: [], beneficiario, (TextoObrigatorio)"Condomínio", categoria, FormaPagamento.Boleto, valor, margemValor, diaOcorrencia, mesInicio)
             .Value;
 
         Result<DespesaRecorrente, Erro> result = DespesaRecorrenteFactory.CriarSemCartao(
-            idUsuario, [existente], beneficiario, (TextoObrigatorio)"Fundo de reserva", categoria, FormaPagamento.Boleto, valor, margemValor, diaOcorrencia);
+            idUsuario, [existente], beneficiario, (TextoObrigatorio)"Fundo de reserva", categoria, FormaPagamento.Boleto, valor, margemValor, diaOcorrencia, mesInicio);
 
         result.Should().Succeed();
     }
@@ -199,10 +209,11 @@ public sealed class DespesaRecorrenteFactoryTests
         Cartao cartao,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         Result<DespesaRecorrente, Erro> result = DespesaRecorrenteFactory.CriarNoCredito(
-            idUsuario, [existente], outroBeneficiario, existente.Descricao, categoria, cartao, valor, margemValor, diaOcorrencia);
+            idUsuario, [existente], outroBeneficiario, existente.Descricao, categoria, cartao, valor, margemValor, diaOcorrencia, mesInicio);
 
         result.Should().Succeed();
     }
