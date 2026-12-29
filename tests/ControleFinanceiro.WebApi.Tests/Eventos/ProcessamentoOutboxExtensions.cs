@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
@@ -24,6 +25,18 @@ internal static class ProcessamentoOutboxExtensions
                     .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
             }
             while (processamento.IsSuccess && processamento.Value);
+        }
+
+        /// <summary>
+        /// Confere que as despesas gravadas são as <paramref name="esperadas"/>, campo a campo: sem isso, as entidades se
+        /// comparariam só pelo id.
+        /// </summary>
+        public async Task DeveManterDespesasAsync(IEnumerable<Despesa> esperadas)
+        {
+            (await api.ObterTodosAsync(db => db.Despesas)).Should().BeEquivalentTo(esperadas, opcoes => opcoes
+                .RespectingRuntimeTypes()
+                .ComparingByMembers<Despesa>()
+                .ComparingByMembers<ParcelaDespesa>());
         }
     }
 }

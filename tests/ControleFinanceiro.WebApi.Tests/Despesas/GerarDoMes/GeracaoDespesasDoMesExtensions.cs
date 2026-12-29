@@ -1,3 +1,5 @@
+using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
@@ -32,9 +34,20 @@ internal static class GeracaoDespesasDoMesExtensions
         }
 
         /// <summary>A recorrente no crédito do beneficiário e do cartão da compra, com margem de 20%.</summary>
-        public async Task<Guid> CadastrarRecorrenteDaCompraAsync(
+        public Task<Guid> CadastrarRecorrenteDaCompraAsync(
             Guid idUsuario,
             DespesaAdiada compra,
+            CadastrarDespesaRecorrenteRequest recorrente,
+            decimal valor)
+        {
+            return api.CadastrarRecorrenteNoCreditoAsync(idUsuario, compra.IdBeneficiario, compra.IdCartao, recorrente, valor);
+        }
+
+        /// <summary>A recorrente no crédito da categoria Outros, com margem de 20%.</summary>
+        public async Task<Guid> CadastrarRecorrenteNoCreditoAsync(
+            Guid idUsuario,
+            IdBeneficiario idBeneficiario,
+            IdCartao idCartao,
             CadastrarDespesaRecorrenteRequest recorrente,
             decimal valor)
         {
@@ -42,10 +55,10 @@ internal static class GeracaoDespesasDoMesExtensions
 
             return await api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with
             {
-                IdBeneficiario = compra.IdBeneficiario.Value,
+                IdBeneficiario = idBeneficiario.Value,
                 IdCategoria = idOutros,
                 FormaPagamento = FormaPagamento.Credito,
-                IdCartao = compra.IdCartao.Value,
+                IdCartao = idCartao.Value,
                 Valor = valor,
                 MargemValor = 20m,
             });
