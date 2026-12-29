@@ -61,8 +61,19 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
         IdDespesaRecorrente = idDespesaRecorrente;
     }
 
-    /// <summary>Interno porque só o <see cref="Services.AlteracaoCategoriaDespesaService"/> confere de quem é a categoria.</summary>
-    internal void AlterarCategoria(IdCategoriaDespesa idCategoria) => IdCategoria = idCategoria;
+    /// <summary>
+    /// Troca a categoria só desta despesa. Falha com <see cref="ErroCategoriaDefinidaRecorrente"/> quando ela é de uma
+    /// recorrente.
+    /// </summary>
+    /// <remarks>Interno porque só o <see cref="Services.AlteracaoCategoriaDespesaService"/> confere de quem é a categoria.</remarks>
+    internal UnitResult<Erro> AlterarCategoria(IdCategoriaDespesa idCategoria)
+    {
+        if (IdDespesaRecorrente is not null)
+            return ErroCategoriaDefinidaRecorrente.Instancia;
+
+        IdCategoria = idCategoria;
+        return UnitResult.Success<Erro>();
+    }
 
     /// <summary>O pagamento que cai no mês de referência, ou nada quando a despesa não tem pagamento nele.</summary>
     public abstract Maybe<Pagamento> PagamentoDoMes(MesReferencia mesReferencia);

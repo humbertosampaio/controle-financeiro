@@ -57,7 +57,9 @@ public sealed class CenarioLigacaoRecorrente
         _cenarioEstorno = cenarioEstorno;
     }
 
-    public DespesaRecorrente CriarRecorrente(decimal valor, decimal margem)
+    public DespesaRecorrente CriarRecorrente(decimal valor, decimal margem) => CriarRecorrente(valor, margem, _mesInicio);
+
+    public DespesaRecorrente CriarRecorrente(decimal valor, decimal margem, MesInicioRecorrente mesInicio)
     {
         return DespesaRecorrenteFactory
             .CriarNoCredito(
@@ -70,7 +72,7 @@ public sealed class CenarioLigacaoRecorrente
                 (ReaisPositivo)valor,
                 (MargemValor)margem,
                 _diaOcorrencia,
-                _mesInicio)
+                mesInicio)
             .Value;
     }
 

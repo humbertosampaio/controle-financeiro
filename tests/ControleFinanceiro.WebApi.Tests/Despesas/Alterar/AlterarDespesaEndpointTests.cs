@@ -7,6 +7,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
@@ -29,7 +30,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Patch_Quando_DespesaGeradaPorRecorrente_Deve_TrocarACategoria(
+    public async Task Patch_Quando_DespesaGeradaPorRecorrente_Deve_RetornarConflitoSemAlterar(
         CadastrarUsuarioRequest cadastro,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarLoteCategoriasRequest categorias,
@@ -38,22 +39,14 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         AlterarDespesaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        IReadOnlyList<Guid> idsBeneficiarios = await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
-        Guid idOutros = (await _api.ObterTodosAsync(db => db.Categorias)).Single().Id.Value;
-        await _api.CadastrarDespesaRecorrenteAsync(
-            idUsuario,
-            recorrente with { IdBeneficiario = idsBeneficiarios[0], IdCategoria = idOutros, FormaPagamento = FormaPagamento.Pix, IdCartao = null });
-        using HttpResponseMessage gerada = await _api.Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas/geracoes", UriKind.Relative),
-            geracao);
-        gerada.StatusCode.Should().Be(HttpStatusCode.OK);
-        Despesa despesa = (await _api.ObterTodosAsync(db => db.Despesas)).Single();
+        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
         using HttpResponseMessage resposta = await AlterarAsync(idUsuario, despesa.Id.Value, requisicao with { IdCategoria = idCategoria });
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await _api.ObterTodosAsync(db => db.Despesas)).Single().IdCategoria.Should().Be(IdCategoriaDespesa.From(idCategoria));
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("idCategoria");
+        (await _api.ObterTodosAsync(db => db.Despesas)).Single().IdCategoria.Should().Be(despesa.IdCategoria);
     }
 
     [Theory, ApiAutoData]
