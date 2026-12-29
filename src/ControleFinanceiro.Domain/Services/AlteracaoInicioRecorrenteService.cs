@@ -1,7 +1,6 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Services;
 
@@ -20,10 +19,7 @@ public static class AlteracaoInicioRecorrenteService
         IReadOnlyCollection<DespesaInteira> despesasGravadas,
         MesInicioRecorrente mesInicio)
     {
-        despesasGravadas.ConferirDono(recorrente.IdUsuario, nameof(despesasGravadas));
-
-        if (despesasGravadas.Any(despesa => despesa.IdDespesaRecorrente != recorrente.Id))
-            throw new ArgumentException("A lista traz uma despesa que não é da recorrente.", nameof(despesasGravadas));
+        despesasGravadas.ConferirRecorrente(recorrente, nameof(despesasGravadas));
 
         if (recorrente.MesInicio == mesInicio)
             return UnitResult.Success<Erro>();

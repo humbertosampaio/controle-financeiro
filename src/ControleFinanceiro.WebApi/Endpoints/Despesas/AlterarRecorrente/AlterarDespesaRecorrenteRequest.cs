@@ -14,6 +14,11 @@ public sealed record class AlterarDespesaRecorrenteRequest
     /// </summary>
     public decimal? MargemValor { get; init; }
 
+    /// <summary>
+    /// A categoria nova, que passa a valer para todas as despesas da recorrente. Sem ela, a categoria não muda.
+    /// </summary>
+    public Guid? IdCategoria { get; init; }
+
     /// <summary>O início novo. Sem ele, o início não muda.</summary>
     public InicioRecorrenteDto? Inicio { get; init; }
 }

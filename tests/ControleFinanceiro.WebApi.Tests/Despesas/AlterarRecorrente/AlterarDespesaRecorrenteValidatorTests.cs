@@ -5,7 +5,7 @@ using FluentValidation.TestHelper;
 namespace ControleFinanceiro.WebApi.Tests.Despesas.AlterarRecorrente;
 
 /// <summary>
-/// Testes de unidade, sem API nem banco: a margem e o início podem vir sozinhos, e um deles é obrigatório. O resto
+/// Testes de unidade, sem API nem banco: a margem, a categoria e o início podem vir sozinhos, e um deles é obrigatório. O resto
 /// delega aos value objects e aos ids, já testados no domínio.
 /// </summary>
 public sealed class AlterarDespesaRecorrenteValidatorTests
@@ -17,6 +17,15 @@ public sealed class AlterarDespesaRecorrenteValidatorTests
     {
         TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
             requisicao with { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente, Inicio = null });
+
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory, ApiAutoData]
+    public void Validate_Quando_ApenasCategoria_Deve_Passar(Guid idUsuario, Guid idRecorrente, Guid idCategoria)
+    {
+        TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
+            new AlterarDespesaRecorrenteRequest { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente, IdCategoria = idCategoria });
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }

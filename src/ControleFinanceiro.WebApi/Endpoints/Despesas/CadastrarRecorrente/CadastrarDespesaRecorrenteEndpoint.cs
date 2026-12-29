@@ -64,7 +64,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
             AddError(r => r.IdBeneficiario, "O beneficiário não está entre os do usuário");
 
         if (categoria.HasNoValue)
-            AddError(r => r.IdCategoria, "A categoria não está entre as do usuário");
+            AddError(r => r.IdCategoria, MensagensDespesaRecorrente.CategoriaNaoEncontrada);
 
         if (req.IdCartao is not null && cartao.HasNoValue)
             AddError(r => r.IdCartao, "O cartão não está entre os do usuário");

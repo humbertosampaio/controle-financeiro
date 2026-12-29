@@ -6,7 +6,8 @@ namespace ControleFinanceiro.WebApi.Tests.Despesas.AlterarRecorrente;
 
 /// <summary>
 /// Monta o <see cref="AlterarDespesaRecorrenteRequest"/> com a margem e o início de uma
-/// <see cref="DespesaRecorrente"/> do fixture. Os ids ficam de fora: vêm da rota, que vence o corpo.
+/// <see cref="DespesaRecorrente"/> do fixture. A categoria fica
+/// de fora: precisa existir no banco, e o caso que a troca a informa. Os outros ids vêm da rota, que vence o corpo.
 /// </summary>
 internal sealed class AlterarDespesaRecorrenteRequestCustomization : ICustomization
 {

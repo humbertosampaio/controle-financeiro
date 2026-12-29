@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
+using ControleFinanceiro.Domain.Despesas.Eventos;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
@@ -103,6 +104,17 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     internal void AlterarMesInicio(MesInicioRecorrente mesInicio)
     {
         MesInicio = mesInicio;
+    }
+
+    /// <remarks>
+    /// Interno pois a categoria precisa ser do usuário; só o <see cref="Services.AlteracaoCategoriaRecorrenteService"/>, que
+    /// recebe a instância, confere isso. Registra o <see cref="CategoriaRecorrenteAlteradaEvent"/>, para as despesas já gravadas
+    /// receberem a categoria, mesmo que ela seja a atual: informá-la de novo repara a despesa que ficou com outra.
+    /// </remarks>
+    internal void AlterarCategoria(IdCategoriaDespesa idCategoria)
+    {
+        IdCategoria = idCategoria;
+        RegistrarEvento(new CategoriaRecorrenteAlteradaEvent(IdUsuario, Id));
     }
 
     /// <summary>Se a recorrente já vale no mês de referência.</summary>

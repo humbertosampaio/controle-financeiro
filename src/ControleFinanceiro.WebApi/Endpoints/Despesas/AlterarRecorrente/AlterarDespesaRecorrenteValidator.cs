@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Validation;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
@@ -20,12 +21,15 @@ public sealed class AlterarDespesaRecorrenteValidator : Validator<AlterarDespesa
             .MustBeId(IdDespesaRecorrente.TryFrom);
 
         RuleFor(x => x)
-            .Must(x => x.MargemValor is not null || x.Inicio is not null)
-            .WithMessage("Informe a margem de valor ou o início da despesa recorrente")
+            .Must(x => x.MargemValor is not null || x.IdCategoria is not null || x.Inicio is not null)
+            .WithMessage("Informe a margem de valor, a categoria ou o início da despesa recorrente")
             .OverridePropertyName(CampoErrosGerais);
 
         RuleFor(x => x.MargemValor)
             .MustBeValueObject(MargemValor.Criar);
+
+        RuleFor(x => x.IdCategoria)
+            .MustBeId(IdCategoriaDespesa.TryFrom);
 
         RuleFor(x => x.Inicio)
             .SetValidator(new InicioRecorrenteDtoValidator()!);
