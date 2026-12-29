@@ -1,4 +1,3 @@
-using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
@@ -16,7 +15,6 @@ using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
-using System.Text.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
@@ -159,7 +157,7 @@ public sealed class ConciliacaoFaturaTests : IAsyncLifetime
         await ImportarDepoisDaRecorrenteAsync(idUsuario, fatura, fatura.Completa(), recorrente);
         List<Despesa> conciliadas = await _api.ObterTodosAsync(db => db.Despesas);
 
-        await TratarDeNovoAsync();
+        await _api.TratarDeNovoAsync<FaturaCartaoImportadaEvent>();
 
         await _api.DeveManterDespesasAsync(conciliadas);
     }
@@ -205,21 +203,6 @@ public sealed class ConciliacaoFaturaTests : IAsyncLifetime
             cartaoFisico.Id,
             recorrente,
             valor: cenario.CompraAVista.Valor * -1);
-    }
-
-    /// <summary>Entrega de novo ao tratador cada evento de fatura gravado, como numa mensagem tratada duas vezes.</summary>
-    private async Task TratarDeNovoAsync()
-    {
-        List<MensagemOutbox> mensagens = await _api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "fatura-cartao-importada"));
-        mensagens.Should().NotBeEmpty();
-        foreach (MensagemOutbox mensagem in mensagens)
-        {
-            await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
-            await escopo.ServiceProvider
-                .GetRequiredService<IEventDispatcher>()
-                .DispatchAsync(JsonSerializer.Deserialize<FaturaCartaoImportadaEvent>(mensagem.Conteudo)!, CancellationToken.None);
-            await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().CommitAsync(CancellationToken.None);
-        }
     }
 
     /// <summary>

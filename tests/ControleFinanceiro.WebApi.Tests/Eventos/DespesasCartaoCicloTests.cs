@@ -1,10 +1,8 @@
-using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Cartoes.Eventos;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
-using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
@@ -17,9 +15,7 @@ using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
-using Microsoft.Extensions.DependencyInjection;
 using System.Net;
-using System.Text.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
@@ -99,7 +95,7 @@ public sealed class DespesasCartaoCicloTests : IAsyncLifetime
         await _api.ProcessarOutboxAsync();
         List<Despesa> reprojetadas = await _api.ObterTodosAsync(db => db.Despesas);
 
-        await TratarDeNovoAsync();
+        await _api.TratarDeNovoAsync<CicloFaturaCartaoAlteradoEvent>();
 
         await _api.DeveManterDespesasAsync(reprojetadas);
     }
@@ -180,19 +176,5 @@ public sealed class DespesasCartaoCicloTests : IAsyncLifetime
             new Uri($"/api/usuarios/{idUsuario}/despesas/geracoes", UriKind.Relative),
             geracao);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    /// <summary>Entrega de novo ao tratador cada evento de ciclo gravado, como numa mensagem tratada duas vezes.</summary>
-    private async Task TratarDeNovoAsync()
-    {
-        List<MensagemOutbox> mensagens = await _api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "ciclo-fatura-cartao-alterado"));
-        foreach (MensagemOutbox mensagem in mensagens)
-        {
-            await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
-            await escopo.ServiceProvider
-                .GetRequiredService<IEventDispatcher>()
-                .DispatchAsync(JsonSerializer.Deserialize<CicloFaturaCartaoAlteradoEvent>(mensagem.Conteudo)!, CancellationToken.None);
-            await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().CommitAsync(CancellationToken.None);
-        }
     }
 }

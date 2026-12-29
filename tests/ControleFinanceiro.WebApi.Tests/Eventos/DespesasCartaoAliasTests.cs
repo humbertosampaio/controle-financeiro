@@ -1,4 +1,3 @@
-using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Beneficiarios.Eventos;
 using ControleFinanceiro.Domain.Cartoes;
@@ -10,7 +9,6 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Infrastructure.Persistence;
-using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
@@ -26,8 +24,6 @@ using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Transferencias;
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using System.Text.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
@@ -102,7 +98,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ProcessarOutboxAsync();
         List<Despesa> criadas = await _api.ObterTodosAsync(db => db.Despesas);
 
-        await TratarDeNovoAsync();
+        await _api.TratarDeNovoAsync<AliasBeneficiarioAdicionadoEvent>();
 
         await _api.DeveManterDespesasAsync(criadas);
     }
@@ -259,9 +255,9 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte(outroTexto));
         await CadastrarAliasAsync(idUsuario, fatura.CompraParcelada);
         await AtribuirAliasBeneficiarioCompraParceladaAsync(idUsuario, fatura, outroTexto);
-        AliasBeneficiarioAdicionadoEvent eventoOutroTexto = (await ListarEventosAliasAsync()).Single(e => e.TextoAlias == outroTexto);
+        AliasBeneficiarioAdicionadoEvent eventoOutroTexto = (await _api.ListarEventosAsync<AliasBeneficiarioAdicionadoEvent>()).Single(e => e.TextoAlias == outroTexto);
 
-        await TratarAsync(eventoOutroTexto);
+        await _api.TratarAsync(eventoOutroTexto);
 
         Pagamento pagamento = (await _api.ObterParceladasAsync()).Single().Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).Pagamento;
         pagamento.Status.Should().Be(StatusPagamento.Pago);
@@ -436,28 +432,5 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         {
             Itens = [new ItemBeneficiarioDto { Alias = texto, Nome = texto }],
         });
-    }
-
-    /// <summary>Entrega de novo ao tratador cada evento de alias gravado, como numa mensagem tratada duas vezes.</summary>
-    private async Task TratarDeNovoAsync()
-    {
-        foreach (AliasBeneficiarioAdicionadoEvent evento in await ListarEventosAliasAsync())
-            await TratarAsync(evento);
-    }
-
-    private async Task<AliasBeneficiarioAdicionadoEvent[]> ListarEventosAliasAsync()
-    {
-        List<MensagemOutbox> mensagens = await _api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == "alias-beneficiario-adicionado"));
-
-        return mensagens.Select(m => JsonSerializer.Deserialize<AliasBeneficiarioAdicionadoEvent>(m.Conteudo)!).ToArray();
-    }
-
-    private async Task TratarAsync(AliasBeneficiarioAdicionadoEvent evento)
-    {
-        await using AsyncServiceScope escopo = _api.ServicosWorker.CreateAsyncScope();
-        await escopo.ServiceProvider
-            .GetRequiredService<IEventDispatcher>()
-            .DispatchAsync(evento, CancellationToken.None);
-        await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().CommitAsync(CancellationToken.None);
     }
 }

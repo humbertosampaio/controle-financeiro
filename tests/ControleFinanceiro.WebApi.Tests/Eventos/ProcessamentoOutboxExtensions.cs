@@ -1,8 +1,12 @@
+using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
+using System.Text.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
@@ -25,6 +29,36 @@ internal static class ProcessamentoOutboxExtensions
                     .ProcessarProximaAsync(FalhasMaximas, CancellationToken.None);
             }
             while (processamento.IsSuccess && processamento.Value);
+        }
+
+        /// <summary>Entrega de novo ao tratador cada evento do tipo já gravado, como numa mensagem tratada duas vezes.</summary>
+        public async Task TratarDeNovoAsync<TEvento>()
+            where TEvento : IDomainEvent
+        {
+            TEvento[] eventos = await api.ListarEventosAsync<TEvento>();
+            eventos.Should().NotBeEmpty();
+            foreach (TEvento evento in eventos)
+                await api.TratarAsync(evento);
+        }
+
+        /// <summary>Os eventos do tipo gravados no outbox, já processados ou não.</summary>
+        public async Task<TEvento[]> ListarEventosAsync<TEvento>()
+            where TEvento : IDomainEvent
+        {
+            string nome = typeof(TEvento).GetCustomAttribute<DomainEventNameAttribute>()!.Name;
+            List<MensagemOutbox> mensagens = await api.ObterTodosAsync(db => db.MensagensOutbox.Where(m => m.Tipo == nome));
+
+            return mensagens.Select(m => JsonSerializer.Deserialize<TEvento>(m.Conteudo)!).ToArray();
+        }
+
+        /// <summary>Entrega o evento ao tratador e grava o efeito, sem passar pela fila.</summary>
+        public async Task TratarAsync(IDomainEvent evento)
+        {
+            await using AsyncServiceScope escopo = api.ServicosWorker.CreateAsyncScope();
+            await escopo.ServiceProvider
+                .GetRequiredService<IEventDispatcher>()
+                .DispatchAsync(evento, CancellationToken.None);
+            await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().CommitAsync(CancellationToken.None);
         }
 
         /// <summary>
