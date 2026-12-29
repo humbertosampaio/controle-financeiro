@@ -12,6 +12,8 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
+using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
@@ -22,7 +24,7 @@ using System.Text.Json;
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
 /// <summary>
-/// As despesas do cartão reprojetadas quando o worker trata a mensagem do ciclo da fatura que o usuário corrigiu.
+/// As despesas do cartão reprojetadas, e as compras ligadas às recorrentes, quando o worker trata a mensagem do ciclo da fatura que o usuário corrigiu.
 /// </summary>
 [Collection(ApiCollection.Nome)]
 public sealed class DespesasCartaoCicloTests : IAsyncLifetime
@@ -99,7 +101,41 @@ public sealed class DespesasCartaoCicloTests : IAsyncLifetime
 
         await TratarDeNovoAsync();
 
-        (await _api.ObterTodosAsync(db => db.Despesas)).Should().BeEquivalentTo(reprojetadas);
+        await _api.DeveManterDespesasAsync(reprojetadas);
+    }
+
+    // A recorrente está num cartão do mesmo banco com outro ciclo, que não sai na fatura da compra até o ciclo ser corrigido.
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_CicloCorrigidoPoeARecorrenteNaFaturaDaCompra_Deve_LigarACompra(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        AdicionarCartaoRequest outroCartao,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await ImportarFaturaAsync(idUsuario, fatura);
+        DespesaAdiada compra = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Guid idOutroCartao = await _api.AdicionarCartaoAsync(idUsuario, outroCartao with { Banco = fatura.Banco, Papel = PapelCartao.Adicional });
+        Guid idRecorrente = await _api.CadastrarRecorrenteNoCreditoAsync(
+            idUsuario,
+            compra.IdBeneficiario,
+            IdCartao.From(idOutroCartao),
+            recorrente,
+            valor: compra.ValorVigente);
+        await _api.ProcessarOutboxAsync();
+        (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).IdDespesaRecorrente.Should().BeNull();
+        CicloFatura cicloFisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico).CicloFatura;
+
+        await _api.AlterarCicloFaturaCartaoComSucessoAsync(idUsuario, idOutroCartao, new AlterarCicloFaturaCartaoRequest
+        {
+            DiaVencimento = cicloFisico.DiaVencimento,
+            DiaFechamento = cicloFisico.DiaFechamento,
+        });
+        await _api.ProcessarOutboxAsync();
+
+        DespesaAdiada ligada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        ligada.IdDespesaRecorrente.Should().Be(IdDespesaRecorrente.From(idRecorrente));
+        ligada.LigacaoRecorrente.Should().Be(LigacaoRecorrente.Vigente);
     }
 
     /// <summary>Importa a fatura com as pendências resolvidas e trata as mensagens dela: a parcela informada fica cobrada.</summary>
