@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Despesas.Eventos;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
@@ -6,6 +7,26 @@ namespace ControleFinanceiro.Domain.Tests.Despesas;
 
 public sealed class DespesaRecorrenteTests
 {
+    [Theory, DomainAutoData]
+    public void AlterarMargemValor_Quando_OutraMargem_Deve_TrocarERegistrarOEvento(DespesaRecorrente sut, MargemValor outraMargem)
+    {
+        sut.AlterarMargemValor(outraMargem);
+
+        sut.MargemValor.Should().Be(outraMargem);
+        sut.Eventos
+            .OfType<MargemRecorrenteAlteradaEvent>()
+            .Should()
+            .Equal(new MargemRecorrenteAlteradaEvent(sut.IdUsuario, sut.Id));
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarMargemValor_Quando_MesmaMargem_Deve_NaoRegistrarEvento(DespesaRecorrente sut)
+    {
+        sut.AlterarMargemValor(sut.MargemValor);
+
+        sut.Eventos.OfType<MargemRecorrenteAlteradaEvent>().Should().BeEmpty();
+    }
+
     [Theory, Valor100Margem20AutoData]
     public void ValorEstaProximoDe_Quando_NoLimiteDaMargem_Deve_SerVerdadeiro(DespesaRecorrente sut)
     {

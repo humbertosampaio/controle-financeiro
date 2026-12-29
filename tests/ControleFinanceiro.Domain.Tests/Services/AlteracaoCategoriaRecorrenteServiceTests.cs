@@ -21,7 +21,10 @@ public sealed class AlteracaoCategoriaRecorrenteServiceTests
         AlteracaoCategoriaRecorrenteService.Alterar(recorrente, categoria);
 
         recorrente.IdCategoria.Should().Be(categoria.Id);
-        recorrente.Eventos.Should().Equal(new CategoriaRecorrenteAlteradaEvent(idUsuario, recorrente.Id));
+        recorrente.Eventos
+            .Where(evento => evento is not DespesaRecorrenteCadastradaEvent)
+            .Should()
+            .Equal(new CategoriaRecorrenteAlteradaEvent(idUsuario, recorrente.Id));
     }
 
     [Theory, DomainAutoData]
@@ -34,8 +37,11 @@ public sealed class AlteracaoCategoriaRecorrenteServiceTests
 
         AlteracaoCategoriaRecorrenteService.Alterar(recorrente, categoria);
 
-        CategoriaRecorrenteAlteradaEvent evento = new(idUsuario, recorrente.Id);
-        recorrente.Eventos.Should().Equal(evento, evento);
+        CategoriaRecorrenteAlteradaEvent eventoCategoria = new(idUsuario, recorrente.Id);
+        recorrente.Eventos
+            .Where(evento => evento is not DespesaRecorrenteCadastradaEvent)
+            .Should()
+            .Equal(eventoCategoria, eventoCategoria);
     }
 
     [Theory, DomainAutoData]
