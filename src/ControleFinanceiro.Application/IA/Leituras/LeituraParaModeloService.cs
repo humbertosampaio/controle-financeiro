@@ -64,8 +64,9 @@ public sealed class LeituraParaModeloService
     }
 
     /// <summary>
-    /// Toda despesa recorrente do usuário, com a despesa dela no mês, gerada ou ligada, quando há uma: um mês ainda não gerado
-    /// mostra as recorrentes sem despesa, e não uma lista vazia. A sem despesa cuja fatura do mês já foi importada vem
+    /// As despesas recorrentes do usuário vigentes no mês, cada uma com a despesa dela nele, gerada ou ligada, quando há uma: um
+    /// mês ainda não gerado mostra as recorrentes sem despesa, e não uma lista vazia. A que ainda não é vigente só entra se tiver
+    /// despesa no mês. A sem despesa cuja fatura do mês já foi importada vem
     /// indicada, porque a geração não cria mais nenhuma para ela.
     /// </summary>
     public async Task<DespesasFixasDoMesParaModelo> ListarDespesasFixasAsync(int mes, int ano, CancellationToken cancellationToken)
@@ -89,6 +90,7 @@ public sealed class LeituraParaModeloService
         return DespesasFixasDoMesParaModelo.De(
             mesReferencia,
             recorrentes
+                .Where(recorrente => recorrente.EstaVigenteEm(mesReferencia) || despesasPorRecorrente.ContainsKey(recorrente.Id))
                 .Select(recorrente => recorrente.ParaModelo(
                     despesasPorRecorrente.GetValueOrDefault(recorrente.Id),
                     GeracaoDespesasDoMesService.TemFaturaImportada(recorrente, cartoes, importacoesFaturaMes, mesReferencia),
