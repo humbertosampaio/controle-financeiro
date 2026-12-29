@@ -157,7 +157,7 @@ Proponha uma **sessão nova** com a orquestradora da issue, como um cartão que 
 
 - **Contexto limpo**: a sessão não herda esta conversa (no app desktop, `start_session` com `context: "fresh"`).
 - **Prompt mínimo**: `/orquestrar-issue <n>`, com o número da issue-pai. Sem resumo da conversa nem do plano: tudo o que a sessão precisa está publicado, e repetir aqui é justamente o ruído que se quer evitar.
-- **Effort**: `effort: "medium"`. Sem ele, a sessão nova herda o desta, que planeja em High.
+- **Effort**: `effort: "medium"`. Sem ele, a sessão nova herda o desta, que planeja em High; abaixo dele, as etapas e o fechamento não poderiam nascer em Medium, porque uma sessão não inicia outra com effort acima do seu.
 - **Checkout original ou worktree, tanto faz**: use o checkout original quando ele estiver livre, e um worktree próprio (`use_worktree: true`) quando outra issue em andamento o ocupar, em vez de esperar a outra terminar. O `use_worktree: false` mantém a pasta desta sessão, e só leva ao checkout original se ela já rodar nele: a partir de um worktree, a orquestradora ganha um próprio. Quando as duas sessões dividem a pasta, esta não edita arquivos nem troca de branch depois de propor a outra.
 
 Fora do app desktop, mostre o comando para abrir a sessão:
