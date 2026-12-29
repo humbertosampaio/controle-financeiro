@@ -21,6 +21,7 @@ public sealed class CenarioLigacaoRecorrente
     private readonly Cartao _cartao;
     private readonly VencimentoFatura _vencimento;
     private readonly ImportacaoFatura _importacao;
+    private readonly List<ImportacaoFatura> _importacoes;
     private readonly Beneficiario _beneficiario;
     private readonly CategoriaDespesa _categoria;
     private readonly DiaOcorrenciaRecorrente _diaOcorrencia;
@@ -47,6 +48,7 @@ public sealed class CenarioLigacaoRecorrente
         _cartao = cartao;
         _vencimento = vencimento;
         _importacao = importacao;
+        _importacoes = [importacao];
         _beneficiario = beneficiario;
         _categoria = categoria;
         _diaOcorrencia = diaOcorrencia;
@@ -91,8 +93,29 @@ public sealed class CenarioLigacaoRecorrente
     public DespesaAdiada ComprarNoCartao(Cartao outroCartao, decimal valor)
     {
         _outrosCartoes.Add(outroCartao);
-        DespesaAdiada despesa = Prever(valor, _beneficiario.Id, outroCartao.Id);
+        DespesaAdiada despesa = Prever(valor, _beneficiario.Id, outroCartao.Id, _vencimento);
         _cenarioEstorno.Cobrar(despesa, _cenarioEstorno.ImportarNoFinal(outroCartao, MontarLinha(valor)));
+        return despesa;
+    }
+
+    /// <summary>A despesa que a fatura do mês seguinte trouxe, já cobrada pela compra: essa fatura passa a contar como importada.</summary>
+    public DespesaAdiada ComprarNaFaturaSeguinte(decimal valor)
+    {
+        VencimentoFatura vencimentoSeguinte = (VencimentoFatura)_vencimento.Value.AddMonths(1);
+        _importacoes.Add(ImportacaoFactory
+            .Registrar(
+                _cartao,
+                _cartao.MontarCartoesUsuario(),
+                importacoesFaturaMes: [],
+                _importacao.Periodo,
+                vencimentoSeguinte,
+                lidas: 1,
+                pagamentosAnteriores: [],
+                _importacao.ImportadaEm)
+            .Value);
+
+        DespesaAdiada despesa = Prever(valor, _beneficiario.Id, _cartao.Id, vencimentoSeguinte);
+        _cenarioEstorno.Cobrar(despesa, _cenarioEstorno.ImportarNaFaturaSeguinte(MontarLinha(valor)));
         return despesa;
     }
 
@@ -101,7 +124,7 @@ public sealed class CenarioLigacaoRecorrente
 
     /// <summary>A despesa que a geração do mês criou para a recorrente, já cobrada pela compra.</summary>
     public DespesaAdiada ComprarGerada(DespesaRecorrente recorrente) =>
-        Cobrar(Prever(recorrente.Valor, recorrente.IdBeneficiario, _cartao.Id, recorrente.Id), recorrente.Valor);
+        Cobrar(Prever(recorrente.Valor, recorrente.IdBeneficiario, _cartao.Id, _vencimento, recorrente.Id), recorrente.Valor);
 
     public DespesaAdiada ComprarELigar() => ComprarELigar(_valor);
 
@@ -156,18 +179,30 @@ public sealed class CenarioLigacaoRecorrente
             .Value;
     }
 
+    /// <summary>Liga as compras de todas as faturas importadas no cenário.</summary>
+    public IReadOnlyList<DespesaAdiada> Ligar(IReadOnlyCollection<DespesaRecorrente> recorrentes, params DespesaAdiada[] adiadas)
+    {
+        return LigacaoRecorrenteService.LigarCompras(
+            _cartao.IdUsuario,
+            recorrentes,
+            _cartao.MontarCartoesUsuario(_outrosCartoes),
+            adiadas,
+            _importacoes);
+    }
+
     private DespesaAdiada Cobrar(DespesaAdiada despesa, decimal valor)
     {
         _cenarioEstorno.Cobrar(despesa, _cenarioEstorno.Importar(MontarLinha(valor)));
         return despesa;
     }
 
-    private DespesaAdiada Prever(decimal valor, IdBeneficiario idBeneficiario) => Prever(valor, idBeneficiario, _cartao.Id);
+    private DespesaAdiada Prever(decimal valor, IdBeneficiario idBeneficiario) => Prever(valor, idBeneficiario, _cartao.Id, _vencimento);
 
     private DespesaAdiada Prever(
         decimal valor,
         IdBeneficiario idBeneficiario,
         IdCartao idCartao,
+        VencimentoFatura vencimento,
         IdDespesaRecorrente? idDespesaRecorrente = null)
     {
         return DespesaAdiada.Criar(
@@ -175,10 +210,10 @@ public sealed class CenarioLigacaoRecorrente
             idBeneficiario,
             _linha.Descricao,
             idCategoria: null,
-            dataOcorrencia: _vencimento,
+            dataOcorrencia: vencimento,
             (ReaisPositivo)valor,
             idCartao,
-            _vencimento,
+            vencimento,
             idDespesaRecorrente);
     }
 

@@ -88,7 +88,8 @@ public sealed class GeracaoDespesasDoMesServiceTests
 
         act.Should()
             .ThrowExactly<ArgumentException>()
-            .WithMessage("O cartão de uma despesa recorrente não está na lista.*");
+            .WithMessage("O cartão não está na lista.*")
+            .WithParameterName("cartoesUsuario");
     }
 
     [Theory, DomainAutoData]

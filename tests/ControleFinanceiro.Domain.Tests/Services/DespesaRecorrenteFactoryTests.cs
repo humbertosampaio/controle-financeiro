@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Despesas.Eventos;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -44,6 +45,7 @@ public sealed class DespesaRecorrenteFactoryTests
         despesa.MargemValor.Should().Be(margemValor);
         despesa.DiaOcorrencia.Should().Be(diaOcorrencia);
         despesa.MesInicio.Should().Be(mesInicio);
+        despesa.Eventos.Should().Equal(new DespesaRecorrenteCadastradaEvent(idUsuario, despesa.Id));
     }
 
     [Theory]

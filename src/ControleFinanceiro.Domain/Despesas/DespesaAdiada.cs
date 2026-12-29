@@ -126,8 +126,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     public bool LigacaoRecorrenteFoiDesfeita => LigacaoRecorrente == LigacaoRecorrente.Desfeita;
 
     /// <summary>
-    /// Verdadeiro quando a geração do mês pode ligar a despesa a uma recorrente: a fatura já a cobrou, ela não foi estornada e
-    /// não tem recorrente. A que teve a ligação desfeita fica de fora, para a geração não a refazer.
+    /// Verdadeiro quando a despesa pode ser ligada a uma recorrente: a fatura já a cobrou, ela não foi estornada e não tem
+    /// recorrente. A que teve a ligação desfeita fica de fora, para a ligação não ser refeita.
     /// </summary>
     public bool PodeLigarRecorrente =>
         Cobranca is not null
@@ -168,7 +168,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     }
 
     /// <summary>
-    /// Tira a recorrente e registra a ligação como desfeita, para a geração do mês não a refazer. O resto da despesa fica como
+    /// Tira a recorrente e registra a ligação como desfeita, para ela não ser refeita. O resto da despesa fica como
     /// está, inclusive a categoria que veio da recorrente, também na já paga pela fatura. Falha com
     /// <see cref="ErroDespesaNaoLigadaRecorrente"/> quando não há ligação vigente.
     /// </summary>

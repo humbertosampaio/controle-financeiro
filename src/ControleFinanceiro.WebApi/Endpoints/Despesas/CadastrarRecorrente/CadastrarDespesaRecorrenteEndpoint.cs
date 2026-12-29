@@ -15,7 +15,8 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 
 /// <summary>
 /// Cadastra uma despesa recorrente do usuário. O beneficiário, a categoria e o cartão vêm dos repositórios, que só
-/// enxergam os do usuário: o que não está entre eles responde 422.
+/// enxergam os do usuário: o que não está entre eles responde 422. As compras das faturas já importadas são
+/// ligadas a ela depois, pelo worker.
 /// </summary>
 public sealed class CadastrarDespesaRecorrenteEndpoint
     : Endpoint<CadastrarDespesaRecorrenteRequest, CadastrarDespesaRecorrenteResponse, CadastrarDespesaRecorrenteMapper>

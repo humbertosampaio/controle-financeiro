@@ -66,13 +66,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
    docker cp "database:/tmp/$arquivo" "dados/$arquivo"
    ```
 
-2. **Meses com compra ligada**: a limpeza apaga as compras que a geração do mês ligou às recorrentes, e a sincronização as traz sem recorrente. Guarde antes os meses em que há alguma, para o passo 7; o arquivo vazio, sem erro do comando, quer dizer que não há o que gerar de novo:
-
-   ```powershell
-   docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD psql -U postgres -d controlefinanceiro -At -c 'SELECT DISTINCT mes_referencia FROM despesas WHERE ligacao_recorrente IS NOT NULL AND id_despesa_recorrente IS NOT NULL ORDER BY 1'" > dados/meses-com-compra-ligada.txt
-   ```
-
-3. **Limpeza**, numa transação só, que confere no fim que nada do Open Finance ficou para trás; um erro desfaz tudo:
+2. **Limpeza**, numa transação só, que confere no fim que nada do Open Finance ficou para trás; um erro desfaz tudo:
 
    ```powershell
    docker cp desenvolvimento-local/limpar-open-finance.sql database:/tmp/limpar-open-finance.sql
@@ -81,7 +75,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    O `pg_dump` e o `psql` rodam pelo `sh` do container, que lê a senha do `POSTGRES_PASSWORD` dele: sem ela, o `pg_dump` cria o arquivo vazio e falha. A crase deixa o PowerShell passar a variável sem expandi-la, e o comando não leva aspas internas, que o PowerShell perde ao repassar os argumentos ao `docker`.
 
-4. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
+3. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). Antes de rodar, confira o mês de início de cada recorrente no crédito e corrija o que estiver errado pelo `PATCH /api/usuarios/{idUsuario}/despesas-recorrentes/{id}`: o worker liga as compras a partir dele. O adiamento responde 409 quando a recorrente já tem despesa gerada antes do início novo, que a limpeza mantém. O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
 
    ```powershell
    $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
@@ -92,7 +86,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    Cada sincronização consulta o `/bills` da Pluggy uma vez por cartão com fatura fechada no período. O que cada chamada consome das cotas e os sinais de cota esgotada estão no [docs/pluggy.md](../docs/pluggy.md#na-prática).
 
-5. **Conferência dos cartões**: os finais dos `Cartoes` de cada fatura gravada, ou a `listar_cartoes` do servidor MCP, com banco, final e dias, devem ser os dos cartões que você tem. Um final que você não reconhece, ou um cartão com o banco ou os dias errados, se resolve restaurando o backup do passo 1 e corrigindo a causa (o cadastro do cartão ou o código) antes de sincronizar de novo. A restauração usa o backup mais recente de `dados/` e roda numa transação só, que espera as transações abertas da API e do worker:
+4. **Conferência dos cartões**: os finais dos `Cartoes` de cada fatura gravada, ou a `listar_cartoes` do servidor MCP, com banco, final e dias, devem ser os dos cartões que você tem. Um final que você não reconhece, ou um cartão com o banco ou os dias errados, se resolve restaurando o backup do passo 1 e corrigindo a causa (o cadastro do cartão ou o código) antes de sincronizar de novo. A restauração usa o backup mais recente de `dados/` e roda numa transação só, que espera as transações abertas da API e do worker:
 
    ```powershell
    $arquivo = (Get-ChildItem dados/controlefinanceiro-*.dump | Sort-Object LastWriteTime | Select-Object -Last 1).Name
@@ -100,25 +94,15 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
    docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD pg_restore -U postgres -d controlefinanceiro --clean --if-exists --single-transaction /tmp/$arquivo"
    ```
 
-6. **Worker** de pé (o AppHost o sobe), para tratar as mensagens do outbox que a sincronização deixou, entre elas a conciliação das parcelas e dos estornos das faturas e a identificação das transferências próprias. Espere todas serem tratadas antes de seguir, senão o passo 7 liga à recorrente a compra que a fatura já devolveu. O comando mostra quantas faltam, e chega a 0; se parar antes, alguma falhou, e o motivo está na coluna `ultimo_erro` dela:
+5. **Worker** de pé (o AppHost o sobe), para tratar as mensagens do outbox que a sincronização deixou, entre elas a conciliação das parcelas e dos estornos das faturas, a ligação das compras às recorrentes e a identificação das transferências próprias. Espere todas serem tratadas antes de seguir: até lá, a compra da recorrente aparece como avulsa. O comando mostra quantas faltam, e chega a 0; se parar antes, alguma falhou, e o motivo está na coluna `ultimo_erro` dela:
 
    ```powershell
    docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD psql -U postgres -d controlefinanceiro -At -c 'SELECT count(*) FROM mensagens_outbox WHERE processada_em IS NULL'"
    ```
 
-7. **Geração dos meses de novo**: o bloco gera os meses guardados no passo 2 e mostra as contagens de cada um. A geração só alcança as recorrentes vigentes no mês, e não liga as compras das outras: antes de rodar o bloco, confira o mês de início de cada uma e corrija o que estiver errado pelo `PATCH /api/usuarios/{idUsuario}/despesas-recorrentes/{id}`. Ela cria também a despesa da recorrente que você cadastrou depois de ter gerado aquele mês, e a da recorrente no crédito cuja fatura não voltou na sincronização: a contagem `geradas` acima de zero diz que isso aconteceu, e não há rota que apague a despesa. A ligação que você tinha desfeito se perde com a limpeza, e a geração a refaz: desfaça-a outra vez.
+   A ligação só alcança as recorrentes vigentes no mês da fatura. Se o início de alguma ainda estiver tarde demais, antecipe-o pelo mesmo `PATCH` do passo 3, e o worker liga as compras dela. O início cedo demais já não se adia assim: a compra ligada num mês anterior ao novo início faz o `PATCH` responder 409. Desfaça antes a ligação de cada uma, pelo `DELETE /api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente`, sabendo que a compra desfeita não é ligada de novo a nenhuma recorrente. A ligação que você tinha desfeito se perde com a limpeza, e o worker a refaz: desfaça-a outra vez.
 
-   ```powershell
-   $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
-   Get-Content dados/meses-com-compra-ligada.txt | ForEach-Object {
-       $mes = [datetime]$_
-       $corpo = @{ ano = $mes.Year; mes = $mes.Month } | ConvertTo-Json
-       $contagens = Invoke-RestMethod -Method Post -Uri "http://localhost:5070/api/usuarios/$idUsuario/despesas/geracoes" -ContentType 'application/json' -Body $corpo
-       $contagens | Select-Object @{ Name = 'mes'; Expression = { $mes.ToString('MM/yyyy') } }, *
-   } | Format-Table
-   ```
-
-8. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta, inclusive os candidatos a pagamento da fatura sincronizada.
+6. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta, inclusive os candidatos a pagamento da fatura sincronizada.
 
 O gabarito da [avaliação do agente](../docs/agente-conciliacao.md#avaliar-a-taxa-de-acerto) são os vínculos confirmados, que a limpeza apaga: refaça os vínculos das despesas geradas pelas recorrentes antes de avaliar de novo.
 

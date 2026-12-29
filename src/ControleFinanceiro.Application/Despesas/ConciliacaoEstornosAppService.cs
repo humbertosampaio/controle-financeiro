@@ -33,7 +33,7 @@ public sealed class ConciliacaoEstornosAppService
         IReadOnlyList<ImportacaoFatura> importacoes = await _importacaoFaturaRepository.ListarAsync(ct);
 
         List<TransacaoCartao> transacoesFaturas = [];
-        foreach (MesReferencia mes in importacoes.Select(i => i.MesVencimento).Distinct())
+        foreach (MesReferencia mes in importacoes.ListarMesesVencimento())
             transacoesFaturas.AddRange(await _transacaoCartaoRepository.ListarFaturaEmAsync(mes, ct));
 
         // Todas, e não só as que o banco tem como cobradas: a cobrança feita antes, no mesmo processo, ainda está só em memória.

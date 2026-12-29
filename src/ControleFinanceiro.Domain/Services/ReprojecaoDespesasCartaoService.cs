@@ -74,8 +74,7 @@ public static class ReprojecaoDespesasCartaoService
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturas)
     {
         return importacoesFaturas
-            .Select(importacao => importacao.MesVencimento)
-            .Distinct()
+            .ListarMesesVencimento()
             .Select(mes => FaturaCartao.DoCartao(cartao.Id, cartoesUsuario, mes))
             .Where(fatura => fatura.FoiImportadaNoMes(importacoesFaturas))
             .Select(fatura => fatura.Vencimento.Mes)

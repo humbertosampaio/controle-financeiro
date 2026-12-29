@@ -74,7 +74,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
     {
-        return new DespesaRecorrente(
+        DespesaRecorrente despesaRecorrente = new(
             IdDespesaRecorrente.FromNewVersion7Guid(),
             idUsuario,
             idBeneficiario,
@@ -86,24 +86,34 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
             margemValor,
             diaOcorrencia,
             mesInicio);
+
+        despesaRecorrente.RegistrarEvento(new DespesaRecorrenteCadastradaEvent(idUsuario, despesaRecorrente.Id));
+        return despesaRecorrente;
     }
 
     /// <summary>Se é do mesmo beneficiário, com a mesma descrição sem contar caixa, acentos e espaços repetidos.</summary>
     public bool PossuiBeneficiarioEDescricao(IdBeneficiario idBeneficiario, TextoObrigatorio descricao) =>
         IdBeneficiario == idBeneficiario && (TextoNormalizado)Descricao == (TextoNormalizado)descricao;
 
+    /// <remarks>Registra o <see cref="MargemRecorrenteAlteradaEvent"/> só quando a margem muda.</remarks>
     public void AlterarMargemValor(MargemValor margemValor)
     {
+        if (MargemValor == margemValor)
+            return;
+
         MargemValor = margemValor;
+        RegistrarEvento(new MargemRecorrenteAlteradaEvent(IdUsuario, Id));
     }
 
     /// <remarks>
     /// Interno pois nenhuma despesa gravada da recorrente pode ficar antes do início; só o
     /// <see cref="Services.AlteracaoInicioRecorrenteService"/>, que recebe as despesas dela, confere isso.
+    /// Registra o <see cref="InicioRecorrenteAlteradoEvent"/>.
     /// </remarks>
     internal void AlterarMesInicio(MesInicioRecorrente mesInicio)
     {
         MesInicio = mesInicio;
+        RegistrarEvento(new InicioRecorrenteAlteradoEvent(IdUsuario, Id));
     }
 
     /// <remarks>

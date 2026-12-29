@@ -51,7 +51,7 @@ public static class GeracaoDespesasDoMesService
             .Where(recorrente => recorrente.EstaVigenteEm(mesReferencia))
             .ToLookup(recorrente => idsRecorrentesComDespesa.Contains(recorrente.Id));
         ILookup<bool, DespesaRecorrente> semDespesaPorFaturaImportada = recorrentesPorTerDespesa[false]
-            .ToLookup(recorrente => TemFaturaImportada(recorrente, cartoesDoUsuario, importacoesFaturaMes, mesReferencia));
+            .ToLookup(recorrente => LigacaoRecorrenteService.TemFaturaImportada(recorrente, cartoesDoUsuario, importacoesFaturaMes, mesReferencia));
 
         Result<Despesa>[] resultados = semDespesaPorFaturaImportada[false]
             .Select(recorrente => Gerar(recorrente, cartoesDoUsuario, mesReferencia))
@@ -86,27 +86,11 @@ public static class GeracaoDespesasDoMesService
         DespesaRecorrente[] naoLigadas = comFaturaImportada
             .ExceptBy(ligadas.Select(despesa => despesa.IdDespesaRecorrente), recorrente => recorrente.Id)
             .ToArray();
-        IReadOnlyList<DespesaRecorrente> aConfirmar = LigacaoRecorrenteService.ListarAConfirmar(naoLigadas, cartoesDoUsuario, adiadasDoMes, mesReferencia);
+        DespesaRecorrente[] aConfirmar = naoLigadas
+            .Where(recorrente => LigacaoRecorrenteService.PossuiCompraCandidata(recorrente, cartoesDoUsuario, adiadasDoMes, mesReferencia))
+            .ToArray();
 
         return new GeracaoDespesasDoMes(geradas, ligadas, aConfirmar, SemCompra: naoLigadas.Except(aConfirmar).ToArray(), jaComDespesa);
-    }
-
-    /// <summary>
-    /// Verdadeiro quando a recorrente é no crédito e a fatura do cartão dela que vence no mês já foi importada, por qualquer
-    /// final: sem despesa no mês, ela não ganha uma na geração. Lê a recorrente, os cartões e as importações, por isso mora aqui.
-    /// </summary>
-    /// <exception cref="ArgumentException">Quando o cartão da recorrente no crédito não está na lista.</exception>
-    public static bool TemFaturaImportada(
-        DespesaRecorrente recorrente,
-        CartoesUsuario cartoesDoUsuario,
-        IEnumerable<ImportacaoFatura> importacoesFaturaMes,
-        MesReferencia mesReferencia)
-    {
-        if (recorrente.IdCartao is not IdCartao idCartao)
-            return false;
-
-        Cartao cartao = ObterCartaoRecorrente(idCartao, cartoesDoUsuario);
-        return FaturaCartao.DoCartao(cartao.Id, cartoesDoUsuario, mesReferencia).FoiImportadaNoMes(importacoesFaturaMes);
     }
 
     private static Result<Despesa> Gerar(

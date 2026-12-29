@@ -11,7 +11,8 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 /// <summary>
 /// Altera a margem de valor, a categoria e o mês de início de uma despesa recorrente do usuário, juntos ou sozinhos. A
 /// categoria que não é do usuário responde 422, e o início posterior a uma despesa já gravada, 409: nos dois casos, nada
-/// muda. As despesas já gravadas recebem a categoria nova depois, pelo worker.
+/// muda. As despesas já gravadas recebem a categoria nova depois, pelo worker, que também liga à recorrente as compras das
+/// faturas já importadas que passam a servir com a margem ou o início novo.
 /// </summary>
 public sealed class AlterarDespesaRecorrenteEndpoint : Endpoint<AlterarDespesaRecorrenteRequest>
 {

@@ -17,7 +17,7 @@ O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (us
 
 - **Cadeia fluent que deixaria a linha longa quebra uma chamada por linha**, cada uma começando pelo `.` e um nível abaixo da origem (`pendentes` / `.Select(...)`).
 - **Número ou texto mágico ganha nome que diga o que representa**: argumento nomeado (`Pagar(pago: true)`), variável ou constante (`FaturaDeTeste.QuantidadeCartoes`).
-- **Parâmetro genérico, retorno específico**, sem abstração vazada. Quem serve às duas origens recebe a `Transacao`; quem só serve à conta, a `TransacaoConta`. Na coleção, o parâmetro público é o mais genérico que o algoritmo aceita (`IEnumerable<T>` só com LINQ, `IReadOnlyCollection<T>` com `Count`, `IReadOnlyList<T>` com índice), e ele devolve `IReadOnlyList<T>` ou `IReadOnlyCollection<T>`. O privado recebe o tipo de quem chama e devolve o mais específico que monta: `T[]` se quem chama não a altera, `List<T>` se um método dela (`Add`, `Find`) lhe serve.
+- **Parâmetro o mais genérico que faça sentido, retorno o mais específico.** O parâmetro aceita tudo para que a operação vale, e nada além: a `Transacao`, se serve às duas origens; a `TransacaoConta`, se só à conta. Na coleção pública, pede só o que usa (`IEnumerable<T>` com LINQ, `IReadOnlyCollection<T>` com `Count`, `IReadOnlyList<T>` com índice), e o retorno é um dos dois últimos. O privado recebe o tipo de quem chama e devolve `T[]`, ou `List<T>` se um método dela (`Add`, `Find`) lhe serve.
 - **Tipo `internal` que um teste usa vira `public`**: o repositório não usa `InternalsVisibleTo`.
 - **Dentro da própria classe, o campo privado** (`_cartoes.Exists(...)`), e não a propriedade exposta.
 - **Comentário que repete o código, que o diff desatualizou ou que anuncia um uso futuro** sai.

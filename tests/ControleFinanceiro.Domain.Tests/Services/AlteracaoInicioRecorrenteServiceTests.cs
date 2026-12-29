@@ -1,5 +1,6 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Despesas.Eventos;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -12,12 +13,14 @@ namespace ControleFinanceiro.Domain.Tests.Services;
 public sealed class AlteracaoInicioRecorrenteServiceTests
 {
     [Theory, PixAutoData]
-    public void Alterar_Quando_SemDespesaGravada_Deve_TrocarOInicio(DespesaRecorrente recorrente, MesReferencia novoInicio)
+    public void Alterar_Quando_SemDespesaGravada_Deve_TrocarOInicioERegistrarOEvento(DespesaRecorrente recorrente, MesReferencia novoInicio)
     {
         UnitResult<Erro> result = AlteracaoInicioRecorrenteService.Alterar(recorrente, despesasGravadas: [], (MesInicioRecorrente)novoInicio);
 
         result.Should().Succeed();
         recorrente.MesInicio.Value.Should().Be(novoInicio);
+        recorrente.Eventos.OfType<InicioRecorrenteAlteradoEvent>()
+            .Should().Equal(new InicioRecorrenteAlteradoEvent(recorrente.IdUsuario, recorrente.Id));
     }
 
     [Theory]
@@ -55,7 +58,7 @@ public sealed class AlteracaoInicioRecorrenteServiceTests
     }
 
     [Theory, PixAutoData]
-    public void Alterar_Quando_InicioAtualComDespesaGravadaAntes_Deve_ManterOInicio(
+    public void Alterar_Quando_InicioAtualComDespesaGravadaAntes_Deve_ManterOInicioSemRegistrarEvento(
         [Frozen] MesInicioRecorrente inicioAtual,
         DespesaRecorrente recorrente)
     {
@@ -65,6 +68,7 @@ public sealed class AlteracaoInicioRecorrenteServiceTests
 
         result.Should().Succeed();
         recorrente.MesInicio.Should().Be(inicioAtual);
+        recorrente.Eventos.OfType<InicioRecorrenteAlteradoEvent>().Should().BeEmpty();
     }
 
     [Theory, PixAutoData]
