@@ -24,6 +24,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     public ReaisPositivo Valor { get; private set; } = null!;
     public MargemValor MargemValor { get; private set; } = null!;
     public DiaOcorrenciaRecorrente DiaOcorrencia { get; private set; } = null!;
+    public MesInicioRecorrente MesInicio { get; private set; } = null!;
 
     private DespesaRecorrente()
     {
@@ -39,7 +40,8 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         IdCartao? idCartao,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
             : base(id)
     {
         IdUsuario = idUsuario;
@@ -51,6 +53,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         Valor = valor;
         MargemValor = margemValor;
         DiaOcorrencia = diaOcorrencia;
+        MesInicio = mesInicio;
     }
 
     /// <remarks>
@@ -67,7 +70,8 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         IdCartao? idCartao,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         return new DespesaRecorrente(
             IdDespesaRecorrente.FromNewVersion7Guid(),
@@ -79,7 +83,8 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
             idCartao,
             valor,
             margemValor,
-            diaOcorrencia);
+            diaOcorrencia,
+            mesInicio);
     }
 
     /// <summary>Se é do mesmo beneficiário, com a mesma descrição sem contar caixa, acentos e espaços repetidos.</summary>

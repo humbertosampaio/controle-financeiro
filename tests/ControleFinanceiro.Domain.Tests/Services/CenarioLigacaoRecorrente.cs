@@ -24,6 +24,7 @@ public sealed class CenarioLigacaoRecorrente
     private readonly Beneficiario _beneficiario;
     private readonly CategoriaDespesa _categoria;
     private readonly DiaOcorrenciaRecorrente _diaOcorrencia;
+    private readonly MesInicioRecorrente _mesInicio;
     private readonly LancamentoCartao _linha;
     private readonly TextoObrigatorio _descricaoRecorrente;
     private readonly ReaisPositivo _valor;
@@ -37,6 +38,7 @@ public sealed class CenarioLigacaoRecorrente
         Beneficiario beneficiario,
         CategoriaDespesa categoria,
         DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio,
         LancamentoCartao linha,
         TextoObrigatorio descricaoRecorrente,
         ReaisPositivo valor,
@@ -48,6 +50,7 @@ public sealed class CenarioLigacaoRecorrente
         _beneficiario = beneficiario;
         _categoria = categoria;
         _diaOcorrencia = diaOcorrencia;
+        _mesInicio = mesInicio;
         _linha = linha.NaFatura(linha.Data, parcela: null);
         _descricaoRecorrente = descricaoRecorrente;
         _valor = valor;
@@ -66,7 +69,8 @@ public sealed class CenarioLigacaoRecorrente
                 _cartao,
                 (ReaisPositivo)valor,
                 (MargemValor)margem,
-                _diaOcorrencia)
+                _diaOcorrencia,
+                _mesInicio)
             .Value;
     }
 

@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
@@ -22,6 +23,11 @@ internal sealed class CadastrarDespesaRecorrenteRequestCustomization : ICustomiz
             Valor = despesaRecorrente.Valor,
             MargemValor = despesaRecorrente.MargemValor,
             DiaOcorrencia = despesaRecorrente.DiaOcorrencia,
+            Inicio = new InicioRecorrenteDto
+            {
+                Ano = despesaRecorrente.MesInicio.Value.Ano,
+                Mes = despesaRecorrente.MesInicio.Value.Mes,
+            },
         });
     }
 }

@@ -33,7 +33,8 @@ public static class DespesaRecorrenteFactory
         Cartao cartao,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         cartao.ConferirDono(idUsuario, nameof(cartao));
 
@@ -47,7 +48,8 @@ public static class DespesaRecorrenteFactory
             cartao.Id,
             valor,
             margemValor,
-            diaOcorrencia);
+            diaOcorrencia,
+            mesInicio);
     }
 
     /// <param name="recorrentesDoUsuario">Todas as despesas recorrentes do usuário, e só as dele.</param>
@@ -64,7 +66,8 @@ public static class DespesaRecorrenteFactory
         FormaPagamento formaPagamento,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         if (formaPagamento == FormaPagamento.Credito)
             throw new ArgumentException("A despesa recorrente no crédito precisa do cartão.", nameof(formaPagamento));
@@ -79,7 +82,8 @@ public static class DespesaRecorrenteFactory
             idCartao: null,
             valor,
             margemValor,
-            diaOcorrencia);
+            diaOcorrencia,
+            mesInicio);
     }
 
     private static Result<DespesaRecorrente, Erro> Criar(
@@ -92,7 +96,8 @@ public static class DespesaRecorrenteFactory
         IdCartao? idCartao,
         ReaisPositivo valor,
         MargemValor margemValor,
-        DiaOcorrenciaRecorrente diaOcorrencia)
+        DiaOcorrenciaRecorrente diaOcorrencia,
+        MesInicioRecorrente mesInicio)
     {
         beneficiario.ConferirDono(idUsuario, nameof(beneficiario));
         categoria.ConferirDono(idUsuario, nameof(categoria));
@@ -110,6 +115,7 @@ public static class DespesaRecorrenteFactory
             idCartao,
             valor,
             margemValor,
-            diaOcorrencia);
+            diaOcorrencia,
+            mesInicio);
     }
 }

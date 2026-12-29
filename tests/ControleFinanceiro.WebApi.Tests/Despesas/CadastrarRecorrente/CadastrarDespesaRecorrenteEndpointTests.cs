@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
@@ -58,6 +59,7 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
         gravada.Valor.Should().Be((ReaisPositivo)noCredito.Valor);
         gravada.MargemValor.Should().Be((MargemValor)noCredito.MargemValor!.Value);
         gravada.DiaOcorrencia.Should().Be((DiaOcorrenciaRecorrente)noCredito.DiaOcorrencia);
+        gravada.MesInicio.Should().Be((MesInicioRecorrente)(noCredito.Inicio.Mes, noCredito.Inicio.Ano));
     }
 
     [Theory, ApiAutoData]
@@ -175,13 +177,14 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
             Valor = -0.01m,
             MargemValor = 100.01m,
             DiaOcorrencia = 29,
+            Inicio = new InicioRecorrenteDto(),
         };
 
         using HttpResponseMessage resposta = await CadastrarAsync(Guid.Empty, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo(
-            "idUsuario", "idBeneficiario", "descricao", "idCategoria", "idCartao", "valor", "margemValor", "diaOcorrencia");
+            "idUsuario", "idBeneficiario", "descricao", "idCategoria", "idCartao", "valor", "margemValor", "diaOcorrencia", "inicio.ano", "inicio.mes");
         (await ContarRecorrentesAsync()).Should().Be(0);
     }
 

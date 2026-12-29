@@ -29,4 +29,6 @@ public sealed record class CadastrarDespesaRecorrenteRequest
     public decimal? MargemValor { get; init; }
 
     public int DiaOcorrencia { get; init; }
+
+    public InicioRecorrenteDto Inicio { get; init; } = new();
 }

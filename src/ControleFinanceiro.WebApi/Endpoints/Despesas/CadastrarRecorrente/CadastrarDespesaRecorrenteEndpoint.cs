@@ -103,11 +103,12 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
         ReaisPositivo valor = (ReaisPositivo)req.Valor;
         MargemValor margemValor = (MargemValor)(req.MargemValor ?? _options.MargemValorPadrao!.Value);
         DiaOcorrenciaRecorrente diaOcorrencia = (DiaOcorrenciaRecorrente)req.DiaOcorrencia;
+        MesInicioRecorrente mesInicio = (MesInicioRecorrente)(req.Inicio.Mes, req.Inicio.Ano);
 
         if (cartao.TryGetValue(out Cartao? cartaoDoUsuario))
         {
             return DespesaRecorrenteFactory.CriarNoCredito(
-                idUsuario, recorrentesDoUsuario, beneficiario, descricao, categoria, cartaoDoUsuario, valor, margemValor, diaOcorrencia);
+                idUsuario, recorrentesDoUsuario, beneficiario, descricao, categoria, cartaoDoUsuario, valor, margemValor, diaOcorrencia, mesInicio);
         }
 
         return DespesaRecorrenteFactory.CriarSemCartao(
@@ -119,7 +120,8 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
             FormaPagamento.FromValue(req.FormaPagamento),
             valor,
             margemValor,
-            diaOcorrencia);
+            diaOcorrencia,
+            mesInicio);
     }
 
     private async Task EnviarErroAsync(Erro erro, CancellationToken ct)

@@ -37,16 +37,17 @@ public sealed class DespesaRecorrenteGenerator : ISpecimenBuilder
         ReaisPositivo valor = context.Create<ReaisPositivo>();
         MargemValor margemValor = context.Create<MargemValor>();
         DiaOcorrenciaRecorrente diaOcorrencia = context.Create<DiaOcorrenciaRecorrente>();
+        MesInicioRecorrente mesInicio = context.Create<MesInicioRecorrente>();
 
         if (cartao is null)
         {
             return DespesaRecorrenteFactory
-                .CriarSemCartao(idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, formaPagamento, valor, margemValor, diaOcorrencia)
+                .CriarSemCartao(idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, formaPagamento, valor, margemValor, diaOcorrencia, mesInicio)
                 .Value;
         }
 
         return DespesaRecorrenteFactory
-            .CriarNoCredito(idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, cartao, valor, margemValor, diaOcorrencia)
+            .CriarNoCredito(idUsuario, recorrentesDoUsuario: [], beneficiario, descricao, categoria, cartao, valor, margemValor, diaOcorrencia, mesInicio)
             .Value;
     }
 }
