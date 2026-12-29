@@ -8,6 +8,9 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 
 public sealed class AlterarDespesaRecorrenteValidator : Validator<AlterarDespesaRecorrenteRequest>
 {
+    /// <summary>O nome que o FastEndpoints dá ao erro que não é de um campo.</summary>
+    private const string CampoErrosGerais = "generalErrors";
+
     public AlterarDespesaRecorrenteValidator()
     {
         RuleFor(x => x.IdUsuario)
@@ -16,8 +19,15 @@ public sealed class AlterarDespesaRecorrenteValidator : Validator<AlterarDespesa
         RuleFor(x => x.IdDespesaRecorrente)
             .MustBeId(IdDespesaRecorrente.TryFrom);
 
+        RuleFor(x => x)
+            .Must(x => x.MargemValor is not null || x.Inicio is not null)
+            .WithMessage("Informe a margem de valor ou o início da despesa recorrente")
+            .OverridePropertyName(CampoErrosGerais);
+
         RuleFor(x => x.MargemValor)
-            .NotNull()
             .MustBeValueObject(MargemValor.Criar);
+
+        RuleFor(x => x.Inicio)
+            .SetValidator(new InicioRecorrenteDtoValidator()!);
     }
 }

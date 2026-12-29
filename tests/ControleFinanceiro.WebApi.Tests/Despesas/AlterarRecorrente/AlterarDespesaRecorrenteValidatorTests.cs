@@ -4,16 +4,38 @@ using FluentValidation.TestHelper;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.AlterarRecorrente;
 
+/// <summary>
+/// Testes de unidade, sem API nem banco: a margem e o início podem vir sozinhos, e um deles é obrigatório. O resto
+/// delega aos value objects e aos ids, já testados no domínio.
+/// </summary>
 public sealed class AlterarDespesaRecorrenteValidatorTests
 {
     private readonly AlterarDespesaRecorrenteValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_SemMargem_Deve_RetornarErroNaMargem(AlterarDespesaRecorrenteRequest requisicao)
+    public void Validate_Quando_ApenasMargem_Deve_Passar(Guid idUsuario, Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
     {
         TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
-            requisicao with { MargemValor = null });
+            requisicao with { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente, Inicio = null });
 
-        resultado.ShouldHaveValidationErrorFor(r => r.MargemValor);
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory, ApiAutoData]
+    public void Validate_Quando_ApenasInicio_Deve_Passar(Guid idUsuario, Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
+    {
+        TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
+            requisicao with { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente, MargemValor = null });
+
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory, ApiAutoData]
+    public void Validate_Quando_SemNenhumCampo_Deve_RetornarErroGeral(Guid idUsuario, Guid idRecorrente)
+    {
+        TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
+            new AlterarDespesaRecorrenteRequest { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente });
+
+        resultado.ShouldHaveValidationErrorFor("generalErrors").Only();
     }
 }
