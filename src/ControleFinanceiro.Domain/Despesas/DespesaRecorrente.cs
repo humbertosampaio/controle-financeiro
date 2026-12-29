@@ -96,6 +96,15 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         MargemValor = margemValor;
     }
 
+    /// <remarks>
+    /// Interno pois nenhuma despesa gravada da recorrente pode ficar antes do início; só o
+    /// <see cref="Services.AlteracaoInicioRecorrenteService"/>, que recebe as despesas dela, confere isso.
+    /// </remarks>
+    internal void AlterarMesInicio(MesInicioRecorrente mesInicio)
+    {
+        MesInicio = mesInicio;
+    }
+
     /// <summary>Se a recorrente já vale no mês de referência.</summary>
     public bool EstaVigenteEm(MesReferencia mesReferencia) => MesInicio.Alcanca(mesReferencia);
 
