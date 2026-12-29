@@ -146,7 +146,10 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
             && ConstaNaFatura(fatura);
     }
 
-    /// <summary>Liga a despesa que já existe à recorrente dela. O resto da despesa fica como está.</summary>
+    /// <summary>
+    /// Liga a despesa que já existe à recorrente dela, com a categoria da recorrente no lugar da que a despesa tinha. O resto
+    /// da despesa fica como está.
+    /// </summary>
     /// <remarks>
     /// Interno porque só o <see cref="Services.LigacaoRecorrenteService"/> confere que a compra é da recorrente, e de
     /// nenhuma outra.
@@ -154,18 +157,20 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// <exception cref="InvalidOperationException">
     /// Quando a despesa não <see cref="PodeLigarRecorrente"/>: é bug de quem chama.
     /// </exception>
-    internal void LigarRecorrente(IdDespesaRecorrente idDespesaRecorrente)
+    internal void LigarRecorrente(IdDespesaRecorrente idDespesaRecorrente, IdCategoriaDespesa idCategoria)
     {
         if (!PodeLigarRecorrente)
             throw new InvalidOperationException("A despesa não pode ser ligada a uma recorrente.");
 
         IdDespesaRecorrente = idDespesaRecorrente;
+        IdCategoria = idCategoria;
         LigacaoRecorrente = LigacaoRecorrente.Vigente;
     }
 
     /// <summary>
     /// Tira a recorrente e registra a ligação como desfeita, para a geração do mês não a refazer. O resto da despesa fica como
-    /// está, também na já paga pela fatura. Falha com <see cref="ErroDespesaNaoLigadaRecorrente"/> quando não há ligação vigente.
+    /// está, inclusive a categoria que veio da recorrente, também na já paga pela fatura. Falha com
+    /// <see cref="ErroDespesaNaoLigadaRecorrente"/> quando não há ligação vigente.
     /// </summary>
     public UnitResult<Erro> DesfazerLigacaoRecorrente()
     {

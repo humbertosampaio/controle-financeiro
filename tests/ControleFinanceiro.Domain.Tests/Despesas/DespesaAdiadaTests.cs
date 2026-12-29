@@ -386,6 +386,7 @@ public sealed class DespesaAdiadaTests
     public void DesfazerLigacaoRecorrente_Quando_Ligada_Deve_TirarARecorrenteEManterOResto(CenarioLigacaoRecorrente cenario)
     {
         DespesaAdiada sut = cenario.ComprarELigar();
+        IdCategoriaDespesa? idCategoria = sut.IdCategoria;
         Cobranca cobranca = sut.Cobranca!;
         Pagamento pagamento = sut.Pagamento;
 
@@ -394,6 +395,7 @@ public sealed class DespesaAdiadaTests
         result.Should().Succeed();
         sut.IdDespesaRecorrente.Should().BeNull();
         sut.LigacaoRecorrente.Should().Be(LigacaoRecorrente.Desfeita);
+        sut.IdCategoria.Should().NotBeNull().And.Be(idCategoria);
         sut.Cobranca.Should().Be(cobranca);
         sut.Pagamento.Should().Be(pagamento);
     }
