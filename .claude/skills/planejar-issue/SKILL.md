@@ -156,7 +156,7 @@ Proponha uma **sessão nova** com a orquestradora da issue, como um cartão que 
 
 - **Contexto limpo**: a sessão não herda esta conversa (no app desktop, `start_session` com `context: "fresh"`).
 - **Prompt mínimo**: `/orquestrar-issue <n>`, com o número da issue-pai. Sem resumo da conversa nem do plano: tudo o que a sessão precisa está publicado, e repetir aqui é justamente o ruído que se quer evitar.
-- **Checkout original por padrão** (`use_worktree: false`): o dono acompanha as alterações no Visual Studio, na branch da issue, e as sessões que a orquestradora inicia herdam a pasta dela. Worktree quando ele pedir, ou quando o checkout original estiver ocupado por outra issue em andamento: aí a orquestradora nasce num worktree próprio (`use_worktree: true`), em vez de esperar a outra terminar. Como as sessões dividem o checkout, esta não edita arquivos nem troca de branch depois de propor a outra.
+- **Checkout original ou worktree, tanto faz**: use o checkout original quando ele estiver livre, e um worktree próprio (`use_worktree: true`) quando outra issue em andamento o ocupar, em vez de esperar a outra terminar. O `use_worktree: false` mantém a pasta desta sessão, e só leva ao checkout original se ela já rodar nele: a partir de um worktree, a orquestradora ganha um próprio. Quando as duas sessões dividem a pasta, esta não edita arquivos nem troca de branch depois de propor a outra.
 
 Fora do app desktop, mostre o comando para abrir a sessão:
 

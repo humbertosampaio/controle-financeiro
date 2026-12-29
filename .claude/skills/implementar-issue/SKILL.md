@@ -53,7 +53,7 @@ Documento grande se lê pela seção que a etapa usa (`grep -n '^#'` e depois o 
 
 ## 2. Preparar a branch
 
-A sessão trabalha na pasta em que foi iniciada: o checkout original, que o dono acompanha no Visual Studio, ou o worktree da issue. Antes de mexer nele:
+A sessão trabalha na pasta em que foi iniciada: o checkout original ou o worktree da issue. Antes de mexer nele:
 
 ```bash
 git status --short
