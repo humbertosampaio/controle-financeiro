@@ -10,7 +10,7 @@ public sealed class LigacaoRecorrente : SmartEnum<LigacaoRecorrente>
 {
     public static readonly LigacaoRecorrente Vigente = new("Vigente", 0);
 
-    /// <summary>O usuário desfez a ligação, e a geração do mês não a refaz com nenhuma recorrente.</summary>
+    /// <summary>O usuário desfez a ligação, e ela não é refeita com nenhuma recorrente.</summary>
     public static readonly LigacaoRecorrente Desfeita = new("Desfeita", 1);
 
     private LigacaoRecorrente(string name, int value) : base(name, value)

@@ -93,7 +93,7 @@ public sealed class LeituraParaModeloService
                 .Where(recorrente => recorrente.EstaVigenteEm(mesReferencia) || despesasPorRecorrente.ContainsKey(recorrente.Id))
                 .Select(recorrente => recorrente.ParaModelo(
                     despesasPorRecorrente.GetValueOrDefault(recorrente.Id),
-                    GeracaoDespesasDoMesService.TemFaturaImportada(recorrente, cartoes, importacoesFaturaMes, mesReferencia),
+                    LigacaoRecorrenteService.TemFaturaImportada(recorrente, cartoes, importacoesFaturaMes, mesReferencia),
                     mesReferencia))
                 .ToArray());
     }

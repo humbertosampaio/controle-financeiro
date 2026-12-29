@@ -66,7 +66,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
    docker cp "database:/tmp/$arquivo" "dados/$arquivo"
    ```
 
-2. **Meses com compra ligada**: a limpeza apaga as compras que a geração do mês ligou às recorrentes, e a sincronização as traz sem recorrente. Guarde antes os meses em que há alguma, para o passo 7; o arquivo vazio, sem erro do comando, quer dizer que não há o que gerar de novo:
+2. **Meses com compra ligada**: a limpeza apaga as compras ligadas às recorrentes, e a sincronização as traz sem recorrente. Guarde antes os meses em que há alguma, para o passo 7; o arquivo vazio, sem erro do comando, quer dizer que não há o que gerar de novo:
 
    ```powershell
    docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD psql -U postgres -d controlefinanceiro -At -c 'SELECT DISTINCT mes_referencia FROM despesas WHERE ligacao_recorrente IS NOT NULL AND id_despesa_recorrente IS NOT NULL ORDER BY 1'" > dados/meses-com-compra-ligada.txt
