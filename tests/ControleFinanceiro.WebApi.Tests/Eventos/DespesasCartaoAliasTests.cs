@@ -12,10 +12,12 @@ using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Empresas;
@@ -102,7 +104,7 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
         await TratarDeNovoAsync();
 
-        (await _api.ObterTodosAsync(db => db.Despesas)).Should().BeEquivalentTo(criadas);
+        await _api.DeveManterDespesasAsync(criadas);
     }
 
     // O alias novo não cria despesa, porque a compra já tem a dela, mas libera a parcela que esperava por ele.
@@ -265,6 +267,75 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         pagamento.Status.Should().Be(StatusPagamento.Pago);
         pagamento.IdTransacao.Should().Be(saida.Id);
         pagamento.ValorEfetivo.Should().Be(fatura.CompraParcelada.ValorAbsoluto);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_CompraDoAliasServeARecorrente_Deve_LigarADespesaNova(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        TextoObrigatorio nomeBeneficiario)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        Guid idRecorrente = await AtribuirAliasBeneficiarioComRecorrenteAsync(idUsuario, fatura, fatura.Completa(), recorrente, nomeBeneficiario);
+
+        DespesaAdiada criada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        criada.IdDespesaRecorrente.Should().Be(IdDespesaRecorrente.From(idRecorrente));
+        criada.LigacaoRecorrente.Should().Be(LigacaoRecorrente.Vigente);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_CompraDoAliasVeioEstornada_Deve_NaoLigarADespesaNova(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        TextoObrigatorio nomeBeneficiario)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        await AtribuirAliasBeneficiarioComRecorrenteAsync(
+            idUsuario,
+            fatura,
+            fatura.ComEstornoIntegral(fatura.CompraAVista),
+            recorrente,
+            nomeBeneficiario);
+
+        DespesaAdiada criada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        criada.Pagamento.Status.Should().Be(StatusPagamento.Estornado);
+        criada.IdDespesaRecorrente.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Importa a <paramref name="fatura"/> sem o alias da <see cref="FaturaDeTeste.CompraAVista"/>, cadastra um beneficiário
+    /// com a recorrente dela e só depois dá a ele o alias: quem cria e liga a despesa é a mensagem do alias.
+    /// </summary>
+    /// <returns>O id da recorrente.</returns>
+    private async Task<Guid> AtribuirAliasBeneficiarioComRecorrenteAsync(
+        Guid idUsuario,
+        FaturaDeTeste cenario,
+        FaturaOpenFinance fatura,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        TextoObrigatorio nomeBeneficiario)
+    {
+        await ImportarFaturaComCompraSemAliasAsync(idUsuario, fatura, cenario.CompraAVista);
+        IReadOnlyList<Guid> idsBeneficiarios = await _api.CadastrarBeneficiariosAsync(idUsuario, new CadastrarLoteBeneficiariosRequest
+        {
+            Itens = [new ItemBeneficiarioDto { Nome = nomeBeneficiario }],
+        });
+        IdBeneficiario idBeneficiario = IdBeneficiario.From(idsBeneficiarios[0]);
+        Cartao cartaoFisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == cenario.SufixoFisico);
+        Guid idRecorrente = await _api.CadastrarRecorrenteNoCreditoAsync(
+            idUsuario,
+            idBeneficiario,
+            cartaoFisico.Id,
+            recorrente,
+            valor: cenario.CompraAVista.Valor * -1);
+        await _api.ProcessarOutboxAsync();
+        await _api.AtribuirAliasAsync(idUsuario, idBeneficiario, cenario.CompraAVista.Descricao);
+        await _api.ProcessarOutboxAsync();
+
+        return idRecorrente;
     }
 
     /// <summary>

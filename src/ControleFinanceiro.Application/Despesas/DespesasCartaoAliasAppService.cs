@@ -17,9 +17,10 @@ namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
 /// Cria as despesas do cartão que esperavam o alias de um beneficiário, como a importação as teria criado, vincula às
-/// parcelas as saídas parceladas que ainda não têm vínculo, registra nas cobranças os estornos que esperavam a despesa, pelo
-/// <see cref="ConciliacaoEstornosAppService"/>, e repete o pagamento das faturas já pagas, pelo
-/// <see cref="RepeticaoPagamentoFaturaAppService"/>. O estorno vem antes do pagamento, que não paga a despesa estornada.
+/// parcelas as saídas parceladas que ainda não têm vínculo, registra nas cobranças os estornos que esperavam a despesa e liga as
+/// compras às recorrentes, pelo <see cref="LigacaoRecorrenteAppService"/>, e repete o pagamento das faturas já
+/// pagas, pelo <see cref="RepeticaoPagamentoFaturaAppService"/>. O estorno vem antes do pagamento, que não paga a despesa
+/// estornada.
 /// As adiadas são as das compras do alias, e as parceladas, as das compras de todos os aliases do beneficiário. Tudo altera
 /// só despesas. Chamar de novo não duplica: só entra a compra ainda sem despesa.
 /// </summary>
@@ -31,7 +32,7 @@ public sealed class DespesasCartaoAliasAppService
     private readonly IDespesaRepository _despesaRepository;
     private readonly IImportacaoFaturaRepository _importacaoFaturaRepository;
     private readonly ITransacaoCartaoRepository _transacaoCartaoRepository;
-    private readonly ConciliacaoEstornosAppService _conciliacaoEstornosAppService;
+    private readonly LigacaoRecorrenteAppService _ligacaoRecorrenteAppService;
     private readonly RepeticaoPagamentoFaturaAppService _repeticaoPagamentoFaturaAppService;
 
     public DespesasCartaoAliasAppService(
@@ -41,7 +42,7 @@ public sealed class DespesasCartaoAliasAppService
         IDespesaRepository despesaRepository,
         IImportacaoFaturaRepository importacaoFaturaRepository,
         ITransacaoCartaoRepository transacaoCartaoRepository,
-        ConciliacaoEstornosAppService conciliacaoEstornosAppService,
+        LigacaoRecorrenteAppService ligacaoRecorrenteAppService,
         RepeticaoPagamentoFaturaAppService repeticaoPagamentoFaturaAppService)
     {
         _beneficiarioRepository = beneficiarioRepository;
@@ -50,7 +51,7 @@ public sealed class DespesasCartaoAliasAppService
         _despesaRepository = despesaRepository;
         _importacaoFaturaRepository = importacaoFaturaRepository;
         _transacaoCartaoRepository = transacaoCartaoRepository;
-        _conciliacaoEstornosAppService = conciliacaoEstornosAppService;
+        _ligacaoRecorrenteAppService = ligacaoRecorrenteAppService;
         _repeticaoPagamentoFaturaAppService = repeticaoPagamentoFaturaAppService;
     }
 
@@ -88,7 +89,7 @@ public sealed class DespesasCartaoAliasAppService
             ct);
 
         Despesa[] despesasNovas = adiadasNovas.Concat<Despesa>(parceladasCriadas.Novas).ToArray();
-        ConciliacaoEstornos conciliacaoEstornos = await _conciliacaoEstornosAppService.ConciliarAsync(idUsuario, despesasNovas, ct);
+        LigacaoRecorrenteDto ligacao = await _ligacaoRecorrenteAppService.RegistrarEstornosELigarAsync(idUsuario, despesasNovas, ct);
         RepeticaoPagamentoFaturaDto pagamentosFatura = await _repeticaoPagamentoFaturaAppService.RepetirAsync(
             cartoes,
             saidasAlias.Union(parceladasCriadas.ComprasNovas),
@@ -99,7 +100,8 @@ public sealed class DespesasCartaoAliasAppService
             adiadasNovas.Count,
             parceladasCriadas.Novas.Count,
             parceladasCriadas.ParcelasVinculadas,
-            conciliacaoEstornos.ComCobranca.Count,
+            ligacao.EstornosComCobranca,
+            ligacao.ComprasLigadas,
             pagamentosFatura);
     }
 
