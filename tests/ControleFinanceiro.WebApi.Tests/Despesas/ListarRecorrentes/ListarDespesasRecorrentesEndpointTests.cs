@@ -98,7 +98,8 @@ public sealed class ListarDespesasRecorrentesEndpointTests : IAsyncLifetime
             requisicao.IdCartao,
             requisicao.Valor,
             requisicao.MargemValor!.Value,
-            requisicao.DiaOcorrencia);
+            requisicao.DiaOcorrencia,
+            requisicao.Inicio);
     }
 
     private async Task<Guid> CadastrarAsync(Guid idUsuario, CadastrarDespesaRecorrenteRequest requisicao)

@@ -45,6 +45,11 @@ public sealed class ListarDespesasRecorrentesEndpoint : Endpoint<ListarDespesasR
             despesaRecorrente.IdCartao,
             despesaRecorrente.Valor,
             despesaRecorrente.MargemValor,
-            despesaRecorrente.DiaOcorrencia);
+            despesaRecorrente.DiaOcorrencia,
+            new InicioRecorrenteDto
+            {
+                Ano = despesaRecorrente.MesInicio.Value.Ano,
+                Mes = despesaRecorrente.MesInicio.Value.Mes,
+            });
     }
 }
