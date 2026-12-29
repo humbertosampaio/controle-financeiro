@@ -25,8 +25,8 @@ public sealed record DespesaFixaParaModelo : ISaidaModelo
     public DespesaParaModelo? DespesaDoMes { get; }
 
     /// <summary>
-    /// Verdadeiro quando a recorrente não tem despesa no mês e a fatura dela já foi importada: a geração do mês não cria outra
-    /// despesa, só liga a compra da fatura que não deixar dúvida. Não diz se o mês já foi gerado. Omitido nos demais casos.
+    /// Verdadeiro quando a recorrente não tem despesa no mês e a fatura dela já foi importada: não há compra ligada a ela, e a
+    /// geração do mês não cria outra despesa. A compra sem dúvida é ligada sozinha, depois da importação. Omitido nos demais casos.
     /// </summary>
     [JsonPropertyName("faturaFoiImportada")]
     public bool? FaturaFoiImportada { get; }
