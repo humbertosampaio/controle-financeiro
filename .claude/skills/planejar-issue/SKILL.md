@@ -1,6 +1,7 @@
 ---
 name: planejar-issue
 description: Transforma uma issue existente do controle-financeiro num plano publicado no GitHub, antes de qualquer código. O plano vai num único comentário da issue, com a seção Execução; cada PR vira uma sub-issue, dividida em etapas dimensionadas para uma sessão cada; no fim, propõe a orquestradora. Use quando o pedido for "planejar a issue N" ou antes de implementar algo não trivial. Não implementa nada.
+effort: high
 ---
 
 # planejar-issue
@@ -156,10 +157,11 @@ Proponha uma **sessão nova** com a orquestradora da issue, como um cartão que 
 
 - **Contexto limpo**: a sessão não herda esta conversa (no app desktop, `start_session` com `context: "fresh"`).
 - **Prompt mínimo**: `/orquestrar-issue <n>`, com o número da issue-pai. Sem resumo da conversa nem do plano: tudo o que a sessão precisa está publicado, e repetir aqui é justamente o ruído que se quer evitar.
+- **Effort**: `effort: "medium"`. Sem ele, a sessão nova herda o desta, que planeja em High.
 - **Checkout original ou worktree, tanto faz**: use o checkout original quando ele estiver livre, e um worktree próprio (`use_worktree: true`) quando outra issue em andamento o ocupar, em vez de esperar a outra terminar. O `use_worktree: false` mantém a pasta desta sessão, e só leva ao checkout original se ela já rodar nele: a partir de um worktree, a orquestradora ganha um próprio. Quando as duas sessões dividem a pasta, esta não edita arquivos nem troca de branch depois de propor a outra.
 
 Fora do app desktop, mostre o comando para abrir a sessão:
 
 ```bash
-claude "/orquestrar-issue <n>"
+claude --effort medium "/orquestrar-issue <n>"
 ```
