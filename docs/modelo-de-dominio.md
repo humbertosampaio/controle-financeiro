@@ -8,7 +8,7 @@ Legenda:
 - `<<Entity>>`: entidade interna de um agregado, só alcançada pela raiz.
 - `<<ValueObject>>` e `<<SmartEnum>>`: sem identidade, comparados pelo valor.
 - `*--` composição (faz parte do agregado); `..>` referência por id a outro agregado; `--|>` herança.
-- Ids são structs Vogen sobre `Guid` (`IdUsuario`, `IdDespesa`…), gerados com `FromNewVersion7Guid`.
+- Ids são structs Vogen sobre `Guid` (`IdUsuario`, `IdDespesa`…), gerados com `FromNewVersion7Guid`. A única exceção é a despesa que nasce da recorrente, com o id calculado da recorrente e do mês (`IdDespesa.DaRecorrente`).
 - Todo agregado com `..> Usuario : IdUsuario` implementa `IPertenceAoUsuario` e é filtrado pelo usuário atual.
 
 Entre agregados, a referência é sempre pelo id da raiz: nenhum agregado guarda outro nem entidade de outro.
