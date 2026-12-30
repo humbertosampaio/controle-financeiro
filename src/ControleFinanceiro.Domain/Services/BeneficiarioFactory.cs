@@ -47,7 +47,7 @@ public static class BeneficiarioFactory
                 AliasBeneficiarioExistente existente when !beneficiariosDoUsuario.Contains(existente.Beneficiario) =>
                     throw new ArgumentException("O lote aponta para um beneficiário fora da lista.", nameof(itens)),
                 AliasBeneficiarioExistente existente => (existente.Beneficiario, existente.Alias),
-                _ => throw new ArgumentException($"Item de lote desconhecido: {item.GetType().Name}.", nameof(itens)),
+                _ => throw ItemLoteDesconhecido.CriarExcecao(item, nameof(itens)),
             };
 
             if (atribuicao is AtribuicaoAlias atribuida)

@@ -136,7 +136,7 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
                     break;
 
                 default:
-                    throw new ArgumentException($"Item de lote desconhecido: {item.GetType().Name}.", nameof(itens));
+                    throw ItemLoteDesconhecido.CriarExcecao(item, nameof(itens));
             }
         }
 
