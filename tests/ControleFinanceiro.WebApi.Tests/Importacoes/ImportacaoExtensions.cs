@@ -1,7 +1,6 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -226,11 +225,10 @@ internal static class ImportacaoExtensions
         private async Task<IReadOnlyList<Alias>> ListarAliasesBeneficiarioPendentesAsync(Guid idUsuario, FaturaOpenFinance fatura)
         {
             IdUsuario id = IdUsuario.From(idUsuario);
-            Beneficiario[] beneficiarios = (await api.ObterTodosAsync(db => db.Beneficiarios))
-                .Where(b => b.IdUsuario == id)
-                .ToArray();
+            List<Beneficiario> beneficiarios = await api.ObterTodosAsync(db => db.Beneficiarios);
+            BeneficiariosUsuario beneficiariosUsuario = new(id, beneficiarios.Where(b => b.IdUsuario == id));
 
-            return AliasesBeneficiarioPendentesService.Listar(id, beneficiarios, fatura.Lancamentos.Select(l => l.Lancamento));
+            return beneficiariosUsuario.ListarAliasesPendentes(fatura.Lancamentos.Select(l => l.Lancamento));
         }
 
         private async Task CadastrarBeneficiariosPendentesAsync(Guid idUsuario, IReadOnlyList<Alias> pendentes)

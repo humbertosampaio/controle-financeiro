@@ -18,7 +18,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class DespesaAdiadaFactory
 {
-    /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
+    /// <param name="beneficiariosUsuario">Todos os beneficiários do usuário.</param>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário, entre eles o de cada compra.</param>
     /// <param name="adiadasDoUsuario">Todas as despesas adiadas do usuário, e só as dele.</param>
     /// <param name="vencimento">O vencimento da fatura importada: a adiada criada vence nele.</param>
@@ -36,14 +36,14 @@ public static class DespesaAdiadaFactory
     /// </exception>
     public static IReadOnlyList<DespesaAdiada> CriarDaFatura(
         IdUsuario idUsuario,
-        IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
+        BeneficiariosUsuario beneficiariosUsuario,
         CategoriasUsuario categoriasUsuario,
         CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
         VencimentoFatura vencimento,
         IReadOnlyList<TransacaoCartao> transacoesNovas)
     {
-        beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
+        beneficiariosUsuario.ConferirDono(idUsuario, nameof(beneficiariosUsuario));
         categoriasUsuario.ConferirDono(idUsuario, nameof(categoriasUsuario));
         cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
         adiadasDoUsuario.ConferirDono(idUsuario, nameof(adiadasDoUsuario));
@@ -54,9 +54,7 @@ public static class DespesaAdiadaFactory
             throw new ArgumentException("A lista traz uma transação de outra fatura.", nameof(transacoesNovas));
 
         CompraBeneficiario[] compras = transacoesNovas
-            .Select(t => AliasesResolvidosService
-                .IdBeneficiarioDo(t.AliasTextoBeneficiario, beneficiariosDoUsuario)
-                .Map(idBeneficiario => (idBeneficiario, t)))
+            .Select(t => beneficiariosUsuario.ObterDoAlias(t.AliasTextoBeneficiario).Map(b => (b.Id, t)))
             .Choose()
             .ToArray();
 

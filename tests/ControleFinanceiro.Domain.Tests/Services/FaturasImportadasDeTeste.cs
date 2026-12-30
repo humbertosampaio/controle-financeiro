@@ -64,15 +64,8 @@ public class FaturasImportadasDeTeste
     /// <summary>Os beneficiários e as categorias das compras que ainda não os têm.</summary>
     protected void Resolver(IReadOnlyCollection<LancamentoCartao> compras)
     {
-        _ = Beneficiarios.Resolver(Novos(compras)).Value;
+        BeneficiariosResolvidos.Resolver(Beneficiarios, compras);
         _ = Categorias.Resolver(NovasCategorias(compras)).Value;
-    }
-
-    private IEnumerable<BeneficiarioNovo> Novos(IReadOnlyCollection<LancamentoCartao> compras)
-    {
-        return AliasesBeneficiarioPendentesService
-            .Listar(IdUsuario, Beneficiarios, compras)
-            .Select(alias => new BeneficiarioNovo((TextoObrigatorio)alias.TextoOriginal, alias));
     }
 
     private IEnumerable<CategoriaNova> NovasCategorias(IReadOnlyCollection<LancamentoCartao> compras)

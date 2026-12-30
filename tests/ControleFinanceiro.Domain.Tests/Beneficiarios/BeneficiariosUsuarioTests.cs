@@ -1,9 +1,9 @@
-using AutoFixture;
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Beneficiarios.Eventos;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -103,6 +103,41 @@ public sealed class BeneficiariosUsuarioTests
     }
 
     [Theory, DomainAutoData]
+    public void ObterDoAlias_Quando_BeneficiarioTemOAlias_Deve_DevolverOBeneficiario(
+        [Frozen] IdUsuario idUsuario,
+        Beneficiario beneficiario,
+        Fixture fixture)
+    {
+        fixture.Inject((Alias)"Padaria São João");
+        Beneficiario beneficiarioComAlias = fixture.Create<Beneficiario>();
+        BeneficiariosUsuario sut = new(idUsuario, [beneficiario, beneficiarioComAlias]);
+
+        Maybe<Beneficiario> result = sut.ObterDoAlias((Alias)"PADARIA  sao joao");
+
+        result.Should().HaveValue(beneficiarioComAlias);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDoAlias_Quando_NenhumBeneficiarioTemOAlias_Deve_DevolverVazio(Beneficiario beneficiario, Alias aliasSemBeneficiario)
+    {
+        BeneficiariosUsuario sut = beneficiario.MontarBeneficiariosUsuario();
+
+        Maybe<Beneficiario> result = sut.ObterDoAlias(aliasSemBeneficiario);
+
+        result.Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDoAlias_Quando_AliasNulo_Deve_DevolverVazio(Beneficiario beneficiario)
+    {
+        BeneficiariosUsuario sut = beneficiario.MontarBeneficiariosUsuario();
+
+        Maybe<Beneficiario> result = sut.ObterDoAlias(alias: null);
+
+        result.Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
     public void PossuiAlias_Quando_UmBeneficiarioTemOAlias_Deve_SerVerdadeiro(
         [Frozen] IdUsuario idUsuario,
         Beneficiario beneficiario,
@@ -125,6 +160,91 @@ public sealed class BeneficiariosUsuarioTests
         bool result = sut.PossuiAlias(aliasSemBeneficiario);
 
         result.Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_SaidasNaConta_Deve_TrazerAsContrapartesNaOrdemDosLancamentos(
+        IdUsuario idUsuario,
+        LancamentoConta linha,
+        LancamentoConta outraLinha,
+        string primeira,
+        string segunda)
+    {
+        LancamentoConta[] lancamentos =
+        [
+            linha.ComTextos(linha.Descricao, primeira).ComoSaida(),
+            outraLinha.ComTextos(outraLinha.Descricao, segunda).ComoSaida(),
+        ];
+        BeneficiariosUsuario sut = new(idUsuario, beneficiarios: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes(lancamentos);
+
+        result.Select(a => a.TextoOriginal).Should().Equal(primeira, segunda);
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_SaidasNoCartao_Deve_TrazerAsDescricoes(
+        IdUsuario idUsuario,
+        LancamentoCartao linha)
+    {
+        BeneficiariosUsuario sut = new(idUsuario, beneficiarios: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([linha.ComoSaida()]);
+
+        result.Should().ContainSingle().Which.TextoOriginal.Should().Be(linha.Descricao);
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_TextoRepetidoComOutraGrafia_Deve_TrazerUmSoComOTextoDaPrimeiraVez(
+        IdUsuario idUsuario,
+        LancamentoConta linha,
+        LancamentoConta outraLinha)
+    {
+        LancamentoConta[] lancamentos =
+        [
+            linha.ComTextos(linha.Descricao, "Padaria São João").ComoSaida(),
+            outraLinha.ComTextos(outraLinha.Descricao, "PADARIA  SAO JOAO").ComoSaida(),
+        ];
+        BeneficiariosUsuario sut = new(idUsuario, beneficiarios: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes(lancamentos);
+
+        result.Should().ContainSingle().Which.TextoOriginal.Should().Be("Padaria São João");
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_TextoJaEAliasDeUmBeneficiario_Deve_DeixarDeFora(
+        [Frozen] Alias alias,
+        Beneficiario beneficiario,
+        LancamentoConta linha)
+    {
+        LancamentoConta saida = linha.ComTextos(linha.Descricao, alias.TextoOriginal).ComoSaida();
+        BeneficiariosUsuario sut = beneficiario.MontarBeneficiariosUsuario();
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([saida]);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_Entrada_Deve_DeixarDeFora(IdUsuario idUsuario, LancamentoConta linha)
+    {
+        BeneficiariosUsuario sut = new(idUsuario, beneficiarios: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([linha.ComoEntrada()]);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_SaidaNaContaSemContraparte_Deve_DeixarDeFora(IdUsuario idUsuario, LancamentoConta linha)
+    {
+        LancamentoConta boleto = linha.ComTextos(linha.Descricao, contraparte: null).ComoSaida();
+        BeneficiariosUsuario sut = new(idUsuario, beneficiarios: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([boleto]);
+
+        result.Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]
@@ -368,4 +488,18 @@ public sealed class BeneficiariosUsuarioTests
             .WithParameterName("itens")
             .WithMessage("O beneficiário não está entre os beneficiários do usuário.*");
     }
+
+    [Theory, DomainAutoData]
+    public void Resolver_Quando_ItemDeTipoDesconhecido_Deve_LancarExcecao(IdUsuario idUsuario)
+    {
+        BeneficiariosUsuario sut = new(idUsuario, beneficiarios: []);
+
+        Action act = () => sut.Resolver([new ItemDesconhecido()]);
+
+        act.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("itens")
+            .WithMessage("Item de lote desconhecido: ItemDesconhecido.*");
+    }
+
+    private sealed record ItemDesconhecido : IItemLoteBeneficiarios;
 }

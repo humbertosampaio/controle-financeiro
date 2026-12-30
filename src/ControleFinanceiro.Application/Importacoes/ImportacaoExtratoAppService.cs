@@ -70,7 +70,7 @@ public sealed class ImportacaoExtratoAppService
         ContasUsuario contasDoUsuario = await _contaRepository.ListarAsync(ct);
         BeneficiariosUsuario beneficiariosUsuario = await _beneficiarioRepository.ListarAsync(ct);
         CategoriasUsuario categoriasUsuario = await _categoriaDespesaRepository.ListarAsync(ct);
-        int beneficiariosSemAlias = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosUsuario, extrato.Lancamentos).Count;
+        int beneficiariosSemAlias = beneficiariosUsuario.ListarAliasesPendentes(extrato.Lancamentos).Count;
 
         return await contasDoUsuario
             .ObterOuCriar(extrato.Banco, extrato.TipoConta, extrato.SufixoConta)

@@ -224,7 +224,8 @@ internal sealed class VinculoDeTeste
         beneficiarios.Single(b => b.PossuiAlias(alias)).RemoverAlias(alias);
         await dbContext.SaveChangesAsync();
 
-        BeneficiariosResolvidos.AtribuirAlias(beneficiarios, beneficiarios.Single(b => b.Id == despesa.IdBeneficiario), alias.TextoOriginal);
+        BeneficiariosUsuario beneficiariosUsuario = new(despesa.IdUsuario, beneficiarios);
+        BeneficiariosResolvidos.AtribuirAlias(beneficiariosUsuario, beneficiarios.Single(b => b.Id == despesa.IdBeneficiario), alias.TextoOriginal);
         await dbContext.SaveChangesAsync();
     }
 

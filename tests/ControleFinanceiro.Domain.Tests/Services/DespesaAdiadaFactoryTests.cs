@@ -259,7 +259,7 @@ public sealed class DespesaAdiadaFactoryTests
 
         IReadOnlyList<DespesaAdiada> result = DespesaAdiadaFactory.CriarDaFatura(
             idUsuario,
-            beneficiariosDoUsuario: [],
+            new BeneficiariosUsuario(idUsuario, beneficiarios: []),
             fatura.Categorias,
             cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
@@ -300,7 +300,7 @@ public sealed class DespesaAdiadaFactoryTests
             _vencimento,
             novas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosUsuario");
     }
 
     [Theory, CompraAutoData]
@@ -357,7 +357,7 @@ public sealed class DespesaAdiadaFactoryTests
 
         Action act = () => DespesaAdiadaFactory.CriarDaFatura(
             idUsuario,
-            beneficiariosDoUsuario: [],
+            new BeneficiariosUsuario(idUsuario, beneficiarios: []),
             new CategoriasUsuario(idUsuario, categorias: []),
             cartoesDoUsuario: new CartoesUsuario(idUsuario, cartoes: []),
             adiadasDoUsuario: [],

@@ -397,7 +397,7 @@ public sealed class ConciliacaoParcelasServiceTests
     [Theory, DomainAutoData]
     public void Conciliar_Quando_DespesaDeOutroUsuario_Deve_LancarExcecao(DespesaParcelada deOutroUsuario, IdUsuario idUsuario)
     {
-        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios: [], [deOutroUsuario], transacoesParceladas: []);
+        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, new BeneficiariosUsuario(idUsuario, beneficiarios: []), [deOutroUsuario], transacoesParceladas: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("parceladas");
     }
@@ -405,7 +405,7 @@ public sealed class ConciliacaoParcelasServiceTests
     [Theory, DomainAutoData]
     public void Conciliar_Quando_BeneficiarioDeOutroUsuario_Deve_LancarExcecao(Beneficiario deOutroUsuario, IdUsuario idUsuario)
     {
-        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, [deOutroUsuario], parceladas: [], transacoesParceladas: []);
+        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, deOutroUsuario.MontarBeneficiariosUsuario(), parceladas: [], transacoesParceladas: []);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiarios");
     }
@@ -417,7 +417,7 @@ public sealed class ConciliacaoParcelasServiceTests
         TransacaoCartao deOutroUsuario = compra.Transacao(compra.Parcela());
         deOutroUsuario.IdUsuario.Should().Be(outroUsuario);
 
-        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios: [], parceladas: [], [deOutroUsuario]);
+        Action act = () => ConciliacaoParcelasService.Conciliar(idUsuario, new BeneficiariosUsuario(idUsuario, beneficiarios: []), parceladas: [], [deOutroUsuario]);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesParceladas");
     }
@@ -427,7 +427,7 @@ public sealed class ConciliacaoParcelasServiceTests
     {
         ConciliacaoParcelas result = ConciliacaoParcelasService.Conciliar(
             idUsuario,
-            beneficiarios: [],
+            new BeneficiariosUsuario(idUsuario, beneficiarios: []),
             parceladas: [],
             transacoesParceladas: []);
 
@@ -446,7 +446,7 @@ public sealed class ConciliacaoParcelasServiceTests
     /// </summary>
     public sealed class CompraDeTeste
     {
-        private readonly List<Beneficiario> _beneficiarios = [];
+        private readonly BeneficiariosUsuario _beneficiarios;
         private readonly Cartao _cartao;
         private readonly TransacoesDeTeste _transacoes;
         private readonly DateOnly _data;
@@ -455,6 +455,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         public CompraDeTeste(Cartao cartao, TransacoesDeTeste transacoes, DateOnly data, TextoObrigatorio descricao, IdentidadeLancamento identidade)
         {
+            _beneficiarios = new(cartao.IdUsuario, beneficiarios: []);
             _cartao = cartao;
             _transacoes = transacoes;
             _data = data;
@@ -481,7 +482,7 @@ public sealed class ConciliacaoParcelasServiceTests
         /// </summary>
         public IReadOnlyList<DespesaParcelada> Despesas(params LancamentoCartao[] lancamentos)
         {
-            _beneficiarios.AddRange(BeneficiariosResolvidos.Novos(_cartao.IdUsuario, _beneficiarios, lancamentos));
+            BeneficiariosResolvidos.Resolver(_beneficiarios, lancamentos);
             VencimentoFatura vencimento = _cartao.ObterVencimentoNoMes(lancamentos[0].PrimeiroMesVencimentoPossivel.Posterior());
 
             return DespesaParceladaFactory.CriarDaFatura(
@@ -562,7 +563,7 @@ public sealed class ConciliacaoParcelasServiceTests
 
         /// <summary>Cadastra um beneficiário só do texto, sem despesa.</summary>
         public void CriarBeneficiario(TextoObrigatorio texto) =>
-            _beneficiarios.AddRange(BeneficiariosResolvidos.Novos(_cartao.IdUsuario, _beneficiarios, [Parcela(descricao: texto)]));
+            BeneficiariosResolvidos.Resolver(_beneficiarios, [Parcela(descricao: texto)]);
 
         public TransacaoCartao Transacao(LancamentoCartao lancamento) => _transacoes.DoCartao(_cartao, lancamento);
 

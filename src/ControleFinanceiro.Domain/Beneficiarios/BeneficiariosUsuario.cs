@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using System.Collections;
 using AtribuicaoAlias = (ControleFinanceiro.Domain.Beneficiarios.Beneficiario Destino, ControleFinanceiro.Domain.Shared.ValueObjects.Alias Alias);
@@ -61,8 +62,39 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
     public Maybe<Beneficiario> Obter(IdBeneficiario idBeneficiario) =>
         _beneficiarios.TryFirst(b => b.Id == idBeneficiario);
 
+    /// <summary>
+    /// O beneficiário que tem o <paramref name="alias"/>, o texto de beneficiário de um lançamento ou de uma transação; vazio
+    /// quando não há texto ou quando nenhum beneficiário tem o alias.
+    /// </summary>
+    public Maybe<Beneficiario> ObterDoAlias(Alias? alias)
+    {
+        if (alias is null)
+            return Maybe<Beneficiario>.None;
+
+        return _beneficiarios.TryFirst(b => b.PossuiAlias(alias));
+    }
+
     /// <summary>Verdadeiro quando o alias é de um dos beneficiários.</summary>
     public bool PossuiAlias(Alias alias) => ObterDoAlias(alias).HasValue;
+
+    /// <summary>
+    /// Os textos de beneficiário das saídas de um extrato ou de uma fatura que ainda não são alias de nenhum beneficiário. Eles
+    /// não impedem a importação: a transação entra assim mesmo, e a despesa do cartão espera o alias.
+    /// </summary>
+    /// <param name="lancamentos">Os lançamentos, na ordem da fonte.</param>
+    /// <returns>
+    /// Um alias por forma normalizada, com o texto original da primeira vez que ela aparece, na ordem dos lançamentos. O
+    /// lançamento sem texto (a entrada, o boleto) fica de fora, assim como o texto que fica vazio depois de normalizado.
+    /// </returns>
+    public IReadOnlyList<Alias> ListarAliasesPendentes(IEnumerable<Lancamento> lancamentos)
+    {
+        return lancamentos
+            .Select(l => l.AliasTextoBeneficiario)
+            .OfType<Alias>()
+            .Distinct()
+            .Where(alias => !PossuiAlias(alias))
+            .ToList();
+    }
 
     /// <summary>
     /// Aplica o lote inteiro ou nada: cria os beneficiários novos, que entram na coleção, e adiciona os aliases, aos novos e
@@ -111,8 +143,6 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
     public IEnumerator<Beneficiario> GetEnumerator() => _beneficiarios.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
-    private Maybe<Beneficiario> ObterDoAlias(Alias alias) => _beneficiarios.TryFirst(b => b.PossuiAlias(alias));
 
     /// <summary>
     /// O beneficiário que já tem o alias de uma atribuição, ou que o recebe numa atribuição anterior do lote, quando não é

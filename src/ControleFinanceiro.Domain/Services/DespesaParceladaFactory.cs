@@ -19,7 +19,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class DespesaParceladaFactory
 {
-    /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
+    /// <param name="beneficiariosUsuario">Todos os beneficiários do usuário.</param>
     /// <param name="fatura">
     /// A fatura importada, de onde saem os lançamentos do cartão, na ordem dela, e o vencimento em que a parcela informada
     /// vence: os dois vêm da mesma fatura.
@@ -35,7 +35,7 @@ public static class DespesaParceladaFactory
     /// </exception>
     public static IReadOnlyList<DespesaParcelada> CriarDaFatura(
         IdUsuario idUsuario,
-        IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
+        BeneficiariosUsuario beneficiariosUsuario,
         CategoriasUsuario categoriasUsuario,
         Cartao cartao,
         FaturaOpenFinance fatura,
@@ -49,15 +49,13 @@ public static class DespesaParceladaFactory
         if (!fatura.Sufixos.Contains(cartao.Sufixo))
             throw new ArgumentException("A fatura não traz o final do cartão.", nameof(fatura));
 
-        beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
+        beneficiariosUsuario.ConferirDono(idUsuario, nameof(beneficiariosUsuario));
         categoriasUsuario.ConferirDono(idUsuario, nameof(categoriasUsuario));
         parceladasDoUsuario.ConferirDono(idUsuario, nameof(parceladasDoUsuario));
 
         IEnumerable<CompraBeneficiario> compras = fatura
             .LancamentosCartao(cartao.Sufixo)
-            .Select(l => AliasesResolvidosService
-                .IdBeneficiarioDo(l.AliasTextoBeneficiario, beneficiariosDoUsuario)
-                .Map(idBeneficiario => (idBeneficiario, (ICompraCartao)l)))
+            .Select(l => beneficiariosUsuario.ObterDoAlias(l.AliasTextoBeneficiario).Map(b => (b.Id, (ICompraCartao)l)))
             .Choose();
 
         return Criar(idUsuario, categoriasUsuario, cartao, fatura.Vencimento, parceladasDoUsuario, compras);
