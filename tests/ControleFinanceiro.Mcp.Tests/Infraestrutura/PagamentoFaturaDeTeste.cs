@@ -149,8 +149,7 @@ internal sealed class PagamentoFaturaDeTeste
             compra.Data,
             fixture.Create<ReaisPositivo>(),
             cartao.Id,
-            vencimento,
-            idDespesaRecorrente: null);
+            vencimento);
 
         return (adiada, beneficiario);
     }

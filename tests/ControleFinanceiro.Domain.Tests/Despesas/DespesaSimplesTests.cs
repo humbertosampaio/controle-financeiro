@@ -125,6 +125,7 @@ public sealed class DespesaSimplesTests
             idDespesaRecorrente);
 
         DespesaSimples despesa = result.Should().Succeed().Which;
+        despesa.Id.Should().Be(IdDespesa.DaRecorrente(idDespesaRecorrente, mesReferencia));
         despesa.IdUsuario.Should().Be(idUsuario);
         despesa.IdBeneficiario.Should().Be(idBeneficiario);
         despesa.Descricao.Should().Be(descricao);

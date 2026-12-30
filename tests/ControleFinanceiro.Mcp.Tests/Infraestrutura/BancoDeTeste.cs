@@ -224,8 +224,7 @@ internal sealed class BancoDeTeste
             dataOcorrencia: importacao.Vencimento,
             recorrente.Valor,
             cartao.Id,
-            importacao.Vencimento,
-            idDespesaRecorrente: null);
+            importacao.Vencimento);
         VinculoTransacaoService
             .Vincular(
                 compra,

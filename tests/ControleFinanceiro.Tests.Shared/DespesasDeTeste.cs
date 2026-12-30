@@ -32,7 +32,7 @@ public static class DespesasDeTeste
         /// <summary>A mesma despesa pendente, gerada pela recorrente, como a geração do mês.</summary>
         public DespesaAdiada GeradaPor(IdDespesaRecorrente idDespesaRecorrente)
         {
-            return DespesaAdiada.Criar(
+            return DespesaAdiada.Prever(
                 despesa.IdUsuario,
                 despesa.IdBeneficiario,
                 despesa.Descricao,

@@ -163,7 +163,7 @@ public static class GeracaoDespesasDoMesService
         DateOnly dataOcorrencia = cartao.DataOcorrenciaQueVenceEm(mesReferencia, despesaRecorrente.DiaOcorrencia);
 
         return DespesaAdiada
-            .Criar(
+            .Prever(
                 despesaRecorrente.IdUsuario,
                 despesaRecorrente.IdBeneficiario,
                 despesaRecorrente.Descricao,

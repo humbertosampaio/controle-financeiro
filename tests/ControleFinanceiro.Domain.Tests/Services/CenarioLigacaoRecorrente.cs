@@ -124,7 +124,7 @@ public sealed class CenarioLigacaoRecorrente
 
     /// <summary>A despesa que a geração do mês criou para a recorrente, já cobrada pela compra.</summary>
     public DespesaAdiada ComprarGerada(DespesaRecorrente recorrente) =>
-        Cobrar(Prever(recorrente.Valor, recorrente.IdBeneficiario, _cartao.Id, _vencimento, recorrente.Id), recorrente.Valor);
+        Cobrar(Prever(recorrente.Valor, recorrente.IdBeneficiario).GeradaPor(recorrente.Id), recorrente.Valor);
 
     public DespesaAdiada ComprarELigar() => ComprarELigar(_valor);
 
@@ -198,12 +198,7 @@ public sealed class CenarioLigacaoRecorrente
 
     private DespesaAdiada Prever(decimal valor, IdBeneficiario idBeneficiario) => Prever(valor, idBeneficiario, _cartao.Id, _vencimento);
 
-    private DespesaAdiada Prever(
-        decimal valor,
-        IdBeneficiario idBeneficiario,
-        IdCartao idCartao,
-        VencimentoFatura vencimento,
-        IdDespesaRecorrente? idDespesaRecorrente = null)
+    private DespesaAdiada Prever(decimal valor, IdBeneficiario idBeneficiario, IdCartao idCartao, VencimentoFatura vencimento)
     {
         return DespesaAdiada.Criar(
             _cartao.IdUsuario,
@@ -213,8 +208,7 @@ public sealed class CenarioLigacaoRecorrente
             dataOcorrencia: vencimento,
             (ReaisPositivo)valor,
             idCartao,
-            vencimento,
-            idDespesaRecorrente);
+            vencimento);
     }
 
     private LancamentoCartao MontarLinha(decimal valor) => _linha.NoCartaoComValor(-valor);

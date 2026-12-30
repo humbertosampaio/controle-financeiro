@@ -82,7 +82,7 @@ public sealed class DespesaSimples : DespesaInteira
 
         Pagamento pagamento = Pagamento.Pendente(valor, dataProjetada: dataOcorrencia);
         return new DespesaSimples(
-            IdDespesa.FromNewVersion7Guid(),
+            IdDespesa.DaRecorrente(idDespesaRecorrente, pagamento.MesReferencia),
             idUsuario,
             idBeneficiario,
             descricao,
