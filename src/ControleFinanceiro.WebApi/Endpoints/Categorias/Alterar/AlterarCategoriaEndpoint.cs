@@ -1,6 +1,5 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Categorias;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
@@ -30,18 +29,15 @@ public sealed class AlterarCategoriaEndpoint : Endpoint<AlterarCategoriaRequest>
 
     public override async Task HandleAsync(AlterarCategoriaRequest req, CancellationToken ct)
     {
-        Maybe<CategoriaDespesa> categoria = await _categoriaRepository.ObterAsync(IdCategoriaDespesa.From(req.IdCategoria), ct);
+        CategoriasUsuario categorias = await _categoriaRepository.ListarAsync(ct);
+        Maybe<CategoriaDespesa> categoria = categorias.Obter(IdCategoriaDespesa.From(req.IdCategoria));
         if (categoria.HasNoValue)
         {
             await Send.NotFoundAsync(ct);
             return;
         }
 
-        IReadOnlyList<CategoriaDespesa> categoriasDoUsuario = await _categoriaRepository.ListarAsync(ct);
-        UnitResult<Erro> renomeada = CategoriaDespesaFactory.Renomear(
-            categoriasDoUsuario,
-            categoria.Value,
-            (TextoObrigatorio)req.Nome);
+        UnitResult<Erro> renomeada = categorias.Renomear(categoria.Value, (TextoObrigatorio)req.Nome);
 
         await renomeada
             .Match(

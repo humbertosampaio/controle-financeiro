@@ -69,19 +69,19 @@ public sealed class ImportacaoExtratoAppService
     {
         ContasUsuario contasDoUsuario = await _contaRepository.ListarAsync(ct);
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario = await _beneficiarioRepository.ListarAsync(ct);
-        IReadOnlyList<CategoriaDespesa> categoriasDoUsuario = await _categoriaDespesaRepository.ListarAsync(ct);
+        CategoriasUsuario categoriasUsuario = await _categoriaDespesaRepository.ListarAsync(ct);
         int beneficiariosSemAlias = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosDoUsuario, extrato.Lancamentos).Count;
 
         return await contasDoUsuario
             .ObterOuCriar(extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
-            .Bind(conta => MontarLote(idUsuario, categoriasDoUsuario, extrato, conta))
+            .Bind(conta => MontarLote(idUsuario, categoriasUsuario, extrato, conta))
             .Map(lote => AcrescentarAsync(extrato, beneficiariosSemAlias, lote, ct));
     }
 
     /// <summary>Registra a importação do extrato na conta e monta o lote das transações ligadas a ela.</summary>
     private Result<LoteConta, Erro> MontarLote(
         IdUsuario idUsuario,
-        IReadOnlyList<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         Extrato extrato,
         ContaObtida conta)
     {
@@ -92,7 +92,7 @@ public sealed class ImportacaoExtratoAppService
             _timeProvider.GetUtcNow());
 
         return LoteTransacoesContaFactory
-            .Criar(idUsuario, categoriasDoUsuario, conta.Conta, importacao, extrato.Lancamentos)
+            .Criar(idUsuario, categoriasUsuario, conta.Conta, importacao, extrato.Lancamentos)
             .Map(transacoes => (conta, importacao, transacoes));
     }
 
