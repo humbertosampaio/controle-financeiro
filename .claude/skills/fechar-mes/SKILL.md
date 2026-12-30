@@ -120,7 +120,7 @@ Releia tudo e mostre, nesta ordem:
 
 1. **Balanço:** o `balanco_mensal`.
 2. **Em aberto:** a `listar_transacoes_sem_vinculo` e a `listar_despesas_pendentes`.
-3. **Despesas a conferir:** na `listar_despesas_fixas`, as que têm `aConferir`. A fatura chegou e nenhuma compra está ligada a elas: ou não houve compra, ou ela já conta como despesa avulsa, ou está entre as saídas sem vínculo, em geral do mês anterior. Só mostre. Diga que cadastrar o alias do beneficiário, ou corrigir o início ou a margem da despesa fixa, faz o worker tentar a ligação de novo. A compra que ficou em dúvida o usuário confirma pela API, como nos [pré-requisitos do agente](../../../docs/agente-conciliacao.md#pré-requisitos).
+3. **Despesas a conferir:** na `listar_despesas_fixas`, as que têm `aConferir`. A fatura chegou e nenhuma compra está ligada a elas: ou não houve compra, ou ela já conta como despesa avulsa, ou está entre as saídas sem vínculo, em geral do mês anterior. Só mostre. Diga que cadastrar o alias do beneficiário, ou corrigir o início, o valor ou a margem da despesa fixa, faz o worker tentar a ligação de novo. A compra que ficou em dúvida o usuário confirma pela API, como nos [pré-requisitos do agente](../../../docs/agente-conciliacao.md#pré-requisitos).
 4. **Faturas:** os candidatos a pagamento não confirmados e as faturas que não fecham e seguem sem pagamento registrado.
 5. **Cobertura:** os avisos do passo 4 e o `beneficiariosSemAlias` de cada conta e fatura do relato.
 6. **Limites do que foi mostrado:**

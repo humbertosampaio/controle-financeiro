@@ -27,6 +27,26 @@ public sealed class DespesaRecorrenteTests
         sut.Eventos.OfType<MargemRecorrenteAlteradaEvent>().Should().BeEmpty();
     }
 
+    [Theory, DomainAutoData]
+    public void AlterarValor_Quando_OutroValor_Deve_TrocarERegistrarOEvento(DespesaRecorrente sut, ReaisPositivo outroValor)
+    {
+        sut.AlterarValor(outroValor);
+
+        sut.Valor.Should().Be(outroValor);
+        sut.Eventos
+            .OfType<ValorRecorrenteAlteradoEvent>()
+            .Should()
+            .Equal(new ValorRecorrenteAlteradoEvent(sut.IdUsuario, sut.Id));
+    }
+
+    [Theory, DomainAutoData]
+    public void AlterarValor_Quando_MesmoValor_Deve_NaoRegistrarEvento(DespesaRecorrente sut)
+    {
+        sut.AlterarValor(sut.Valor);
+
+        sut.Eventos.OfType<ValorRecorrenteAlteradoEvent>().Should().BeEmpty();
+    }
+
     [Theory, Valor100Margem20AutoData]
     public void ValorEstaProximoDe_Quando_NoLimiteDaMargem_Deve_SerVerdadeiro(DespesaRecorrente sut)
     {

@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
@@ -128,6 +129,30 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
 
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         corpo!.Despesas.Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_ValorDaRecorrenteMuda_Deve_MudarAPrevistaEManterAGravada(
+        MesReferencia mesGravado,
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        AlterarDespesaRecorrenteRequest alteracao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        CadastrarDespesaRecorrenteRequest recorrenteNoPix = await MontarRecorrenteNoPixAsync(idUsuario, beneficiarios, recorrente);
+        Guid idRecorrente = await _api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrenteNoPix);
+        await _api.GravarPrevistaAsync(await _api.PreverSimplesAsync(idRecorrente, mesGravado));
+
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
+            idUsuario,
+            idRecorrente,
+            alteracao with { MargemValor = null, Inicio = null });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ObterUnicaAsync(idUsuario, mesGravado.Anterior())).ValorProjetado.Should().Be(alteracao.Valor);
+        (await ObterUnicaAsync(idUsuario, mesGravado)).ValorProjetado.Should().Be(recorrenteNoPix.Valor);
+        (await ObterUnicaAsync(idUsuario, mesGravado.Posterior())).ValorProjetado.Should().Be(alteracao.Valor);
     }
 
     [Theory, ApiAutoData]

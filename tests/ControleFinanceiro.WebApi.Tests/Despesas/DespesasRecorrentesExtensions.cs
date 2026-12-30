@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ConfirmarLigacaoRecorrente;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -44,6 +45,17 @@ internal static class DespesasRecorrentesExtensions
                 Valor = valor,
                 MargemValor = 20m,
             });
+        }
+
+        /// <summary>Altera a recorrente pela rota.</summary>
+        public Task<HttpResponseMessage> AlterarRecorrenteAsync(
+            Guid idUsuario,
+            Guid idDespesaRecorrente,
+            AlterarDespesaRecorrenteRequest requisicao)
+        {
+            return api.Client.PatchAsJsonAsync(
+                new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes/{idDespesaRecorrente}", UriKind.Relative),
+                requisicao);
         }
 
         /// <summary>Confirma pela rota que a despesa é da recorrente.</summary>

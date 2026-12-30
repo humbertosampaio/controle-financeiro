@@ -9,6 +9,12 @@ public sealed record class AlterarDespesaRecorrenteRequest
     public Guid IdDespesaRecorrente { get; init; }
 
     /// <summary>
+    /// O valor novo, maior que zero, que passa a valer para as despesas ainda só previstas e como referência da margem. Sem
+    /// ele, o valor não muda.
+    /// </summary>
+    public decimal? Valor { get; init; }
+
+    /// <summary>
     /// A <see cref="Domain.Despesas.MargemValor"/> nova, em porcentagem do valor da recorrente, de 0 a 100. Sem ela, a
     /// margem não muda.
     /// </summary>

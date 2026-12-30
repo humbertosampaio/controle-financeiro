@@ -3,16 +3,17 @@ using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 
 /// <summary>
-/// Altera a margem de valor, a categoria e o mês de início de uma despesa recorrente do usuário, juntos ou sozinhos. A
-/// categoria que não é do usuário responde 422, e o início posterior a uma despesa já gravada, 409: nos dois casos, nada
-/// muda. As despesas já gravadas recebem a categoria nova depois, pelo worker, que também liga à recorrente as compras das
-/// faturas já importadas que passam a servir com a margem ou o início novo.
+/// Altera o valor, a margem de valor, a categoria e o mês de início de uma despesa recorrente do usuário, juntos ou
+/// sozinhos. A categoria que não é do usuário responde 422, e o início posterior a uma despesa já gravada, 409: nos dois
+/// casos, nada muda. As despesas já gravadas mantêm o valor e recebem a categoria nova depois, pelo worker, que também liga
+/// à recorrente as compras das faturas já importadas que passam a servir com o valor, a margem ou o início novo.
 /// </summary>
 public sealed class AlterarDespesaRecorrenteEndpoint : Endpoint<AlterarDespesaRecorrenteRequest>
 {
@@ -69,6 +70,9 @@ public sealed class AlterarDespesaRecorrenteEndpoint : Endpoint<AlterarDespesaRe
                 return;
             }
         }
+
+        if (req.Valor is decimal valor)
+            despesaRecorrente.Value.AlterarValor((ReaisPositivo)valor);
 
         if (req.MargemValor is decimal margemValor)
             despesaRecorrente.Value.AlterarMargemValor((MargemValor)margemValor);

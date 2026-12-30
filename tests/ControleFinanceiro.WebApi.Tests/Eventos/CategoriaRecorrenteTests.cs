@@ -64,8 +64,9 @@ public sealed class CategoriaRecorrenteTests : IAsyncLifetime
 
     private async Task TrocarCategoriaAsync(Guid idUsuario, Guid idRecorrente, Guid idCategoria)
     {
-        using HttpResponseMessage resposta = await _api.Client.PatchAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes/{idRecorrente}", UriKind.Relative),
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
+            idUsuario,
+            idRecorrente,
             new AlterarDespesaRecorrenteRequest { IdCategoria = idCategoria });
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }

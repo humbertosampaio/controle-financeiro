@@ -95,6 +95,19 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     public bool PossuiBeneficiarioEDescricao(IdBeneficiario idBeneficiario, TextoObrigatorio descricao) =>
         IdBeneficiario == idBeneficiario && (TextoNormalizado)Descricao == (TextoNormalizado)descricao;
 
+    /// <remarks>
+    /// O valor novo vale para toda despesa ainda só prevista, de qualquer mês, e a gravada mantém o dela. Registra o
+    /// <see cref="ValorRecorrenteAlteradoEvent"/> só quando o valor muda.
+    /// </remarks>
+    public void AlterarValor(ReaisPositivo valor)
+    {
+        if (Valor == valor)
+            return;
+
+        Valor = valor;
+        RegistrarEvento(new ValorRecorrenteAlteradoEvent(IdUsuario, Id));
+    }
+
     /// <remarks>Registra o <see cref="MargemRecorrenteAlteradaEvent"/> só quando a margem muda.</remarks>
     public void AlterarMargemValor(MargemValor margemValor)
     {
