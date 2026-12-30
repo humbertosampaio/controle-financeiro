@@ -124,6 +124,22 @@ internal sealed class PagamentoFaturaDeTeste
     }
 
     /// <summary>
+    /// Uma fatura importada sem compras e uma recorrente no cartão dela, cuja despesa do mês, sem linha gravada, fica a conferir.
+    /// </summary>
+    /// <returns>O mês em que a fatura vence.</returns>
+    public async Task<MesReferencia> GravarFaturaERecorrenteAConferirAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        fixture.Inject(fixture.Create<DateTimeOffset>().ToUniversalTime());
+        Cartao cartao = fixture.Freeze<Cartao>();
+        ImportacaoFatura importacao = fixture.Create<ImportacaoFatura>();
+        await _banco.GravarFaturaAsync(cartao, importacao, lancamentos: []);
+        await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+
+        return importacao.Vencimento.Mes;
+    }
+
+    /// <summary>
     /// Uma compra da fatura importada, já ligada a uma recorrente no cartão, e a despesa que a recorrente previa para o mês e
     /// cujo lugar a compra ocupou.
     /// </summary>

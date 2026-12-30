@@ -60,7 +60,7 @@ public static class LigacaoRecorrenteService
     /// final. Lê a recorrente, os cartões e as importações, por isso mora aqui.
     /// </summary>
     /// <exception cref="ArgumentException">Quando o cartão da recorrente no crédito não está na lista.</exception>
-    public static bool TemFaturaImportada(
+    internal static bool TemFaturaImportada(
         DespesaRecorrente recorrente,
         CartoesUsuario cartoesUsuario,
         IEnumerable<ImportacaoFatura> importacoesFaturas,

@@ -255,6 +255,13 @@ internal sealed class BancoDeTeste
         return await dbContext.Despesas.AsNoTracking().SingleAsync(d => d.Id == despesa.Id);
     }
 
+    /// <summary>Quantas despesas do usuário estão gravadas, para conferir que uma consulta não gravou nenhuma.</summary>
+    public async Task<int> ContarDespesasAsync(IdUsuario idUsuario)
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(idUsuario);
+        return await dbContext.Despesas.CountAsync();
+    }
+
     /// <summary>Grava a despesa que a recorrente gera no mês, pendente, como a geração do mês faria.</summary>
     public async Task<Despesa> GravarDespesaDoMesAsync(DespesaRecorrente recorrente, MesReferencia mes)
     {

@@ -18,11 +18,13 @@ public sealed class BalancoMensalToolTests : IAsyncLifetime
 {
     private readonly ServidorMcpFixture _servidor;
     private readonly BancoDeTeste _banco;
+    private readonly PagamentoFaturaDeTeste _fatura;
 
     public BalancoMensalToolTests(ServidorMcpFixture servidor)
     {
         _servidor = servidor;
         _banco = new BancoDeTeste(servidor);
+        _fatura = new PagamentoFaturaDeTeste(servidor);
     }
 
     public Task InitializeAsync() => _servidor.ResetarBancoAsync();
@@ -59,6 +61,29 @@ public sealed class BalancoMensalToolTests : IAsyncLifetime
         balanco.Pago.Should().Be(0m);
         balanco.Pendente.Should().Be(recorrente.Valor);
         balanco.Saldo.Should().Be(_servidor.Usuario.RendaLiquida - recorrente.Valor);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Obter_Quando_DespesaPrevista_Deve_ContarNoPendenteSemGravar(MesReferencia mes, Fixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        DespesaRecorrente recorrente = await _banco.GravarRecorrenteAsync(fixture);
+
+        BalancoLido balanco = new((await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes.Mes, mes.Ano)).Json);
+
+        balanco.Pendente.Should().Be(recorrente.Valor);
+        (await _banco.ContarDespesasAsync(recorrente.IdUsuario)).Should().Be(0);
+    }
+
+    // A compra dela pode já contar como despesa avulsa, e o valor dobraria.
+    [Theory, DomainAutoData]
+    public async Task Obter_Quando_DespesaAConferirNaoGravada_Deve_NaoContarNoPendente(Fixture fixture)
+    {
+        MesReferencia mes = await _fatura.GravarFaturaERecorrenteAConferirAsync(fixture);
+
+        BalancoLido balanco = new((await _servidor.ClienteMcp.ChamarDoMesAsync(Tools.BalancoMensal, mes.Mes, mes.Ano)).Json);
+
+        balanco.Pendente.Should().Be(0m);
     }
 
     [Fact]
