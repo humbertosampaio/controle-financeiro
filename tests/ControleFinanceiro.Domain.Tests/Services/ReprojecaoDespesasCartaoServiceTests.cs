@@ -325,7 +325,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
             recorrentes: []);
     }
 
-    /// <param name="recorrente">A recorrente que gerou a adiada, ou nulo para a lista de recorrentes vazia.</param>
+    /// <param name="recorrente">A recorrente de que a adiada nasceu, ou nulo para a lista de recorrentes vazia.</param>
     private static ReprojecaoDespesasCartao ReprojetarAdiada(
         Cartao cartao,
         IReadOnlyCollection<ImportacaoFatura> importacoes,

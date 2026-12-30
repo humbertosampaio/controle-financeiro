@@ -8,7 +8,7 @@ namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
 /// Leva o ciclo atual do cartão às despesas dele que nenhuma fatura importada trouxe: as parcelas pendentes e sem cobrança
-/// passam a vencer no dia novo, cada uma no próprio mês, e as despesas adiadas que as recorrentes no crédito geraram, ainda
+/// passam a vencer no dia novo, cada uma no próprio mês, e as despesas adiadas que nasceram das recorrentes no crédito, ainda
 /// sem cobrança, ganham o vencimento e a ocorrência do ciclo novo. Os meses em que vence uma fatura importada de qualquer final da
 /// mesma fatura ficam como estão, porque o vencimento deles é o da fatura. O mês de referência nunca muda. A idempotência
 /// vem do estado: a segunda chamada com o mesmo ciclo não muda nada.
@@ -81,7 +81,7 @@ public static class ReprojecaoDespesasCartaoService
             .ToHashSet();
     }
 
-    /// <summary>A recorrente que gerou a despesa adiada. Lê a despesa e as recorrentes, dois agregados, por isso mora aqui.</summary>
+    /// <summary>A recorrente de que a despesa adiada nasceu. Lê a despesa e as recorrentes, dois agregados, por isso mora aqui.</summary>
     private static DespesaRecorrente ObterRecorrente(DespesaAdiada adiada, IReadOnlyCollection<DespesaRecorrente> recorrentes)
     {
         return recorrentes

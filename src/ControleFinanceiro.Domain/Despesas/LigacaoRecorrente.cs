@@ -3,8 +3,8 @@ using Ardalis.SmartEnum;
 namespace ControleFinanceiro.Domain.Despesas;
 
 /// <summary>
-/// A ligação entre a despesa que a fatura trouxe e a recorrente dela, feita depois de a despesa existir. A gerada pela
-/// recorrente nasce com ela e não tem ligação.
+/// A ligação entre a despesa que a fatura trouxe e a recorrente dela, feita depois de a despesa existir. A que nasce
+/// da recorrente já é dela e não tem ligação.
 /// </summary>
 public sealed class LigacaoRecorrente : SmartEnum<LigacaoRecorrente>
 {

@@ -9,7 +9,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesfazerLigacaoRecorrente
 /// <summary>
 /// Desfaz a ligação automática entre a compra que a fatura trouxe e uma despesa recorrente: a despesa volta a não ser de
 /// nenhuma recorrente, com a cobrança e o pagamento como estão, e não é ligada de novo. A despesa que não foi ligada, como a
-/// gerada pela recorrente, não tem o que desfazer (409).
+/// que nasceu da recorrente, não tem o que desfazer (409).
 /// </summary>
 public sealed class DesfazerLigacaoRecorrenteEndpoint : Endpoint<DesfazerLigacaoRecorrenteRequest>
 {

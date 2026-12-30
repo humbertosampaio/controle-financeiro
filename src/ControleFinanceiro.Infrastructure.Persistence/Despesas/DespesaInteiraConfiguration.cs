@@ -34,8 +34,9 @@ internal sealed class DespesaInteiraConfiguration : IEntityTypeConfiguration<Des
                 .HasColumnName("data_pagamento_efetiva");
         });
 
-        // A geração cria só as despesas que faltam no mês; o índice único (id_despesa_recorrente, mes_referencia) é a
-        // rede para duas gerações ao mesmo tempo. Ele continua no banco, criado pela migration Despesas, mas saiu do
-        // modelo, porque o EF não aceita complex type em índice, como o de id_transacao_pagamento.
+        // Cada recorrente tem no máximo uma despesa gravada por mês; o índice único (id_despesa_recorrente, mes_referencia)
+        // é a rede para duas gravações ao mesmo tempo, pelo vínculo ou pela ligação. Ele existe só no banco,
+        // criado pela migration Despesas, e fica fora do modelo, porque o EF não aceita complex type em índice, como o de
+        // id_transacao_pagamento.
     }
 }
