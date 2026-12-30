@@ -23,6 +23,18 @@ public sealed class CartoesUsuarioTests
     }
 
     [Theory, DomainAutoData]
+    public void Construtor_Quando_BancoESufixoRepetidos_Deve_LancarExcecao(Cartao cartao)
+    {
+        Cartao cartaoRepetido = cartao.OutroFinal(cartao.Sufixo);
+
+        Action act = () => _ = new CartoesUsuario(cartao.IdUsuario, [cartao, cartaoRepetido]);
+
+        act.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("cartoes")
+            .WithMessage("Um banco tem mais de um cartão com o mesmo final.*");
+    }
+
+    [Theory, DomainAutoData]
     public void Construtor_Quando_BancoComDoisPrincipais_Deve_LancarExcecao(Cartao principal, SufixoCartao outroSufixo)
     {
         Cartao outroPrincipal = principal.OutroFinal(outroSufixo);
