@@ -7,6 +7,13 @@ namespace ControleFinanceiro.Domain.Despesas;
 public abstract record class DespesaMes
 {
     public abstract Despesa Despesa { get; }
+
+    /// <summary>
+    /// O pagamento da despesa no mês, já pago quando o pagamento da fatura a cobre
+    /// (<see cref="Services.PagamentoDespesaMesService"/>). A própria despesa pode ainda o ter como pendente.
+    /// </summary>
+    public Pagamento Pagamento { get; }
+
     public SituacaoDespesaMes Situacao { get; }
 
     /// <summary>
@@ -19,8 +26,9 @@ public abstract record class DespesaMes
     /// <summary>Verdadeiro quando a despesa conta no balanço do mês.</summary>
     public abstract bool EntraNoBalanco { get; }
 
-    private protected DespesaMes(SituacaoDespesaMes situacao, bool possuiCompraCandidata)
+    private protected DespesaMes(Pagamento pagamento, SituacaoDespesaMes situacao, bool possuiCompraCandidata)
     {
+        Pagamento = pagamento;
         Situacao = situacao;
         PossuiCompraCandidata = possuiCompraCandidata;
     }
@@ -33,17 +41,17 @@ public sealed record class DespesaMesGravada : DespesaMes
 
     public override bool EntraNoBalanco => true;
 
-    private DespesaMesGravada(Despesa despesa, SituacaoDespesaMes situacao, bool possuiCompraCandidata)
-        : base(situacao, possuiCompraCandidata)
+    private DespesaMesGravada(Despesa despesa, Pagamento pagamento, SituacaoDespesaMes situacao, bool possuiCompraCandidata)
+        : base(pagamento, situacao, possuiCompraCandidata)
     {
         Despesa = despesa;
     }
 
-    internal static DespesaMesGravada Registrada(Despesa despesa) =>
-        new(despesa, SituacaoDespesaMes.Registrada, possuiCompraCandidata: false);
+    internal static DespesaMesGravada Registrada(Despesa despesa, Pagamento pagamento) =>
+        new(despesa, pagamento, SituacaoDespesaMes.Registrada, possuiCompraCandidata: false);
 
-    internal static DespesaMesGravada AConferir(DespesaAdiada despesa, bool possuiCompraCandidata) =>
-        new(despesa, SituacaoDespesaMes.AConferir, possuiCompraCandidata);
+    internal static DespesaMesGravada AConferir(DespesaAdiada despesa, Pagamento pagamento, bool possuiCompraCandidata) =>
+        new(despesa, pagamento, SituacaoDespesaMes.AConferir, possuiCompraCandidata);
 }
 
 /// <summary>A despesa que a recorrente prevê para o mês e que ainda não está gravada.</summary>
@@ -57,15 +65,15 @@ public sealed record class DespesaMesProjetada : DespesaMes
     /// </summary>
     public override bool EntraNoBalanco => Situacao == SituacaoDespesaMes.Prevista;
 
-    private DespesaMesProjetada(DespesaInteira despesa, SituacaoDespesaMes situacao, bool possuiCompraCandidata)
-        : base(situacao, possuiCompraCandidata)
+    private DespesaMesProjetada(DespesaInteira despesa, Pagamento pagamento, SituacaoDespesaMes situacao, bool possuiCompraCandidata)
+        : base(pagamento, situacao, possuiCompraCandidata)
     {
         Despesa = despesa;
     }
 
-    internal static DespesaMesProjetada Prevista(DespesaInteira despesa) =>
-        new(despesa, SituacaoDespesaMes.Prevista, possuiCompraCandidata: false);
+    internal static DespesaMesProjetada Prevista(DespesaInteira despesa, Pagamento pagamento) =>
+        new(despesa, pagamento, SituacaoDespesaMes.Prevista, possuiCompraCandidata: false);
 
-    internal static DespesaMesProjetada AConferir(DespesaAdiada despesa, bool possuiCompraCandidata) =>
-        new(despesa, SituacaoDespesaMes.AConferir, possuiCompraCandidata);
+    internal static DespesaMesProjetada AConferir(DespesaAdiada despesa, Pagamento pagamento, bool possuiCompraCandidata) =>
+        new(despesa, pagamento, SituacaoDespesaMes.AConferir, possuiCompraCandidata);
 }

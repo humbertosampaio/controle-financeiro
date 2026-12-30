@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using System.Collections;
 
 namespace ControleFinanceiro.Domain.Despesas;
@@ -7,7 +8,8 @@ namespace ControleFinanceiro.Domain.Despesas;
 /// As despesas de um mês, gravadas e projetadas: todas com pagamento nele, e no máximo uma de cada recorrente.
 /// </summary>
 /// <remarks>
-/// Só o <see cref="Services.ProjecaoDespesasRecorrentesService"/> a monta, porque ele confere o dono e projeta as que faltam.
+/// Só o <see cref="Services.ProjecaoDespesasRecorrentesService"/> a monta, porque ele confere o dono, calcula o pagamento de
+/// cada uma no mês e projeta as que faltam.
 /// </remarks>
 public sealed class DespesasMes : IReadOnlyCollection<DespesaMes>
 {
@@ -17,15 +19,11 @@ public sealed class DespesasMes : IReadOnlyCollection<DespesaMes>
 
     public int Count => _despesas.Length;
 
-    /// <exception cref="ArgumentException">
-    /// Quando uma despesa não tem pagamento no mês ou uma recorrente tem mais de uma: os dois são bug de quem chama.
-    /// </exception>
+    /// <param name="despesas">As despesas do mês, cada uma com o pagamento dele.</param>
+    /// <exception cref="ArgumentException">Quando uma recorrente tem mais de uma despesa: é bug de quem chama.</exception>
     internal DespesasMes(MesReferencia mes, IEnumerable<DespesaMes> despesas)
     {
         DespesaMes[] despesasMes = despesas.ToArray();
-
-        if (despesasMes.Any(d => !d.Despesa.TemPagamentoNoMes(mes)))
-            throw new ArgumentException("A lista traz uma despesa de outro mês.", nameof(despesas));
 
         bool existeRecorrenteRepetida = despesasMes
             .Where(d => d.Despesa.IdDespesaRecorrente is not null)
@@ -41,6 +39,12 @@ public sealed class DespesasMes : IReadOnlyCollection<DespesaMes>
 
     /// <summary>A despesa com o id, gravada ou projetada; vazio quando ela não é do mês.</summary>
     public Maybe<DespesaMes> Obter(IdDespesa idDespesa) => _despesas.TryFirst(d => d.Despesa.Id == idDespesa);
+
+    /// <summary>
+    /// As despesas cujo pagamento do mês a transação fez: a simples, pela própria saída, ou as da fatura que a saída pagou.
+    /// </summary>
+    public IReadOnlyList<DespesaMes> ListarPagasPor(IdTransacao idTransacao) =>
+        _despesas.Where(d => d.Pagamento.IdTransacao == idTransacao).ToArray();
 
     /// <summary>As despesas que contam no balanço do mês (<see cref="DespesaMes.EntraNoBalanco"/>).</summary>
     public IReadOnlyList<Despesa> ListarDoBalanco()
