@@ -1,6 +1,5 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using System.Text.Json.Serialization;
 
 namespace ControleFinanceiro.Application.IA.Saida;
@@ -38,11 +37,10 @@ public sealed record DespesaPendenteParaModelo : ISaidaModelo
     }
 
     /// <param name="aConferir">Se a despesa espera a compra dela com a fatura do mês já importada.</param>
-    /// <exception cref="ArgumentException">Quando a despesa não tem pagamento no mês.</exception>
-    public static DespesaPendenteParaModelo De(Despesa despesa, Beneficiario beneficiario, MesReferencia mes, bool aConferir)
+    public static DespesaPendenteParaModelo De(DespesaMes despesaMes, Beneficiario beneficiario, bool aConferir)
     {
         return new DespesaPendenteParaModelo(
-            despesa.ParaModelo(mes),
+            despesaMes.ParaModelo(),
             beneficiario.ParaModelo(),
             aConferir ? true : null);
     }

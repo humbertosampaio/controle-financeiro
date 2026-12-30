@@ -47,15 +47,14 @@ public sealed record DespesaFixaParaModelo : ISaidaModelo
     }
 
     /// <param name="despesaMes">A despesa da recorrente no mês.</param>
-    /// <exception cref="ArgumentException">Quando a despesa não tem pagamento no mês.</exception>
-    public static DespesaFixaParaModelo De(DespesaRecorrente recorrente, DespesaMes despesaMes, MesReferencia mes)
+    public static DespesaFixaParaModelo De(DespesaRecorrente recorrente, DespesaMes despesaMes)
     {
         return new DespesaFixaParaModelo(
             recorrente.Id,
             (DocumentoMascarado)recorrente.Descricao,
             recorrente.Valor,
             recorrente.DiaOcorrencia,
-            despesaMes.Despesa.ParaModelo(mes),
+            despesaMes.ParaModelo(),
             despesaMes.Situacao == SituacaoDespesaMes.AConferir ? true : null);
     }
 }

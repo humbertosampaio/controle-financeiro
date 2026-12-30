@@ -16,20 +16,25 @@ public static class ParaModeloExtensions
 
     extension(Despesa despesa)
     {
+        /// <inheritdoc cref="DespesaParaModelo.De(Despesa, MesReferencia)"/>
         public DespesaParaModelo ParaModelo(MesReferencia mes) => DespesaParaModelo.De(despesa, mes);
-
-        /// <inheritdoc cref="DespesaPendenteParaModelo.De"/>
-        public DespesaPendenteParaModelo ParaModelo(Beneficiario beneficiario, MesReferencia mes, bool aConferir) =>
-            DespesaPendenteParaModelo.De(despesa, beneficiario, mes, aConferir);
 
         /// <summary>Interno porque só quem achou o pagamento na própria despesa sabe que ele é dela.</summary>
         internal DespesaParaModelo ParaModelo(Pagamento pagamento) => DespesaParaModelo.De(despesa, pagamento);
     }
 
+    extension(DespesaMes despesaMes)
+    {
+        public DespesaParaModelo ParaModelo() => DespesaParaModelo.De(despesaMes);
+
+        /// <inheritdoc cref="DespesaPendenteParaModelo.De"/>
+        public DespesaPendenteParaModelo ParaModelo(Beneficiario beneficiario, bool aConferir) =>
+            DespesaPendenteParaModelo.De(despesaMes, beneficiario, aConferir);
+    }
+
     extension(DespesaRecorrente recorrente)
     {
-        public DespesaFixaParaModelo ParaModelo(DespesaMes despesaMes, MesReferencia mes) =>
-            DespesaFixaParaModelo.De(recorrente, despesaMes, mes);
+        public DespesaFixaParaModelo ParaModelo(DespesaMes despesaMes) => DespesaFixaParaModelo.De(recorrente, despesaMes);
     }
 
     extension(Beneficiario beneficiario)

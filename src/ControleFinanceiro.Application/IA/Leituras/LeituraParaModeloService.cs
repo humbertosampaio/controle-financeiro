@@ -82,7 +82,7 @@ public sealed class LeituraParaModeloService
                     despesasMes,
                     recorrente => recorrente.Id,
                     despesaMes => despesaMes.Despesa.IdDespesaRecorrente,
-                    (recorrente, despesaMes) => recorrente.ParaModelo(despesaMes, mesReferencia))
+                    (recorrente, despesaMes) => recorrente.ParaModelo(despesaMes))
                 .ToArray());
     }
 

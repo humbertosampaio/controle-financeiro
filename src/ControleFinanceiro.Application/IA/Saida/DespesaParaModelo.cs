@@ -56,6 +56,21 @@ public sealed record DespesaParaModelo : ISaidaModelo
         Status = status.Name;
     }
 
+    public static DespesaParaModelo De(DespesaMes despesaMes)
+    {
+        Despesa despesa = despesaMes.Despesa;
+        Pagamento pagamento = despesaMes.Pagamento;
+
+        return new DespesaParaModelo(
+            despesa.Id,
+            (DocumentoMascarado)despesa.Descricao,
+            despesa.DataOcorrencia,
+            despesaMes.ValorVigente,
+            pagamento.MesReferencia,
+            pagamento.Status);
+    }
+
+    /// <summary>Lê o pagamento que a própria despesa guarda, sem considerar o pagamento da fatura.</summary>
     /// <exception cref="ArgumentException">Quando a despesa não tem pagamento no mês.</exception>
     public static DespesaParaModelo De(Despesa despesa, MesReferencia mes)
     {
