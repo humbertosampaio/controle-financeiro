@@ -50,6 +50,8 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo OrigemIncompativel = Fixo("A origem da transação não combina com a despesa: a despesa sem cartão é paga por uma saída da conta, a do crédito é cobrada por uma compra do cartão dela, e a fatura do cartão é paga por uma saída da conta.");
 
+        public static readonly ErroParaModelo FaturaIncompativel = Fixo("A compra à vista é da fatura de outro mês: ela só cobra a despesa do crédito que vence na mesma fatura. Procure a despesa no mês seguinte ou no anterior, ou pergunte ao usuário em que mês a fatura da compra vence.");
+
         public static readonly ErroParaModelo ParcelaIncompativel = Fixo("A parcela da transação não combina com a despesa: só a despesa parcelada é cobrada por parcela, e só pela parcela da mesma compra.");
 
         public static readonly ErroParaModelo VinculoDesfeito = Fixo($"O usuário já desfez o vínculo desta transação com esta despesa. Só o refaça se ele pedir: nesse caso, chame {Tools.PreverVinculo} de novo com {Tools.Parametros.RefazerVinculoDesfeito} verdadeiro.");
@@ -115,6 +117,7 @@ public static class ErrosParaModelo
             ErroDespesaJaCobrada => Vinculo.DespesaJaCobrada,
             ErroTransacaoNaoEhSaida => Vinculo.TransacaoNaoEhSaida,
             ErroOrigemIncompativelComDespesa => Vinculo.OrigemIncompativel,
+            ErroFaturaIncompativelComDespesa => Vinculo.FaturaIncompativel,
             ErroParcelaIncompativelComDespesa => Vinculo.ParcelaIncompativel,
             ErroVinculoDesfeito => Vinculo.VinculoDesfeito,
             ErroBeneficiarioNaoIdentificado => Vinculo.BeneficiarioNaoIdentificado,

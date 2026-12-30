@@ -50,7 +50,7 @@ public static class DespesaAdiadaFactory
         transacoesNovas.ConferirDono(idUsuario, nameof(transacoesNovas));
 
         MesReferencia mesVencimento = vencimento.Mes;
-        if (transacoesNovas.Any(t => t.MesVencimentoFatura != mesVencimento))
+        if (transacoesNovas.Any(t => !t.VeioEmFaturaDoMes(mesVencimento)))
             throw new ArgumentException("A lista traz uma transação de outra fatura.", nameof(transacoesNovas));
 
         CompraBeneficiario[] compras = transacoesNovas

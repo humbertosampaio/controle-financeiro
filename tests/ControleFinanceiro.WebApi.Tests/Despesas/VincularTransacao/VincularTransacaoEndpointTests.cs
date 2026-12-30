@@ -547,6 +547,27 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Post_Quando_PrevistaVenceNaFaturaSeguinte_Deve_RetornarErroNaTransacaoSemGravar(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaAdiada avulsa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
+        await _api.DesfazerVinculoComSucessoAsync(idUsuario, avulsa.Id.Value, compra.Id.Value);
+        Guid idRecorrente = await _api.CadastrarRecorrenteDaCompraAsync(idUsuario, avulsa, recorrente, avulsa.ValorVigente);
+        MesReferencia mesSeguinte = avulsa.MesReferencia.Posterior();
+        Guid idPrevista = await _api.ObterIdDespesaListadaAsync(idUsuario, idRecorrente, mesSeguinte);
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, idPrevista, mesSeguinte, compra.Id);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
+        (await _api.ObterTodosAsync(db => db.Despesas)).Should().NotContain(d => d.Id == IdDespesa.From(idPrevista));
+    }
+
+    [Theory, ApiAutoData]
     public async Task Post_Quando_DuasRequisicoesSimultaneasNaPrevista_Deve_GravarUmaLinhaSo(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,

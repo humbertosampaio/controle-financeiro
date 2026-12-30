@@ -22,12 +22,14 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
     private readonly ServidorMcpFixture _servidor;
     private readonly VinculoDeTeste _vinculo;
     private readonly PagamentoFaturaDeTeste _fatura;
+    private readonly BancoDeTeste _banco;
 
     public PreverVinculoToolTests(ServidorMcpFixture servidor)
     {
         _servidor = servidor;
         _vinculo = new VinculoDeTeste(servidor);
         _fatura = new PagamentoFaturaDeTeste(servidor);
+        _banco = new BancoDeTeste(servidor);
     }
 
     public Task InitializeAsync() => _servidor.ResetarBancoAsync();
@@ -211,6 +213,19 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(entrada, despesa);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoNaoEhSaida.Mensagem);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_PrevistaVenceNaFaturaSeguinte_Deve_DevolverFaturaIncompativelSemGravar(Fixture fixture)
+    {
+        (_, TransacaoCartao compra, DespesaAdiada prevista) = await _fatura.GravarCompraERecorrenteAsync(fixture);
+        MesReferencia mesSeguinte = compra.MesDespesa.Posterior();
+        IdDespesa idPrevistaSeguinte = IdDespesa.DaRecorrente(prevista.IdDespesaRecorrente!.Value, mesSeguinte);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(compra.Id, idPrevistaSeguinte, mesSeguinte);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.FaturaIncompativel.Mensagem);
+        (await _banco.ContarDespesasAsync(compra.IdUsuario)).Should().Be(0);
     }
 
     [Theory]
