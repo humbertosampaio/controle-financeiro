@@ -15,6 +15,8 @@ using ControleFinanceiro.WebApi.Tests.Eventos;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Transferencias;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -552,6 +554,43 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Despesas)).Should().BeEmpty();
     }
 
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_DuasRequisicoesSimultaneasNaPrevista_Deve_GravarUmaLinhaSo(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        MesReferencia mes)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        Guid idPrevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        Transacao outraSaida = await _api.ObterTransacaoAsync(idUsuario, extrato.OutraSaida);
+        Task<HttpResponseMessage> requisicaoVinculo;
+        Task<HttpResponseMessage> outraRequisicaoVinculo;
+        await using (NpgsqlConnection bloqueio = await BloquearInclusaoDespesasAsync())
+        {
+            requisicaoVinculo = _api.VincularAsync(idUsuario, idPrevista, mes, saida.Id);
+            outraRequisicaoVinculo = _api.VincularAsync(idUsuario, idPrevista, mes, outraSaida.Id);
+            await EsperarComandosBloqueadosAsync(bloqueio, quantidade: 2);
+        }
+
+        // O servidor de teste propaga a exceção que a API publicada responde como 500.
+        Func<Task> esperarOsDois = () => Task.WhenAll(requisicaoVinculo, outraRequisicaoVinculo);
+        (await esperarOsDois.Should().ThrowExactlyAsync<DbUpdateException>())
+            .WithInnerExceptionExactly<PostgresException>()
+            .Which.SqlState.Should().Be(PostgresErrorCodes.UniqueViolation);
+        (Task<HttpResponseMessage> requisicaoAceita, IdTransacao idTransacaoVinculada) = requisicaoVinculo.IsCompletedSuccessfully
+            ? (requisicaoVinculo, saida.Id)
+            : (outraRequisicaoVinculo, outraSaida.Id);
+        using HttpResponseMessage resposta = await requisicaoAceita;
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        DespesaSimples gravada = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>())).Single();
+        gravada.Id.Value.Should().Be(idPrevista);
+        gravada.Pagamento.IdTransacao.Should().Be(idTransacaoVinculada);
+    }
+
     [Fact]
     public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
     {
@@ -559,5 +598,29 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa", "idTransacao", "mesDespesa.ano", "mesDespesa.mes");
+    }
+
+    /// <summary>
+    /// Segura a tabela de despesas numa transação de outra conexão: as requisições leem, mas a gravação delas espera. Fechar a
+    /// conexão desfaz a transação e solta o bloqueio.
+    /// </summary>
+    private async Task<NpgsqlConnection> BloquearInclusaoDespesasAsync()
+    {
+        NpgsqlConnection conexao = new(_api.ConexaoDoContainer);
+        await conexao.OpenAsync();
+        NpgsqlTransaction transacao = await conexao.BeginTransactionAsync();
+        await using NpgsqlCommand comando = new("LOCK TABLE despesas IN SHARE MODE", conexao, transacao);
+        await comando.ExecuteNonQueryAsync();
+
+        return conexao;
+    }
+
+    /// <summary>Espera, com um prazo, que essa quantidade de comandos esteja parada no bloqueio da tabela de despesas.</summary>
+    private static async Task EsperarComandosBloqueadosAsync(NpgsqlConnection conexao, int quantidade)
+    {
+        using CancellationTokenSource prazo = new(TimeSpan.FromSeconds(30));
+        await using NpgsqlCommand comando = new("SELECT count(*) FROM pg_locks WHERE relation = 'despesas'::regclass AND NOT granted", conexao);
+        while ((long)(await comando.ExecuteScalarAsync(prazo.Token))! < quantidade)
+            await Task.Delay(TimeSpan.FromMilliseconds(50), prazo.Token);
     }
 }
