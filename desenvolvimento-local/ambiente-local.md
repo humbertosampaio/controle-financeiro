@@ -106,7 +106,46 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    A ligação só alcança as recorrentes vigentes no mês da fatura. Se o início de alguma ainda estiver tarde demais, antecipe-o pelo mesmo `PATCH` do passo 3, e o worker liga as compras dela. O início cedo demais já não se adia assim: a compra ligada num mês anterior ao novo início faz o `PATCH` responder 409. Desfaça antes a ligação de cada uma, pelo `DELETE /api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente`, sabendo que a compra desfeita não é ligada de novo sozinha a nenhuma recorrente: para ligá-la, confirme-a pelo `POST` da mesma rota, com o `idDespesaRecorrente` no corpo. A ligação que você tinha desfeito se perde com a limpeza, e o worker a refaz: desfaça-a outra vez.
 
-6. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta, inclusive os candidatos a pagamento da fatura sincronizada.
+6. **Compras em dúvida** das recorrentes no crédito: as que podem ser de uma recorrente, mas que o worker não ligou sozinho, porque mais de uma serve, a mesma serve a duas ou o valor está fora da margem. O comando consulta cada recorrente e abre uma janela com as candidatas, mês a mês desde o início dela. Selecione as que são da recorrente (Ctrl para mais de uma) e confirme no OK; o Cancelar não liga nenhuma. A confirmação que a API recusar aparece no fim com o motivo, como a segunda compra da mesma recorrente no mês. Rodar de novo mostra as que você não confirmou, menos as do mês em que a recorrente já ganhou a despesa dela. Uma delas pode deixar de ter dúvida depois de uma confirmação, e aí o worker a liga sozinho no próximo evento que reavaliar as ligações, como uma fatura nova: se ela não for da recorrente, desfaça a ligação pelo `DELETE` do passo 5.
+
+   A janela mostra a descrição das compras sem mascarar os documentos: quem roda o comando é você, e não uma sessão do Claude.
+
+   ```powershell
+   $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
+   $api = "https://localhost:7029/api/usuarios/$idUsuario"
+   $candidatas = foreach ($recorrente in (Invoke-RestMethod "$api/despesas-recorrentes").despesasRecorrentes) {
+       foreach ($mes in (Invoke-RestMethod "$api/despesas-recorrentes/$($recorrente.id)/compras-candidatas").meses) {
+           foreach ($compra in $mes.compras) {
+               [pscustomobject]@{
+                   Mes = '{0}-{1:00}' -f $mes.ano, $mes.mes
+                   Recorrente = $recorrente.descricao
+                   ValorRecorrente = $recorrente.valor
+                   Compra = $compra.descricao
+                   Data = $compra.data
+                   Valor = $compra.valor
+                   DentroMargem = $compra.estaDentroMargem
+                   IdDespesa = $compra.idDespesa
+                   IdRecorrente = $recorrente.id
+               }
+           }
+       }
+   }
+   $candidatas | Out-GridView -Title 'Selecione as compras que são da recorrente' -PassThru | ForEach-Object {
+       $escolhida = $_
+       try {
+           $corpo = @{ idDespesaRecorrente = $escolhida.IdRecorrente } | ConvertTo-Json
+           Invoke-RestMethod -Method Post -Uri "$api/despesas/$($escolhida.IdDespesa)/recorrente" -ContentType 'application/json' -Body $corpo | Out-Null
+       }
+       catch {
+           $motivo = if ($_.ErrorDetails.Message) { ($_.ErrorDetails.Message | ConvertFrom-Json).errors.reason } else { $_.Exception.Message }
+           [pscustomobject]@{ Mes = $escolhida.Mes; Recorrente = $escolhida.Recorrente; Data = $escolhida.Data; Valor = $escolhida.Valor; Recusa = $motivo }
+       }
+   }
+   ```
+
+   O mês em que a recorrente já tem despesa gravada não aparece, nem a compra que teve a ligação desfeita.
+
+7. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta, inclusive os candidatos a pagamento da fatura sincronizada.
 
 O gabarito da [avaliação do agente](../docs/agente-conciliacao.md#avaliar-a-taxa-de-acerto) são os vínculos confirmados, que a limpeza apaga: refaça os vínculos das despesas previstas das recorrentes antes de avaliar de novo.
 
