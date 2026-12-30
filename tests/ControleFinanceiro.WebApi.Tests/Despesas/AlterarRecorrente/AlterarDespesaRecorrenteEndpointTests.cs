@@ -8,7 +8,6 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;
@@ -128,7 +127,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         Guid idOutros = await _api.ObterIdCategoriaOutrosAsync(idUsuario);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
         MesReferencia mesGravado = (MesReferencia)(recorrente.Inicio.Mes, recorrente.Inicio.Ano);
-        await _api.GerarDoMesComSucessoAsync(idUsuario, mesGravado);
+        await _api.GravarPrevistaAsync(await _api.PreverSimplesAsync(idRecorrente, mesGravado));
         MesReferencia mesSeguinte = mesGravado.Posterior();
 
         using HttpResponseMessage resposta = await AlterarAsync(

@@ -1,21 +1,19 @@
+using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Cartoes.Eventos;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
+using ControleFinanceiro.WebApi.Tests.Despesas;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
-using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
@@ -58,19 +56,24 @@ public sealed class DespesasCartaoCicloTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarOutbox_Quando_CicloCorrigidoDepoisDaGeracaoDoMes_Deve_RecalcularAOcorrenciaEOVencimentoDaRecorrente(
+    public async Task ProcessarOutbox_Quando_CicloCorrigidoComPrevistaGravada_Deve_RecalcularAOcorrenciaEOVencimentoDela(
         CadastrarUsuarioRequest cadastro,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         AdicionarCartaoRequest cartao,
         CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao,
+        MesReferencia mes,
         AlterarCicloFaturaCartaoRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Guid idCartao = await _api.AdicionarCartaoAsync(idUsuario, cartao);
-        await CadastrarRecorrenteNoCreditoAsync(idUsuario, idCartao, beneficiarios, recorrente);
-        await GerarDoMesAsync(idUsuario, geracao);
-        MesReferencia mes = (MesReferencia)(geracao.Mes, geracao.Ano);
+        IReadOnlyList<Guid> idsBeneficiarios = await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
+        Guid idRecorrente = await _api.CadastrarRecorrenteNoCreditoAsync(
+            idUsuario,
+            IdBeneficiario.From(idsBeneficiarios[0]),
+            IdCartao.From(idCartao),
+            recorrente,
+            recorrente.Valor);
+        await _api.GravarPrevistaAsync(await _api.PreverAdiadaAsync(idRecorrente, mes));
 
         await _api.AlterarCicloFaturaCartaoComSucessoAsync(idUsuario, idCartao, requisicao);
         await _api.ProcessarOutboxAsync();
@@ -147,34 +150,5 @@ public sealed class DespesasCartaoCicloTests : IAsyncLifetime
     {
         Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
         await _api.AlterarCicloFaturaCartaoComSucessoAsync(idUsuario, fisico.Id.Value, requisicao);
-    }
-
-    /// <summary>A recorrente no crédito do cartão, com um beneficiário novo e a categoria Outros, que nasce com o usuário.</summary>
-    private async Task CadastrarRecorrenteNoCreditoAsync(
-        Guid idUsuario,
-        Guid idCartao,
-        CadastrarLoteBeneficiariosRequest beneficiarios,
-        CadastrarDespesaRecorrenteRequest recorrente)
-    {
-        IReadOnlyList<Guid> idsBeneficiarios = await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
-        Guid idOutros = (await _api.ObterTodosAsync(db => db.Categorias))
-            .Single(c => c.IdUsuario == IdUsuario.From(idUsuario))
-            .Id.Value;
-
-        await _api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with
-        {
-            IdBeneficiario = idsBeneficiarios[0],
-            IdCategoria = idOutros,
-            FormaPagamento = FormaPagamento.Credito,
-            IdCartao = idCartao,
-        });
-    }
-
-    private async Task GerarDoMesAsync(Guid idUsuario, GerarDespesasDoMesRequest geracao)
-    {
-        using HttpResponseMessage resposta = await _api.Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas/geracoes", UriKind.Relative),
-            geracao);
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

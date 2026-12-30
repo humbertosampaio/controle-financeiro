@@ -5,7 +5,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
+using ControleFinanceiro.WebApi.Tests.Despesas;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -14,7 +14,7 @@ using System.Net;
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
 /// <summary>
-/// As compras da fatura já importada quando o worker trata a mensagem da recorrente cadastrada ou alterada, sem gerar o mês.
+/// As compras da fatura já importada quando o worker trata a mensagem da recorrente cadastrada ou alterada.
 /// </summary>
 [Collection(ApiCollection.Nome)]
 public sealed class LigacaoRecorrenteTests : IAsyncLifetime

@@ -120,19 +120,19 @@ public sealed class CenarioLigacaoRecorrente
     }
 
     /// <summary>A despesa lançada com um valor e cobrada pela fatura com outro.</summary>
-    public DespesaAdiada ComprarPrevista(decimal valorPrevisto, decimal valorCobrado) => Cobrar(Prever(valorPrevisto), valorCobrado);
+    public DespesaAdiada ComprarAvulsa(decimal valorPrevisto, decimal valorCobrado) => Cobrar(Prever(valorPrevisto), valorCobrado);
 
-    /// <summary>A despesa que a geração do mês criou para a recorrente, já cobrada pela compra.</summary>
-    public DespesaAdiada ComprarGerada(DespesaRecorrente recorrente) =>
-        Cobrar(Prever(recorrente.Valor, recorrente.IdBeneficiario).GeradaPor(recorrente.Id), recorrente.Valor);
+    /// <summary>A despesa prevista da recorrente, já gravada e cobrada pela compra.</summary>
+    public DespesaAdiada ComprarPrevista(DespesaRecorrente recorrente) =>
+        Cobrar(Prever(recorrente.Valor, recorrente.IdBeneficiario).PrevistaPor(recorrente.Id), recorrente.Valor);
 
     public DespesaAdiada ComprarELigar() => ComprarELigar(_valor);
 
-    /// <summary>A despesa que a fatura trouxe, já ligada pela geração do mês a uma recorrente do mesmo valor.</summary>
+    /// <summary>A despesa que a fatura trouxe, já ligada a uma recorrente do mesmo valor.</summary>
     public DespesaAdiada ComprarELigar(decimal valor)
     {
         DespesaAdiada despesa = Comprar(valor);
-        Gerar([CriarRecorrente(valor, margem: 0m)], despesa).Ligadas.Should().Equal(despesa);
+        Ligar([CriarRecorrente(valor, margem: 0m)], despesa).Should().Equal(despesa);
         return despesa;
     }
 
@@ -170,14 +170,6 @@ public sealed class CenarioLigacaoRecorrente
 
     /// <summary>A despesa lançada avulsa, que nenhuma compra cobrou.</summary>
     public DespesaAdiada Prever(decimal valor) => Prever(valor, _beneficiario.Id);
-
-    /// <summary>Gera o mês em que vence a fatura do cenário, já importada.</summary>
-    public GeracaoDespesasDoMes Gerar(IReadOnlyCollection<DespesaRecorrente> recorrentes, params DespesaAdiada[] despesasDoMes)
-    {
-        return GeracaoDespesasDoMesService
-            .GerarParaMes(_cartao.IdUsuario, recorrentes, _cartao.MontarCartoesUsuario(_outrosCartoes), despesasDoMes, [_importacao], _vencimento.Mes)
-            .Value;
-    }
 
     /// <summary>As despesas do mês em que vence a fatura do cenário, já importada.</summary>
     public DespesasMes Projetar(IReadOnlyCollection<DespesaRecorrente> recorrentes, params DespesaAdiada[] gravadasMes)

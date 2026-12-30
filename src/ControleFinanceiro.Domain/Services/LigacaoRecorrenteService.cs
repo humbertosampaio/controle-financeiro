@@ -95,10 +95,10 @@ public static class LigacaoRecorrenteService
     /// a duas não aparece.
     /// </param>
     /// <returns>As despesas ligadas.</returns>
-    internal static IReadOnlyList<DespesaAdiada> Ligar(
-        IReadOnlyCollection<DespesaRecorrente> recorrentes,
+    private static DespesaAdiada[] Ligar(
+        DespesaRecorrente[] recorrentes,
         CartoesUsuario cartoesUsuario,
-        IReadOnlyCollection<DespesaAdiada> adiadasDoMes,
+        DespesaAdiada[] adiadasDoMes,
         MesReferencia mesReferencia)
     {
         IEnumerable<(DespesaRecorrente Recorrente, DespesaAdiada Compra)> paresDentroDaMargem = recorrentes

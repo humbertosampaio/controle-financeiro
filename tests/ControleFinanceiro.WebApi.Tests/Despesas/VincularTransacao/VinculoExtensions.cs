@@ -11,7 +11,6 @@ using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
@@ -80,9 +79,8 @@ internal static class VinculoExtensions
             return listagem!.Despesas.Single(d => d.IdDespesaRecorrente == idRecorrente).Id;
         }
 
-        /// <summary>A despesa que uma recorrente no Pix prevê para o mês, sem nenhuma linha gravada.</summary>
-        /// <returns>O id dela na listagem do mês.</returns>
-        public async Task<Guid> PreverSimplesAsync(
+        /// <summary>A despesa que uma recorrente no Pix, cadastrada aqui, prevê para o mês, sem nenhuma linha gravada.</summary>
+        public async Task<DespesaSimples> PreverSimplesAsync(
             Guid idUsuario,
             CadastrarLoteBeneficiariosRequest beneficiarios,
             CadastrarDespesaRecorrenteRequest recorrente,
@@ -91,36 +89,38 @@ internal static class VinculoExtensions
             IReadOnlyList<Guid> idsBeneficiarios = await api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
             Guid idRecorrente = await api.CadastrarRecorrenteNoPixAsync(idUsuario, idsBeneficiarios[0], recorrente);
 
-            return await api.ObterIdDespesaListadaAsync(idUsuario, idRecorrente, mes);
+            return await api.PreverSimplesAsync(idRecorrente, mes);
         }
 
-        /// <summary>A despesa do mês gerada de uma recorrente no Pix, pendente.</summary>
-        public async Task<DespesaSimples> GerarSimplesAsync(
+        /// <summary>A mesma prevista, já gravada e ainda pendente.</summary>
+        public async Task<DespesaSimples> GravarPrevistaSimplesAsync(
             Guid idUsuario,
             CadastrarLoteBeneficiariosRequest beneficiarios,
             CadastrarDespesaRecorrenteRequest recorrente,
-            GerarDespesasDoMesRequest geracao)
+            MesReferencia mes)
         {
-            IReadOnlyList<Guid> idsBeneficiarios = await api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
+            DespesaSimples prevista = await api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+            await api.GravarPrevistaAsync(prevista);
 
-            return await api.GerarSimplesAsync(idUsuario, idsBeneficiarios[0], recorrente, geracao);
+            return prevista;
         }
 
         /// <summary>
-        /// A despesa do mês gerada de uma recorrente no Pix, pendente, do beneficiário que o texto da
-        /// <paramref name="saida"/> identifica e do mês dela, como o vínculo automático exige.
+        /// A prevista de uma recorrente no Pix, gravada e pendente, do beneficiário que o texto da <paramref name="saida"/>
+        /// identifica e do mês dela, como o vínculo automático exige.
         /// </summary>
-        public async Task<DespesaSimples> GerarSimplesBeneficiarioIdentificadoAsync(
+        public async Task<DespesaSimples> GravarPrevistaBeneficiarioIdentificadoAsync(
             Guid idUsuario,
             Transacao saida,
             CadastrarDespesaRecorrenteRequest recorrente)
         {
             Beneficiario beneficiario = (await api.ObterTodosAsync(db => db.Beneficiarios))
                 .Single(b => b.IdUsuario == IdUsuario.From(idUsuario) && b.PossuiAlias(saida.AliasTextoBeneficiario));
+            Guid idRecorrente = await api.CadastrarRecorrenteNoPixAsync(idUsuario, beneficiario.Id.Value, recorrente);
+            DespesaSimples prevista = await api.PreverSimplesAsync(idRecorrente, saida.MesDespesa);
+            await api.GravarPrevistaAsync(prevista);
 
-            GerarDespesasDoMesRequest geracao = new() { Ano = saida.MesDespesa.Ano, Mes = saida.MesDespesa.Mes };
-
-            return await api.GerarSimplesAsync(idUsuario, beneficiario.Id.Value, recorrente, geracao);
+            return prevista;
         }
 
         /// <summary>
@@ -161,15 +161,15 @@ internal static class VinculoExtensions
         }
 
         /// <summary>
-        /// Uma despesa do mês em cada final da fatura fictícia, gerada de uma recorrente no crédito, pendente: a do
-        /// físico e a do virtual, que saem na mesma fatura.
+        /// A prevista de uma recorrente no crédito em cada final da fatura fictícia, gravada e pendente: a do físico e a do
+        /// virtual, que saem na mesma fatura.
         /// </summary>
-        public async Task<(DespesaAdiada Fisico, DespesaAdiada Virtual)> GerarAdiadaEmCadaFinalAsync(
+        public async Task<(DespesaAdiada Fisico, DespesaAdiada Virtual)> GravarPrevistaEmCadaFinalAsync(
             Guid idUsuario,
             FaturaDeTeste fatura,
             CadastrarLoteBeneficiariosRequest beneficiarios,
             CadastrarDespesaRecorrenteRequest recorrente,
-            GerarDespesasDoMesRequest geracao)
+            MesReferencia mes)
         {
             IReadOnlyList<Cartao> cartoes = (await api.ObterTodosAsync(db => db.Cartoes))
                 .Where(c => c.IdUsuario == IdUsuario.From(idUsuario))
@@ -177,22 +177,14 @@ internal static class VinculoExtensions
             Cartao fisico = cartoes.Single(c => c.Sufixo == fatura.SufixoFisico);
             Cartao @virtual = cartoes.Single(c => c.Sufixo == fatura.SufixoVirtual);
             IReadOnlyList<Guid> idsBeneficiarios = await api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
-            Guid idCategoria = (await api.ObterTodosAsync(db => db.Categorias))
-                .First(c => c.IdUsuario == IdUsuario.From(idUsuario))
-                .Id.Value;
-            CadastrarDespesaRecorrenteRequest noCredito = recorrente with { FormaPagamento = FormaPagamento.Credito, IdCategoria = idCategoria };
-            await api.CadastrarDespesaRecorrenteAsync(idUsuario, noCredito with { IdBeneficiario = idsBeneficiarios[0], IdCartao = fisico.Id.Value });
-            await api.CadastrarDespesaRecorrenteAsync(idUsuario, noCredito with { IdBeneficiario = idsBeneficiarios[1], IdCartao = @virtual.Id.Value });
-            await api.GerarDoMesAsync(idUsuario, geracao);
 
-            IReadOnlyList<DespesaAdiada> geradas = (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
-                .Where(d => d.IdDespesaRecorrente is not null)
-                .ToList();
-            return (geradas.Single(d => d.IdCartao == fisico.Id), geradas.Single(d => d.IdCartao == @virtual.Id));
+            return (
+                await api.GravarPrevistaNoCreditoAsync(idUsuario, IdBeneficiario.From(idsBeneficiarios[0]), fisico.Id, recorrente, mes),
+                await api.GravarPrevistaNoCreditoAsync(idUsuario, IdBeneficiario.From(idsBeneficiarios[1]), @virtual.Id, recorrente, mes));
         }
 
         /// <summary>
-        /// A fatura importada depois de gerada, no cartão físico, a despesa adiada que prevê a compra: a importação não cria
+        /// A fatura importada depois de gravada, no cartão físico, a despesa adiada que prevê a compra: a importação não cria
         /// despesa para ela, e a compra fica livre para o vínculo. As demais compras à vista ganham uma adiada já cobrada.
         /// </summary>
         /// <returns>A adiada prevista, pendente e sem cobrança.</returns>
@@ -200,17 +192,15 @@ internal static class VinculoExtensions
             Guid idUsuario,
             FaturaDeTeste cenario,
             LancamentoCartao compraPrevista,
-            CadastrarDespesaRecorrenteRequest recorrente,
-            GerarDespesasDoMesRequest geracao) =>
-            api.ImportarFaturaComPrevisaoAsync(idUsuario, cenario.Completa(), compraPrevista, recorrente, geracao);
+            CadastrarDespesaRecorrenteRequest recorrente) =>
+            api.ImportarFaturaComPrevisaoAsync(idUsuario, cenario.Completa(), compraPrevista, recorrente);
 
         /// <summary>Como o outro, com a fatura do caso no lugar da completa.</summary>
         public async Task<DespesaAdiada> ImportarFaturaComPrevisaoAsync(
             Guid idUsuario,
             FaturaOpenFinance fatura,
             LancamentoCartao compraPrevista,
-            CadastrarDespesaRecorrenteRequest recorrente,
-            GerarDespesasDoMesRequest geracao)
+            CadastrarDespesaRecorrenteRequest recorrente)
         {
             await api.ResolverPendenciasFaturaAsync(idUsuario, fatura);
 
@@ -218,22 +208,15 @@ internal static class VinculoExtensions
                 .Single(c => c.IdUsuario == IdUsuario.From(idUsuario) && c.EhPrincipal);
             Beneficiario beneficiario = (await api.ObterTodosAsync(db => db.Beneficiarios))
                 .Single(b => b.IdUsuario == IdUsuario.From(idUsuario) && b.PossuiAlias(compraPrevista.AliasTextoBeneficiario!));
-            Guid idOutros = (await api.ObterTodosAsync(db => db.Categorias))
-                .Single(c => c.IdUsuario == IdUsuario.From(idUsuario))
-                .Id.Value;
-            await api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with
-            {
-                FormaPagamento = FormaPagamento.Credito,
-                IdCartao = fisico.Id.Value,
-                IdBeneficiario = beneficiario.Id.Value,
-                IdCategoria = idOutros,
-            });
-            MesReferencia vencimento = fatura.Vencimento.Mes;
-            await api.GerarDoMesAsync(idUsuario, geracao with { Ano = vencimento.Ano, Mes = vencimento.Mes });
+            DespesaAdiada prevista = await api.GravarPrevistaNoCreditoAsync(
+                idUsuario,
+                beneficiario.Id,
+                fisico.Id,
+                recorrente,
+                fatura.Vencimento.Mes);
             await api.ImportarFaturaComSucessoAsync(idUsuario, fatura);
 
-            return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>()))
-                .Single(d => d.IdUsuario == IdUsuario.From(idUsuario) && d.IdDespesaRecorrente is not null);
+            return prevista;
         }
 
         /// <summary>A despesa adiada que a importação da fatura criou para a compra à vista, já cobrada por ela.</summary>
@@ -252,17 +235,18 @@ internal static class VinculoExtensions
                 .First(t => t.IdUsuario == IdUsuario.From(idUsuario) && t.Descricao == lancamento.Descricao);
         }
 
-        private async Task<DespesaSimples> GerarSimplesAsync(
+        private async Task<DespesaAdiada> GravarPrevistaNoCreditoAsync(
             Guid idUsuario,
-            Guid idBeneficiario,
+            IdBeneficiario idBeneficiario,
+            IdCartao idCartao,
             CadastrarDespesaRecorrenteRequest recorrente,
-            GerarDespesasDoMesRequest geracao)
+            MesReferencia mes)
         {
-            await api.CadastrarRecorrenteNoPixAsync(idUsuario, idBeneficiario, recorrente);
-            await api.GerarDoMesAsync(idUsuario, geracao);
+            Guid idRecorrente = await api.CadastrarRecorrenteNoCreditoAsync(idUsuario, idBeneficiario, idCartao, recorrente, recorrente.Valor);
+            DespesaAdiada prevista = await api.PreverAdiadaAsync(idRecorrente, mes);
+            await api.GravarPrevistaAsync(prevista);
 
-            return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>()))
-                .Single(d => d.IdUsuario == IdUsuario.From(idUsuario));
+            return prevista;
         }
 
         private async Task<Guid> CadastrarRecorrenteNoPixAsync(Guid idUsuario, Guid idBeneficiario, CadastrarDespesaRecorrenteRequest recorrente)
@@ -278,14 +262,6 @@ internal static class VinculoExtensions
                 IdBeneficiario = idBeneficiario,
                 IdCategoria = idCategoria,
             });
-        }
-
-        private async Task GerarDoMesAsync(Guid idUsuario, GerarDespesasDoMesRequest geracao)
-        {
-            using HttpResponseMessage gerada = await api.Client.PostAsJsonAsync(
-                new Uri($"/api/usuarios/{idUsuario}/despesas/geracoes", UriKind.Relative),
-                geracao);
-            gerada.StatusCode.Should().Be(HttpStatusCode.OK, await gerada.Content.ReadAsStringAsync());
         }
     }
 }

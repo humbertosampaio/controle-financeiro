@@ -84,6 +84,21 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     }
 
     [Theory, PixAutoData]
+    public void ProjetarMes_Quando_OutraRecorrenteJaTemDespesaGravada_Deve_ProjetarApenasAQueFalta(
+        DespesaRecorrente comDespesa,
+        DespesaRecorrente semDespesa,
+        MesReferencia mes)
+    {
+        DespesaSimples gravada = ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(comDespesa, mes);
+
+        DespesasMes despesas = ProjetarSemCartao([comDespesa, semDespesa], mes, gravada);
+
+        despesas.Should().HaveCount(2);
+        despesas.OfType<DespesaMesGravada>().Should().ContainSingle().Which.Despesa.Should().BeSameAs(gravada);
+        despesas.OfType<DespesaMesProjetada>().Should().ContainSingle().Which.Despesa.IdDespesaRecorrente.Should().Be(semDespesa.Id);
+    }
+
+    [Theory, PixAutoData]
     public void ProjetarMes_Quando_GravadasSemRecorrente_Deve_FicarRegistradasENoBalanco(DespesaSimples modelo, DespesaParcelada parcelada)
     {
         MesReferencia mes = parcelada.Parcelas[0].MesReferencia;
@@ -119,6 +134,54 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     }
 
     [Theory, CreditoAutoData]
+    public void ProjetarMes_Quando_FaturaImportadaVenceNoutroDiaDoMes_Deve_FicarAConferir(
+        Cartao cartao,
+        DespesaRecorrente recorrente,
+        FaturasImportadasDeTeste faturas,
+        MesReferencia mes)
+    {
+        DateOnly vencimentoProjetado = cartao.ObterVencimentoNoMes(mes);
+        DateOnly outroDia = vencimentoProjetado.Day == 1 ? vencimentoProjetado.AddDays(1) : vencimentoProjetado.AddDays(-1);
+        faturas.Importar(cartao, VencimentoFatura.Criar(outroDia));
+
+        DespesasMes despesas = Projetar(cartao, [recorrente], gravadasMes: [], faturas.Importacoes, mes);
+
+        despesas.Should().ContainSingle().Which.Situacao.Should().Be(SituacaoDespesaMes.AConferir);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ProjetarMes_Quando_FaturaImportadaDeOutroCartao_Deve_ProjetarAPrevista(
+        Cartao cartao,
+        DespesaRecorrente recorrente,
+        FaturasImportadasDeTeste faturas,
+        VencimentoFatura vencimento)
+    {
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+        faturas.Importar(cartaoOutroBanco, vencimento);
+
+        DespesasMes despesas = ProjecaoDespesasRecorrentesService.ProjetarMes(
+            cartao.IdUsuario, [recorrente], cartao.MontarCartoesUsuario(cartaoOutroBanco), gravadasMes: [], faturas.Importacoes, vencimento.Mes);
+
+        DeveTerApenasAPrevista(despesas, recorrente, vencimento.Mes);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ProjetarMes_Quando_RecorrenteNoPixEFaturaImportada_Deve_ProjetarAPrevista(
+        Cartao cartao,
+        FaturasImportadasDeTeste faturas,
+        VencimentoFatura vencimento,
+        Fixture fixture)
+    {
+        fixture.Inject(FormaPagamento.Pix);
+        DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
+        faturas.Importar(cartao, vencimento);
+
+        DespesasMes despesas = Projetar(cartao, [recorrente], gravadasMes: [], faturas.Importacoes, vencimento.Mes);
+
+        DeveTerApenasAPrevista(despesas, recorrente, vencimento.Mes);
+    }
+
+    [Theory, CreditoAutoData]
     public void ProjetarMes_Quando_FaturaImportadaDeOutroMes_Deve_ProjetarAPrevista(
         Cartao cartao,
         DespesaRecorrente recorrente,
@@ -149,7 +212,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     public void ProjetarMes_Quando_GravadaSemCobrancaEFaturaImportada_Deve_FicarAConferirENoBalanco(CenarioLigacaoRecorrente cenario)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
-        DespesaAdiada gravada = cenario.Prever(valor: 100m).GeradaPor(recorrente.Id);
+        DespesaAdiada gravada = cenario.Prever(valor: 100m).PrevistaPor(recorrente.Id);
         DespesaAdiada compra = cenario.Comprar(valor: 150m);
 
         DespesasMes despesas = cenario.Projetar([recorrente], gravada, compra);
@@ -165,7 +228,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     public void ProjetarMes_Quando_GravadaSemCobrancaEFaturaImportadaSemCompra_Deve_FicarAConferirSemCandidata(CenarioLigacaoRecorrente cenario)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
-        DespesaAdiada gravada = cenario.Prever(valor: 100m).GeradaPor(recorrente.Id);
+        DespesaAdiada gravada = cenario.Prever(valor: 100m).PrevistaPor(recorrente.Id);
 
         DespesaMes despesaMes = cenario.Projetar([recorrente], gravada).Should().ContainSingle().Subject;
 
@@ -191,7 +254,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     public void ProjetarMes_Quando_GravadaCobradaPelaFatura_Deve_FicarRegistrada(CenarioLigacaoRecorrente cenario)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
-        DespesaAdiada cobrada = cenario.ComprarGerada(recorrente);
+        DespesaAdiada cobrada = cenario.ComprarPrevista(recorrente);
 
         cenario.Projetar([recorrente], cobrada)
             .Should().ContainSingle()

@@ -4,7 +4,6 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
@@ -103,17 +102,16 @@ public sealed class PagarFaturaEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao,
         PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
         MesReferencia semCompras = fatura.MesVencimento.Posterior();
-        (DespesaAdiada fisico, _) = await _api.GerarAdiadaEmCadaFinalAsync(
+        (DespesaAdiada fisico, _) = await _api.GravarPrevistaEmCadaFinalAsync(
             idUsuario,
             fatura,
             beneficiarios,
             recorrente,
-            geracao with { Ano = semCompras.Ano, Mes = semCompras.Mes });
+            semCompras);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
 
         using HttpResponseMessage resposta = await _api.PagarFaturaAsync(idUsuario, requisicao.Pagando(saida, fisico.IdCartao, fisico.MesReferencia));
@@ -151,12 +149,12 @@ public sealed class PagarFaturaEndpointTests : IAsyncLifetime
         FaturaDeTeste fatura,
         CadastrarLoteBeneficiariosRequest beneficiariosDaSimples,
         CadastrarDespesaRecorrenteRequest recorrenteDaSimples,
-        GerarDespesasDoMesRequest geracao,
+        MesReferencia mes,
         PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
         DespesaAdiada fisico = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
-        DespesaSimples simples = await _api.GerarSimplesAsync(idUsuario, beneficiariosDaSimples, recorrenteDaSimples, geracao);
+        DespesaSimples simples = await _api.PreverSimplesAsync(idUsuario, beneficiariosDaSimples, recorrenteDaSimples, mes);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.VincularComSucessoAsync(idUsuario, simples, saida.Id);
 

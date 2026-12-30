@@ -218,7 +218,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     public override bool PassaPelaConciliacao => base.PassaPelaConciliacao && LigacaoRecorrente is null;
 
     /// <summary>
-    /// Verdadeiro quando a despesa é a previsão que uma recorrente no crédito gerou no cartão: a lançada avulsa e a de
+    /// Verdadeiro quando a despesa é a previsão de uma recorrente no crédito para o cartão: a lançada avulsa e a de
     /// outro cartão não seguem o ciclo dele.
     /// </summary>
     public bool EhPrevisaoRecorrenteNo(IdCartao idCartao) => IdCartao == idCartao && PassaPelaConciliacao;
@@ -230,16 +230,16 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     public bool AguardaCobranca => Cobranca is null && Pagamento.EstaPendente;
 
     /// <summary>
-    /// Leva a despesa gerada pela recorrente ao <paramref name="ciclo"/>, como a geração do mês a criaria com ele: o
+    /// Leva a despesa que nasceu da recorrente ao <paramref name="ciclo"/>, como a projeção do mês a daria com ele: o
     /// pagamento vence no dia do ciclo e a ocorrência vai para a compra que cai nessa fatura, a partir do mesmo mês de
     /// referência, que não muda. Devolve se mudou: a despesa cobrada, a paga, a de mês com fatura importada e a que já está
     /// no ciclo ficam como estão.
     /// </summary>
     /// <remarks>
     /// Interno porque só o <see cref="Services.ReprojecaoDespesasCartaoService"/> confere que o ciclo é o do cartão, acha
-    /// a recorrente que gerou a despesa e os meses com fatura importada.
+    /// a recorrente da despesa e os meses com fatura importada.
     /// </remarks>
-    /// <param name="diaOcorrencia">O dia de ocorrência da recorrente que gerou a despesa.</param>
+    /// <param name="diaOcorrencia">O dia de ocorrência da recorrente da despesa.</param>
     /// <param name="mesesFaturaImportada">
     /// Os meses em que alguma fatura importada de um final da mesma fatura vence: neles, quem dá o vencimento é a fatura.
     /// </param>

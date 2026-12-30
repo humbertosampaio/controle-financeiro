@@ -58,22 +58,22 @@ public sealed class AlteracaoCategoriaRecorrenteServiceTests
     }
 
     [Theory, CreditoAutoData]
-    public void AplicarNasDespesas_Quando_GeradaECompraLigadaPaga_Deve_LevarACategoriaAsDuas(
+    public void AplicarNasDespesas_Quando_NascidaDaRecorrenteECompraLigadaPaga_Deve_LevarACategoriaAsDuas(
         CenarioLigacaoRecorrente cenario,
         TransacoesDeTeste transacoes,
         SaidaDeTeste pagamento,
         CategoriaDespesa novaCategoria)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
-        DespesaAdiada despesaGerada = cenario.ComprarGerada(recorrente);
+        DespesaAdiada despesaPrevista = cenario.ComprarPrevista(recorrente);
         DespesaAdiada compraLigada = cenario.Comprar(100m);
-        cenario.Gerar([recorrente], compraLigada).Ligadas.Should().Equal(compraLigada);
+        cenario.Ligar([recorrente], compraLigada).Should().Equal(compraLigada);
         cenario.PagarFatura(compraLigada, transacoes.DaConta(pagamento.AVista()));
         AlteracaoCategoriaRecorrenteService.Alterar(recorrente, novaCategoria);
 
-        AlteracaoCategoriaRecorrenteService.AplicarNasDespesas(recorrente, [despesaGerada, compraLigada]);
+        AlteracaoCategoriaRecorrenteService.AplicarNasDespesas(recorrente, [despesaPrevista, compraLigada]);
 
-        despesaGerada.IdCategoria.Should().Be(novaCategoria.Id);
+        despesaPrevista.IdCategoria.Should().Be(novaCategoria.Id);
         compraLigada.IdCategoria.Should().Be(novaCategoria.Id);
         compraLigada.Pagamento.FoiPagoPorTransacao.Should().BeTrue();
     }
@@ -82,7 +82,7 @@ public sealed class AlteracaoCategoriaRecorrenteServiceTests
     public void AplicarNasDespesas_Quando_DespesaDeOutraRecorrente_Deve_LancarExcecao(CenarioLigacaoRecorrente cenario)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
-        DespesaAdiada despesaOutraRecorrente = cenario.ComprarGerada(cenario.CriarRecorrente(valor: 100m, margem: 0m));
+        DespesaAdiada despesaOutraRecorrente = cenario.ComprarPrevista(cenario.CriarRecorrente(valor: 100m, margem: 0m));
 
         Action act = () => AlteracaoCategoriaRecorrenteService.AplicarNasDespesas(recorrente, [despesaOutraRecorrente]);
 

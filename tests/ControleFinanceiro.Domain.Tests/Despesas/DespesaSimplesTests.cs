@@ -244,7 +244,7 @@ public sealed class DespesaSimplesTests
     }
 
     [Theory, DomainAutoData]
-    public void PassaPelaConciliacao_Quando_GeradaPelaRecorrente_Deve_SerVerdadeiro(DespesaSimples sut)
+    public void PassaPelaConciliacao_Quando_NascidaDaRecorrente_Deve_SerVerdadeiro(DespesaSimples sut)
     {
         sut.PassaPelaConciliacao.Should().BeTrue();
     }

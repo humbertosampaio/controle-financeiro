@@ -205,14 +205,14 @@ public sealed class DespesaAdiadaTests
     }
 
     [Theory, PagaPelaFaturaAutoData]
-    public void TransacaoVinculoConfirmado_Quando_GeradaPelaRecorrenteECobrada_Deve_SerACompra(
+    public void TransacaoVinculoConfirmado_Quando_NascidaDaRecorrenteECobrada_Deve_SerACompra(
         [Frozen] Cartao cartao,
         DespesaAdiada modelo,
         IdDespesaRecorrente idDespesaRecorrente,
         TransacoesDeTeste transacoes,
         SaidaDeTeste compra)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         TransacaoCartao transacaoCompra = transacoes.DoCartao(cartao, compra.AVista());
         Cobrar(sut, cartao, transacaoCompra);
 
@@ -220,7 +220,7 @@ public sealed class DespesaAdiadaTests
     }
 
     [Theory, PagaPelaFaturaAutoData]
-    public void TransacaoVinculoConfirmado_Quando_GeradaPelaRecorrenteEPagaPelaFatura_Deve_SerACompra(
+    public void TransacaoVinculoConfirmado_Quando_NascidaDaRecorrenteEPagaPelaFatura_Deve_SerACompra(
         [Frozen] Cartao cartao,
         DespesaAdiada modelo,
         IdDespesaRecorrente idDespesaRecorrente,
@@ -228,16 +228,16 @@ public sealed class DespesaAdiadaTests
         SaidaDeTeste compra,
         SaidaDeTeste pagamento)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
 
         sut.TransacaoVinculoConfirmado.Should().HaveValue(sut.Cobranca!.IdTransacao);
     }
 
     [Theory, DomainAutoData]
-    public void TransacaoVinculoConfirmado_Quando_GeradaPelaRecorrenteEPendente_Deve_SerVazia(DespesaAdiada modelo, IdDespesaRecorrente idDespesaRecorrente)
+    public void TransacaoVinculoConfirmado_Quando_NascidaDaRecorrenteEPendente_Deve_SerVazia(DespesaAdiada modelo, IdDespesaRecorrente idDespesaRecorrente)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
 
         sut.TransacaoVinculoConfirmado.Should().HaveNoValue();
     }
@@ -262,7 +262,7 @@ public sealed class DespesaAdiadaTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste compra)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         TransacaoCartao transacaoCompra = transacoes.DoCartao(cartao, compra.AVista());
         Cobrar(sut, cartao, transacaoCompra);
 
@@ -278,7 +278,7 @@ public sealed class DespesaAdiadaTests
         SaidaDeTeste compra,
         SaidaDeTeste pagamento)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         TransacaoConta saidaFatura = CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
 
         sut.UsaTransacaoSemVinculoConfirmado(saidaFatura.Id).Should().BeTrue();
@@ -306,7 +306,7 @@ public sealed class DespesaAdiadaTests
         SaidaDeTeste compra,
         SaidaDeTeste pagamento)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
 
         sut.AguardaVinculoReaberto(sut.MesReferencia).Should().BeTrue();
@@ -332,7 +332,7 @@ public sealed class DespesaAdiadaTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste compra)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         Cobrar(sut, cartao, transacoes.DoCartao(cartao, compra.AVista()));
 
         UnitResult<Erro> result = sut.ReabrirVinculo();
@@ -351,7 +351,7 @@ public sealed class DespesaAdiadaTests
         SaidaDeTeste compra,
         SaidaDeTeste pagamento)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         Pagamento pendente = sut.Pagamento;
         CobrarEPagar(sut, cartao, transacoes, compra, pagamento);
 
@@ -369,7 +369,7 @@ public sealed class DespesaAdiadaTests
         CenarioEstorno cenario,
         SaidaDeTeste compra)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         Pagamento pendente = sut.Pagamento;
         cenario.CobrarEEstornar(sut, compra.AVista());
 
@@ -428,11 +428,11 @@ public sealed class DespesaAdiadaTests
     }
 
     [Theory, DomainAutoData]
-    public void DesfazerLigacaoRecorrente_Quando_GeradaPelaRecorrente_Deve_FalharEManterARecorrente(
+    public void DesfazerLigacaoRecorrente_Quando_NascidaDaRecorrente_Deve_FalharEManterARecorrente(
         DespesaAdiada modelo,
         IdDespesaRecorrente idDespesaRecorrente)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
 
         UnitResult<Erro> result = sut.DesfazerLigacaoRecorrente();
 

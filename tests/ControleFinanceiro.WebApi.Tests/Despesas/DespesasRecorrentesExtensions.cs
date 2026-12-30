@@ -1,38 +1,19 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
-using System.Net;
-using System.Net.Http.Json;
 
-namespace ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
+namespace ControleFinanceiro.WebApi.Tests.Despesas;
 
-/// <summary>A geração do mês pela rota, compartilhada pelos testes de gerar e de desfazer a ligação com a recorrente.</summary>
-internal static class GeracaoDespesasDoMesExtensions
+/// <summary>As recorrentes cadastradas pela rota e as despesas que elas preveem, compartilhadas pelos testes que partem delas.</summary>
+internal static class DespesasRecorrentesExtensions
 {
     extension(ApiComPostgresFixture api)
     {
-        public Task<HttpResponseMessage> GerarDoMesAsync(Guid idUsuario, GerarDespesasDoMesRequest requisicao)
-        {
-            return api.Client.PostAsJsonAsync(
-                new Uri($"/api/usuarios/{idUsuario}/despesas/geracoes", UriKind.Relative),
-                requisicao);
-        }
-
-        public async Task<GerarDespesasDoMesResponse> GerarDoMesComSucessoAsync(Guid idUsuario, MesReferencia mesReferencia)
-        {
-            using HttpResponseMessage resposta = await api.GerarDoMesAsync(
-                idUsuario,
-                new GerarDespesasDoMesRequest { Ano = mesReferencia.Ano, Mes = mesReferencia.Mes });
-            resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-
-            return (await resposta.Content.ReadFromJsonAsync<GerarDespesasDoMesResponse>())!;
-        }
-
         /// <summary>A recorrente no crédito do beneficiário e do cartão da compra, com margem de 20%.</summary>
         public Task<Guid> CadastrarRecorrenteDaCompraAsync(
             Guid idUsuario,
@@ -70,6 +51,42 @@ internal static class GeracaoDespesasDoMesExtensions
             return (await api.ObterTodosAsync(db => db.Categorias))
                 .Single(c => c.IdUsuario == IdUsuario.From(idUsuario))
                 .Id.Value;
+        }
+
+        /// <summary>
+        /// A despesa que a recorrente no Pix prevê para o mês, como a listagem a calcula, sem gravá-la: a rota de vincular é a
+        /// que a grava.
+        /// </summary>
+        public async Task<DespesaSimples> PreverSimplesAsync(Guid idRecorrente, MesReferencia mes)
+        {
+            return ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(await api.ObterRecorrenteAsync(idRecorrente), mes);
+        }
+
+        /// <summary>Como a do Pix, da recorrente no crédito, pelo ciclo atual do cartão.</summary>
+        public async Task<DespesaAdiada> PreverAdiadaAsync(Guid idRecorrente, MesReferencia mes)
+        {
+            DespesaRecorrente recorrente = await api.ObterRecorrenteAsync(idRecorrente);
+            Cartao cartao = (await api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Id == recorrente.IdCartao);
+
+            return ProjecaoDespesasRecorrentesService.ProjetarComPagamentoAdiado(recorrente, cartao, mes);
+        }
+
+        /// <summary>
+        /// Grava a prevista ainda pendente, pelo <c>DbContext</c>, porque nenhuma rota a grava sem vincular uma transação.
+        /// </summary>
+        public Task GravarPrevistaAsync(DespesaInteira prevista)
+        {
+            return api.ConsultarAsync(async db =>
+            {
+                db.Despesas.Add(prevista);
+
+                return await db.SaveChangesAsync();
+            });
+        }
+
+        private async Task<DespesaRecorrente> ObterRecorrenteAsync(Guid idRecorrente)
+        {
+            return (await api.ObterTodosAsync(db => db.DespesasRecorrentes)).Single(r => r.Id == IdDespesaRecorrente.From(idRecorrente));
         }
     }
 }

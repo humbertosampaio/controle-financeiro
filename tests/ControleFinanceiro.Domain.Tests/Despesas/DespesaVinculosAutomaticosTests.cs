@@ -188,7 +188,7 @@ public sealed class DespesaVinculosAutomaticosTests
         IdDespesaRecorrente idDespesaRecorrente,
         CenarioVinculoAutomatico cenario)
     {
-        DespesaAdiada sut = modelo.GeradaPor(idDespesaRecorrente);
+        DespesaAdiada sut = modelo.PrevistaPor(idDespesaRecorrente);
         cenario.Vincular(cenario.CriarCompra(cartao), sut, cartao);
 
         sut.TransacaoVinculoConfirmado.Should().HaveNoValue();

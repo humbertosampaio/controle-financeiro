@@ -111,7 +111,7 @@ public static class ProjecaoDespesasRecorrentesService
 
     /// <summary>A despesa da recorrente no mês, com o cartão dela quando é no crédito.</summary>
     /// <exception cref="ArgumentException">Quando o cartão da recorrente no crédito não está na lista: é bug de quem chama.</exception>
-    internal static DespesaInteira Projetar(DespesaRecorrente recorrente, CartoesUsuario cartoesUsuario, MesReferencia mesReferencia)
+    private static DespesaInteira Projetar(DespesaRecorrente recorrente, CartoesUsuario cartoesUsuario, MesReferencia mesReferencia)
     {
         if (recorrente.IdCartao is not IdCartao idCartao)
             return ProjetarComPagamentoImediato(recorrente, mesReferencia);

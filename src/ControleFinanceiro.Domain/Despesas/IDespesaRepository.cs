@@ -13,7 +13,7 @@ public interface IDespesaRepository
 
     Task<IReadOnlyList<DespesaAdiada>> ListarAdiadasAsync(CancellationToken cancellationToken);
 
-    /// <summary>As despesas da recorrente em todos os meses, geradas por ela ou ligadas a ela.</summary>
+    /// <summary>As despesas da recorrente em todos os meses, nascidas dela ou ligadas a ela.</summary>
     Task<IReadOnlyList<DespesaInteira>> ListarDaRecorrenteAsync(IdDespesaRecorrente idDespesaRecorrente, CancellationToken cancellationToken);
 
     Task<Maybe<Despesa>> ObterAsync(IdDespesa idDespesa, CancellationToken cancellationToken);

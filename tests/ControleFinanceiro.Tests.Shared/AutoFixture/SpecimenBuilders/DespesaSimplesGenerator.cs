@@ -7,7 +7,7 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 
 /// <summary>
-/// Monta a <see cref="DespesaSimples"/> pendente, como a geração do mês: no Pix, porque crédito não vale para ela, e sem
+/// Monta a <see cref="DespesaSimples"/> pendente, como a que a recorrente prevê: no Pix, porque crédito não vale para ela, e sem
 /// categoria. Com <c>[Frozen] IdUsuario</c> no teste, a despesa sai desse usuário.
 /// </summary>
 public sealed class DespesaSimplesGenerator : ISpecimenBuilder

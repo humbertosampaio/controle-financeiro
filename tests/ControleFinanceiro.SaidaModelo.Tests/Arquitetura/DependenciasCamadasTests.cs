@@ -11,7 +11,6 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Mcp;
 using ControleFinanceiro.WebApi;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -109,15 +108,14 @@ public sealed class DependenciasCamadasTests
 
     /// <summary>
     /// Quem precisa das despesas do mês as pede ao <see cref="DespesasMesAppService"/>, que junta as gravadas e as
-    /// projetadas. Consultam só as gravadas ele próprio, a geração, que cria as que faltam, o pagamento da fatura e o
-    /// gabarito, a que só importa a despesa já cobrada ou paga.
+    /// projetadas. Consultam só as gravadas ele próprio, o pagamento da fatura e o gabarito, a que só
+    /// importa a despesa já cobrada ou paga.
     /// </summary>
     [Fact]
     public void DespesasGravadasMes_Deve_SerListadasApenasPorQuemDispensaProjetadas()
     {
         Types().That().AreNot(
             typeof(DespesasMesAppService),
-            typeof(GerarDespesasDoMesEndpoint),
             typeof(PagarFaturaEndpoint),
             typeof(PagamentoFaturaParaModeloService),
             typeof(RepeticaoPagamentoFaturaAppService),

@@ -64,7 +64,7 @@ public sealed class DespesaSimples : DespesaInteira
     }
 
     /// <summary>
-    /// A despesa do mês gerada por uma recorrente, ainda pendente, com o pagamento projetado para o dia em que ela
+    /// A despesa do mês que uma recorrente prevê, ainda pendente, com o pagamento projetado para o dia em que ela
     /// ocorre.
     /// </summary>
     public static Result<DespesaSimples> Prever(
