@@ -4,7 +4,7 @@ Como modelar no `src/ControleFinanceiro.Domain`. Vale para toda feature nova e p
 
 Discordar de um padrão é motivo para conversar, não para contorná-lo no código. Cada regra cita um exemplo do repositório: leia o exemplo antes de seguir a regra.
 
-**Invariante vale sempre.** Uma invariante do domínio é verdadeira o tempo todo, e o domínio a mantém: o código não a supõe na leitura, e a operação que a quebraria é recusada. Quem a mantém é o objeto que ela envolve: o value object ou o agregado, quando ela depende só dele ([§1](#1-fronteiras-do-agregado), [§7](#7-value-objects-e-ids)); a factory ou o serviço de domínio, quando ela cruza agregados ([§3](#3-regras-que-cruzam-agregados)).
+**Invariante vale sempre.** Uma invariante do domínio é verdadeira o tempo todo, e o domínio a mantém: o código não a supõe na leitura, e a operação que a quebraria é recusada. Quem a mantém é o objeto que ela envolve: o value object ou o agregado, quando ela depende só dele ([§1](#1-fronteiras-do-agregado), [§7](#7-value-objects-e-ids)); a factory, o serviço de domínio ou a coleção de primeira classe, quando ela cruza agregados ([§3](#3-regras-que-cruzam-agregados)).
 
 ## 1. Fronteiras do agregado
 
@@ -21,14 +21,14 @@ Um caso de uso altera agregados de um tipo só e grava com um `CommitAsync`. Ele
 
 Várias instâncias do mesmo tipo no mesmo caso de uso:
 
-- **Criar várias é livre.** Nenhuma tem estado anterior para disputar, e a regra entre elas (unicidade) fica com a factory e o índice único (seção 3). Exemplo: a geração das despesas do mês a partir das recorrentes.
+- **Criar várias é livre.** Nenhuma tem estado anterior para disputar, e a regra entre elas (unicidade) fica com a coleção, ou com a factory quando não há coleção, e com o índice único (seção 3). Exemplo: a geração das despesas do mês a partir das recorrentes.
 - **Alterar várias é permitido quando cada alteração é independente:** a mesma operação aplicada a cada instância, e cada uma fica correta sozinha, mesmo que as outras não mudem. Exemplos: marcar várias despesas como pagas de uma vez, e a conciliação das parcelas, que vincula cada transação à sua parcela e só lê as transações.
 - **Alterar instâncias que dependem umas das outras pede justificativa no plano.** Se a operação só fica correta com as duas mudanças juntas, como tirar um alias de um beneficiário e pôr em outro, existe uma regra entre as instâncias que nenhuma delas protege sozinha. Antes de aceitar, tente nesta ordem:
   1. modelar a operação alterando uma instância só. Exemplo: mesclar um beneficiário em outro grava no mesclado o id do destino, e os aliases do mesclado passam a ser lidos como do destino, sem mover nada;
   2. ver se a regra pede um agregado que contenha as instâncias, ou se a segunda pode mudar depois, por evento (seção 6);
   3. se nada disso servir, aceitar a exceção e registrar o motivo no plano.
 
-  A regra que envolve as instâncias segue a seção 3: mora num método do agregado que recebe a outra instância do mesmo tipo, ou numa factory quando depende de mais que as duas.
+  A regra que envolve as instâncias segue a seção 3: mora num método do agregado que recebe a outra instância do mesmo tipo, ou, quando depende de mais que as duas, na coleção delas (numa factory, quando não há coleção).
 
 O motivo de vigiar o último caso não é desempenho (o sistema tem um usuário e um banco só), e sim o lugar da regra: uma invariante entre instâncias que só o caso de uso conhece se perde no próximo caso de uso que mexer nelas.
 
@@ -44,7 +44,7 @@ Uma regra que depende de mais de um agregado, como "o cartão da despesa recorre
 - Quem chama (o caso de uso, hoje o endpoint) carrega os dados pelos repositórios e passa à factory.
 - Uma lista que traz item de outro usuário, ou um agregado de outro usuário, é bug de quem chama, não falha prevista: lança `ArgumentException`, pela `ConferirDono` (`Usuarios/PertenceAoUsuarioExtensions.cs`), e não por uma comparação à mão. O mesmo vale para um argumento que contradiz o estado já conferido, como o cartão errado no `GeracaoDespesasDoMesService.GerarComPagamentoAdiado`.
 - Quando só a factory, ou a coleção do item seguinte, consegue garantir a regra, o `Criar` do agregado é `internal`, e ela é a única entrada. Os testes passam por ela, sem `InternalsVisibleTo`, e o AutoFixture ganha um generator que a chama (`CartaoGenerator`, pela `CartoesUsuario`). Exemplos: `Cartao.Criar`, `ContaBancaria.Criar`, `DespesaRecorrente.Criar`, `DespesaParcelada.Criar`, `ImportacaoExtrato.Registrar`, `ImportacaoFatura.Registrar`, `TransacaoConta.Criar` e `TransacaoCartao.Criar`.
-- **A regra entre agregados do mesmo tipo mora numa coleção de primeira classe**, quando todos os do usuário entram nela: um tipo do domínio na pasta do agregado, que o repositório devolve no `ListarAsync` e que confere o dono e a regra uma vez, no construtor. Quem precisa deles recebe a coleção, e não uma lista solta, sem repetir o `ConferirDono`. Exemplo: a `CartoesUsuario`, com um cartão por banco e final e um só principal por banco, que cria o cartão e troca o papel dele.
+- **A regra entre agregados do mesmo tipo mora numa coleção de primeira classe**, quando todos os do usuário entram nela: um tipo do domínio na pasta do agregado, que o repositório devolve no `ListarAsync` e que confere o dono e a regra uma vez, no construtor. Quem precisa deles recebe a coleção, e não uma lista solta, sem repetir o `ConferirDono`. Exemplo: a `ContasUsuario`, com uma conta por banco e final, que cria a conta.
 - **O código segue o que o domínio limita.** Quando uma regra limita algo a um (uma instância, um vigente, um ativo), quem o busca diz isso no tipo do resultado, um `Maybe` (`TryFirst`), e não percorre uma coleção que sugere vários (`CartoesUsuario.ObterPrincipal`).
 - **Um agregado não recebe agregado de outro tipo nos próprios métodos.** A regra que precisa dos dois vai para a factory, que passa ao agregado só o id. A `DespesaRecorrente.Criar` recebe o `IdCartao`; a `DespesaRecorrenteFactory` recebe o `Cartao` e confere que ele é do usuário. Receber uma instância do mesmo tipo é aceito, como a `ImportacaoExtrato.PeriodoNaoImportado`, que lê a importação anterior da mesma conta.
 - Um parâmetro que às vezes é ignorado esconde a regra: prefira uma sobrecarga por caso, com o nome do caso (`GerarComPagamentoImediato` e `GerarComPagamentoAdiado`).
@@ -156,7 +156,7 @@ Responda no plano, para cada conceito novo ou alterado:
 
 1. É raiz ou entidade interna? Algum outro agregado vai referenciá-lo? (seção 1)
 2. Que ids ele guarda de outros agregados? (seção 1)
-3. Que regra depende de mais de um agregado, e em que factory ou serviço ela mora? O `Criar` precisa ser `internal`? (seção 3)
+3. Que regra depende de mais de um agregado, e em que factory, serviço ou coleção ela mora? O `Criar` precisa ser `internal`? (seção 3)
 4. Que caso de uso altera agregados de mais de um tipo? Se algum, qual evento substitui a alteração do segundo tipo? (seções 2 e 6)
 5. Que repositório o caso de uso usa, e que consulta não é "me dê o agregado"? (seção 4)
 6. Que falhas são situações de negócio com nome próprio, e quais são entrada inválida? Todas devolvem `Result`, e não exceção? (seção 5)
