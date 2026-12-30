@@ -265,4 +265,4 @@ ok do dono: <sim | não>; PR <nenhum | #<p> aberto | #<p> merge <hash>>; commits
 
 Como o relatório da [`implementar-issue`](../implementar-issue/SKILL.md#7-relatar), ele descreve só estrutura e regra: nunca valores, descrições nem nomes vindos de `dados/` ou colados no chat, porque a orquestradora o copia para o plano, que é público.
 
-Com orquestradora, mande a ela por `SendMessage` (`to`: o id `local_…`) uma mensagem curta cuja primeira linha é `Fechamento de #<n> concluído: PR #<p>, merge <hash>` (ou `parado em <passo>: <motivo>`) e que cita o arquivo do relatório. Depois dele, não mande outra mensagem, a não ser em resposta a uma correção que a orquestradora pedir. Sem orquestradora, mostre o relatório no chat.
+Com orquestradora, avise-a pelo caminho da [`implementar-issue` §7](../implementar-issue/SKILL.md#7-relatar), que depende de o dono ter escrito nesta sessão, com `Fechamento de #<n> concluído: PR #<p>, merge <hash>` (ou `parado em <passo>: <motivo>`) na primeira linha e o arquivo do relatório. Sem orquestradora, mostre o relatório no chat.

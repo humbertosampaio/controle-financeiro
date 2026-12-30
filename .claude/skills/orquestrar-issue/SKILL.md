@@ -26,7 +26,7 @@ Sem comentário de plano, ou sem a seção **Execução** nele, pare e sugira a 
 
 ## 2. O id desta sessão
 
-As sessões filhas mandam o relatório para o id `local_…` desta sessão. Ele aparece:
+O id `local_…` desta sessão vai no prompt das filhas: é para ele que a filha em que o dono escreveu manda o aviso (seção 6). Ele aparece:
 
 - no campo `startedBy` de qualquer sessão que esta iniciou, em `mcp__ccd_session_mgmt__list_sessions` com `linked: true`;
 - na nota "Linked sessions now" que o app mantém na conversa, quando houver.
@@ -39,15 +39,21 @@ A tabela da Execução diz a situação de cada etapa. A próxima é a primeira 
 
 Quando todas as etapas de uma sub-issue estão `concluída`, a próxima é o **fechamento** dela.
 
-## 4. Antes de cada etapa, a pergunta ao dono
+## 4. Antes de cada etapa, o que está em aberto
 
-Leve ao dono, numa pergunta curta, o que o plano deixa em aberto para a etapa: a seção "Pergunte em vez de improvisar" que já dá para responder, uma escolha que o plano adiou para ela. Sem nada em aberto, pergunte só se pode iniciar.
+O início desta orquestradora já autoriza as sessões da issue inteira, etapas e fechamentos: não pergunte se pode iniciar. Inicie a próxima sessão quando tudo isto valer:
 
-Grave a resposta em **Respostas por etapa** (seção 7) antes de iniciar a sessão: a sessão filha lê o plano, não esta conversa.
+- a sessão anterior, se houver, está concluída no relatório e conferida: a etapa, pela seção 6, e o fechamento, com o merge, pela seção 8. Na retomada de uma etapa parada, o motivo da parada está resolvido; na de um fechamento, a sessão anterior foi encerrada (seção 8);
+- o relatório não deixa pergunta ao dono sem resposta, nem desvio ou item em aberto que peça escolha dele;
+- o plano não deixa nada em aberto para a etapa: nem uma escolha que ele adiou para ela, nem um item de "Pergunte em vez de improvisar" que já dá para responder.
+
+Se algo disso faltar, leve ao dono só o que falta, numa pergunta curta, com botões quando houver opções. Grave a resposta em **Respostas por etapa** (seção 7) antes de iniciar a sessão: a sessão filha lê o plano, não esta conversa.
+
+Os achados da revisão, o PR e qualquer ação destrutiva continuam com o dono.
 
 ## 5. Iniciar a sessão
 
-Uma de cada vez: as etapas de uma sub-issue na mesma branch, e todas as sessões na mesma pasta. As filhas herdam a pasta desta sessão, por isso a orquestradora precisa rodar na pasta da issue: o worktree dela, quando houver, ou o checkout original. Inicie-a no turno da resposta do dono, por `mcp__ccd_session__start_session`:
+Uma de cada vez: as etapas de uma sub-issue na mesma branch, e todas as sessões na mesma pasta. As filhas herdam a pasta desta sessão, por isso a orquestradora precisa rodar na pasta da issue: o worktree dela, quando houver, ou o checkout original. Inicie-a por `mcp__ccd_session__start_session`:
 
 - `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: false` (numa sessão em worktree, a filha nasce nesse mesmo worktree);
 - `effort: "medium"`, nas etapas e no fechamento. O app não aceita um nível acima do desta sessão: se ela estiver abaixo de Medium, avise o dono antes de iniciar a filha;
@@ -59,7 +65,7 @@ Uma de cada vez: as etapas de uma sub-issue na mesma branch, e todas as sessões
 
 Se faltar à sessão algo para trabalhar, a falta é do plano: corrija a Execução ou peça ao dono a resposta, nunca complete pelo prompt.
 
-O app recusa iniciar sessão num turno aberto pela mensagem de outra sessão. Se recusar, proponha-a como cartão (`initiation: "own_initiative"`, mesmo prompt) e diga ao dono que ela espera o clique dele.
+O app recusa iniciar sessão num turno aberto pela mensagem de outra sessão, como o aviso de um fechamento em que o dono escreveu. O turno que ele abre quando a sessão filha termina (`<side-sessions-event>`) aceita o início. Se recusar, proponha-a como cartão (`initiation: "own_initiative"`, mesmo prompt) e diga ao dono que ela espera o clique dele.
 
 Fora do app desktop, mostre o comando para o dono abrir num terminal novo:
 
@@ -71,7 +77,7 @@ Registre a etapa como `em andamento`, com o nome da sessão, na Execução.
 
 ## 6. Conferir o relatório
 
-A sessão filha grava o relatório em `.claude/relatorios/<m>-etapa-<k>.md` e manda uma mensagem curta cuja primeira linha é a conclusão. **Não aceite sem conferir**, e só por saída curta:
+A sessão filha grava o relatório em `.claude/relatorios/<m>-etapa-<k>.md`. O aviso chega pela nota de fim de turno do app ou, se o dono escreveu nela, por uma mensagem curta. A nota também chega em pausas no meio da etapa: confira só quando o título do relatório disser `concluída` ou `parada no passo <X>`. **Não aceite sem conferir**, e só por saída curta:
 
 ```bash
 git log --oneline origin/main..HEAD
@@ -88,9 +94,9 @@ Etapa que só toca instruções e scripts do harness dispensa o build e os teste
 
 Do relatório, leia a conclusão, os gates, as compactações, os desvios, as perguntas ao dono e o que ficou em aberto. Não abra o diff nem peça a saída inteira de um comando: o que a conferência não explica volta para a sessão.
 
-Algo errado volta **para a mesma sessão**, por `SendMessage` com o id `local_…` dela, dizendo o que não bateu. A orquestradora não corrige: a sessão corrige, atualiza o relatório e manda outra mensagem curta.
+Algo errado volta **para a mesma sessão**, por `SendMessage` com o id `local_…` dela, dizendo o que não bateu. A orquestradora não corrige: a sessão corrige, atualiza o relatório e avisa de novo do mesmo jeito.
 
-Com a conferência em ordem e a etapa registrada na Execução, arquive a sessão filha (`mcp__ccd_session_mgmt__archive_session`, com o id `local_…` dela): o dono pediu isso em regra, e o relatório já está no arquivo e no plano. Se ela roda num worktree, copie antes os relatórios dele (`.claude/relatorios/<m>-*.md`) para a mesma pasta do checkout original: eles estão fora do git e podem se perder ao arquivar. Se o app não deixar arquivar agora (a sessão ainda está trabalhando, ou a chamada é recusada), arquive-a no turno em que iniciar a próxima sessão, antes do `start_session`.
+Com a conferência em ordem e a etapa registrada na Execução, arquive a sessão filha (`mcp__ccd_session_mgmt__archive_session`, com o id `local_…` dela): o dono pediu isso em regra, e o relatório já está no arquivo e no plano. Se ela roda num worktree, copie antes os relatórios dele (`.claude/relatorios/<m>-*.md`) para a mesma pasta do checkout original: eles estão fora do git e podem se perder ao arquivar. Tente em toda etapa, mesmo que o app tenha recusado numa anterior. Se ele não deixar agora (a sessão ainda está trabalhando, ou a chamada é recusada), diga ao dono, na mensagem do turno, qual sessão ficou aberta e por quê, e tente mais uma vez no turno em que iniciar a próxima, antes do `start_session`.
 
 ## 7. Registrar na Execução
 
@@ -119,7 +125,7 @@ gh pr view <p> --json state,mergeCommit --jq '.state, .mergeCommit.oid'
 
 Com `MERGED` e o hash do relatório, marque o fechamento na Execução, troque os commits das etapas pelos que o relatório lista como entraram na `main` (casando pelo assunto), acrescente aos Desvios os que ele traz, registre os commits da seção Refino dele, arquive a sessão de fechamento como na seção 6 e siga para a próxima sub-issue.
 
-Com o fechamento `parado em <passo>`, confira em `list_sessions` (`linked: true`) que a sessão anterior parou (ela grava o relatório também enquanto espera o dono) e inicie outra sessão de fechamento como na seção 5, com o mesmo prompt: ela retoma pelo relatório, como no [Estado do fechamento](../revisar-mudanca/SKILL.md#estado-do-fechamento).
+O fechamento `parado em <passo>` quase sempre só está esperando: a sessão grava esse título também enquanto trabalha e enquanto o dono não decide os achados ou não dá o ok do PR. Enquanto ela existir em `list_sessions` (`linked: true`) sem estar arquivada, não inicie outra, que disputaria a mesma branch; se ela parou por outro motivo, leve-o ao dono. Só com a sessão encerrada inicie outra de fechamento como na seção 5, com o mesmo prompt: ela retoma pelo relatório, como no [Estado do fechamento](../revisar-mudanca/SKILL.md#estado-do-fechamento).
 
 ## 9. Passar a vez
 

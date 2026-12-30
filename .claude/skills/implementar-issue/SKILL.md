@@ -163,8 +163,11 @@ Grave o relatório em `.claude/relatorios/<n>-etapa-<k>.md` (a pasta está no `.
 
 O relatório inteiro (desvios, perguntas e respostas) descreve só estrutura e regra (campos, formatos): nunca valores, descrições nem nomes vindos de `dados/` ou colados no chat, porque a orquestradora o copia para o plano, que é público.
 
-Com orquestradora, mande a ela por `SendMessage` (`to`: o id `local_…`) uma mensagem curta cuja primeira linha é a conclusão, "Etapa <k> concluída: commits <hashes>" ou "Etapa <k> parada no passo <X>: <motivo>", e que cita o arquivo do relatório. Não depende do repasse automático de fim de turno: quando o dono conduz os turnos desta sessão, a nota de fim de turno não acorda a orquestradora.
+Com orquestradora, avise-a com a conclusão na primeira linha, "Etapa <k> concluída: commits <hashes>" ou "Etapa <k> parada no passo <X>: <motivo>", e o arquivo do relatório. O caminho depende de o dono ter escrito nesta sessão:
 
-Depois do relatório, não mande outra mensagem, a não ser em resposta a uma correção que a orquestradora pedir: corrija, atualize o relatório e mande outra mensagem curta.
+- **não escreveu**: a conclusão vai no resumo e na mensagem final do turno, que o app repassa à orquestradora numa nota. Não use o `SendMessage`: num turno aberto por mensagem, o app não a deixa iniciar a próxima sessão;
+- **escreveu**, mesmo que uma vez: mande uma mensagem curta por `SendMessage` (`to`: o id `local_…`), porque a nota de um turno conduzido pelo dono não acorda a orquestradora.
+
+Avise uma vez só. Se a orquestradora pedir uma correção, corrija, atualize o relatório e avise de novo do mesmo jeito.
 
 Sem orquestradora, mostre o relatório no chat. Se for a última etapa, o próximo passo é o fechamento, numa sessão nova: `/revisar-mudanca <n>`.
