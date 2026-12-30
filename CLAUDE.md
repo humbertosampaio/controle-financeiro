@@ -29,7 +29,7 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 | `tests/ControleFinanceiro.Mcp.Tests` | Servidor MCP e o agente contra ele: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Agente.Tests` | Regras puras do agente; sem Docker | Agente, Tests.Shared |
 | `tests/ControleFinanceiro.Worker.Tests` | Validação das opções do worker; sem Docker | Worker, Tests.Shared |
-| `tests/ControleFinanceiro.SaidaModelo.Tests` | Saída para o modelo, fronteira e dependências entre camadas (ArchUnitNET); sem Docker | Mcp, Agente, Agente.Cli, Pluggy, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.SaidaModelo.Tests` | Saída para o modelo, fronteira e dependências entre camadas (ArchUnitNET); sem Docker | Mcp, Agente, Agente.Cli, Pluggy, WebApi, Worker, Tests.Shared |
 | `tests/ControleFinanceiro.Observabilidade.Tests` | Envio ao Seq e ao dashboard, contra um Seq falso; sem Docker | Observabilidade, ServiceDefaults, Tests.Shared |
 | `tests/ControleFinanceiro.Analyzers.Tests` | Analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
 | `tests/ControleFinanceiro.Tests.Shared` | Customizações do AutoFixture e o Seq falso | Domain |
