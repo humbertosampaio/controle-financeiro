@@ -19,17 +19,17 @@ public class FaturasImportadasDeTeste
 {
     private readonly Periodo _periodo;
     private readonly DateTimeOffset _importadaEm;
-    private readonly List<Beneficiario> _beneficiarios = [];
     private readonly List<ImportacaoFatura> _importacoes = [];
 
     protected IdUsuario IdUsuario { get; }
-    public IReadOnlyList<Beneficiario> Beneficiarios => _beneficiarios;
+    public BeneficiariosUsuario Beneficiarios { get; }
     public CategoriasUsuario Categorias { get; }
     public IReadOnlyList<ImportacaoFatura> Importacoes => _importacoes;
 
     public FaturasImportadasDeTeste(IdUsuario idUsuario, Periodo periodo, DateTimeOffset importadaEm)
     {
         IdUsuario = idUsuario;
+        Beneficiarios = new(idUsuario, beneficiarios: []);
         Categorias = new(idUsuario, categorias: []);
         _periodo = periodo;
         _importadaEm = importadaEm;
@@ -48,7 +48,7 @@ public class FaturasImportadasDeTeste
     }
 
     /// <summary>O beneficiário que tem o alias da <paramref name="compra"/>, resolvida antes.</summary>
-    public Beneficiario BeneficiarioDe(LancamentoCartao compra) => _beneficiarios.Single(b => b.PossuiAlias(compra.AliasTextoBeneficiario!));
+    public Beneficiario BeneficiarioDe(LancamentoCartao compra) => Beneficiarios.Single(b => b.PossuiAlias(compra.AliasTextoBeneficiario!));
 
     /// <summary>
     /// Dá à <paramref name="compra"/> um beneficiário que também tem os <paramref name="outrosTextos"/> como alias. Vem antes
@@ -58,20 +58,20 @@ public class FaturasImportadasDeTeste
     {
         Resolver([compra]);
         foreach (string texto in outrosTextos)
-            BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, BeneficiarioDe(compra), texto);
+            BeneficiariosResolvidos.AtribuirAlias(Beneficiarios, BeneficiarioDe(compra), texto);
     }
 
     /// <summary>Os beneficiários e as categorias das compras que ainda não os têm.</summary>
     protected void Resolver(IReadOnlyCollection<LancamentoCartao> compras)
     {
-        _beneficiarios.AddRange(BeneficiarioFactory.Resolver(IdUsuario, _beneficiarios, Novos(compras)).Value);
+        _ = Beneficiarios.Resolver(Novos(compras)).Value;
         _ = Categorias.Resolver(NovasCategorias(compras)).Value;
     }
 
     private IEnumerable<BeneficiarioNovo> Novos(IReadOnlyCollection<LancamentoCartao> compras)
     {
         return AliasesBeneficiarioPendentesService
-            .Listar(IdUsuario, _beneficiarios, compras)
+            .Listar(IdUsuario, Beneficiarios, compras)
             .Select(alias => new BeneficiarioNovo((TextoObrigatorio)alias.TextoOriginal, alias));
     }
 

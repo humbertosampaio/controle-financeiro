@@ -176,7 +176,7 @@ public sealed class AliasesBeneficiarioPendentesServiceTests
         string contraparte)
     {
         TransacaoConta saida = transacoes.SaidaDaConta(linha, descricao, contraparte);
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, [linha.ComTextos(descricao, contraparte).ComoSaida()]);
+        BeneficiariosUsuario beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, [linha.ComTextos(descricao, contraparte).ComoSaida()]);
 
         AliasesBeneficiarioPendentesService.ListarPendencias(idUsuario, beneficiarios, [saida], SemTransferencias(idUsuario), SemEmpresas(idUsuario)).Should().BeEmpty();
     }

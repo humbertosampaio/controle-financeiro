@@ -1,6 +1,5 @@
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Beneficiarios;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -69,7 +68,7 @@ public sealed class BeneficiarioParaModeloTests
         fixture.Inject((Alias)$"FULANO {documentos.Em(FormaDocumento.CpfComPontuacao)}");
         Beneficiario beneficiario = fixture.Create<Beneficiario>();
         Alias mascaradoBanco = (Alias)$"FULANO {documentos.Em(FormaDocumento.CpfMascaradoBanco)}";
-        BeneficiarioFactory.Resolver(beneficiario.IdUsuario, [beneficiario], [new AliasBeneficiarioExistente(beneficiario, mascaradoBanco)]).Should().Succeed();
+        beneficiario.MontarBeneficiariosUsuario().Resolver([new AliasBeneficiarioExistente(beneficiario, mascaradoBanco)]).Should().Succeed();
 
         JsonObject json = beneficiario.ParaModelo().Serializar();
 
@@ -85,7 +84,7 @@ public sealed class BeneficiarioParaModeloTests
         fixture.Inject((Alias)$"FULANO {primeiro}");
         Beneficiario beneficiario = fixture.Create<Beneficiario>();
         Alias outro = (Alias)$"FULANO {segundo}";
-        BeneficiarioFactory.Resolver(beneficiario.IdUsuario, [beneficiario], [new AliasBeneficiarioExistente(beneficiario, outro)]).Should().Succeed();
+        beneficiario.MontarBeneficiariosUsuario().Resolver([new AliasBeneficiarioExistente(beneficiario, outro)]).Should().Succeed();
 
         JsonObject json = beneficiario.ParaModelo().Serializar();
 

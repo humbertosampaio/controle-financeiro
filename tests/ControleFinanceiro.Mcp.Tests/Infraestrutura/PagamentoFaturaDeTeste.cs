@@ -202,8 +202,8 @@ internal sealed class PagamentoFaturaDeTeste
         VencimentoFatura vencimento)
     {
         TextoObrigatorio descricao = fixture.Create<TextoObrigatorio>();
-        Beneficiario beneficiario = BeneficiarioFactory
-            .Resolver(cartao.IdUsuario, beneficiariosDoUsuario: [], [new BeneficiarioNovo(descricao, alias: null)])
+        Beneficiario beneficiario = new BeneficiariosUsuario(cartao.IdUsuario, beneficiarios: [])
+            .Resolver([new BeneficiarioNovo(descricao, alias: null)])
             .Value[0];
         DespesaAdiada adiada = DespesaAdiada.Criar(
             cartao.IdUsuario,

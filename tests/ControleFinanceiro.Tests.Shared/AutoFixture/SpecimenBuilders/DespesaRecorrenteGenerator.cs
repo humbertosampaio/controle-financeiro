@@ -28,8 +28,8 @@ public sealed class DespesaRecorrenteGenerator : ISpecimenBuilder
         IdUsuario idUsuario = cartao?.IdUsuario ?? context.Create<IdUsuario>();
 
         BeneficiarioNovo beneficiarioNovo = new(context.Create<TextoObrigatorio>(), alias: null);
-        Beneficiario beneficiario = BeneficiarioFactory
-            .Resolver(idUsuario, beneficiariosDoUsuario: [], [beneficiarioNovo])
+        Beneficiario beneficiario = new BeneficiariosUsuario(idUsuario, beneficiarios: [])
+            .Resolver([beneficiarioNovo])
             .Value[0];
         CategoriaDespesa categoria = CategoriaDespesa.CriarOutros(idUsuario);
 
