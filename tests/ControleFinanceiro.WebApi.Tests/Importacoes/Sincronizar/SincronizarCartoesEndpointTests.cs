@@ -95,7 +95,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoCartao>())).Should().HaveSameCount(completa.Lancamentos);
         (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>())).Should().HaveSameCount(fatura.ComprasAVista);
         DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Should().ContainSingle().Subject;
-        parcelada.Parcelas.Should().HaveCount(fatura.Parcela.Total);
+        parcelada.Parcelas.Select(p => p.NumeroParcela).Should().Equal(Enumerable.Range(start: 1, count: fatura.Parcela.Total));
     }
 
     [Theory, ApiAutoData]
@@ -648,7 +648,7 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         corpo.Conexoes[1].Cartoes.Single().Faturas!.Novas.Single().Importacao!;
 
     private static Pagamento[] ObterPagamentos(DespesaParcelada despesa) =>
-        despesa.Parcelas.Order().Select(p => p.Pagamento).ToArray();
+        despesa.Parcelas.Select(p => p.Pagamento).ToArray();
 
     /// <summary>
     /// O usuário cadastrado, com os beneficiários das <paramref name="faturas"/> e a Pluggy simulada trazendo o cartão

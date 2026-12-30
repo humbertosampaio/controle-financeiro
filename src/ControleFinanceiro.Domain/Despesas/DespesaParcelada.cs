@@ -10,10 +10,17 @@ namespace ControleFinanceiro.Domain.Despesas;
 
 public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
 {
+    /// <summary>
+    /// As parcelas, sem ordem definida quando a despesa é carregada do armazenamento. Dentro da classe, use sempre este
+    /// campo, e não a <see cref="Parcelas"/>: com <c>Order()</c> quando a ordem muda o resultado ou a lista de parcelas é
+    /// devolvida a quem chama, e sem ele nos outros casos (busca, contagem, condição).
+    /// </summary>
     private readonly List<ParcelaDespesa> _parcelas = [];
 
     public IdCartao IdCartao { get; private set; }
-    public IReadOnlyList<ParcelaDespesa> Parcelas => _parcelas.AsReadOnly();
+
+    /// <summary>Todas as parcelas da compra, em ordem de número.</summary>
+    public IReadOnlyList<ParcelaDespesa> Parcelas => _parcelas.Order().ToList();
 
     /// <summary>As compras da fatura que cobraram alguma parcela.</summary>
     public IEnumerable<IdTransacao> TransacoesCobranca => _parcelas
@@ -115,9 +122,9 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     /// </summary>
     protected override Maybe<IdTransacao> TransacaoVinculada => Maybe<IdTransacao>.None;
 
-    /// <summary>As parcelas que a transação pagou, vazio quando ela não pagou nenhuma.</summary>
+    /// <summary>As parcelas que a transação pagou, em ordem de número; vazio quando ela não pagou nenhuma.</summary>
     public IReadOnlyList<ParcelaDespesa> ParcelasPagasPor(IdTransacao idTransacao) =>
-        _parcelas.Where(p => p.Pagamento.IdTransacao == idTransacao).ToList();
+        _parcelas.Where(p => p.Pagamento.IdTransacao == idTransacao).Order().ToList();
 
     public override IReadOnlyList<Pagamento> PagamentosRealizadosPor(IdTransacao idTransacao) =>
         ParcelasPagasPor(idTransacao).Select(p => p.Pagamento).ToList();

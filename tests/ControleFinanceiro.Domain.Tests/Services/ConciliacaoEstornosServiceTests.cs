@@ -358,7 +358,7 @@ public sealed class ConciliacaoEstornosServiceTests
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesFaturas");
     }
 
-    private static IEnumerable<StatusPagamento> ObterStatusParcelas(DespesaParcelada despesa) => despesa.Parcelas.Order().Select(p => p.Pagamento.Status);
+    private static IEnumerable<StatusPagamento> ObterStatusParcelas(DespesaParcelada despesa) => despesa.Parcelas.Select(p => p.Pagamento.Status);
 
     /// <summary>Tudo sai do mesmo usuário e do mesmo cartão, e a parcelada nasce na primeira de 3 parcelas, com todas pendentes.</summary>
     private sealed class EstornoAutoDataAttribute : UsuarioUnicoAutoDataAttribute
