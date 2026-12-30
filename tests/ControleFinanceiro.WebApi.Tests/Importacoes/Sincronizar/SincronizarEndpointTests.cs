@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
@@ -235,6 +236,23 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
 
         ListarPendenciasBeneficiarioResponse pendencias = await _api.ListarPendenciasBeneficiarioAsync(idUsuario);
         corpo.Conexoes[0].Contas.Single().Importacao!.BeneficiariosSemAlias.Should().Be(pendencias.Pendencias.Count);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_OutrosTextosJaSaoAlias_Deve_ContarApenasOTextoSemAlias(CadastrarUsuarioRequest cadastro, ExtratoDeTeste extrato)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.CadastrarBeneficiariosAsync(idUsuario, new CadastrarLoteBeneficiariosRequest
+        {
+            Itens = new[] { extrato.OutraSaida, extrato.TarifaRepetida }
+                .Select(l => new ItemBeneficiarioDto { Alias = l.Descricao, Nome = l.Descricao })
+                .ToArray(),
+        });
+        await _api.ResponderConexaoAsync(extrato);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        corpo.Conexoes[0].Contas.Single().Importacao!.BeneficiariosSemAlias.Should().Be(1);
     }
 
     [Theory, ApiAutoData]
