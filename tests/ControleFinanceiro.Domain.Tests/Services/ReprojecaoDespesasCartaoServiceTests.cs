@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -208,14 +209,16 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         LancamentoConta linhaCompra)
     {
         DespesaAdiada adiada = ProjetarAdiada(recorrente, cartao, mes);
-        Transacao compra = transacoes.DoCartao(cartao, linhaCompra.NoCartaoComValor(-recorrente.Valor));
-        VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(adiada.IdUsuario, empresas: []), cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false);
+        TransacoesDeTeste transacoesFaturaDespesa = transacoes.CopiarParaFatura((VencimentoFatura)adiada.Pagamento.DataProjetada);
+        Transacao compra = transacoesFaturaDespesa.DoCartao(cartao, linhaCompra.NoCartaoComValor(-recorrente.Valor));
+        UnitResult<Erro> vinculo = VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(adiada.IdUsuario, empresas: []), cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false);
         Pagamento antes = adiada.Pagamento;
         DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
         cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         ReprojetarAdiada(cartao, importacoes: [], recorrente, adiada);
 
+        vinculo.Should().Succeed();
         adiada.Pagamento.Should().Be(antes);
         adiada.DataOcorrencia.Should().Be(dataOcorrenciaAntes);
     }
