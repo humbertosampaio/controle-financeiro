@@ -9,8 +9,8 @@ public sealed record class AlterarDespesaRecorrenteRequest
     public Guid IdDespesaRecorrente { get; init; }
 
     /// <summary>
-    /// O valor novo, maior que zero, que passa a valer para as despesas ainda só previstas e como referência da margem. Sem
-    /// ele, o valor não muda.
+    /// O valor novo, maior que zero, já arredondado para centavos, que passa a valer para as despesas ainda só previstas e
+    /// como referência da margem. Sem ele, o valor não muda.
     /// </summary>
     public decimal? Valor { get; init; }
 

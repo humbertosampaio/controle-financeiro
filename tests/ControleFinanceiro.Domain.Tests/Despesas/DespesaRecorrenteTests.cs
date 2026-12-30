@@ -28,7 +28,7 @@ public sealed class DespesaRecorrenteTests
     }
 
     [Theory, DomainAutoData]
-    public void AlterarValor_Quando_OutroValor_Deve_TrocarERegistrarOEvento(DespesaRecorrente sut, ReaisNaoNegativo outroValor)
+    public void AlterarValor_Quando_OutroValor_Deve_TrocarERegistrarOEvento(DespesaRecorrente sut, ReaisPositivo outroValor)
     {
         sut.AlterarValor(outroValor);
 
@@ -80,7 +80,7 @@ public sealed class DespesaRecorrenteTests
         public Valor100Margem20AutoDataAttribute()
             : base(fixture =>
             {
-                fixture.Inject((ReaisNaoNegativo)100m);
+                fixture.Inject((ReaisPositivo)100m);
                 fixture.Inject((MargemValor)20m);
             })
         {

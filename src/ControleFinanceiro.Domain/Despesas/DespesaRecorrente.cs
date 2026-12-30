@@ -22,7 +22,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     public IdCategoriaDespesa IdCategoria { get; private set; }
     public FormaPagamento FormaPagamento { get; private set; } = null!;
     public IdCartao? IdCartao { get; private set; }
-    public ReaisNaoNegativo Valor { get; private set; } = null!;
+    public ReaisPositivo Valor { get; private set; } = null!;
     public MargemValor MargemValor { get; private set; } = null!;
     public DiaOcorrenciaRecorrente DiaOcorrencia { get; private set; } = null!;
     public MesInicioRecorrente MesInicio { get; private set; } = null!;
@@ -39,7 +39,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         IdCategoriaDespesa idCategoria,
         FormaPagamento formaPagamento,
         IdCartao? idCartao,
-        ReaisNaoNegativo valor,
+        ReaisPositivo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -69,7 +69,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         IdCategoriaDespesa idCategoria,
         FormaPagamento formaPagamento,
         IdCartao? idCartao,
-        ReaisNaoNegativo valor,
+        ReaisPositivo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -99,7 +99,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     /// O valor novo vale para toda despesa ainda só prevista, de qualquer mês, e a gravada mantém o dela. Registra o
     /// <see cref="ValorRecorrenteAlteradoEvent"/> só quando o valor muda.
     /// </remarks>
-    public void AlterarValor(ReaisNaoNegativo valor)
+    public void AlterarValor(ReaisPositivo valor)
     {
         if (Valor == valor)
             return;

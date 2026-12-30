@@ -43,7 +43,7 @@ public sealed class CadastrarDespesaRecorrenteValidator : Validator<CadastrarDes
             .MustBeId(IdCartao.TryFrom);
 
         RuleFor(x => x.Valor)
-            .MustBeValueObject(ReaisNaoNegativo.Criar);
+            .MustBeValueObject(ReaisPositivo.Criar);
 
         RuleFor(x => x.MargemValor)
             .MustBeValueObject(MargemValor.Criar);

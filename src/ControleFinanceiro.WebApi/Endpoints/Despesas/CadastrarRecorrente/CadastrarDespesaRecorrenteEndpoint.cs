@@ -101,7 +101,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
     {
         IdUsuario idUsuario = _usuarioAtual.Id;
         TextoObrigatorio descricao = (TextoObrigatorio)req.Descricao;
-        ReaisNaoNegativo valor = (ReaisNaoNegativo)req.Valor;
+        ReaisPositivo valor = (ReaisPositivo)req.Valor;
         MargemValor margemValor = (MargemValor)(req.MargemValor ?? _options.MargemValorPadrao!.Value);
         DiaOcorrenciaRecorrente diaOcorrencia = (DiaOcorrenciaRecorrente)req.DiaOcorrencia;
         MesInicioRecorrente mesInicio = (MesInicioRecorrente)(req.Inicio.Mes, req.Inicio.Ano);

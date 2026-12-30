@@ -34,7 +34,7 @@ public sealed class DespesaRecorrenteGenerator : ISpecimenBuilder
         CategoriaDespesa categoria = CategoriaDespesa.CriarOutros(idUsuario);
 
         TextoObrigatorio descricao = context.Create<TextoObrigatorio>();
-        ReaisNaoNegativo valor = context.Create<ReaisNaoNegativo>();
+        ReaisPositivo valor = context.Create<ReaisPositivo>();
         MargemValor margemValor = context.Create<MargemValor>();
         DiaOcorrenciaRecorrente diaOcorrencia = context.Create<DiaOcorrenciaRecorrente>();
         MesInicioRecorrente mesInicio = context.Create<MesInicioRecorrente>();

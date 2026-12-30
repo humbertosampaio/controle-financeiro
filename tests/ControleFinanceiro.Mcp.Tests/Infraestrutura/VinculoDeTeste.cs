@@ -247,7 +247,7 @@ internal sealed class VinculoDeTeste
                 fixture.Create<TextoObrigatorio>(),
                 categoria,
                 FormaPagamento.Pix,
-                fixture.Create<ReaisNaoNegativo>(),
+                fixture.Create<ReaisPositivo>(),
                 fixture.Create<MargemValor>(),
                 fixture.Create<DiaOcorrenciaRecorrente>(),
                 fixture.Create<MesInicioRecorrente>())
@@ -265,7 +265,7 @@ internal sealed class VinculoDeTeste
                 fixture.Create<TextoObrigatorio>(),
                 categoria,
                 cartao,
-                fixture.Create<ReaisNaoNegativo>(),
+                fixture.Create<ReaisPositivo>(),
                 fixture.Create<MargemValor>(),
                 fixture.Create<DiaOcorrenciaRecorrente>(),
                 fixture.Create<MesInicioRecorrente>())

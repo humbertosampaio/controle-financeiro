@@ -72,7 +72,7 @@ public sealed class AlterarDespesaRecorrenteEndpoint : Endpoint<AlterarDespesaRe
         }
 
         if (req.Valor is decimal valor)
-            despesaRecorrente.Value.AlterarValor((ReaisNaoNegativo)valor);
+            despesaRecorrente.Value.AlterarValor((ReaisPositivo)valor);
 
         if (req.MargemValor is decimal margemValor)
             despesaRecorrente.Value.AlterarMargemValor((MargemValor)margemValor);

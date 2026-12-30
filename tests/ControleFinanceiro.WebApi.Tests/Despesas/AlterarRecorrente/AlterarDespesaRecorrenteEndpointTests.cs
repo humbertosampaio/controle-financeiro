@@ -52,7 +52,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         await ConferirAsync(
             idRecorrente,
             new RecorrenteEsperada(
-                (ReaisNaoNegativo)requisicao.Valor!.Value,
+                (ReaisPositivo)requisicao.Valor!.Value,
                 (MargemValor)requisicao.MargemValor!.Value,
                 IdCategoriaDespesa.From(idCategoria),
                 ObterMesInicio(requisicao.Inicio!)));
@@ -80,7 +80,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
             idRecorrente,
             MontarEsperada(recorrente, await _api.ObterIdCategoriaOutrosAsync(idUsuario)) with
             {
-                Valor = (ReaisNaoNegativo)requisicao.Valor!.Value,
+                Valor = (ReaisPositivo)requisicao.Valor!.Value,
             });
     }
 
@@ -219,7 +219,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
             Guid.Empty,
             requisicao with
             {
-                Valor = -0.01m,
+                Valor = 0m,
                 MargemValor = 100.01m,
                 IdCategoria = Guid.Empty,
                 Inicio = new InicioRecorrenteDto { Ano = 1969, Mes = 13 },
@@ -250,7 +250,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
     private static RecorrenteEsperada MontarEsperada(CadastrarDespesaRecorrenteRequest cadastro, Guid idCategoria)
     {
         return new RecorrenteEsperada(
-            (ReaisNaoNegativo)cadastro.Valor,
+            (ReaisPositivo)cadastro.Valor,
             (MargemValor)cadastro.MargemValor!.Value,
             IdCategoriaDespesa.From(idCategoria),
             ObterMesInicio(cadastro.Inicio));
@@ -273,7 +273,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
 
     /// <summary>Os campos da recorrente que a rota altera, como devem estar no banco.</summary>
     private sealed record class RecorrenteEsperada(
-        ReaisNaoNegativo Valor,
+        ReaisPositivo Valor,
         MargemValor MargemValor,
         IdCategoriaDespesa IdCategoria,
         MesInicioRecorrente MesInicio);

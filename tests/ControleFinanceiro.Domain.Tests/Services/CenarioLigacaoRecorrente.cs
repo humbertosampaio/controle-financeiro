@@ -74,7 +74,7 @@ public sealed class CenarioLigacaoRecorrente
                 _descricaoRecorrente,
                 _categoria,
                 _cartao,
-                (ReaisNaoNegativo)valor,
+                (ReaisPositivo)valor,
                 (MargemValor)margem,
                 _diaOcorrencia,
                 mesInicio)

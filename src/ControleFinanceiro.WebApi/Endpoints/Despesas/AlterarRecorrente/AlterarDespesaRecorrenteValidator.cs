@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
-using CSharpFunctionalExtensions;
 using FastEndpoints;
 using FluentValidation;
 
@@ -28,7 +27,7 @@ public sealed class AlterarDespesaRecorrenteValidator : Validator<AlterarDespesa
             .OverridePropertyName(CampoErrosGerais);
 
         RuleFor(x => x.Valor)
-            .MustBeValueObject(CriarValorMaiorQueZero);
+            .MustBeValueObject((decimal valor) => ReaisPositivo.Criar(valor));
 
         RuleFor(x => x.MargemValor)
             .MustBeValueObject(MargemValor.Criar);
@@ -38,12 +37,5 @@ public sealed class AlterarDespesaRecorrenteValidator : Validator<AlterarDespesa
 
         RuleFor(x => x.Inicio)
             .SetValidator(new InicioRecorrenteDtoValidator()!);
-    }
-
-    /// <summary>Compara o valor já arredondado: menos de meio centavo vira zero no <see cref="ReaisNaoNegativo"/>, que o aceita.</summary>
-    private static Result<ReaisNaoNegativo> CriarValorMaiorQueZero(decimal valor)
-    {
-        return ReaisNaoNegativo.Criar(valor)
-            .Ensure(v => v != ReaisNaoNegativo.Zero, "O valor da despesa recorrente deve ser maior que zero");
     }
 }

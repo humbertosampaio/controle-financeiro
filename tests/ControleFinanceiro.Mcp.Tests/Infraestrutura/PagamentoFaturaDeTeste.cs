@@ -149,7 +149,7 @@ internal sealed class PagamentoFaturaDeTeste
         fixture.Inject(fixture.Create<DateTimeOffset>().ToUniversalTime());
         Cartao cartao = fixture.Freeze<Cartao>();
         ImportacaoFatura importacao = fixture.Create<ImportacaoFatura>();
-        ReaisNaoNegativo valor = fixture.Freeze<ReaisNaoNegativo>();
+        ReaisPositivo valor = fixture.Freeze<ReaisPositivo>();
         LancamentoCartao linha = fixture.Create<LancamentoCartao>().SemCategoria();
         LancamentoCartao compraAVista = linha.NaFatura(linha.Data, parcela: null).NoCartaoComValor(-valor);
         TransacaoCartao compra = (await _banco.GravarFaturaAsync(cartao, importacao, [compraAVista])).Single();
