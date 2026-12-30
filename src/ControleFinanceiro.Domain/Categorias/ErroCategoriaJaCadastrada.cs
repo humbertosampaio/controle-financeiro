@@ -7,7 +7,7 @@ namespace ControleFinanceiro.Domain.Categorias;
 /// repetidos.
 /// </summary>
 /// <remarks>
-/// No lote da <see cref="Services.CategoriaDespesaFactory.Resolver"/>, a categoria pode ser uma nova, criada por um item
+/// No lote da <see cref="CategoriasUsuario.Resolver"/>, a categoria pode ser uma nova, criada por um item
 /// anterior do mesmo lote: como o lote falha inteiro, ela não é gravada, e o id não existe no banco.
 /// </remarks>
 public sealed class ErroCategoriaJaCadastrada : Erro

@@ -20,17 +20,17 @@ public class FaturasImportadasDeTeste
     private readonly Periodo _periodo;
     private readonly DateTimeOffset _importadaEm;
     private readonly List<Beneficiario> _beneficiarios = [];
-    private readonly List<CategoriaDespesa> _categorias = [];
     private readonly List<ImportacaoFatura> _importacoes = [];
 
     protected IdUsuario IdUsuario { get; }
     public IReadOnlyList<Beneficiario> Beneficiarios => _beneficiarios;
-    public IReadOnlyList<CategoriaDespesa> Categorias => _categorias;
+    public CategoriasUsuario Categorias { get; }
     public IReadOnlyList<ImportacaoFatura> Importacoes => _importacoes;
 
     public FaturasImportadasDeTeste(IdUsuario idUsuario, Periodo periodo, DateTimeOffset importadaEm)
     {
         IdUsuario = idUsuario;
+        Categorias = new(idUsuario, categorias: []);
         _periodo = periodo;
         _importadaEm = importadaEm;
     }
@@ -44,7 +44,7 @@ public class FaturasImportadasDeTeste
             .Value;
         _importacoes.Add(importacao);
 
-        return LoteTransacoesCartaoFactory.Criar(IdUsuario, _categorias, cartao, importacao, compras).Value;
+        return LoteTransacoesCartaoFactory.Criar(IdUsuario, Categorias, cartao, importacao, compras).Value;
     }
 
     /// <summary>O beneficiário que tem o alias da <paramref name="compra"/>, resolvida antes.</summary>
@@ -65,7 +65,7 @@ public class FaturasImportadasDeTeste
     protected void Resolver(IReadOnlyCollection<LancamentoCartao> compras)
     {
         _beneficiarios.AddRange(BeneficiarioFactory.Resolver(IdUsuario, _beneficiarios, Novos(compras)).Value);
-        _categorias.AddRange(CategoriaDespesaFactory.Resolver(IdUsuario, _categorias, NovasCategorias(compras)).Value);
+        _ = Categorias.Resolver(NovasCategorias(compras)).Value;
     }
 
     private IEnumerable<BeneficiarioNovo> Novos(IReadOnlyCollection<LancamentoCartao> compras)
@@ -77,8 +77,8 @@ public class FaturasImportadasDeTeste
 
     private IEnumerable<CategoriaNova> NovasCategorias(IReadOnlyCollection<LancamentoCartao> compras)
     {
-        return AliasesCategoriaPendentesService
-            .Listar(IdUsuario, _categorias, compras)
+        return Categorias
+            .ListarAliasesPendentes(compras)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
     }
 }

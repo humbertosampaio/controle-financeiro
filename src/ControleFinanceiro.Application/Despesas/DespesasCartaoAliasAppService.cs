@@ -62,7 +62,7 @@ public sealed class DespesasCartaoAliasAppService
         if (beneficiario.HasNoValue || !beneficiario.Value.PossuiAlias(alias))
             return DespesasCartaoAliasDto.Nenhuma;
 
-        IReadOnlyList<CategoriaDespesa> categorias = await _categoriaDespesaRepository.ListarAsync(ct);
+        CategoriasUsuario categorias = await _categoriaDespesaRepository.ListarAsync(ct);
         CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
         IReadOnlyList<DespesaAdiada> adiadas = await _despesaRepository.ListarAdiadasAsync(ct);
         IReadOnlyList<ImportacaoFatura> importacoesFatura = await _importacaoFaturaRepository.ListarAsync(ct);
@@ -117,7 +117,7 @@ public sealed class DespesasCartaoAliasAppService
     private async Task<ParceladasCriadas> CriarParceladasAsync(
         IdUsuario idUsuario,
         Beneficiario beneficiario,
-        IReadOnlyList<CategoriaDespesa> categorias,
+        CategoriasUsuario categorias,
         CartoesUsuario cartoes,
         IReadOnlyList<ImportacaoFatura> importacoesFatura,
         IReadOnlyList<TransacaoCartao> saidasAlias,

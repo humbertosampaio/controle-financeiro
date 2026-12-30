@@ -257,7 +257,7 @@ public sealed class LoteTransacoesContaFactoryTests
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = LoteTransacoesContaFactory.Criar(
             idUsuario,
-            categoriasDoUsuario: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             conta,
             importacao,
             [saida]);
@@ -274,7 +274,7 @@ public sealed class LoteTransacoesContaFactoryTests
     {
         Result<IReadOnlyList<TransacaoConta>, Erro> result = LoteTransacoesContaFactory.Criar(
             idUsuario,
-            categoriasDoUsuario: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             conta,
             importacao,
             [lancamento]);
@@ -298,7 +298,7 @@ public sealed class LoteTransacoesContaFactoryTests
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = LoteTransacoesContaFactory.Criar(
             idUsuario,
-            categoriasDoUsuario: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             conta,
             importacao,
             [saida]);
@@ -307,7 +307,7 @@ public sealed class LoteTransacoesContaFactoryTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_ListaComCategoriaDeOutroUsuario_Deve_LancarExcecao(
+    public void Criar_Quando_CategoriasDeOutroUsuario_Deve_LancarExcecao(
         CategoriaDespesa categoriaDeOutroUsuario,
         [Frozen] ContaBancaria conta,
         ImportacaoExtrato importacao,
@@ -315,12 +315,12 @@ public sealed class LoteTransacoesContaFactoryTests
     {
         Action criar = () => LoteTransacoesContaFactory.Criar(
             conta.IdUsuario,
-            [categoriaDeOutroUsuario],
+            categoriaDeOutroUsuario.MontarCategoriasUsuario(),
             conta,
             importacao,
             [lancamento]);
 
-        criar.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasDoUsuario");
+        criar.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasUsuario");
     }
 
     [Theory, DomainAutoData]
@@ -342,7 +342,7 @@ public sealed class LoteTransacoesContaFactoryTests
         ImportacaoExtrato importacao,
         IReadOnlyList<LancamentoConta> lancamentos)
     {
-        IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas.Dos(idUsuario, lancamentos);
+        CategoriasUsuario categorias = CategoriasResolvidas.Dos(idUsuario, lancamentos);
         return LoteTransacoesContaFactory.Criar(idUsuario, categorias, conta, importacao, lancamentos);
     }
 }

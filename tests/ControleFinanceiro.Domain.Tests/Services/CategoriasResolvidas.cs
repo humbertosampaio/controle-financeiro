@@ -1,5 +1,4 @@
 using ControleFinanceiro.Domain.Categorias;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -13,12 +12,14 @@ namespace ControleFinanceiro.Domain.Tests.Services;
 internal static class CategoriasResolvidas
 {
     /// <returns>Uma categoria do usuário por texto pendente, com o próprio texto como nome e alias.</returns>
-    public static IReadOnlyList<CategoriaDespesa> Dos(IdUsuario idUsuario, IEnumerable<Lancamento> lancamentos)
+    public static CategoriasUsuario Dos(IdUsuario idUsuario, IEnumerable<Lancamento> lancamentos)
     {
-        IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentesService
-            .Listar(idUsuario, categoriasDoUsuario: [], lancamentos)
+        CategoriasUsuario categorias = new(idUsuario, categorias: []);
+        IEnumerable<CategoriaNova> novas = categorias
+            .ListarAliasesPendentes(lancamentos)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
 
-        return CategoriaDespesaFactory.Resolver(idUsuario, categoriasDoUsuario: [], novas).Value;
+        _ = categorias.Resolver(novas).Value;
+        return categorias;
     }
 }

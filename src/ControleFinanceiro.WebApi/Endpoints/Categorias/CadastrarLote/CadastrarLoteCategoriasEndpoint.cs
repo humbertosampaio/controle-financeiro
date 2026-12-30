@@ -1,11 +1,10 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Categorias;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
-using Lote = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> CategoriasDoUsuario, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Services.IItemLoteCategorias> Itens);
+using Lote = (ControleFinanceiro.Domain.Categorias.CategoriasUsuario Categorias, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.IItemLoteCategorias> Itens);
 using Resolvido = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> Novas, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> Destinos);
 
 namespace ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
@@ -17,16 +16,11 @@ namespace ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 /// </summary>
 public sealed class CadastrarLoteCategoriasEndpoint : Endpoint<CadastrarLoteCategoriasRequest, CadastrarLoteCategoriasResponse>
 {
-    private readonly IUsuarioAtual _usuarioAtual;
     private readonly ICategoriaDespesaRepository _categoriaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public CadastrarLoteCategoriasEndpoint(
-        IUsuarioAtual usuarioAtual,
-        ICategoriaDespesaRepository categoriaRepository,
-        IUnitOfWork unitOfWork)
+    public CadastrarLoteCategoriasEndpoint(ICategoriaDespesaRepository categoriaRepository, IUnitOfWork unitOfWork)
     {
-        _usuarioAtual = usuarioAtual;
         _categoriaRepository = categoriaRepository;
         _unitOfWork = unitOfWork;
     }
@@ -50,7 +44,7 @@ public sealed class CadastrarLoteCategoriasEndpoint : Endpoint<CadastrarLoteCate
     /// <summary>A categoria existente que um item cita e o usuário não tem interrompe o lote.</summary>
     private async Task<Result<Lote, Falha>> LerLoteAsync(IReadOnlyList<ItemCategoriaDto> itens, CancellationToken ct)
     {
-        IReadOnlyList<CategoriaDespesa> categoriasDoUsuario = await _categoriaRepository.ListarAsync(ct);
+        CategoriasUsuario categorias = await _categoriaRepository.ListarAsync(ct);
         List<IItemLoteCategorias> lote = [];
 
         foreach (ItemCategoriaDto item in itens)
@@ -62,24 +56,24 @@ public sealed class CadastrarLoteCategoriasEndpoint : Endpoint<CadastrarLoteCate
             }
 
             IdCategoriaDespesa idCategoria = IdCategoriaDespesa.From(guid);
-            if (categoriasDoUsuario.FirstOrDefault(c => c.Id == idCategoria) is not CategoriaDespesa categoria)
+            if (!categorias.Obter(idCategoria).TryGetValue(out CategoriaDespesa? categoria))
                 return Falha.NaoEncontrado;
 
             lote.Add(new AliasCategoriaExistente(categoria, (Alias)item.Alias));
         }
 
-        return (categoriasDoUsuario, lote);
+        return (categorias, lote);
     }
 
-    private Result<Resolvido, Falha> Resolver(Lote lote)
+    private static Result<Resolvido, Falha> Resolver(Lote lote)
     {
-        return CategoriaDespesaFactory
-            .Resolver(_usuarioAtual.Id, lote.CategoriasDoUsuario, lote.Itens)
+        return lote.Categorias
+            .Resolver(lote.Itens)
             .MapError(Falha.Conflito)
             .Map(novas => (novas, Destinos(lote.Itens, novas)));
     }
 
-    /// <summary>A categoria de cada item. As novas saem da factory na ordem dos itens que as criaram.</summary>
+    /// <summary>A categoria de cada item. As novas saem do domínio na ordem dos itens que as criaram.</summary>
     private static IReadOnlyList<CategoriaDespesa> Destinos(
         IReadOnlyList<IItemLoteCategorias> itens,
         IReadOnlyList<CategoriaDespesa> novas)

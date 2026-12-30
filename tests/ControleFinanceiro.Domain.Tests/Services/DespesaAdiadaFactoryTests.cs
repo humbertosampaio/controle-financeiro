@@ -1,6 +1,7 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -276,7 +277,7 @@ public sealed class DespesaAdiadaFactoryTests
         IReadOnlyList<DespesaAdiada> result = DespesaAdiadaFactory.CriarDaFatura(
             idUsuario,
             fatura.Beneficiarios,
-            categoriasDoUsuario: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             _vencimento,
@@ -316,7 +317,7 @@ public sealed class DespesaAdiadaFactoryTests
             _vencimento,
             novas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasDoUsuario");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasUsuario");
     }
 
     // O cartão e a despesa vêm antes do [Frozen]: só o que é pedido depois dele sai do usuário congelado.
@@ -357,7 +358,7 @@ public sealed class DespesaAdiadaFactoryTests
         Action act = () => DespesaAdiadaFactory.CriarDaFatura(
             idUsuario,
             beneficiariosDoUsuario: [],
-            categoriasDoUsuario: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             cartoesDoUsuario: new CartoesUsuario(idUsuario, cartoes: []),
             adiadasDoUsuario: [],
             _vencimento,
@@ -463,7 +464,7 @@ public sealed class DespesaAdiadaFactoryTests
             idUsuario,
             beneficiario,
             compra.AliasTextoBeneficiario!,
-            categoriasDoUsuario: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
             fatura.Importacoes,

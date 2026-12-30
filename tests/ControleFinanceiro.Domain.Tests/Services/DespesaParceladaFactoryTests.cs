@@ -36,7 +36,7 @@ public sealed class DespesaParceladaFactoryTests
     public void CriarDaFatura_Quando_CompraSemDespesa_Deve_CriarADespesaDoCartao([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, [compra]);
-        IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas.Dos(idUsuario, [compra]);
+        CategoriasUsuario categorias = CategoriasResolvidas.Dos(idUsuario, [compra]);
 
         IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
@@ -368,7 +368,7 @@ public sealed class DespesaParceladaFactoryTests
             cartao.FaturaCom(_vencimento, compra),
             parceladasDoUsuario: []);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasDoUsuario");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasUsuario");
     }
 
     // A despesa vem antes do [Frozen]: só o que é pedido depois dele sai do usuário congelado.
@@ -404,7 +404,7 @@ public sealed class DespesaParceladaFactoryTests
         IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
             BeneficiariosResolvidos.Dos(idUsuario, [compra]),
-            categoriasDoUsuario: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             cartao,
             cartao.FaturaCom(_vencimento, compra),
             parceladasDoUsuario: []);
@@ -817,7 +817,7 @@ public sealed class DespesaParceladaFactoryTests
         Action act = () => DespesaParceladaFactory.CriarDoBeneficiario(
             idUsuario,
             BeneficiariosResolvidos.Dos(idUsuario, [compra]).Single(),
-            categorias: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             new CartoesUsuario(outroUsuario, cartoes: []),
             parceladas: [],
             importacoesFatura: [],
@@ -835,7 +835,7 @@ public sealed class DespesaParceladaFactoryTests
         Action act = () => DespesaParceladaFactory.CriarDoBeneficiario(
             idUsuario,
             BeneficiariosResolvidos.Dos(idUsuario, [compra]).Single(),
-            categorias: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             new CartoesUsuario(idUsuario, cartoes: []),
             [parceladaOutroUsuario],
             importacoesFatura: [],
@@ -857,7 +857,7 @@ public sealed class DespesaParceladaFactoryTests
         Action act = () => DespesaParceladaFactory.CriarDoBeneficiario(
             idUsuario,
             BeneficiariosResolvidos.Dos(idUsuario, [compra]).Single(),
-            categorias: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             new CartoesUsuario(idUsuario, cartoes: []),
             parceladas: [],
             importacoesFatura: [],

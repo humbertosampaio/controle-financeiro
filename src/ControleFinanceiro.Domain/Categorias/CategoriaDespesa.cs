@@ -40,9 +40,14 @@ public sealed class CategoriaDespesa : AggregateRoot<IdCategoriaDespesa>, IPerte
         Nome = nome;
     }
 
+    /// <summary>
+    /// A categoria <see cref="NomeOutros"/>, criada junto com o usuário, que ainda não tem outra com que ela conflite.
+    /// </summary>
+    public static CategoriaDespesa CriarOutros(IdUsuario idUsuario) => Criar(idUsuario, NomeOutros);
+
     /// <remarks>
-    /// Interno pois o nome e cada alias são únicos em cada usuário, e só a
-    /// <see cref="Services.CategoriaDespesaFactory"/>, que recebe as categorias do usuário, confere isso.
+    /// Interno pois o nome e cada alias são únicos em cada usuário, e só a <see cref="CategoriasUsuario"/>, com todas as
+    /// categorias dele, confere isso. A exceção é o <see cref="CriarOutros"/>, do usuário que ainda não tem categorias.
     /// </remarks>
     internal static CategoriaDespesa Criar(IdUsuario idUsuario, TextoObrigatorio nome) =>
         new(IdCategoriaDespesa.FromNewVersion7Guid(), idUsuario, nome);

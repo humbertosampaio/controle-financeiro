@@ -1,6 +1,5 @@
 ﻿using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Categorias;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using FastEndpoints;
@@ -35,7 +34,7 @@ public sealed partial class CadastrarUsuarioEndpoint : Endpoint<CadastrarUsuario
 
         // A categoria Outros nasce do mesmo cadastro e entra no mesmo commit: o usuário nunca existe sem ela.
         await _usuarioRepository.AdicionarAsync(usuario, ct);
-        await _categoriaRepository.AdicionarAsync(CategoriaDespesaFactory.CriarOutros(usuario.Id), ct);
+        await _categoriaRepository.AdicionarAsync(CategoriaDespesa.CriarOutros(usuario.Id), ct);
         await _unitOfWork.CommitAsync(ct);
 
         await SendMapped(usuario, StatusCodes.Status201Created, ct);

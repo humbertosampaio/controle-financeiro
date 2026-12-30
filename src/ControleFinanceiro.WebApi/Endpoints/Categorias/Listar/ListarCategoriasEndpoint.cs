@@ -21,7 +21,7 @@ public sealed class ListarCategoriasEndpoint : Endpoint<ListarCategoriasRequest,
 
     public override async Task HandleAsync(ListarCategoriasRequest req, CancellationToken ct)
     {
-        IReadOnlyList<CategoriaDespesa> categorias = await _categoriaRepository.ListarAsync(ct);
+        CategoriasUsuario categorias = await _categoriaRepository.ListarAsync(ct);
 
         ListarCategoriasResponse.Categoria[] categoriasResponse = categorias
             .OrderBy(c => c.Nome.Value, StringComparer.CurrentCultureIgnoreCase)

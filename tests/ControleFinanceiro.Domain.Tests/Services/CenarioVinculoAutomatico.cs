@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
@@ -66,7 +67,7 @@ public sealed class CenarioVinculoAutomatico
         LancamentoCartao linha = LinhaCompra.NaFatura(LinhaCompra.Data, parcela);
         VencimentoFatura vencimento = cartao.ObterVencimentoNoMes(linha.PrimeiroMesVencimentoPossivel);
         DespesaParcelada despesa = DespesaParceladaFactory
-            .CriarDaFatura(cartao.IdUsuario, [Beneficiario], categoriasDoUsuario: [], cartao, cartao.FaturaCom(vencimento, linha), parceladasDoUsuario: [])
+            .CriarDaFatura(cartao.IdUsuario, [Beneficiario], new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, cartao.FaturaCom(vencimento, linha), parceladasDoUsuario: [])
             .Single();
 
         return (despesa, _transacoes.CopiarParaFatura(vencimento).DoCartao(cartao, linha));

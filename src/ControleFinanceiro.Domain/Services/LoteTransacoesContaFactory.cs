@@ -14,14 +14,13 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class LoteTransacoesContaFactory
 {
-    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="importacao">A importação do extrato, da mesma conta.</param>
     /// <exception cref="ArgumentException">
-    /// Quando a importação é de outra conta, ou a lista traz uma categoria de outro usuário.
+    /// Quando a importação é de outra conta, ou as categorias são de outro usuário.
     /// </exception>
     public static Result<IReadOnlyList<TransacaoConta>, Erro> Criar(
         IdUsuario idUsuario,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         ContaBancaria conta,
         ImportacaoExtrato importacao,
         IReadOnlyList<LancamentoConta> lancamentos)
@@ -30,7 +29,7 @@ public static class LoteTransacoesContaFactory
             throw new ArgumentException("A importação é de outra conta.", nameof(importacao));
 
         return LoteTransacoesService
-            .Conferir(idUsuario, categoriasDoUsuario, conta.IdUsuario, lancamentos)
+            .Conferir(idUsuario, categoriasUsuario, conta.IdUsuario, lancamentos)
             .Map(IReadOnlyList<TransacaoConta> () => CriarTransacoes(idUsuario, conta, importacao, lancamentos));
     }
 

@@ -18,7 +18,6 @@ namespace ControleFinanceiro.Domain.Services;
 public static class DespesaAdiadaFactory
 {
     /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
-    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário, entre eles o de cada compra.</param>
     /// <param name="adiadasDoUsuario">Todas as despesas adiadas do usuário, e só as dele.</param>
     /// <param name="vencimento">O vencimento da fatura importada: a adiada criada vence nele.</param>
@@ -37,14 +36,14 @@ public static class DespesaAdiadaFactory
     public static IReadOnlyList<DespesaAdiada> CriarDaFatura(
         IdUsuario idUsuario,
         IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
         VencimentoFatura vencimento,
         IReadOnlyList<TransacaoCartao> transacoesNovas)
     {
         beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
-        categoriasDoUsuario.ConferirDono(idUsuario, nameof(categoriasDoUsuario));
+        categoriasUsuario.ConferirDono(idUsuario, nameof(categoriasUsuario));
         cartoesDoUsuario.ConferirDono(idUsuario, nameof(cartoesDoUsuario));
         adiadasDoUsuario.ConferirDono(idUsuario, nameof(adiadasDoUsuario));
         transacoesNovas.ConferirDono(idUsuario, nameof(transacoesNovas));
@@ -73,7 +72,7 @@ public static class DespesaAdiadaFactory
                 continue;
             }
 
-            criadas.Add(Criar(idUsuario, categoriasDoUsuario, idCartao, idBeneficiario, vencimento, compra));
+            criadas.Add(Criar(idUsuario, categoriasUsuario, idCartao, idBeneficiario, vencimento, compra));
         }
 
         return criadas;
@@ -84,7 +83,6 @@ public static class DespesaAdiadaFactory
     /// <paramref name="beneficiario"/>: as compras à vista do alias ainda sem cobrança, cada uma na fatura que a trouxe,
     /// com a previsão do beneficiário consumida como no <see cref="CriarDaFatura"/>.
     /// </summary>
-    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário, entre eles o de cada compra.</param>
     /// <param name="adiadasDoUsuario">Todas as despesas adiadas do usuário, e só as dele.</param>
     /// <param name="importacoesFatura">As importações de fatura do usuário, entre elas a de cada compra.</param>
@@ -98,7 +96,7 @@ public static class DespesaAdiadaFactory
         IdUsuario idUsuario,
         Beneficiario beneficiario,
         Alias alias,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura,
@@ -113,7 +111,7 @@ public static class DespesaAdiadaFactory
         return importacoesFatura
             .GroupBy(i => i.Vencimento)
             .OrderBy(fatura => fatura.Key)
-            .SelectMany(fatura => CriarFaturaImportada(idUsuario, beneficiario, categoriasDoUsuario, cartoesDoUsuario, adiadasDoUsuario, fatura, semCobranca))
+            .SelectMany(fatura => CriarFaturaImportada(idUsuario, beneficiario, categoriasUsuario, cartoesDoUsuario, adiadasDoUsuario, fatura, semCobranca))
             .ToArray();
     }
 
@@ -121,7 +119,7 @@ public static class DespesaAdiadaFactory
     private static IReadOnlyList<DespesaAdiada> CriarFaturaImportada(
         IdUsuario idUsuario,
         Beneficiario beneficiario,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         CartoesUsuario cartoesDoUsuario,
         IReadOnlyCollection<DespesaAdiada> adiadasDoUsuario,
         IGrouping<VencimentoFatura, ImportacaoFatura> fatura,
@@ -129,12 +127,12 @@ public static class DespesaAdiadaFactory
     {
         TransacaoCartao[] comprasFatura = compras.Where(t => fatura.Any(i => i.Id == t.IdImportacao)).ToArray();
 
-        return CriarDaFatura(idUsuario, [beneficiario], categoriasDoUsuario, cartoesDoUsuario, adiadasDoUsuario, fatura.Key, comprasFatura);
+        return CriarDaFatura(idUsuario, [beneficiario], categoriasUsuario, cartoesDoUsuario, adiadasDoUsuario, fatura.Key, comprasFatura);
     }
 
     private static DespesaAdiada Criar(
         IdUsuario idUsuario,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         IdCartao idCartao,
         IdBeneficiario idBeneficiario,
         VencimentoFatura vencimento,
@@ -144,7 +142,7 @@ public static class DespesaAdiadaFactory
             idUsuario,
             idBeneficiario,
             compra.Descricao,
-            AliasesResolvidosService.IdCategoriaDo(compra.AliasCategoriaBanco, categoriasDoUsuario),
+            categoriasUsuario.ObterDoAlias(compra.AliasCategoriaBanco).GetValueOrDefault()?.Id,
             compra.Data,
             idCartao,
             vencimento,

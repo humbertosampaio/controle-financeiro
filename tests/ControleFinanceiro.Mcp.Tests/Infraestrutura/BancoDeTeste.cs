@@ -50,7 +50,7 @@ internal sealed class BancoDeTeste
     {
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(conta.IdUsuario, lancamentos);
         IReadOnlyList<TransacaoConta> transacoes = LoteTransacoesContaFactory
-            .Criar(conta.IdUsuario, categoriasDoUsuario: [], conta, importacao, lancamentos)
+            .Criar(conta.IdUsuario, new CategoriasUsuario(conta.IdUsuario, categorias: []), conta, importacao, lancamentos)
             .Value;
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(conta.IdUsuario);
@@ -83,7 +83,7 @@ internal sealed class BancoDeTeste
     {
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, lancamentos);
         IReadOnlyList<TransacaoCartao> transacoes = LoteTransacoesCartaoFactory
-            .Criar(cartao.IdUsuario, categoriasDoUsuario: [], cartao, importacao, lancamentos)
+            .Criar(cartao.IdUsuario, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, importacao, lancamentos)
             .Value;
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(cartao.IdUsuario);
@@ -111,11 +111,11 @@ internal sealed class BancoDeTeste
     {
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, [parcela]);
         TransacaoCartao compra = LoteTransacoesCartaoFactory
-            .Criar(cartao.IdUsuario, categoriasDoUsuario: [], cartao, importacao, [parcela])
+            .Criar(cartao.IdUsuario, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, importacao, [parcela])
             .Value
             .Single();
         DespesaParcelada parcelada = DespesaParceladaFactory
-            .CriarDaFatura(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, cartao.FaturaCom(importacao.Vencimento, parcela), parceladasDoUsuario: [])
+            .CriarDaFatura(cartao.IdUsuario, beneficiarios, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, cartao.FaturaCom(importacao.Vencimento, parcela), parceladasDoUsuario: [])
             .Single();
         VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(parcelada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(parcelada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
@@ -188,7 +188,7 @@ internal sealed class BancoDeTeste
         CategoriaDespesa? outros = await dbContext.Categorias.FirstOrDefaultAsync();
         if (outros is null)
         {
-            outros = CategoriaDespesaFactory.CriarOutros(idUsuario);
+            outros = CategoriaDespesa.CriarOutros(idUsuario);
             await dbContext.Categorias.AddAsync(outros);
         }
 

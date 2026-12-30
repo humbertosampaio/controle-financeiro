@@ -7,6 +7,7 @@ using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
 
@@ -100,6 +101,40 @@ public sealed class LoteTransacoesCartaoFactoryTests
     }
 
     [Theory, DomainAutoData]
+    public void Criar_Quando_CategoriaBancoSemAlias_Deve_RetornarCategoriasBancoNaoResolvidas(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] Cartao cartao,
+        ImportacaoFatura importacao,
+        LancamentoCartao lancamento)
+    {
+        Result<IReadOnlyList<TransacaoCartao>, Erro> result = LoteTransacoesCartaoFactory.Criar(
+            idUsuario,
+            new CategoriasUsuario(idUsuario, categorias: []),
+            cartao,
+            importacao,
+            [lancamento]);
+
+        result.Should().FailWith(ErroCategoriasBancoNaoResolvidas.Instancia);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_CategoriasDeOutroUsuario_Deve_LancarExcecao(
+        CategoriaDespesa categoriaOutroUsuario,
+        [Frozen] Cartao cartao,
+        ImportacaoFatura importacao,
+        LancamentoCartao lancamento)
+    {
+        Action criar = () => LoteTransacoesCartaoFactory.Criar(
+            cartao.IdUsuario,
+            categoriaOutroUsuario.MontarCategoriasUsuario(),
+            cartao,
+            importacao,
+            [lancamento]);
+
+        criar.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasUsuario");
+    }
+
+    [Theory, DomainAutoData]
     public void Criar_Quando_SaidaNoCartao_Deve_TerADescricaoComoTextoBeneficiario(
         [Frozen] IdUsuario idUsuario,
         [Frozen] Cartao cartao,
@@ -152,7 +187,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
 
         Result<IReadOnlyList<TransacaoCartao>, Erro> result = LoteTransacoesCartaoFactory.Criar(
             idUsuario,
-            categoriasDoUsuario: [],
+            new CategoriasUsuario(idUsuario, categorias: []),
             cartao,
             importacao,
             [compra]);
@@ -167,7 +202,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         IReadOnlyList<LancamentoCartao> lancamentos)
     {
-        IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas.Dos(idUsuario, lancamentos);
+        CategoriasUsuario categorias = CategoriasResolvidas.Dos(idUsuario, lancamentos);
         return LoteTransacoesCartaoFactory.Criar(idUsuario, categorias, cartao, importacao, lancamentos);
     }
 }
