@@ -160,6 +160,19 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Vincular_Quando_OutraSaidaDoBeneficiarioPagouFatura_Deve_GravarOVinculo(Fixture fixture)
+    {
+        (Transacao saida, Transacao outraSaida, Despesa despesa) = await GravarDuasSaidasEDespesaAsync(fixture);
+        Cartao cartao = fixture.Create<Cartao>();
+        await _banco.GravarCartaoAsync(cartao);
+        await _fatura.RegistrarPagamentoAsync(outraSaida, cartao, outraSaida.MesDespesa);
+
+        CallToolResult resultado = await VincularAsync(saida, despesa);
+
+        await DeveTerGravadoAsync(resultado, saida, despesa);
+    }
+
+    [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraSaidaDoBeneficiarioEmTransferenciaPropria_Deve_GravarOVinculo(Fixture fixture)
     {
         LancamentoConta linha = _vinculo.MontarSaidaTransferencia(fixture);

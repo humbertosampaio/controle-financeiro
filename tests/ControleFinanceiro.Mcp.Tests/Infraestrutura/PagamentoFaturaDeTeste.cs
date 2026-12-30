@@ -4,10 +4,12 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
+using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using CSharpFunctionalExtensions;
@@ -308,6 +310,17 @@ internal sealed class PagamentoFaturaDeTeste
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, mesVencimento, resumo);
         resultado.Json.Should().NotContainKey("erro");
+    }
+
+    /// <summary>Grava só o <see cref="PagamentoFatura"/>: nenhuma despesa fica paga pela saída.</summary>
+    /// <param name="cartao">Um cartão já gravado.</param>
+    public async Task RegistrarPagamentoAsync(Transacao saida, Cartao cartao, MesReferencia mesVencimento)
+    {
+        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(mesVencimento, saida.Id, saida.Data);
+
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(saida.IdUsuario);
+        await dbContext.PagamentosFaturas.AddRangeAsync(pagamentosFaturas.Criados);
+        await dbContext.SaveChangesAsync();
     }
 
     public async Task DeveEstarPendenteAsync(DespesaAdiada despesa)

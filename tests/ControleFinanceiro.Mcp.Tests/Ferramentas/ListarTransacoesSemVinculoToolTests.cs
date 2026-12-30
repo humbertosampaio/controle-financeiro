@@ -91,6 +91,17 @@ public sealed class ListarTransacoesSemVinculoToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Listar_Quando_SaidaPagouFaturaSemDespesaPaga_Deve_OmitirASaida(Fixture fixture)
+    {
+        FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);
+        await _fatura.RegistrarPagamentoAsync(fatura.Saida, fatura.Cartao, fatura.Adiada.MesReferencia);
+
+        TransacoesDoMesLidas lidas = await ListarAsync(fatura.Saida.Data);
+
+        lidas.Transacoes.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
     public async Task Listar_Quando_SaidaEmTransferenciaPropria_Deve_OmitirASaida(Fixture fixture)
     {
         Transacao saida = await GravarSaidaTransferenciaAsync(fixture);
