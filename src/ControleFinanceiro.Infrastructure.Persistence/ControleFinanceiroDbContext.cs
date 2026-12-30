@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -46,6 +47,7 @@ public sealed class ControleFinanceiroDbContext : DbContext
     public DbSet<DespesaRecorrente> DespesasRecorrentes => Set<DespesaRecorrente>();
     public DbSet<Despesa> Despesas => Set<Despesa>();
     public DbSet<TransferenciaPropria> TransferenciasProprias => Set<TransferenciaPropria>();
+    public DbSet<PagamentoFatura> PagamentosFaturas => Set<PagamentoFatura>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<MensagemOutbox> MensagensOutbox => Set<MensagemOutbox>();
 

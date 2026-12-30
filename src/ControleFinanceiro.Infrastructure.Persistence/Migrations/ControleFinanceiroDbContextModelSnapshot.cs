@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229032818_MesInicioRecorrente";
+    public override string LastMigrationId => "20261230162158_PagamentosFatura";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -540,6 +540,34 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                 b.HasDiscriminator<string>("tipo").HasValue("Importacao");
 
                 b.UseTphMappingStrategy();
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.PagamentosFatura.PagamentoFatura", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateOnly>("Data")
+                    .HasColumnType("date")
+                    .HasColumnName("data");
+
+                b.Property<Guid>("IdSaida")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id_transacao_saida");
+
+                b.Property<Guid>("IdUsuario")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id_usuario");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IdSaida")
+                    .IsUnique();
+
+                b.HasIndex("IdUsuario");
+
+                b.ToTable("pagamentos_fatura");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Transacoes.Transacao", b =>
@@ -1498,6 +1526,53 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("IdUsuario")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("ControleFinanceiro.Domain.PagamentosFatura.PagamentoFatura", b =>
+            {
+                b.HasOne("ControleFinanceiro.Domain.Transacoes.TransacaoConta", null)
+                    .WithMany()
+                    .HasForeignKey("IdSaida")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.HasOne("ControleFinanceiro.Domain.Usuarios.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("IdUsuario")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.OwnsMany("ControleFinanceiro.Domain.PagamentosFatura.CartaoFaturaPaga", "Cartoes", b1 =>
+                    {
+                        b1.Property<Guid>("id_pagamento_fatura")
+                            .HasColumnType("uuid");
+
+                        b1.Property<Guid>("IdCartao")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id_cartao");
+
+                        b1.Property<DateOnly>("MesVencimento")
+                            .HasColumnType("date")
+                            .HasColumnName("mes_vencimento");
+
+                        b1.HasKey("id_pagamento_fatura", "IdCartao");
+
+                        b1.HasIndex("IdCartao", "MesVencimento")
+                            .IsUnique();
+
+                        b1.ToTable("cartoes_fatura_paga");
+
+                        b1.HasOne("ControleFinanceiro.Domain.Cartoes.Cartao", null)
+                            .WithMany()
+                            .HasForeignKey("IdCartao")
+                            .OnDelete(DeleteBehavior.NoAction)
+                            .IsRequired();
+
+                        b1.WithOwner()
+                            .HasForeignKey("id_pagamento_fatura");
+                    });
+
+                b.Navigation("Cartoes");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Transacoes.Transacao", b =>

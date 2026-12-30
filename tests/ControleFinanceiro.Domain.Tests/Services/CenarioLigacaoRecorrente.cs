@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -189,6 +190,7 @@ public sealed class CenarioLigacaoRecorrente
             _cartao.MontarCartoesUsuario(_outrosCartoes),
             gravadasMes,
             [_importacao],
+            new PagamentosFaturas(_cartao.IdUsuario, pagamentos: []),
             _vencimento.Mes);
     }
 

@@ -1,12 +1,19 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using CSharpFunctionalExtensions;
+using SaidaConta = ControleFinanceiro.Domain.Tests.PagamentosFatura.PagamentosFaturasTests.SaidaConta;
+using SaidaDeTeste = ControleFinanceiro.Domain.Tests.Services.VinculoTransacaoServiceTests.SaidaDeTeste;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
@@ -109,7 +116,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         DespesasMes despesas = ProjetarMes(avulsa.IdUsuario, recorrentes: [], mes, avulsa, parcelada);
 
         despesas.Should().HaveCount(2).And.OnlyContain(d => d.Situacao == SituacaoDespesaMes.Registrada);
-        despesas.ListarDoBalanco().Should().Equal(avulsa, parcelada);
+        despesas.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(avulsa, parcelada);
     }
 
     [Theory, CreditoAutoData]
@@ -124,7 +131,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         faturas.Importar(cartaoOutroFinal, vencimento);
 
         DespesasMes despesas = ProjecaoDespesasRecorrentesService.ProjetarMes(
-            cartao.IdUsuario, [recorrente], cartao.MontarCartoesUsuario(cartaoOutroFinal), gravadasMes: [], faturas.Importacoes, vencimento.Mes);
+            cartao.IdUsuario, [recorrente], cartao.MontarCartoesUsuario(cartaoOutroFinal), gravadasMes: [], faturas.Importacoes, CriarSemPagamentos(cartao.IdUsuario), vencimento.Mes);
 
         DespesaMes despesaMes = despesas.Should().ContainSingle().Subject;
         despesaMes.Should().BeOfType<DespesaMesProjetada>();
@@ -160,7 +167,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         faturas.Importar(cartaoOutroBanco, vencimento);
 
         DespesasMes despesas = ProjecaoDespesasRecorrentesService.ProjetarMes(
-            cartao.IdUsuario, [recorrente], cartao.MontarCartoesUsuario(cartaoOutroBanco), gravadasMes: [], faturas.Importacoes, vencimento.Mes);
+            cartao.IdUsuario, [recorrente], cartao.MontarCartoesUsuario(cartaoOutroBanco), gravadasMes: [], faturas.Importacoes, CriarSemPagamentos(cartao.IdUsuario), vencimento.Mes);
 
         DeveTerApenasAPrevista(despesas, recorrente, vencimento.Mes);
     }
@@ -205,7 +212,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         DespesaMes projetada = despesas.Should().ContainSingle(d => d is DespesaMesProjetada).Subject;
         projetada.Situacao.Should().Be(SituacaoDespesaMes.AConferir);
         projetada.PossuiCompraCandidata.Should().BeTrue();
-        despesas.ListarDoBalanco().Should().Equal(compra);
+        despesas.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(compra);
     }
 
     [Theory, CreditoAutoData]
@@ -221,7 +228,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         despesaMes.Should().BeOfType<DespesaMesGravada>();
         despesaMes.Situacao.Should().Be(SituacaoDespesaMes.AConferir);
         despesaMes.PossuiCompraCandidata.Should().BeTrue();
-        despesas.ListarDoBalanco().Should().Equal(gravada, compra);
+        despesas.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(gravada, compra);
     }
 
     [Theory, CreditoAutoData]
@@ -334,7 +341,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     public void ProjetarMes_Quando_CartaoDeOutroUsuario_Deve_LancarExcecao(IdUsuario idUsuario, Cartao cartaoOutroUsuario, MesReferencia mes)
     {
         Action act = () => ProjecaoDespesasRecorrentesService.ProjetarMes(
-            idUsuario, recorrentes: [], cartaoOutroUsuario.MontarCartoesUsuario(), gravadasMes: [], importacoesFaturas: [], mes);
+            idUsuario, recorrentes: [], cartaoOutroUsuario.MontarCartoesUsuario(), gravadasMes: [], importacoesFaturas: [], CriarSemPagamentos(idUsuario), mes);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
     }
@@ -348,9 +355,119 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
             new CartoesUsuario(idUsuario, cartoes: []),
             gravadasMes: [],
             [importacaoOutroUsuario],
+            CriarSemPagamentos(idUsuario),
             importacaoOutroUsuario.MesVencimento);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("importacoesFaturas");
+    }
+
+    [Theory, DomainAutoData]
+    public void ProjetarMes_Quando_PagamentosDeOutroUsuario_Deve_LancarExcecao(IdUsuario idUsuario, IdUsuario idOutroUsuario, MesReferencia mes)
+    {
+        Action act = () => ProjecaoDespesasRecorrentesService.ProjetarMes(
+            idUsuario,
+            recorrentes: [],
+            new CartoesUsuario(idUsuario, cartoes: []),
+            gravadasMes: [],
+            importacoesFaturas: [],
+            CriarSemPagamentos(idOutroUsuario),
+            mes);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("pagamentosFaturas");
+    }
+
+    [Theory, CreditoAutoData]
+    public void ProjetarMes_Quando_CobradaEmCartaoCoberto_Deve_TrazerOPagamentoPelaFatura(
+        Cartao cartao,
+        CenarioLigacaoRecorrente cenario,
+        SaidaConta saida)
+    {
+        DespesaAdiada despesaCobrada = cenario.Comprar();
+
+        DespesasMes despesas = ProjetarComFaturaPaga(cartao, recorrentes: [], [despesaCobrada], importacoes: [], despesaCobrada.MesReferencia, saida);
+
+        despesas.Obter(despesaCobrada.Id).Value.Pagamento.Should().Be(despesaCobrada.Pagamento.PagarCom(saida.Id, saida.Data, despesaCobrada.ValorVigente));
+    }
+
+    [Theory, CreditoAutoData]
+    public void ProjetarMes_Quando_ProjetadaEmCartaoCoberto_Deve_ContinuarPendente(
+        Cartao cartao,
+        DespesaRecorrente recorrente,
+        MesReferencia mes,
+        SaidaConta saida)
+    {
+        DespesasMes despesas = ProjetarComFaturaPaga(cartao, [recorrente], gravadasMes: [], importacoes: [], mes, saida);
+
+        despesas.Should().ContainSingle().Which.Pagamento.EstaPendente.Should().BeTrue();
+    }
+
+    [Theory, CreditoAutoData]
+    public void ProjetarMes_Quando_AConferirEmCartaoCoberto_Deve_ContinuarAConferirEPendente(
+        Cartao cartao,
+        DespesaRecorrente recorrente,
+        ImportacaoFatura importacao,
+        SaidaConta saida)
+    {
+        DespesasMes despesas = ProjetarComFaturaPaga(cartao, [recorrente], gravadasMes: [], [importacao], importacao.MesVencimento, saida);
+
+        DespesaMes despesaMes = despesas.Should().ContainSingle().Subject;
+        despesaMes.Situacao.Should().Be(SituacaoDespesaMes.AConferir);
+        despesaMes.Pagamento.EstaPendente.Should().BeTrue();
+    }
+
+    [Theory, CreditoAutoData]
+    public void ListarPagasPor_Quando_SaidaPagouAFatura_Deve_TrazerSoAsCobradasDela(
+        Cartao cartao,
+        CenarioLigacaoRecorrente cenario,
+        SaidaConta saida)
+    {
+        DespesaAdiada despesaCobrada = cenario.Comprar();
+        DespesaAdiada outraDespesaCobrada = cenario.Comprar();
+        DespesaAdiada despesaSemCobranca = cenario.Prever(despesaCobrada.ValorVigente);
+
+        DespesasMes despesas = ProjetarComFaturaPaga(cartao, recorrentes: [], [despesaCobrada, despesaSemCobranca, outraDespesaCobrada], importacoes: [], despesaCobrada.MesReferencia, saida);
+
+        despesas.ListarPagasPor(saida.Id).Select(d => d.Despesa).Should().Equal(despesaCobrada, outraDespesaCobrada);
+    }
+
+    [Theory, PixAutoData]
+    public void ListarPagasPor_Quando_SaidaPagouUmaSimples_Deve_TrazerSoEla(
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida,
+        DespesaSimples despesaPaga,
+        DespesaRecorrente recorrente)
+    {
+        TransacaoConta saidaConta = transacoes.DaConta(saida.AVista());
+        VinculoTransacaoService
+            .Vincular(
+                saidaConta,
+                despesaPaga,
+                despesaQueUsaATransacao: Maybe<Despesa>.None,
+                transferenciasProprias: new TransferenciasProprias(despesaPaga.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(despesaPaga.IdUsuario, empresas: []),
+                cartoesDoUsuario: new CartoesUsuario(despesaPaga.IdUsuario, cartoes: []),
+                refazerVinculoDesfeito: false)
+            .Should()
+            .Succeed();
+
+        DespesasMes despesas = ProjetarMes(despesaPaga.IdUsuario, [recorrente], despesaPaga.MesReferencia, despesaPaga);
+
+        despesas.Should().HaveCount(2);
+        despesas.ListarPagasPor(saidaConta.Id).Should().ContainSingle().Which.Despesa.Should().Be(despesaPaga);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ListarPagasPor_Quando_OutraTransacao_Deve_RetornarVazio(
+        Cartao cartao,
+        CenarioLigacaoRecorrente cenario,
+        SaidaConta saida,
+        SaidaConta outraSaida)
+    {
+        DespesaAdiada despesaCobrada = cenario.Comprar();
+
+        DespesasMes despesas = ProjetarComFaturaPaga(cartao, recorrentes: [], [despesaCobrada], importacoes: [], despesaCobrada.MesReferencia, saida);
+
+        despesas.ListarPagasPor(outraSaida.Id).Should().BeEmpty();
     }
 
     [Theory, DomainAutoData]
@@ -556,7 +673,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         despesaMes.PossuiCompraCandidata.Should().BeFalse();
         despesaMes.Despesa.Id.Should().Be(IdDespesa.DaRecorrente(recorrente.Id, mes));
         despesaMes.Despesa.TemPagamentoNoMes(mes).Should().BeTrue();
-        despesas.ListarDoBalanco().Should().Equal(despesaMes.Despesa);
+        despesas.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(despesaMes.Despesa);
     }
 
     private static DespesasMes ProjetarSemCartao(DespesaRecorrente[] recorrentes, MesReferencia mes, params Despesa[] gravadasMes) =>
@@ -565,7 +682,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     private static DespesasMes ProjetarMes(IdUsuario idUsuario, DespesaRecorrente[] recorrentes, MesReferencia mes, params Despesa[] gravadasMes)
     {
         return ProjecaoDespesasRecorrentesService.ProjetarMes(
-            idUsuario, recorrentes, new CartoesUsuario(idUsuario, cartoes: []), gravadasMes, importacoesFaturas: [], mes);
+            idUsuario, recorrentes, new CartoesUsuario(idUsuario, cartoes: []), gravadasMes, importacoesFaturas: [], CriarSemPagamentos(idUsuario), mes);
     }
 
     private static DespesasMes Projetar(
@@ -576,8 +693,29 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         MesReferencia mes)
     {
         return ProjecaoDespesasRecorrentesService.ProjetarMes(
-            cartao.IdUsuario, recorrentes, cartao.MontarCartoesUsuario(), gravadasMes, importacoes, mes);
+            cartao.IdUsuario, recorrentes, cartao.MontarCartoesUsuario(), gravadasMes, importacoes, CriarSemPagamentos(cartao.IdUsuario), mes);
     }
+
+    /// <summary>As despesas do mês, com a fatura do cartão que vence nele paga pela saída.</summary>
+    private static DespesasMes ProjetarComFaturaPaga(
+        Cartao cartao,
+        DespesaRecorrente[] recorrentes,
+        Despesa[] gravadasMes,
+        IReadOnlyList<ImportacaoFatura> importacoes,
+        MesReferencia mes,
+        SaidaConta saida)
+    {
+        return ProjecaoDespesasRecorrentesService.ProjetarMes(
+            cartao.IdUsuario,
+            recorrentes,
+            cartao.MontarCartoesUsuario(),
+            gravadasMes,
+            importacoes,
+            cartao.MontarPagamentosFaturas(mes, saida.Id, saida.Data),
+            mes);
+    }
+
+    private static PagamentosFaturas CriarSemPagamentos(IdUsuario idUsuario) => new(idUsuario, pagamentos: []);
 
     /// <summary>Tudo do mesmo usuário, com as recorrentes no Pix, cuja despesa sai sem cartão.</summary>
     private sealed class PixAutoDataAttribute : DomainAutoDataAttribute

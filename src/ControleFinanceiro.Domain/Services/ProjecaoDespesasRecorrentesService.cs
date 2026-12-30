@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 
@@ -15,12 +16,14 @@ public static class ProjecaoDespesasRecorrentesService
 {
     /// <summary>
     /// As despesas do mês: as gravadas e a que cada recorrente vigente e ainda sem despesa nele prevê, pelo ciclo atual do
-    /// cartão. A gravada vence a projetada. Nada é gravado, e nenhuma despesa muda.
+    /// cartão, cada uma com o pagamento dela no mês (<see cref="PagamentoDespesaMesService"/>). A gravada vence a projetada.
+    /// Nada é gravado, e nenhuma despesa muda.
     /// </summary>
     /// <param name="recorrentes">Todas as despesas recorrentes do usuário.</param>
     /// <param name="cartoesUsuario">Todos os cartões do usuário, entre eles o de cada recorrente no crédito.</param>
     /// <param name="gravadasMes">Todas as despesas gravadas do usuário com pagamento no mês, de recorrente ou não.</param>
     /// <param name="importacoesFaturas">As importações de fatura do usuário, entre elas as das que vencem no mês.</param>
+    /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
     /// <exception cref="ArgumentException">
     /// Quando uma das listas traz item de outro usuário, uma gravada é de outro mês ou repete a recorrente de outra, ou falta
     /// na lista a recorrente de uma gravada ou o cartão de uma recorrente: é bug de quem chama.
@@ -31,26 +34,44 @@ public static class ProjecaoDespesasRecorrentesService
         CartoesUsuario cartoesUsuario,
         IReadOnlyCollection<Despesa> gravadasMes,
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturas,
+        PagamentosFaturas pagamentosFaturas,
         MesReferencia mesReferencia)
     {
         recorrentes.ConferirDono(idUsuario, nameof(recorrentes));
         cartoesUsuario.ConferirDono(idUsuario, nameof(cartoesUsuario));
         gravadasMes.ConferirDono(idUsuario, nameof(gravadasMes));
         importacoesFaturas.ConferirDono(idUsuario, nameof(importacoesFaturas));
+        pagamentosFaturas.ConferirDono(idUsuario, nameof(pagamentosFaturas));
 
         DespesaAdiada[] adiadasMes = gravadasMes.OfType<DespesaAdiada>().ToArray();
 
         IEnumerable<DespesaMes> gravadas = gravadasMes
-            .Select(despesa => ClassificarGravada(despesa, recorrentes, cartoesUsuario, adiadasMes, importacoesFaturas, mesReferencia));
+            .Select(despesa => ClassificarGravada(
+                despesa,
+                ObterPagamento(despesa, mesReferencia, pagamentosFaturas),
+                recorrentes,
+                cartoesUsuario,
+                adiadasMes,
+                importacoesFaturas,
+                mesReferencia));
         IEnumerable<DespesaMes> projetadas = ListarVigentesSemDespesa(recorrentes, gravadasMes, mesReferencia)
-            .Select(recorrente => ClassificarProjetada(recorrente, cartoesUsuario, adiadasMes, importacoesFaturas, mesReferencia));
+            .Select(recorrente => ClassificarProjetada(recorrente, cartoesUsuario, adiadasMes, importacoesFaturas, pagamentosFaturas, mesReferencia));
 
         return new DespesasMes(mesReferencia, gravadas.Concat(projetadas));
+    }
+
+    /// <exception cref="ArgumentException">Quando a despesa não tem pagamento no mês: é bug de quem chama.</exception>
+    private static Pagamento ObterPagamento(Despesa despesa, MesReferencia mesReferencia, PagamentosFaturas pagamentosFaturas)
+    {
+        return PagamentoDespesaMesService
+            .Obter(despesa, mesReferencia, pagamentosFaturas)
+            .GetValueOrThrow(new ArgumentException("A lista traz uma despesa de outro mês.", nameof(despesa)));
     }
 
     /// <summary>Lê a despesa, a recorrente dela, os cartões e as importações, por isso mora aqui.</summary>
     private static DespesaMesGravada ClassificarGravada(
         Despesa despesa,
+        Pagamento pagamento,
         IReadOnlyCollection<DespesaRecorrente> recorrentes,
         CartoesUsuario cartoesUsuario,
         DespesaAdiada[] adiadasMes,
@@ -58,17 +79,18 @@ public static class ProjecaoDespesasRecorrentesService
         MesReferencia mesReferencia)
     {
         if (despesa is not DespesaAdiada { AguardaCobranca: true, IdDespesaRecorrente: IdDespesaRecorrente idRecorrente } adiada)
-            return DespesaMesGravada.Registrada(despesa);
+            return DespesaMesGravada.Registrada(despesa, pagamento);
 
         DespesaRecorrente recorrente = recorrentes
             .TryFirst(r => r.Id == idRecorrente)
             .GetValueOrThrow(new ArgumentException("A recorrente de uma despesa gravada não está na lista.", nameof(recorrentes)));
 
         if (!LigacaoRecorrenteService.TemFaturaImportada(recorrente, cartoesUsuario, importacoesFaturas, mesReferencia))
-            return DespesaMesGravada.Registrada(despesa);
+            return DespesaMesGravada.Registrada(despesa, pagamento);
 
         return DespesaMesGravada.AConferir(
             adiada,
+            pagamento,
             LigacaoRecorrenteService.PossuiCompraCandidata(recorrente, cartoesUsuario, adiadasMes, mesReferencia));
     }
 
@@ -78,16 +100,19 @@ public static class ProjecaoDespesasRecorrentesService
         CartoesUsuario cartoesUsuario,
         DespesaAdiada[] adiadasMes,
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturas,
+        PagamentosFaturas pagamentosFaturas,
         MesReferencia mesReferencia)
     {
         DespesaInteira despesa = Projetar(recorrente, cartoesUsuario, mesReferencia);
+        Pagamento pagamento = ObterPagamento(despesa, mesReferencia, pagamentosFaturas);
 
         if (despesa is not DespesaAdiada adiada
             || !LigacaoRecorrenteService.TemFaturaImportada(recorrente, cartoesUsuario, importacoesFaturas, mesReferencia))
-            return DespesaMesProjetada.Prevista(despesa);
+            return DespesaMesProjetada.Prevista(despesa, pagamento);
 
         return DespesaMesProjetada.AConferir(
             adiada,
+            pagamento,
             LigacaoRecorrenteService.PossuiCompraCandidata(recorrente, cartoesUsuario, adiadasMes, mesReferencia));
     }
 

@@ -7,31 +7,24 @@ namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
 /// Calcula o balanço de um mês a partir da renda líquida atual do usuário e dos pagamentos das despesas que caem
-/// nele, pelo valor vigente de cada um. A despesa do cartão cobrada e ainda não paga entra no pendente pelo valor
-/// cobrado, e a estornada e a parcela cancelada ficam fora dos dois totais. A renda não tem histórico: um mês passado
-/// usa a de hoje, e entradas fora do salário não contam.
+/// nele, pelo valor vigente de cada um. A despesa do cartão cobrada entra pelo valor cobrado, no pago quando o
+/// pagamento da fatura a cobre e no pendente enquanto não, e a estornada e a parcela cancelada ficam fora dos dois
+/// totais. A renda não tem histórico: um mês passado usa a de hoje, e entradas fora do salário não contam.
 /// </summary>
 public static class BalancoMensalService
 {
-    /// <param name="despesasDoMes">As despesas do usuário com pagamento no mês, inclusive a parcelada com parcela nele.</param>
-    /// <exception cref="ArgumentException">
-    /// Quando uma despesa da lista é de outro usuário ou não tem pagamento no mês.
-    /// </exception>
-    public static BalancoMensal Calcular(Usuario usuario, IReadOnlyCollection<Despesa> despesasDoMes, MesReferencia mesReferencia)
+    /// <param name="despesasMes">Todas as despesas do usuário no mês: só as que contam no balanço são somadas.</param>
+    /// <exception cref="ArgumentException">Quando uma das despesas é de outro usuário: é bug de quem chama.</exception>
+    public static BalancoMensal Calcular(Usuario usuario, DespesasMes despesasMes)
     {
-        despesasDoMes.ConferirDono(usuario.Id, nameof(despesasDoMes));
+        despesasMes.Select(d => d.Despesa).ToArray().ConferirDono(usuario.Id, nameof(despesasMes));
 
-        if (despesasDoMes.Any(d => d.PagamentoDoMes(mesReferencia).HasNoValue))
-            throw new ArgumentException("A lista traz uma despesa sem pagamento no mês.", nameof(despesasDoMes));
-
-        bool EstaPaga(Despesa despesa) => despesa.PagamentoDoMes(mesReferencia).Value.EstaPago;
-        bool EstaPendente(Despesa despesa) => despesa.PagamentoDoMes(mesReferencia).Value.EstaPendente;
-        ReaisPositivo ValorVigente(Despesa despesa) => despesa.ValorVigenteDoMes(mesReferencia).Value;
+        IReadOnlyList<DespesaMes> despesasBalanco = despesasMes.ListarDoBalanco();
 
         return new BalancoMensal(
-            mesReferencia,
+            despesasMes.Mes,
             usuario.RendaLiquida,
-            totalPago: despesasDoMes.Where(EstaPaga).Sum(ValorVigente),
-            totalPendente: despesasDoMes.Where(EstaPendente).Sum(ValorVigente));
+            totalPago: despesasBalanco.Where(d => d.Pagamento.EstaPago).Sum(d => d.ValorVigente),
+            totalPendente: despesasBalanco.Where(d => d.Pagamento.EstaPendente).Sum(d => d.ValorVigente));
     }
 }

@@ -31,7 +31,7 @@ public static class PagamentoFaturaService
     /// Quando a saída, o cartão, as transferências, as empresas ou um item das listas é de outro usuário: é bug de quem
     /// chama.
     /// </exception>
-    public static Result<PagamentoFatura, Erro> Pagar(
+    public static Result<DespesasPagasFatura, Erro> Pagar(
         Transacao saida,
         Cartao cartao,
         MesReferencia mesVencimento,
@@ -69,7 +69,7 @@ public static class PagamentoFaturaService
         }
 
         return pagas.Count > 0
-            ? new PagamentoFatura(pagas, mesVencimento)
+            ? new DespesasPagasFatura(pagas, mesVencimento)
             : ErroFaturaSemCobrancaPendente.Instancia;
     }
 

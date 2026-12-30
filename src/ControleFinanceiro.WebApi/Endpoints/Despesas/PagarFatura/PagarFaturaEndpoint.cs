@@ -74,7 +74,7 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
                 erro => EnviarErroAsync(erro, ct));
     }
 
-    private static PagarFaturaResponse Ler(PagamentoFatura pagamento, MesReferencia mesVencimento)
+    private static PagarFaturaResponse Ler(DespesasPagasFatura pagamento, MesReferencia mesVencimento)
     {
         return new PagarFaturaResponse(pagamento.Pagas.Select(d => Ler(d, mesVencimento)).ToList());
     }

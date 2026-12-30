@@ -161,7 +161,7 @@ public sealed class ConfirmacaoLigacaoRecorrenteServiceTests
 
         DespesasMes despesasMes = cenario.Projetar([recorrente], compra);
         despesasMes.Should().ContainSingle();
-        despesasMes.ListarDoBalanco().Should().Equal(compra);
+        despesasMes.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(compra);
     }
 
     [Theory, CreditoAutoData]

@@ -2,6 +2,7 @@ using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
@@ -20,22 +21,37 @@ public sealed class DespesasMesAppService
     private readonly ICartaoRepository _cartaoRepository;
     private readonly IDespesaRepository _despesaRepository;
     private readonly IImportacaoFaturaRepository _importacaoFaturaRepository;
+    private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
 
     public DespesasMesAppService(
         IUsuarioAtual usuarioAtual,
         IDespesaRecorrenteRepository despesaRecorrenteRepository,
         ICartaoRepository cartaoRepository,
         IDespesaRepository despesaRepository,
-        IImportacaoFaturaRepository importacaoFaturaRepository)
+        IImportacaoFaturaRepository importacaoFaturaRepository,
+        IPagamentoFaturaRepository pagamentoFaturaRepository)
     {
         _usuarioAtual = usuarioAtual;
         _despesaRecorrenteRepository = despesaRecorrenteRepository;
         _cartaoRepository = cartaoRepository;
         _despesaRepository = despesaRepository;
         _importacaoFaturaRepository = importacaoFaturaRepository;
+        _pagamentoFaturaRepository = pagamentoFaturaRepository;
     }
 
     public async Task<DespesasMes> ListarAsync(MesReferencia mesReferencia, CancellationToken ct)
+    {
+        PagamentosFaturas pagamentosFaturas = await _pagamentoFaturaRepository.ListarAsync(ct);
+
+        return await ListarAsync(mesReferencia, pagamentosFaturas, ct);
+    }
+
+    /// <summary>
+    /// As despesas do mês pelos pagamentos de fatura que quem chama já tem em memória, com o que mudou neles e ainda não foi
+    /// gravado.
+    /// </summary>
+    /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário atual.</param>
+    public async Task<DespesasMes> ListarAsync(MesReferencia mesReferencia, PagamentosFaturas pagamentosFaturas, CancellationToken ct)
     {
         IReadOnlyList<DespesaRecorrente> recorrentes = await _despesaRecorrenteRepository.ListarAsync(ct);
         CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
@@ -48,6 +64,7 @@ public sealed class DespesasMesAppService
             cartoes,
             gravadasMes,
             importacoesFaturaMes,
+            pagamentosFaturas,
             mesReferencia);
     }
 

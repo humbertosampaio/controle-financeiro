@@ -344,12 +344,15 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
 
     public Maybe<IdTransacao> SaidaPagamentoFatura(FaturaCartao fatura) => ConstaNaFatura(fatura) ? Pagamento.TransacaoPagamento : Maybe<IdTransacao>.None;
 
+    public Maybe<Pagamento> ObterPagamentoPelaFatura(IdTransacao idSaida, DateOnly dataPagamento, MesReferencia mesReferencia) =>
+        PagamentoDoMes(mesReferencia).Bind(p => p.PagarPelaFatura(Cobranca, idSaida, dataPagamento));
+
     bool IDespesaDoCartao.PagarFatura(FaturaCartao fatura, IdTransacao idSaida, DateOnly dataPagamento)
     {
         if (!ConstaNaFatura(fatura))
             return false;
 
-        Maybe<Pagamento> pago = Pagamento.PagarPelaFatura(Cobranca, idSaida, dataPagamento);
+        Maybe<Pagamento> pago = ObterPagamentoPelaFatura(idSaida, dataPagamento, MesReferencia);
         if (pago.HasNoValue)
             return false;
 

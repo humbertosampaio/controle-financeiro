@@ -79,7 +79,7 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
     public static PagamentoFaturaParaModelo De(
         Transacao saida,
         Cartao cartao,
-        PagamentoFatura pagamento,
+        DespesasPagasFatura pagamento,
         IReadOnlyCollection<TransacaoCartao> estornosSemCobranca)
     {
         return new PagamentoFaturaParaModelo(

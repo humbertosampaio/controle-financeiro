@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Shared;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 
 namespace ControleFinanceiro.Domain.Despesas;
@@ -33,6 +34,12 @@ public interface IDespesaDoCartao
     /// pendente, quando nasceu pago, sem transação, ou quando a despesa é de outra fatura.
     /// </summary>
     Maybe<IdTransacao> SaidaPagamentoFatura(FaturaCartao fatura);
+
+    /// <summary>
+    /// Como fica o pagamento do mês quando a saída paga a fatura que vence nele, com a data dela e o valor cobrado. Vazio
+    /// quando a despesa não tem pagamento no mês, quando ele não tem cobrança ou quando não está pendente. A despesa não muda.
+    /// </summary>
+    Maybe<Pagamento> ObterPagamentoPelaFatura(IdTransacao idSaida, DateOnly dataPagamento, MesReferencia mesReferencia);
 
     /// <summary>
     /// Paga pela saída que pagou a fatura, com a data dela e o valor cobrado, o pagamento que vence no mês da fatura,

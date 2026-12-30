@@ -195,6 +195,9 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         return ParcelaDoMes(fatura.Vencimento.Mes).Bind(p => p.Pagamento.TransacaoPagamento);
     }
 
+    public Maybe<Pagamento> ObterPagamentoPelaFatura(IdTransacao idSaida, DateOnly dataPagamento, MesReferencia mesReferencia) =>
+        ParcelaDoMes(mesReferencia).Bind(p => p.ObterPagamentoPelaFatura(idSaida, dataPagamento));
+
     bool IDespesaDoCartao.PagarFatura(FaturaCartao fatura, IdTransacao idSaida, DateOnly dataPagamento)
     {
         if (!fatura.Contem(IdCartao))

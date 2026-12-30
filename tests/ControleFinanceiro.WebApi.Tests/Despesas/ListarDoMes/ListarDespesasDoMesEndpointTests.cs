@@ -14,6 +14,7 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
+using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -356,6 +357,35 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         lida.IdTransacaoCobranca.Should().Be(transacao.Id.Value);
         lida.ValorCobrado.Should().Be(transacao.ValorAbsoluto);
         lida.IdTransacao.Should().BeNull();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_FaturaDaCobradaFoiPaga_Deve_TrazerPagaComASaida(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
+        DespesaAdiada adiada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        DespesaAdiada adiadaVirtual = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVistaVirtual);
+        DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
+        Transacao compraParcelada = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
+        await _api.VincularComSucessoAsync(idUsuario, parcelada, compraParcelada.Id);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        await _api.RegistrarPagamentoFaturaAsync(saida, adiada.IdCartao, adiada.MesReferencia);
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, adiada.MesReferencia.Mes, adiada.MesReferencia.Ano);
+
+        ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        ListarDespesasDoMesResponse.Despesa adiadaLida = corpo!.Despesas.Should().ContainSingle(d => d.Id == adiada.Id.Value).Subject;
+        ListarDespesasDoMesResponse.Despesa adiadaVirtualLida = corpo.Despesas.Should().ContainSingle(d => d.Id == adiadaVirtual.Id.Value).Subject;
+        ListarDespesasDoMesResponse.Despesa parceladaLida = corpo.Despesas.Should().ContainSingle(d => d.Id == parcelada.Id.Value).Subject;
+        adiadaLida.ValorEfetivo.Should().Be(fatura.CompraAVista.ValorAbsoluto);
+        adiadaVirtual.IdCartao.Should().NotBe(adiada.IdCartao, "a saída paga a fatura dos dois cartões");
+        adiadaVirtualLida.ValorEfetivo.Should().Be(fatura.CompraAVistaVirtual.ValorAbsoluto);
+        parceladaLida.ValorEfetivo.Should().Be(fatura.CompraParcelada.ValorAbsoluto);
+        new[] { adiadaLida, adiadaVirtualLida, parceladaLida }.Should().OnlyContain(d =>
+            d.StatusPagamento == StatusPagamento.Pago && d.DataPagamentoEfetiva == saida.Data && d.IdTransacao == saida.Id.Value);
     }
 
     [Theory, ApiAutoData]

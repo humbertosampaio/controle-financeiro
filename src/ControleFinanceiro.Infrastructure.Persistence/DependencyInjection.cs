@@ -7,6 +7,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
@@ -18,6 +19,7 @@ using ControleFinanceiro.Infrastructure.Persistence.Despesas;
 using ControleFinanceiro.Infrastructure.Persistence.Empresas;
 using ControleFinanceiro.Infrastructure.Persistence.Importacoes;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
+using ControleFinanceiro.Infrastructure.Persistence.PagamentosFatura;
 using ControleFinanceiro.Infrastructure.Persistence.Transacoes;
 using ControleFinanceiro.Infrastructure.Persistence.Transferencias;
 using ControleFinanceiro.Infrastructure.Persistence.Usuarios;
@@ -73,6 +75,7 @@ public static class DependencyInjection
                 .AddTransient<IDespesaRecorrenteRepository, DespesaRecorrenteRepository>()
                 .AddTransient<IDespesaRepository, DespesaRepository>()
                 .AddTransient<ITransferenciaPropriaRepository, TransferenciaPropriaRepository>()
+                .AddTransient<IPagamentoFaturaRepository, PagamentoFaturaRepository>()
                 .AddTransient<IEmpresaRepository, EmpresaRepository>();
         }
 

@@ -22,7 +22,7 @@ public sealed class DespesaFixaParaModeloTests
     [Theory, RecorrenteSemCartaoAutoData]
     public void Serializar_Quando_DespesaPrevista_Deve_TerOsCamposDaRecorrenteEDaDespesa(DespesaRecorrente recorrente, MesReferencia mes)
     {
-        JsonObject json = recorrente.ParaModelo(recorrente.Prever(mes), mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(recorrente.Prever(mes)).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("id", "descricao", "valor", "diaOcorrencia", "despesaDoMes");
         json["despesaDoMes"]!.AsObject()
@@ -37,7 +37,7 @@ public sealed class DespesaFixaParaModeloTests
         DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
         DespesaMes despesaMes = recorrente.PreverAConferir(cartao, importacao);
 
-        JsonObject json = recorrente.ParaModelo(despesaMes, importacao.Vencimento.Mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(despesaMes).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("id", "descricao", "valor", "diaOcorrencia", "despesaDoMes", "aConferir");
         new DespesaFixaLida(json).AConferir.Should().BeTrue();
@@ -62,7 +62,7 @@ public sealed class DespesaFixaParaModeloTests
         DespesaMes despesaMes = recorrente.PreverAConferir(cartao, importacao, avulsa);
         despesaMes.PossuiCompraCandidata.Should().BeTrue();
 
-        JsonObject json = recorrente.ParaModelo(despesaMes, importacao.Vencimento.Mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(despesaMes).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("id", "descricao", "valor", "diaOcorrencia", "despesaDoMes", "aConferir");
         json["despesaDoMes"]!.AsObject()
@@ -70,12 +70,47 @@ public sealed class DespesaFixaParaModeloTests
             .Should().BeEquivalentTo("id", "descricao", "dataOcorrencia", "valor", "mes", "status");
     }
 
+    [Theory, DomainAutoData]
+    public void Serializar_Quando_DespesaDoMesCobradaEmFaturaPaga_Deve_SairPagaComOValorCobrado(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] Cartao cartao,
+        VencimentoFatura vencimento,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha,
+        IdTransacao idSaida,
+        DateOnly dataPagamento,
+        Fixture fixture)
+    {
+        fixture.Inject(FormaPagamento.Credito);
+        DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
+        DespesaAdiada despesa = ProjecaoDespesasRecorrentesService.ProjetarComPagamentoAdiado(recorrente, cartao, vencimento.Mes);
+        Transacao compra = transacoes.CopiarParaFatura(vencimento).DoCartao(cartao, linha.SemCategoria().ComoSaida());
+        VinculoTransacaoService
+            .Vincular(
+                compra,
+                despesa,
+                despesaQueUsaATransacao: Maybe<Despesa>.None,
+                transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []),
+                cartoesDoUsuario: cartao.MontarCartoesUsuario(),
+                refazerVinculoDesfeito: false)
+            .Should()
+            .Succeed();
+        DespesaMes despesaMes = despesa.ObterNoMes(vencimento.Mes, cartao.MontarPagamentosFaturas(vencimento.Mes, idSaida, dataPagamento));
+
+        JsonObject json = recorrente.ParaModelo(despesaMes).Serializar();
+
+        DespesaFixaLida despesaFixa = new(json);
+        despesaFixa.DespesaDoMes.Status.Should().Be(StatusPagamento.Pago.Name);
+        despesaFixa.DespesaDoMes.Valor.Should().Be(compra.ValorAbsoluto);
+    }
+
     [Theory, RecorrenteSemCartaoAutoData]
     public void Serializar_Deve_LevarOsValoresDaRecorrenteEDaDespesaDoMes(DespesaRecorrente recorrente, MesReferencia mes)
     {
         DespesaMes despesaMes = recorrente.Prever(mes);
 
-        JsonObject json = recorrente.ParaModelo(despesaMes, mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(despesaMes).Serializar();
 
         DespesaFixaLida despesaFixa = new(json);
         despesaFixa.Id.Should().Be(recorrente.Id.Value);
@@ -99,7 +134,7 @@ public sealed class DespesaFixaParaModeloTests
         DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
         DespesaMes despesaMes = recorrente.Prever(mes);
 
-        JsonObject json = recorrente.ParaModelo(despesaMes, mes).Serializar();
+        JsonObject json = recorrente.ParaModelo(despesaMes).Serializar();
 
         string esperada = $"ALUGUEL {documentos.Mascarado(forma)}";
         DespesaFixaLida despesaFixa = new(json);

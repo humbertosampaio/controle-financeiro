@@ -34,7 +34,7 @@ public sealed class EnvelopesDoMesParaModeloTests
         fixture.Inject(FormaPagamento.Pix);
         DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
 
-        JsonObject json = DespesasFixasDoMesParaModelo.De(mes, [recorrente.ParaModelo(recorrente.Prever(mes), mes)]).Serializar();
+        JsonObject json = DespesasFixasDoMesParaModelo.De(mes, [recorrente.ParaModelo(recorrente.Prever(mes))]).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "despesasFixas");
         DespesasFixasDoMesLidas lidas = new(json);
@@ -46,7 +46,7 @@ public sealed class EnvelopesDoMesParaModeloTests
     [Theory, DomainAutoData]
     public void SerializarBalanco_Deve_TerOMesEOsTotais(Usuario usuario, MesReferencia mes)
     {
-        BalancoMensal balanco = BalancoMensalService.Calcular(usuario, despesasDoMes: [], mes);
+        BalancoMensal balanco = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(mes));
 
         JsonObject json = balanco.ParaModelo().Serializar();
 
