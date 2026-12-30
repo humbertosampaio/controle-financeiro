@@ -96,6 +96,70 @@ internal sealed class PagamentoFaturaDeTeste
     }
 
     /// <summary>
+    /// Como o <see cref="GravarCompraEstornadaEDespesaPrevistaAsync"/>, com a adiada só prevista por uma recorrente no cartão,
+    /// sem linha gravada.
+    /// </summary>
+    public async Task<(TransacaoCartao Compra, TransacaoCartao Estorno, DespesaAdiada Prevista)> GravarCompraEstornadaERecorrenteAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        Cartao cartao = fixture.Create<Cartao>();
+        (TransacaoCartao compra, TransacaoCartao estorno) = await GravarCompraEEstornoAsync(fixture, cartao);
+        DespesaRecorrente recorrente = await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+
+        return (compra, estorno, ProjecaoDespesasRecorrentesService.ProjetarComPagamentoAdiado(recorrente, cartao, compra.MesDespesa));
+    }
+
+    /// <summary>
+    /// Um cartão do usuário do servidor, uma compra à vista nele e a adiada que uma recorrente no cartão prevê para a fatura da
+    /// compra, sem linha gravada.
+    /// </summary>
+    public async Task<(Cartao Cartao, TransacaoCartao Compra, DespesaAdiada Prevista)> GravarCompraERecorrenteAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        Cartao cartao = fixture.Create<Cartao>();
+        TransacaoCartao compra = await GravarCompraAVistaAsync(fixture, cartao);
+        DespesaRecorrente recorrente = await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+
+        return (cartao, compra, ProjecaoDespesasRecorrentesService.ProjetarComPagamentoAdiado(recorrente, cartao, compra.MesDespesa));
+    }
+
+    /// <summary>
+    /// Uma fatura importada sem compras e uma recorrente no cartão dela, cuja despesa do mês, sem linha gravada, fica a conferir.
+    /// </summary>
+    /// <returns>O mês em que a fatura vence.</returns>
+    public async Task<MesReferencia> GravarFaturaERecorrenteAConferirAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        fixture.Inject(fixture.Create<DateTimeOffset>().ToUniversalTime());
+        Cartao cartao = fixture.Freeze<Cartao>();
+        ImportacaoFatura importacao = fixture.Create<ImportacaoFatura>();
+        await _banco.GravarFaturaAsync(cartao, importacao, lancamentos: []);
+        await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+
+        return importacao.Vencimento.Mes;
+    }
+
+    /// <summary>
+    /// Uma compra da fatura importada, já ligada a uma recorrente no cartão, e a despesa que a recorrente previa para o mês e
+    /// cujo lugar a compra ocupou.
+    /// </summary>
+    public async Task<DespesaAdiada> GravarCompraLigadaAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        fixture.Inject(fixture.Create<DateTimeOffset>().ToUniversalTime());
+        Cartao cartao = fixture.Freeze<Cartao>();
+        ImportacaoFatura importacao = fixture.Create<ImportacaoFatura>();
+        ReaisPositivo valor = fixture.Freeze<ReaisPositivo>();
+        LancamentoCartao linha = fixture.Create<LancamentoCartao>().SemCategoria();
+        LancamentoCartao compraAVista = linha.NaFatura(linha.Data, parcela: null).NoCartaoComValor(-valor);
+        TransacaoCartao compra = (await _banco.GravarFaturaAsync(cartao, importacao, [compraAVista])).Single();
+        DespesaRecorrente recorrente = await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+        await _banco.GravarDespesaLigadaAsync(recorrente, cartao, importacao, compra);
+
+        return ProjecaoDespesasRecorrentesService.ProjetarComPagamentoAdiado(recorrente, cartao, importacao.Vencimento.Mes);
+    }
+
+    /// <summary>
     /// Um cartão do usuário do servidor, a fatura dele importada com duas compras de mesmo texto, feitas no mês anterior ao
     /// do vencimento, e uma adiada pendente que a primeira pode cobrar.
     /// </summary>
@@ -149,8 +213,7 @@ internal sealed class PagamentoFaturaDeTeste
             compra.Data,
             fixture.Create<ReaisPositivo>(),
             cartao.Id,
-            vencimento,
-            idDespesaRecorrente: null);
+            vencimento);
 
         return (adiada, beneficiario);
     }

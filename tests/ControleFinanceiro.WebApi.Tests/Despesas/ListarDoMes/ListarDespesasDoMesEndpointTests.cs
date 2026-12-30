@@ -1,19 +1,25 @@
 using AutoFixture.Xunit2;
+using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
+using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
+using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -80,10 +86,98 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         DateOnly ocorrenciaNoPix = mesReferencia.NoDia(noPix.DiaOcorrencia).Value;
         corpo!.Despesas.Should().BeEquivalentTo(
             [
-                Esperada(noCredito, ocorrenciaNoCredito, idNoCredito, mesReferencia.NoDia(comCiclo.DiaVencimento).Value),
-                Esperada(noPix, ocorrenciaNoPix, idNoPix, ocorrenciaNoPix),
+                Esperada(noCredito, SituacaoDespesaMes.Registrada, ocorrenciaNoCredito, idNoCredito, mesReferencia.NoDia(comCiclo.DiaVencimento).Value),
+                Esperada(noPix, SituacaoDespesaMes.Registrada, ocorrenciaNoPix, idNoPix, ocorrenciaNoPix),
             ],
             opcoes => opcoes.Excluding(d => d.Id).WithStrictOrdering());
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_MesNuncaGerado_Deve_TrazerAPrevistaSemGravar(
+        MesReferencia mesReferencia,
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        CadastrarDespesaRecorrenteRequest noPix = await MontarRecorrenteNoPixAsync(idUsuario, beneficiarios, recorrente);
+        Guid idRecorrente = await _api.CadastrarDespesaRecorrenteAsync(idUsuario, noPix);
+
+        ListarDespesasDoMesResponse.Despesa prevista = await ObterUnicaAsync(idUsuario, mesReferencia);
+
+        DateOnly ocorrencia = mesReferencia.NoDia(noPix.DiaOcorrencia).Value;
+        prevista.Should().BeEquivalentTo(
+            Esperada(noPix, SituacaoDespesaMes.Prevista, ocorrencia, idRecorrente, ocorrencia),
+            opcoes => opcoes.Excluding(d => d.Id));
+        prevista.Id.Should().NotBeEmpty();
+        (await _api.ObterTodosAsync(db => db.Despesas)).Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_MesAnteriorAoInicio_Deve_NaoTrazerAPrevista(
+        MesReferencia mesInicio,
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        CadastrarDespesaRecorrenteRequest noPix = await MontarRecorrenteNoPixAsync(idUsuario, beneficiarios, recorrente);
+        await _api.CadastrarDespesaRecorrenteAsync(
+            idUsuario,
+            noPix with { Inicio = new InicioRecorrenteDto { Ano = mesInicio.Ano, Mes = mesInicio.Mes } });
+        MesReferencia mesAnterior = mesInicio.Anterior();
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesAnterior.Mes, mesAnterior.Ano);
+
+        ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        corpo!.Despesas.Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_CicloDoCartaoMuda_Deve_MudarAPrevistaEManterOId(
+        MesReferencia mesReferencia,
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        AdicionarCartaoRequest cartao,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        AlterarCicloFaturaCartaoRequest novoCiclo)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idCartao = await _api.AdicionarCartaoAsync(idUsuario, cartao);
+        IReadOnlyList<Guid> idsBeneficiarios = await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
+        await _api.CadastrarRecorrenteNoCreditoAsync(
+            idUsuario,
+            IdBeneficiario.From(idsBeneficiarios[0]),
+            IdCartao.From(idCartao),
+            recorrente,
+            recorrente.Valor);
+        ListarDespesasDoMesResponse.Despesa antes = await ObterUnicaAsync(idUsuario, mesReferencia);
+
+        await _api.AlterarCicloFaturaCartaoComSucessoAsync(idUsuario, idCartao, novoCiclo);
+
+        ListarDespesasDoMesResponse.Despesa depois = await ObterUnicaAsync(idUsuario, mesReferencia);
+        depois.Id.Should().Be(antes.Id);
+        antes.DataPagamentoProjetada.Should().Be(mesReferencia.NoDia(cartao.DiaVencimento).Value);
+        depois.DataPagamentoProjetada.Should().Be(mesReferencia.NoDia(novoCiclo.DiaVencimento).Value);
+    }
+
+    // Sem o worker, a compra da recorrente ainda não foi ligada a ela.
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_FaturaImportadaComCompraCandidata_Deve_TrazerAPrevistaAConferir(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaAdiada compra = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Guid idRecorrente = await _api.CadastrarRecorrenteDaCompraAsync(idUsuario, compra, recorrente, compra.ValorVigente);
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, compra.MesReferencia.Mes, compra.MesReferencia.Ano);
+
+        ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+        ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle(d => d.IdDespesaRecorrente == idRecorrente).Subject;
+        lida.Situacao.Should().Be(SituacaoDespesaMes.AConferir);
+        lida.PossuiCompraCandidata.Should().BeTrue();
     }
 
     // A primeira parcela é anterior à da fatura, e a importação a dá por paga.
@@ -142,7 +236,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, despesa, transacao.Id);
 
         using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
 
@@ -207,7 +301,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
         MesReferencia mesParcelaFatura = parcelada.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).MesReferencia;
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
-        await _api.VincularComSucessoAsync(idUsuario, parcelada.Id.Value, transacao.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, parcelada, transacao.Id);
 
         using HttpResponseMessage noMes = await ListarAsync(idUsuario, mesParcelaFatura.Mes, mesParcelaFatura.Ano);
         using HttpResponseMessage noMesSeguinte = await ListarAsync(idUsuario, mesParcelaFatura.Posterior().Mes, mesParcelaFatura.Posterior().Ano);
@@ -272,7 +366,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         MesReferencia mesSeguinte = mesParcelaFatura.Posterior();
         Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         Transacao estorno = await _api.ObterTransacaoAsync(idUsuario, FaturaDeTeste.MontarEstornoIntegral(fatura.CompraParcelada));
-        await _api.VincularComSucessoAsync(idUsuario, parcelada.Id.Value, compra.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, parcelada, compra.Id);
 
         using HttpResponseMessage respostaMesParcela = await ListarAsync(idUsuario, mesParcelaFatura.Mes, mesParcelaFatura.Ano);
         using HttpResponseMessage respostaMesSeguinte = await ListarAsync(idUsuario, mesSeguinte.Mes, mesSeguinte.Ano);
@@ -315,6 +409,26 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         return despesa;
     }
 
+    /// <summary>A única despesa que a listagem do mês traz.</summary>
+    private async Task<ListarDespesasDoMesResponse.Despesa> ObterUnicaAsync(Guid idUsuario, MesReferencia mesReferencia)
+    {
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
+        ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
+
+        return corpo!.Despesas.Should().ContainSingle().Subject;
+    }
+
+    /// <summary>A recorrente no Pix, com os itens do usuário.</summary>
+    private async Task<CadastrarDespesaRecorrenteRequest> MontarRecorrenteNoPixAsync(
+        Guid idUsuario,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        CadastrarDespesaRecorrenteRequest doUsuario = await ComItensDoUsuarioAsync(idUsuario, beneficiarios, recorrente);
+
+        return doUsuario with { FormaPagamento = FormaPagamento.Pix, IdCartao = null };
+    }
+
     /// <summary>A recorrente com um beneficiário cadastrado e a categoria Outros do usuário.</summary>
     private async Task<CadastrarDespesaRecorrenteRequest> ComItensDoUsuarioAsync(
         Guid idUsuario,
@@ -329,15 +443,18 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         return recorrente with { IdBeneficiario = idsBeneficiarios[0], IdCategoria = idOutros };
     }
 
-    /// <summary>A despesa pendente que a recorrente gera, com o id da despesa vazio: o teste não o confere.</summary>
+    /// <summary>A despesa pendente da recorrente, com o id da despesa vazio: o teste não o confere.</summary>
     private static ListarDespesasDoMesResponse.Despesa Esperada(
         CadastrarDespesaRecorrenteRequest recorrente,
+        SituacaoDespesaMes situacao,
         DateOnly dataOcorrencia,
         Guid idDespesaRecorrente,
         DateOnly dataPagamentoProjetada)
     {
         return new(
             Id: Guid.Empty,
+            situacao,
+            PossuiCompraCandidata: false,
             recorrente.IdBeneficiario,
             recorrente.Descricao,
             recorrente.IdCategoria,

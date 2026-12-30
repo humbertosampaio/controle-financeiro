@@ -24,7 +24,7 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo TransacaoNaoEncontrada = Fixo($"A transação não foi encontrada: use o id de uma transação de {Tools.ListarTransacoes}.");
 
-        public static readonly ErroParaModelo DespesaNaoEncontrada = Fixo($"A despesa não foi encontrada: use o id de uma despesa de {Tools.ListarDespesasFixas}.");
+        public static readonly ErroParaModelo DespesaNaoEncontrada = Fixo($"A despesa não foi encontrada no mês informado: use o id de uma despesa de {Tools.ListarDespesasFixas}, com o mês e o ano dela.");
 
         public static readonly ErroParaModelo CartaoNaoEncontrado = Fixo($"O cartão não foi encontrado: use o id de um cartão de {Tools.ListarCartoes}.");
     }

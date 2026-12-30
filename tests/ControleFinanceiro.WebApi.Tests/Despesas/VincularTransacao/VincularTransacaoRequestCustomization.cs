@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 
@@ -11,6 +12,10 @@ internal sealed class VincularTransacaoRequestCustomization : ICustomization
 {
     public void Customize(IFixture fixture)
     {
-        fixture.Register((IdTransacao idTransacao) => new VincularTransacaoRequest { IdTransacao = idTransacao.Value });
+        fixture.Register((IdTransacao idTransacao, MesReferencia mesDespesa) => new VincularTransacaoRequest
+        {
+            IdTransacao = idTransacao.Value,
+            MesDespesa = new MesDespesaDto { Ano = mesDespesa.Ano, Mes = mesDespesa.Mes },
+        });
     }
 }

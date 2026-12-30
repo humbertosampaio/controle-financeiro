@@ -23,13 +23,27 @@ public sealed record DespesaPendenteParaModelo : ISaidaModelo
     [JsonPropertyName("beneficiario")]
     public BeneficiarioParaModelo Beneficiario { get; }
 
-    private DespesaPendenteParaModelo(DespesaParaModelo despesa, BeneficiarioParaModelo beneficiario)
+    /// <summary>
+    /// Verdadeiro quando a despesa espera a compra dela com a fatura do mês já importada: a compra pode já estar na fatura.
+    /// Omitido nos demais casos.
+    /// </summary>
+    [JsonPropertyName("aConferir")]
+    public bool? AConferir { get; }
+
+    private DespesaPendenteParaModelo(DespesaParaModelo despesa, BeneficiarioParaModelo beneficiario, bool? aConferir)
     {
         Despesa = despesa;
         Beneficiario = beneficiario;
+        AConferir = aConferir;
     }
 
+    /// <param name="aConferir">Se a despesa espera a compra dela com a fatura do mês já importada.</param>
     /// <exception cref="ArgumentException">Quando a despesa não tem pagamento no mês.</exception>
-    public static DespesaPendenteParaModelo De(Despesa despesa, Beneficiario beneficiario, MesReferencia mes) =>
-        new(despesa.ParaModelo(mes), beneficiario.ParaModelo());
+    public static DespesaPendenteParaModelo De(Despesa despesa, Beneficiario beneficiario, MesReferencia mes, bool aConferir)
+    {
+        return new DespesaPendenteParaModelo(
+            despesa.ParaModelo(mes),
+            beneficiario.ParaModelo(),
+            aConferir ? true : null);
+    }
 }

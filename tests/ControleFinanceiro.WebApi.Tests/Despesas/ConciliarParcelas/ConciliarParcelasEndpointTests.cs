@@ -133,7 +133,7 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
-        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, despesa, transacao.Id);
 
         ConciliarParcelasResponse corpo = await _api.ConciliarComSucessoAsync(idUsuario);
 

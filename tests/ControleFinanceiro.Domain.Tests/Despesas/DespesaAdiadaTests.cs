@@ -42,8 +42,7 @@ public sealed class DespesaAdiadaTests
             dataOcorrencia,
             valor,
             idCartao,
-            vencimento,
-            idDespesaRecorrente: null);
+            vencimento);
 
         result.IdUsuario.Should().Be(idUsuario);
         result.IdBeneficiario.Should().Be(idBeneficiario);
@@ -78,8 +77,7 @@ public sealed class DespesaAdiadaTests
             new DateOnly(2026, 03, 05),
             valor,
             idCartao,
-            VencimentoFatura.Projetado((MesReferencia)(02, 2026), diaVencimento),
-            idDespesaRecorrente: null);
+            VencimentoFatura.Projetado((MesReferencia)(02, 2026), diaVencimento));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("vencimento");
     }

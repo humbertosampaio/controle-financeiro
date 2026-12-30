@@ -4,13 +4,55 @@ using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 
 namespace ControleFinanceiro.Domain.Despesas;
 
 [ValueObject]
 public readonly partial struct IdDespesa
 {
+    private const int TamanhoGuid = 16;
+
+    /// <summary>Os quatro bits altos do byte 6 do Guid, que guardam a versão.</summary>
+    private const byte MascaraVersao = 0xF0;
+
+    /// <summary>Os dois bits altos do byte 8 do Guid, que guardam a variante.</summary>
+    private const byte MascaraVariante = 0xC0;
+
     private static Validation Validate(Guid input) => Id.Validar(input);
+
+    /// <summary>
+    /// O id da despesa que nasce da recorrente no mês, sempre o mesmo para o mesmo par: a despesa prevista é calculada a cada
+    /// consulta e precisa continuar sendo a mesma. A compra ligada depois à recorrente mantém o id com que nasceu.
+    /// </summary>
+    /// <remarks>
+    /// Um Guid v7 com o tempo do primeiro dia do mês, à meia-noite UTC, e a parte aleatória tirada do SHA-256 da recorrente, do
+    /// ano e do mês. Mudar o cálculo muda o id de despesas já gravadas.
+    /// </remarks>
+    /// <param name="mesReferencia">O mês do pagamento, de 01/1970 em diante.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Quando o mês é anterior a 01/1970, que o Guid v7 não representa.</exception>
+    public static IdDespesa DaRecorrente(IdDespesaRecorrente idDespesaRecorrente, MesReferencia mesReferencia)
+    {
+        Span<byte> origem = stackalloc byte[TamanhoGuid + sizeof(int) + sizeof(int)];
+        idDespesaRecorrente.Value.TryWriteBytes(origem, bigEndian: true, out _);
+        BinaryPrimitives.WriteInt32BigEndian(origem[TamanhoGuid..], mesReferencia.Ano);
+        BinaryPrimitives.WriteInt32BigEndian(origem[(TamanhoGuid + sizeof(int))..], mesReferencia.Mes);
+
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        SHA256.HashData(origem, hash);
+
+        // O CreateVersion7 dá o tempo, a versão e a variante; o hash entra nos outros bits, sem tocar nesses.
+        DateTimeOffset inicioMes = new(mesReferencia.Inicio, TimeOnly.MinValue, TimeSpan.Zero);
+        Span<byte> id = stackalloc byte[TamanhoGuid];
+        Guid.CreateVersion7(inicioMes).TryWriteBytes(id, bigEndian: true, out _);
+        id[6] = (byte)((id[6] & MascaraVersao) | (hash[0] & ~MascaraVersao));
+        id[7] = hash[1];
+        id[8] = (byte)((id[8] & MascaraVariante) | (hash[2] & ~MascaraVariante));
+        hash[3..10].CopyTo(id[9..]);
+
+        return From(new Guid(id, bigEndian: true));
+    }
 }
 
 public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario

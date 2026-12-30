@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
@@ -6,16 +7,16 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 
 /// <summary>
-/// As despesas do usuário num mês de referência, geradas ou não por uma recorrente. A parcelada sai com os dados da
-/// parcela daquele mês.
+/// As despesas do usuário num mês de referência: as gravadas e as que as recorrentes preveem para ele, sem gravar nada. A
+/// parcelada sai com os dados da parcela daquele mês.
 /// </summary>
 public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRequest, ListarDespesasDoMesResponse>
 {
-    private readonly IDespesaRepository _despesaRepository;
+    private readonly DespesasMesAppService _despesasMesAppService;
 
-    public ListarDespesasDoMesEndpoint(IDespesaRepository despesaRepository)
+    public ListarDespesasDoMesEndpoint(DespesasMesAppService despesasMesAppService)
     {
-        _despesaRepository = despesaRepository;
+        _despesasMesAppService = despesasMesAppService;
     }
 
     public override void Configure()
@@ -27,12 +28,12 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
     public override async Task HandleAsync(ListarDespesasDoMesRequest req, CancellationToken ct)
     {
         MesReferencia mesReferencia = (MesReferencia)(req.Mes, req.Ano);
-        IReadOnlyList<Despesa> despesas = await _despesaRepository.ListarDoMesAsync(mesReferencia, ct);
+        DespesasMes despesas = await _despesasMesAppService.ListarAsync(mesReferencia, ct);
 
         ListarDespesasDoMesResponse.Despesa[] despesasResponse = despesas
-            .OrderBy(d => d.DataOcorrencia)
-            .ThenBy(d => d.Descricao.Value, StringComparer.CurrentCultureIgnoreCase)
-            .Select(despesa => Ler(despesa, mesReferencia))
+            .OrderBy(d => d.Despesa.DataOcorrencia)
+            .ThenBy(d => d.Despesa.Descricao.Value, StringComparer.CurrentCultureIgnoreCase)
+            .Select(despesaMes => Ler(despesaMes, mesReferencia))
             .ToArray();
 
         await Send.OkAsync(
@@ -41,22 +42,23 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
     }
 
     /// <exception cref="InvalidOperationException">Quando o tipo da despesa não tem resposta mapeada.</exception>
-    private static ListarDespesasDoMesResponse.Despesa Ler(Despesa despesa, MesReferencia mesReferencia)
+    private static ListarDespesasDoMesResponse.Despesa Ler(DespesaMes despesaMes, MesReferencia mesReferencia)
     {
-        ListarDespesasDoMesResponse.VinculoAutomatico? vinculoAutomatico = despesa
+        ListarDespesasDoMesResponse.VinculoAutomatico? vinculoAutomatico = despesaMes.Despesa
             .VinculoAutomaticoDoMes(mesReferencia)
             .Map(Ler)
             .GetValueOrDefault();
 
-        return despesa switch
+        return despesaMes.Despesa switch
         {
-            DespesaInteira inteira => Ler(inteira, vinculoAutomatico),
-            DespesaParcelada parcelada => Ler(parcelada, parcelada.ParcelaDoMes(mesReferencia).Value, vinculoAutomatico),
-            _ => throw new InvalidOperationException($"Despesa sem resposta mapeada: {despesa.GetType().Name}"),
+            DespesaInteira inteira => Ler(despesaMes, inteira, vinculoAutomatico),
+            DespesaParcelada parcelada => Ler(despesaMes, parcelada, parcelada.ParcelaDoMes(mesReferencia).Value, vinculoAutomatico),
+            _ => throw new InvalidOperationException($"Despesa sem resposta mapeada: {despesaMes.Despesa.GetType().Name}"),
         };
     }
 
     private static ListarDespesasDoMesResponse.Despesa Ler(
+        DespesaMes despesaMes,
         DespesaInteira inteira,
         ListarDespesasDoMesResponse.VinculoAutomatico? vinculoAutomatico)
     {
@@ -64,6 +66,8 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
 
         return new(
             inteira.Id,
+            despesaMes.Situacao,
+            despesaMes.PossuiCompraCandidata,
             inteira.IdBeneficiario,
             inteira.Descricao,
             inteira.IdCategoria,
@@ -85,12 +89,15 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
     }
 
     private static ListarDespesasDoMesResponse.Despesa Ler(
+        DespesaMes despesaMes,
         DespesaParcelada parcelada,
         ParcelaDespesa parcela,
         ListarDespesasDoMesResponse.VinculoAutomatico? vinculoAutomatico)
     {
         return new(
             parcelada.Id,
+            despesaMes.Situacao,
+            despesaMes.PossuiCompraCandidata,
             parcelada.IdBeneficiario,
             parcelada.Descricao,
             parcelada.IdCategoria,

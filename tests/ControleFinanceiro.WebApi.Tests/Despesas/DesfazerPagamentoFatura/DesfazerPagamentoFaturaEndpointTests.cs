@@ -57,7 +57,7 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
-        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, compra.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, despesa, compra.Id);
         DespesaParcelada cobrada = (await _api.ObterParceladasAsync()).Single();
         ParcelaDespesa parcelaFatura = cobrada.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);

@@ -3,7 +3,6 @@ using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -21,30 +20,27 @@ public sealed class LeituraParaModeloService
 {
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRecorrenteRepository _recorrentes;
-    private readonly IDespesaRepository _despesas;
     private readonly IUsuarioRepository _usuarios;
     private readonly IUsuarioAtual _usuarioAtual;
     private readonly ICartaoRepository _cartoes;
-    private readonly IImportacaoFaturaRepository _importacoesFatura;
+    private readonly DespesasMesAppService _despesasMesAppService;
     private readonly CandidatosPagamentoFaturaAppService _candidatosPagamentoFaturaAppService;
 
     public LeituraParaModeloService(
         ITransacaoRepository transacoes,
         IDespesaRecorrenteRepository recorrentes,
-        IDespesaRepository despesas,
         IUsuarioRepository usuarios,
         IUsuarioAtual usuarioAtual,
         ICartaoRepository cartoes,
-        IImportacaoFaturaRepository importacoesFatura,
+        DespesasMesAppService despesasMesAppService,
         CandidatosPagamentoFaturaAppService candidatosPagamentoFaturaAppService)
     {
         _transacoes = transacoes;
         _recorrentes = recorrentes;
-        _despesas = despesas;
         _usuarios = usuarios;
         _usuarioAtual = usuarioAtual;
         _cartoes = cartoes;
-        _importacoesFatura = importacoesFatura;
+        _despesasMesAppService = despesasMesAppService;
         _candidatosPagamentoFaturaAppService = candidatosPagamentoFaturaAppService;
     }
 
@@ -64,10 +60,8 @@ public sealed class LeituraParaModeloService
     }
 
     /// <summary>
-    /// As despesas recorrentes do usuário vigentes no mês, cada uma com a despesa dela nele, gerada ou ligada, quando há uma: um
-    /// mês ainda não gerado mostra as recorrentes sem despesa, e não uma lista vazia. A que ainda não é vigente só entra se tiver
-    /// despesa no mês. A sem despesa cuja fatura do mês já foi importada vem
-    /// indicada, porque a geração não cria mais nenhuma para ela.
+    /// As despesas recorrentes do usuário vigentes no mês, cada uma com a despesa dela nele, gravada ou só prevista. A que ainda
+    /// não é vigente só entra se tiver despesa gravada no mês. A despesa a conferir vem indicada. Nada é gravado.
     /// </summary>
     public async Task<DespesasFixasDoMesParaModelo> ListarDespesasFixasAsync(int mes, int ano, CancellationToken cancellationToken)
     {
@@ -78,29 +72,24 @@ public sealed class LeituraParaModeloService
         MesReferencia mesReferencia = mesValido.Value;
 
         IReadOnlyList<DespesaRecorrente> recorrentes = await _recorrentes.ListarAsync(cancellationToken);
-        IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarDoMesAsync(mesReferencia, cancellationToken);
-        CartoesUsuario cartoes = await _cartoes.ListarAsync(cancellationToken);
-        IReadOnlyList<ImportacaoFatura> importacoesFaturaMes = await _importacoesFatura.ListarEmAsync(mesReferencia, cancellationToken);
+        DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesReferencia, cancellationToken);
 
-        // O índice único (id_despesa_recorrente, mes_referencia) garante no máximo uma despesa por recorrente no mês.
-        Dictionary<IdDespesaRecorrente, Despesa> despesasPorRecorrente = despesasDoMes
-            .Where(despesa => despesa.IdDespesaRecorrente is not null)
-            .ToDictionary(despesa => despesa.IdDespesaRecorrente!.Value);
-
+        // O Join ignora a chave nula, que é a da despesa sem recorrente.
         return DespesasFixasDoMesParaModelo.De(
             mesReferencia,
             recorrentes
-                .Where(recorrente => recorrente.EstaVigenteEm(mesReferencia) || despesasPorRecorrente.ContainsKey(recorrente.Id))
-                .Select(recorrente => recorrente.ParaModelo(
-                    despesasPorRecorrente.GetValueOrDefault(recorrente.Id),
-                    LigacaoRecorrenteService.TemFaturaImportada(recorrente, cartoes, importacoesFaturaMes, mesReferencia),
-                    mesReferencia))
+                .Join(
+                    despesasMes,
+                    recorrente => recorrente.Id,
+                    despesaMes => despesaMes.Despesa.IdDespesaRecorrente,
+                    (recorrente, despesaMes) => recorrente.ParaModelo(despesaMes, mesReferencia))
                 .ToArray());
     }
 
     /// <summary>
-    /// O balanço do mês pela renda líquida atual do usuário e pelos pagamentos das despesas do mês, inclusive a parcela
-    /// da parcelada que cai nele. Só totais: nem o nome do usuário nem os descontos vão ao modelo.
+    /// O balanço do mês pela renda líquida atual do usuário e pelos pagamentos das despesas do mês, gravadas e previstas,
+    /// inclusive a parcela da parcelada que cai nele. A despesa a conferir que não está gravada fica de fora. Só totais: nem o
+    /// nome do usuário nem os descontos vão ao modelo.
     /// </summary>
     public async Task<BalancoMensalParaModelo> ObterBalancoAsync(int mes, int ano, CancellationToken cancellationToken)
     {
@@ -114,10 +103,10 @@ public sealed class LeituraParaModeloService
         if (usuario.HasNoValue)
             return BalancoMensalParaModelo.Falha(ErrosParaModelo.Consulta.UsuarioNaoEncontrado);
 
-        IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarDoMesAsync(mesReferencia, cancellationToken);
+        DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesReferencia, cancellationToken);
 
         return BalancoMensalService
-            .Calcular(usuario.Value, despesasDoMes, mesReferencia)
+            .Calcular(usuario.Value, despesasMes.ListarDoBalanco(), mesReferencia)
             .ParaModelo();
     }
 

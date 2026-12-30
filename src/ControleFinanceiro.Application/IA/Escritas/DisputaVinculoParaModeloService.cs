@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
@@ -11,7 +12,7 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 /// <summary>
 /// Carrega o que disputa o vínculo num mês, para a trava do vínculo automático conferir se o par é único. O que conta como
 /// já vinculado é a <see cref="IVisaoConciliacao"/> que decide, e a saída numa transferência própria e o aporte
-/// numa empresa do usuário não disputam. Os repositórios enxergam só o usuário atual.
+/// numa empresa do usuário não disputam. A despesa só prevista disputa como a gravada. Os repositórios enxergam só o usuário atual.
 /// </summary>
 public sealed class DisputaVinculoParaModeloService
 {
@@ -20,6 +21,7 @@ public sealed class DisputaVinculoParaModeloService
     private readonly IDespesaRepository _despesas;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
     private readonly IEmpresaRepository _empresas;
+    private readonly DespesasMesAppService _despesasMesAppService;
     private readonly IVisaoConciliacao _visaoConciliacao;
 
     public DisputaVinculoParaModeloService(
@@ -28,6 +30,7 @@ public sealed class DisputaVinculoParaModeloService
         IDespesaRepository despesas,
         ITransferenciaPropriaRepository transferenciasProprias,
         IEmpresaRepository empresas,
+        DespesasMesAppService despesasMesAppService,
         IVisaoConciliacao visaoConciliacao)
     {
         _transacoesConta = transacoesConta;
@@ -35,6 +38,7 @@ public sealed class DisputaVinculoParaModeloService
         _despesas = despesas;
         _transferenciasProprias = transferenciasProprias;
         _empresas = empresas;
+        _despesasMesAppService = despesasMesAppService;
         _visaoConciliacao = visaoConciliacao;
     }
 
@@ -53,10 +57,13 @@ public sealed class DisputaVinculoParaModeloService
             .ToArray();
 
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidas, cancellationToken);
-        IReadOnlyList<Despesa> despesasMes = await _despesas.ListarDoMesAsync(mesDespesa, cancellationToken);
+        DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesDespesa, cancellationToken);
 
         return new DisputaVinculoMes(
             saidas.Where(saida => _visaoConciliacao.TransacaoAguardaVinculo(saida, despesasQueUsam)).ToArray(),
-            despesasMes.Where(despesa => _visaoConciliacao.DespesaAguardaVinculo(despesa, mesDespesa)).ToArray());
+            despesasMes
+                .Select(despesaMes => despesaMes.Despesa)
+                .Where(despesa => _visaoConciliacao.DespesaAguardaVinculo(despesa, mesDespesa))
+                .ToArray());
     }
 }

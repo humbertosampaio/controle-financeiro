@@ -124,8 +124,10 @@ O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e
 
 O vínculo de uma saída a uma despesa é gravado em duas chamadas, e só a segunda grava:
 
-1. **`prever_vinculo`** recebe os ids da transação e da despesa, aplica a regra do vínculo em memória e devolve a transação, a despesa, o valor previsto e um `resumo` em uma frase (valor e data da saída, descrição e contraparte, despesa, mês e valor previsto, com os documentos mascarados e sem ids). Nada é gravado, e o cliente não pergunta nada.
-2. **`confirmar_vinculo`** recebe o `resumo` da prévia e os mesmos ids. O cliente pede a sua aprovação antes de chamá-la, e o pedido mostra os argumentos, com o resumo primeiro: é o texto que você aprova, e não dois GUIDs. O servidor refaz o vínculo do zero e só grava se o resumo recalculado for o mesmo.
+1. **`prever_vinculo`** recebe os ids da transação e da despesa e o mês e o ano da despesa, aplica a regra do vínculo em memória e devolve a transação, a despesa, o valor previsto e um `resumo` em uma frase (valor e data da saída, descrição e contraparte, despesa, mês e valor previsto, com os documentos mascarados e sem ids). Nada é gravado, e o cliente não pergunta nada.
+2. **`confirmar_vinculo`** recebe o `resumo` da prévia e os mesmos ids, mês e ano. O cliente pede a sua aprovação antes de chamá-la, e o pedido mostra os argumentos, com o resumo primeiro: é o texto que você aprova, e não dois GUIDs. O servidor refaz o vínculo do zero e só grava se o resumo recalculado for o mesmo.
+
+A despesa é procurada só entre as do mês informado, gravadas ou previstas por uma recorrente. A prevista é gravada com o vínculo e mantém o id. A que não está no mês devolve `DespesaNaoEncontrada`, inclusive a prevista cujo lugar foi ocupado por uma compra ligada à recorrente, e o mês que não existe, `MesInvalido`.
 
 Recusar a aprovação não chama a ferramenta, e nada é gravado. Se algo mudou entre as duas etapas, a confirmação devolve o erro e não grava: a transação já paga outra despesa (`TransacaoJaVinculada`), a transação entrou numa transferência própria (`TransacaoEmTransferenciaPropria`), a transação passou a ser um aporte (`TransacaoEhAporte`), a despesa já foi paga por outra saída (`DespesaJaPaga`) ou o resumo não confere (`ResumoDivergente`, que manda pedir a prévia de novo). Confirmar duas vezes devolve `TransacaoJaVinculada`. O vínculo gravado se desfaz pelo endpoint de desfazer o vínculo da API.
 
@@ -156,23 +158,23 @@ A **`vincular_automaticamente`** grava numa chamada só, sem prévia nem resumo 
 
 **A flag.** A ferramenta só é anunciada com a feature flag `FeatureManagement:VinculoAutomatico` ligada, e ela vem desligada no `appsettings.json`. Quem a liga é o agente, pela variável de ambiente do processo que ele inicia; nunca a ponha na configuração do servidor que o Claude Code ou o Claude Desktop usa. Se ela for ligada ali por engano, as [duas travas](harness.md#ferramentas-do-servidor-mcp-que-gravam) ainda fazem o Claude Code pedir a sua aprovação, e no Claude Desktop só resta o pedido de cada chamada. Com o modo de avaliação também ligado, ele vence, e a ferramenta não é anunciada.
 
-**O que ela recebe:** os ids da transação e da despesa, a confiança e os critérios da sugestão, pelo nome exato do domínio (`Média`, com o acento). O vínculo fica gravado com a confiança, os critérios e a data.
+**O que ela recebe:** os ids da transação e da despesa, o mês e o ano da despesa, a confiança e os critérios da sugestão, pelo nome exato do domínio (`Média`, com o acento). O vínculo fica gravado com a confiança, os critérios e a data, e a despesa prevista é gravada com ele.
 
-**O que ela recusa.** O servidor refaz a regra sobre o que está gravado e, na recusa, devolve o erro sem gravar nada. Estes são os que decidem o vínculo automático; os demais são os do [vínculo em duas etapas](#vínculo-em-duas-etapas):
+**O que ela recusa.** O servidor refaz a regra sobre as despesas do mês, gravadas e previstas, e, na recusa, devolve o erro sem gravar nada. Estes são os que decidem o vínculo automático; os demais são os do [vínculo em duas etapas](#vínculo-em-duas-etapas):
 
 | Erro | Quando |
 |---|---|
 | `SugestaoInvalida` | a confiança é `Baixa` ou desconhecida, ou os critérios faltam ou trazem um desconhecido |
 | `BeneficiarioNaoIdentificado` | o texto da saída não é um alias do beneficiário da despesa |
 | `DespesaNaoAguardaVinculo` | a despesa é de outro mês, já está paga ou já foi cobrada |
-| `VinculoAmbiguo` | outra saída livre ou outra despesa pendente do mesmo beneficiário disputa o par no mês; a saída numa transferência própria e o aporte não disputam |
+| `VinculoAmbiguo` | outra saída livre ou outra despesa pendente do mesmo beneficiário, gravada ou prevista, disputa o par no mês; a saída numa transferência própria e o aporte não disputam |
 | `VinculoDesfeito` | você já desfez o vínculo desse par, e só a `confirmar_vinculo` o refaz |
 
 O mês é o da data, na saída da conta, e o do vencimento da fatura, na compra do cartão. O valor diferente do previsto não impede o vínculo. Como na `confirmar_vinculo`, gravar a compra do cartão também registra os estornos das faturas importadas que esperavam a cobrança, e as despesas deles ficam estornadas. A regra completa está no [modelo de domínio](modelo-de-dominio.md#invariantes-que-valem-saber). O vínculo automático se desfaz como o confirmado, pelo endpoint de desfazer o vínculo da API.
 
 ## Pagamento da fatura em duas etapas
 
-A saída da conta que pagou a fatura do cartão paga, de uma vez, as despesas já cobradas e pendentes de todos os cartões da mesma fatura (mesmo banco e mesmos dias de fechamento e de vencimento, como os finais do C6) no mês em que ela vence, com o valor cobrado. Como no vínculo, só a segunda chamada grava, e com as mesmas travas de aprovação:
+A saída da conta que pagou a fatura do cartão paga, de uma vez, as despesas já cobradas e pendentes de todos os cartões da mesma fatura (mesmo banco e mesmos dias de fechamento e de vencimento, como os finais do C6) no mês em que ela vence, com o valor cobrado. A despesa só prevista, que ainda não tem cobrança, fica de fora. Como no vínculo, só a segunda chamada grava, e com as mesmas travas de aprovação:
 
 1. **`listar_cartoes`** devolve os cartões, com id, banco, final e dias, para o modelo achar o cartão da fatura. Qualquer cartão da mesma fatura serve.
 2. **`prever_pagamento_fatura`** recebe o id da saída, o id do cartão e o mês e o ano do vencimento, aplica o pagamento em memória e devolve a saída, as despesas pagas, o total e um `resumo` em uma frase (valor e data da saída, descrição e contraparte, banco, final do cartão informado, mês de vencimento, quantidade de despesas e total, com os documentos mascarados e sem ids). Nada é gravado.
@@ -207,10 +209,10 @@ Faça as perguntas em ordem, numa conversa nova, em cada cliente. Troque `<mês>
 |---|---|---|
 | "O servidor do controle financeiro está de pé?" | `verificar_servidor` | banco `disponivel` |
 | "Quais transações tive em `<mês>`?" | `listar_transacoes` | as transações das contas e dos cartões, com data, valor, descrição e contraparte |
-| "Quais despesas fixas ainda estão pendentes em `<mês>`?" | `listar_despesas_fixas` | as despesas fixas vigentes no mês, com o status dele (Pago, Pendente ou Estornado); a do cartão sem despesa no mês, com a fatura já importada, vem com `faturaFoiImportada` |
-| "Como está o balanço de `<mês>`?" | `balanco_mensal` | renda líquida, total pago, total pendente e saldo previsto |
+| "Quais despesas fixas ainda estão pendentes em `<mês>`?" | `listar_despesas_fixas` | as despesas fixas vigentes no mês, cada uma com a despesa dele, inclusive a só prevista, e o status (Pago, Pendente ou Estornado); a do cartão com a fatura já importada e sem compra ligada vem com `aConferir` |
+| "Como está o balanço de `<mês>`?" | `balanco_mensal` | renda líquida, total pago, total pendente, com as despesas só previstas, e saldo previsto |
 | "Quais saídas de `<mês>` ainda não estão vinculadas a nenhuma despesa?" | `listar_transacoes_sem_vinculo` | só saídas, com id, data, valor, descrição e contraparte; a já vinculada a uma despesa, a compra que cobrou uma despesa, a que está numa transferência própria, o aporte numa empresa sua e as entradas não aparecem |
-| "Quais despesas de `<mês>` ainda esperam a transação que as pagou?" | `listar_despesas_pendentes` | cada despesa pendente com o beneficiário (nome e aliases, sem id); a paga e a do cartão já cobrada por uma compra não aparecem |
+| "Quais despesas de `<mês>` ainda esperam a transação que as pagou?" | `listar_despesas_pendentes` | cada despesa pendente, inclusive a só prevista, com o beneficiário (nome e aliases, sem id); a do cartão com a fatura já importada e sem compra ligada vem com `aConferir`; a paga e a do cartão já cobrada por uma compra não aparecem |
 | "Quais saídas de `<mês>` parecem pagar as despesas pendentes?" | `listar_transacoes_sem_vinculo` e `listar_despesas_pendentes` | sugestões de pares transação e despesa, pelo alias do beneficiário, valor e data, sem gravar nada |
 | "Vincule a saída `<saída>` à despesa `<despesa>`", e recuse o pedido de aprovação | `prever_vinculo` e o pedido da `confirmar_vinculo` | o resumo nos argumentos do pedido; recusado, a despesa continua pendente |
 | A mesma pergunta, aceitando o pedido | `prever_vinculo` e `confirmar_vinculo` | o pedido aparece também no modo auto; aceito, a despesa fica paga pela saída |

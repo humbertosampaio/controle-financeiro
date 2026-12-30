@@ -86,7 +86,7 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
         await SincronizarAsync(idUsuario, extrato.ComSaida(linha));
         TransacaoConta saida = await ObterTransacaoContaAsync(idUsuario, linha);
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
-        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, saida.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, despesa, saida.Id);
         await _api.CadastrarEmpresaAsync(idUsuario, empresa);
 
         ListarMovimentosEmpresaDoMesResponse corpo = await _api.ListarMovimentosEmpresaComSucessoAsync(idUsuario, saida.Data);

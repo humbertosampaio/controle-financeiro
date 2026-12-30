@@ -343,7 +343,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     }
 
     private static DespesaAdiada GerarAdiada(DespesaRecorrente recorrente, Cartao cartao, MesReferencia mes) =>
-        (DespesaAdiada)GeracaoDespesasDoMesService.GerarComPagamentoAdiado(recorrente, cartao, mes).Value;
+        ProjecaoDespesasRecorrentesService.ProjetarComPagamentoAdiado(recorrente, cartao, mes);
 
     /// <summary>
     /// O usuário e o cartão congelados, e a recorrente no crédito: a compra, as despesas, as faturas importadas e a

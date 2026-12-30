@@ -99,7 +99,7 @@ public sealed class AlteracaoInicioRecorrenteServiceTests
     }
 
     private static DespesaInteira Gerar(DespesaRecorrente recorrente, MesReferencia mes) =>
-        (DespesaInteira)GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
+        ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, mes);
 
     /// <summary>As recorrentes no Pix, cuja despesa do mês sai sem cartão.</summary>
     private sealed class PixAutoDataAttribute : DomainAutoDataAttribute

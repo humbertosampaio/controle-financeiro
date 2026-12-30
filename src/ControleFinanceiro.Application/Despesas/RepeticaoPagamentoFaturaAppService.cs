@@ -56,7 +56,7 @@ public sealed class RepeticaoPagamentoFaturaAppService
         foreach ((Cartao cartao, FaturaCartao fatura) in FaturasCompras(cartoes, compras))
         {
             MesReferencia mesVencimento = fatura.Vencimento.Mes;
-            Despesa[] despesasMes = (await _despesaRepository.ListarDoMesAsync(mesVencimento, ct))
+            Despesa[] despesasMes = (await _despesaRepository.ListarGravadasDoMesAsync(mesVencimento, ct))
                 .Concat(despesasNovas)
                 .Distinct()
                 .ToArray();

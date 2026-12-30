@@ -77,7 +77,7 @@ public sealed class PagarFaturaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
-        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, compra.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, despesa, compra.Id);
         ParcelaDespesa parcelaFatura = despesa.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
 
@@ -158,7 +158,7 @@ public sealed class PagarFaturaEndpointTests : IAsyncLifetime
         DespesaAdiada fisico = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         DespesaSimples simples = await _api.GerarSimplesAsync(idUsuario, beneficiariosDaSimples, recorrenteDaSimples, geracao);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.VincularComSucessoAsync(idUsuario, simples.Id.Value, saida.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, simples, saida.Id);
 
         using HttpResponseMessage resposta = await _api.PagarFaturaAsync(idUsuario, requisicao.Pagando(saida, fisico.IdCartao, fisico.MesReferencia));
 

@@ -7,10 +7,12 @@ public sealed class DespesaPendenteLida
 {
     public DespesaDoMesLida Despesa { get; }
     public BeneficiarioLido Beneficiario { get; }
+    public bool? AConferir { get; }
 
     public DespesaPendenteLida(JsonObject json)
     {
         Despesa = new DespesaDoMesLida(json["despesa"]!.AsObject());
         Beneficiario = new BeneficiarioLido(json["beneficiario"]!.AsObject());
+        AConferir = json["aConferir"]?.GetValue<bool>();
     }
 }

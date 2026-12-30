@@ -20,6 +20,9 @@ public interface IVisaoConciliacao
     /// <summary>Se a despesa espera, no mês, o vínculo com a transação do extrato.</summary>
     bool DespesaAguardaVinculo(Despesa despesa, MesReferencia mesReferencia);
 
+    /// <summary>Se a despesa espera a compra dela com a fatura do mês já importada.</summary>
+    bool DespesaEstaAConferir(DespesaMes despesaMes);
+
     /// <summary>
     /// Deixa a transação e a despesa, em memória, como a visão as enxerga, e devolve a despesa que de fato usa a transação
     /// nela. Quem chama decide se grava.

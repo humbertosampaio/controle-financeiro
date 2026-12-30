@@ -61,7 +61,7 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
 
         MesReferencia mesVencimento = (MesReferencia)(req.Mes, req.Ano);
         CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
-        IReadOnlyList<Despesa> despesasDoMes = await _despesaRepository.ListarDoMesAsync(mesVencimento, ct);
+        IReadOnlyList<Despesa> despesasDoMes = await _despesaRepository.ListarGravadasDoMesAsync(mesVencimento, ct);
         IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesaRepository.ListarPeloPagamentoAsync(idTransacao, ct);
         TransferenciasProprias transferenciasProprias = await _transferenciaPropriaRepository.ListarAsync(ct);
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);

@@ -47,8 +47,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         IdCartao = idCartao;
     }
 
+    /// <summary>A despesa sem recorrente, ainda pendente.</summary>
     /// <param name="vencimento">O vencimento da fatura em que a ocorrência cai.</param>
-    /// <param name="idDespesaRecorrente">A recorrente que gerou a despesa, ou nulo quando ela não veio de uma.</param>
     /// <exception cref="ArgumentException">Quando o mês de vencimento vem antes do mês da ocorrência.</exception>
     public static DespesaAdiada Criar(
         IdUsuario idUsuario,
@@ -58,15 +58,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         DateOnly dataOcorrencia,
         ReaisPositivo valor,
         IdCartao idCartao,
-        VencimentoFatura vencimento,
-        IdDespesaRecorrente? idDespesaRecorrente)
+        VencimentoFatura vencimento)
     {
-        MesReferencia mesOcorrencia = dataOcorrencia;
-        if (vencimento.Mes < mesOcorrencia)
-            throw new ArgumentException("O mês de vencimento vem antes do mês da ocorrência.", nameof(vencimento));
-
-        Pagamento pagamento = Pagamento.Pendente(valor, dataProjetada: vencimento);
-
         return new DespesaAdiada(
             IdDespesa.FromNewVersion7Guid(),
             idUsuario,
@@ -76,8 +69,44 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
             dataOcorrencia,
             FormaPagamento.Credito,
             idCartao,
+            idDespesaRecorrente: null,
+            CriarPagamentoPendente(valor, dataOcorrencia, vencimento));
+    }
+
+    /// <summary>A despesa do mês que nasce de uma recorrente, ainda pendente, com o pagamento projetado para o vencimento.</summary>
+    /// <param name="vencimento">O vencimento da fatura em que a ocorrência cai.</param>
+    /// <exception cref="ArgumentException">Quando o mês de vencimento vem antes do mês da ocorrência.</exception>
+    public static DespesaAdiada Prever(
+        IdUsuario idUsuario,
+        IdBeneficiario idBeneficiario,
+        TextoObrigatorio descricao,
+        IdCategoriaDespesa? idCategoria,
+        DateOnly dataOcorrencia,
+        ReaisPositivo valor,
+        IdCartao idCartao,
+        VencimentoFatura vencimento,
+        IdDespesaRecorrente idDespesaRecorrente)
+    {
+        return new DespesaAdiada(
+            IdDespesa.DaRecorrente(idDespesaRecorrente, vencimento.Mes),
+            idUsuario,
+            idBeneficiario,
+            descricao,
+            idCategoria,
+            dataOcorrencia,
+            FormaPagamento.Credito,
+            idCartao,
             idDespesaRecorrente,
-            pagamento);
+            CriarPagamentoPendente(valor, dataOcorrencia, vencimento));
+    }
+
+    private static Pagamento CriarPagamentoPendente(ReaisPositivo valor, DateOnly dataOcorrencia, VencimentoFatura vencimento)
+    {
+        MesReferencia mesOcorrencia = dataOcorrencia;
+        if (vencimento.Mes < mesOcorrencia)
+            throw new ArgumentException("O mês de vencimento vem antes do mês da ocorrência.", nameof(vencimento));
+
+        return Pagamento.Pendente(valor, dataProjetada: vencimento);
     }
 
     /// <summary>
@@ -103,8 +132,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
             dataOcorrencia,
             cobranca.Valor,
             idCartao,
-            vencimento,
-            idDespesaRecorrente: null);
+            vencimento);
 
         despesa.Cobranca = cobranca;
         return despesa;

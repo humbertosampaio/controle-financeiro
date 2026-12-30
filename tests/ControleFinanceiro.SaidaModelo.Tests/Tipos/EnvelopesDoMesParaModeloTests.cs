@@ -29,9 +29,12 @@ public sealed class EnvelopesDoMesParaModeloTests
     }
 
     [Theory, DomainAutoData]
-    public void SerializarDespesasFixas_Deve_TerOMesEAsDespesasFixas(DespesaRecorrente recorrente, MesReferencia mes)
+    public void SerializarDespesasFixas_Deve_TerOMesEAsDespesasFixas(MesReferencia mes, Fixture fixture)
     {
-        JsonObject json = DespesasFixasDoMesParaModelo.De(mes, [recorrente.ParaModelo(despesaDoMes: null, faturaFoiImportada: false, mes)]).Serializar();
+        fixture.Inject(FormaPagamento.Pix);
+        DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
+
+        JsonObject json = DespesasFixasDoMesParaModelo.De(mes, [recorrente.ParaModelo(recorrente.Prever(mes), mes)]).Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "despesasFixas");
         DespesasFixasDoMesLidas lidas = new(json);

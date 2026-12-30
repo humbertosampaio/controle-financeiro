@@ -87,7 +87,7 @@ public sealed class CandidatosPagamentoFaturaAppService
         {
             importacoes.AddRange(await _importacaoFaturaRepository.ListarEmAsync(mes, ct));
             transacoesFaturas.AddRange(await _transacaoCartaoRepository.ListarFaturaEmAsync(mes, ct));
-            despesasMeses.AddRange(await _despesaRepository.ListarDoMesAsync(mes, ct));
+            despesasMeses.AddRange(await _despesaRepository.ListarGravadasDoMesAsync(mes, ct));
         }
 
         IEnumerable<MesReferencia> mesesSaidas = mesesVencimento

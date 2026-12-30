@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
@@ -72,6 +73,21 @@ public sealed class DesfazerLigacaoRecorrenteEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, idDespesa);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Delete_Quando_PrevistaNaoGravada_Deve_RetornarNaoEncontrado(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        MesReferencia mes)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idPrevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+
+        using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, idPrevista);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

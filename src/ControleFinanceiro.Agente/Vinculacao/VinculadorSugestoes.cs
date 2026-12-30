@@ -1,5 +1,6 @@
 using ControleFinanceiro.Agente.Ferramentas;
 using ControleFinanceiro.Application.IA;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.AI;
@@ -24,7 +25,9 @@ public sealed class VinculadorSugestoes
     /// em que ele falha fica pendente, com o motivo, e as seguintes continuam. O cancelamento vale antes de cada sugestão e
     /// durante a gravação dela.
     /// </summary>
+    /// <param name="mes">O mês da conciliação, de que são as despesas sugeridas.</param>
     public async Task<VinculacaoSugestoes> VincularAsync(
+        MesReferencia mes,
         IEnumerable<SugestaoVinculo> sugestoes,
         NivelConfianca limiar,
         FerramentasVinculacao ferramentas,
@@ -41,7 +44,7 @@ public sealed class VinculadorSugestoes
                 continue;
             }
 
-            Result gravacao = await GravarAsync(sugestao, ferramentas.VincularAutomaticamente, cancellationToken);
+            Result gravacao = await GravarAsync(mes, sugestao, ferramentas.VincularAutomaticamente, cancellationToken);
             if (gravacao.IsFailure)
             {
                 pendentes.Add(new SugestaoPendente(sugestao, gravacao.Error));
@@ -57,15 +60,15 @@ public sealed class VinculadorSugestoes
     }
 
     /// <summary>A confiança e os critérios vão pelo nome exato do domínio, que é o que o servidor aceita.</summary>
-    private static async Task<Result> GravarAsync(SugestaoVinculo sugestao, AIFunction vincular, CancellationToken cancellationToken)
+    private static async Task<Result> GravarAsync(
+        MesReferencia mes,
+        SugestaoVinculo sugestao,
+        AIFunction vincular,
+        CancellationToken cancellationToken)
     {
-        AIFunctionArguments argumentos = new()
-        {
-            [Tools.Parametros.IdTransacao] = sugestao.IdTransacao.Value,
-            [Tools.Parametros.IdDespesa] = sugestao.IdDespesa.Value,
-            [Tools.Parametros.Confianca] = sugestao.Confianca.Name,
-            [Tools.Parametros.Criterios] = sugestao.Criterios.Itens.Select(criterio => criterio.Name).ToArray(),
-        };
+        AIFunctionArguments argumentos = ArgumentosVinculo.Montar(sugestao.IdTransacao, sugestao.IdDespesa, mes);
+        argumentos[Tools.Parametros.Confianca] = sugestao.Confianca.Name;
+        argumentos[Tools.Parametros.Criterios] = sugestao.Criterios.Itens.Select(criterio => criterio.Name).ToArray();
 
         return await ChamadaServidor
             .ChamarAsync(vincular, argumentos, cancellationToken)

@@ -1,4 +1,5 @@
 using ControleFinanceiro.Application.Conciliacao;
+using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Despesas;
@@ -24,6 +25,7 @@ public sealed class ConciliacaoParaModeloService
     private readonly IBeneficiarioRepository _beneficiarios;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
     private readonly IEmpresaRepository _empresas;
+    private readonly DespesasMesAppService _despesasMesAppService;
     private readonly IVisaoConciliacao _visaoConciliacao;
 
     public ConciliacaoParaModeloService(
@@ -32,6 +34,7 @@ public sealed class ConciliacaoParaModeloService
         IBeneficiarioRepository beneficiarios,
         ITransferenciaPropriaRepository transferenciasProprias,
         IEmpresaRepository empresas,
+        DespesasMesAppService despesasMesAppService,
         IVisaoConciliacao visaoConciliacao)
     {
         _transacoes = transacoes;
@@ -39,6 +42,7 @@ public sealed class ConciliacaoParaModeloService
         _beneficiarios = beneficiarios;
         _transferenciasProprias = transferenciasProprias;
         _empresas = empresas;
+        _despesasMesAppService = despesasMesAppService;
         _visaoConciliacao = visaoConciliacao;
     }
 
@@ -71,8 +75,8 @@ public sealed class ConciliacaoParaModeloService
     }
 
     /// <summary>
-    /// As despesas do mês, de qualquer tipo, que aguardam a transação delas no extrato, cada uma com o beneficiário.
-    /// A recorrente que ainda não gerou a despesa do mês fica de fora, e a do cartão já cobrada também.
+    /// As despesas do mês, de qualquer tipo, gravadas ou só previstas, que aguardam a transação delas, cada uma com o
+    /// beneficiário. A do cartão já cobrada fica de fora, e a que está a conferir vem indicada. Nada é gravado.
     /// </summary>
     public async Task<DespesasPendentesDoMesParaModelo> ListarDespesasPendentesAsync(int mes, int ano, CancellationToken cancellationToken)
     {
@@ -82,15 +86,18 @@ public sealed class ConciliacaoParaModeloService
 
         MesReferencia mesReferencia = mesValido.Value;
 
-        IReadOnlyList<Despesa> despesasMes = await _despesas.ListarDoMesAsync(mesReferencia, cancellationToken);
+        DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesReferencia, cancellationToken);
         IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarios.ListarAsync(cancellationToken);
         Dictionary<IdBeneficiario, Beneficiario> beneficiariosPorId = beneficiarios.ToDictionary(beneficiario => beneficiario.Id);
 
         return DespesasPendentesDoMesParaModelo.De(
             mesReferencia,
             despesasMes
-                .Where(despesa => _visaoConciliacao.DespesaAguardaVinculo(despesa, mesReferencia))
-                .Select(despesa => despesa.ParaModelo(beneficiariosPorId[despesa.IdBeneficiario], mesReferencia))
+                .Where(despesaMes => _visaoConciliacao.DespesaAguardaVinculo(despesaMes.Despesa, mesReferencia))
+                .Select(despesaMes => despesaMes.Despesa.ParaModelo(
+                    beneficiariosPorId[despesaMes.Despesa.IdBeneficiario],
+                    mesReferencia,
+                    _visaoConciliacao.DespesaEstaAConferir(despesaMes)))
                 .ToArray());
     }
 }

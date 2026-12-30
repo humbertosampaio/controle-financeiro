@@ -36,7 +36,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
 
     // O serviço é ligado pelo SDK: aparecendo aqui, o modelo teria de preenchê-lo.
     [Fact]
-    public async Task Esquema_Deve_TerOsDoisIdsObrigatoriosEORefazerOpcional()
+    public async Task Esquema_Deve_TerOsDoisIdsEOMesObrigatoriosEORefazerOpcional()
     {
         McpClientTool ferramenta = await _servidor.ClienteMcp.ObterFerramentaAsync(Tools.PreverVinculo);
 
@@ -45,12 +45,12 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
-            .Should().BeEquivalentTo("idTransacao", "idDespesa", "refazerVinculoDesfeito");
+            .Should().BeEquivalentTo("idTransacao", "idDespesa", "mes", "ano", "refazerVinculoDesfeito");
         esquema
             .GetProperty("required")
             .EnumerateArray()
             .Select(p => p.GetString())
-            .Should().BeEquivalentTo("idTransacao", "idDespesa");
+            .Should().BeEquivalentTo("idTransacao", "idDespesa", "mes", "ano");
     }
 
     // Só a ferramenta que grava pede a aprovação do usuário: a prévia corre sem interrupção.
@@ -67,7 +67,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
     {
         (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao, despesa);
 
         VinculoLido vinculo = new(resultado.Json);
         vinculo.Transacao.Id.Should().Be(transacao.Id.Value);
@@ -82,9 +82,51 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
     {
         (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
 
-        await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
+        await _servidor.ClienteMcp.PreverVinculoAsync(transacao, despesa);
 
         await _vinculo.DeveEstarPendenteAsync(despesa, mes);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_PrevistaNaoGravada_Deve_DevolverOVinculoSemGravar(Fixture fixture)
+    {
+        (Transacao transacao, DespesaSimples prevista) = await _vinculo.GravarSaidaERecorrenteAsync(fixture);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao, prevista);
+
+        VinculoLido vinculo = new(resultado.Json);
+        vinculo.Despesa.Id.Should().Be(prevista.Id.Value);
+        vinculo.Despesa.Status.Should().Be(StatusPagamento.Pago.Name);
+        await _vinculo.DeveNaoEstarGravadaAsync(prevista);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_CompraLigadaOcupouOLugarDaPrevista_Deve_DevolverDespesaNaoEncontrada(Fixture fixture)
+    {
+        DespesaAdiada substituida = await _fatura.GravarCompraLigadaAsync(fixture);
+        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(saida, substituida);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Consulta.DespesaNaoEncontrada.Mensagem);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_DespesaDeOutroMes_Deve_DevolverDespesaNaoEncontrada(MesReferencia mes, Fixture fixture)
+    {
+        (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id, despesa.Id, mes.Posterior());
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Consulta.DespesaNaoEncontrada.Mensagem);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_MesInvalido_Deve_DevolverMesInvalido(IdTransacao idTransacao, IdDespesa idDespesa, MesReferencia mes)
+    {
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(idTransacao, idDespesa, mes: 13, mes.Ano);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Consulta.MesInvalido.Mensagem);
     }
 
     [Theory, DomainAutoData]
@@ -92,7 +134,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
     {
         (TransacaoCartao compra, _, DespesaAdiada adiada) = await _fatura.GravarCompraEstornadaEDespesaPrevistaAsync(fixture);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(compra.Id.Value, adiada.Id.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(compra, adiada);
 
         VinculoLido vinculo = new(resultado.Json);
         vinculo.Despesa.Status.Should().Be(StatusPagamento.Estornado.Name);
@@ -106,7 +148,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         await _vinculo.GravarVinculoDesfeitoAsync(transacao, despesa);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao, despesa);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.VinculoDesfeito.Mensagem);
     }
@@ -117,7 +159,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         await _vinculo.GravarVinculoDesfeitoAsync(transacao, despesa);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverRefazendoVinculoDesfeitoAsync(transacao.Id.Value, despesa.Id.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverRefazendoVinculoDesfeitoAsync(transacao, despesa);
 
         new VinculoLido(resultado.Json).Resumo.Should().EndWith("este vínculo já tinha sido desfeito e está sendo refeito.");
     }
@@ -130,7 +172,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
     {
         Despesa despesa = await _vinculo.GravarDespesaAsync(fixture, mes);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(inexistente.Value, despesa.Id.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(inexistente, despesa.Id, mes);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Consulta.TransacaoNaoEncontrada.Mensagem);
     }
@@ -140,7 +182,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
     {
         (Transacao transacao, _) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, inexistente.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id, inexistente, mes);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Consulta.DespesaNaoEncontrada.Mensagem);
     }
@@ -154,7 +196,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         (Transacao transacao, _) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         Despesa deOutroUsuario = await _vinculo.GravarDespesaDeOutroUsuarioAsync(fixture, outroUsuario, mes);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, deOutroUsuario.Id.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao, deOutroUsuario);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Consulta.DespesaNaoEncontrada.Mensagem);
     }
@@ -166,7 +208,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         Despesa despesa = await _vinculo.GravarDespesaAsync(fixture, mes);
         Transacao entrada = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria());
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(entrada.Id.Value, despesa.Id.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(entrada, despesa);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoNaoEhSaida.Mensagem);
     }
@@ -184,7 +226,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         fixture.Inject((TextoObrigatorio)$"LOJA {documentos.Em(forma)}");
         (Transacao transacao, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(transacao, despesa);
 
         new VinculoLido(resultado.Json).Resumo
             .Should().NotContain(documentos.Em(forma))

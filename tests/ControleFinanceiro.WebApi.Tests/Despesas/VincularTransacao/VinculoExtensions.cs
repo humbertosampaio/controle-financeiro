@@ -12,6 +12,7 @@ using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -34,9 +35,28 @@ internal static class VinculoExtensions
                 requisicao);
         }
 
-        public async Task VincularComSucessoAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)
+        /// <summary>Vincula a despesa pelo mês dela; a parcelada, pelo da primeira parcela, que não escolhe a cobrada.</summary>
+        public Task<HttpResponseMessage> VincularAsync(Guid idUsuario, Despesa despesa, IdTransacao idTransacao)
         {
-            using HttpResponseMessage resposta = await api.VincularAsync(idUsuario, idDespesa, new VincularTransacaoRequest { IdTransacao = idTransacao });
+            MesReferencia mesDespesa = despesa is DespesaParcelada parcelada
+                ? parcelada.Parcelas.Min(p => p.MesReferencia)!
+                : ((DespesaInteira)despesa).MesReferencia;
+
+            return api.VincularAsync(idUsuario, despesa.Id.Value, mesDespesa, idTransacao);
+        }
+
+        public Task<HttpResponseMessage> VincularAsync(Guid idUsuario, Guid idDespesa, MesReferencia mesDespesa, IdTransacao idTransacao)
+        {
+            return api.VincularAsync(idUsuario, idDespesa, new VincularTransacaoRequest
+            {
+                IdTransacao = idTransacao.Value,
+                MesDespesa = new MesDespesaDto { Ano = mesDespesa.Ano, Mes = mesDespesa.Mes },
+            });
+        }
+
+        public async Task VincularComSucessoAsync(Guid idUsuario, Despesa despesa, IdTransacao idTransacao)
+        {
+            using HttpResponseMessage resposta = await api.VincularAsync(idUsuario, despesa, idTransacao);
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         }
 
@@ -49,6 +69,29 @@ internal static class VinculoExtensions
         {
             using HttpResponseMessage resposta = await api.DesfazerVinculoAsync(idUsuario, idDespesa, idTransacao);
             resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+        }
+
+        /// <summary>O id com que a listagem do mês traz a despesa da recorrente, gravada ou só prevista.</summary>
+        public async Task<Guid> ObterIdDespesaListadaAsync(Guid idUsuario, Guid idRecorrente, MesReferencia mes)
+        {
+            ListarDespesasDoMesResponse? listagem = await api.Client.GetFromJsonAsync<ListarDespesasDoMesResponse>(
+                new Uri($"/api/usuarios/{idUsuario}/despesas?ano={mes.Ano}&mes={mes.Mes}", UriKind.Relative));
+
+            return listagem!.Despesas.Single(d => d.IdDespesaRecorrente == idRecorrente).Id;
+        }
+
+        /// <summary>A despesa que uma recorrente no Pix prevê para o mês, sem nenhuma linha gravada.</summary>
+        /// <returns>O id dela na listagem do mês.</returns>
+        public async Task<Guid> PreverSimplesAsync(
+            Guid idUsuario,
+            CadastrarLoteBeneficiariosRequest beneficiarios,
+            CadastrarDespesaRecorrenteRequest recorrente,
+            MesReferencia mes)
+        {
+            IReadOnlyList<Guid> idsBeneficiarios = await api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios);
+            Guid idRecorrente = await api.CadastrarRecorrenteNoPixAsync(idUsuario, idsBeneficiarios[0], recorrente);
+
+            return await api.ObterIdDespesaListadaAsync(idUsuario, idRecorrente, mes);
         }
 
         /// <summary>A despesa do mês gerada de uma recorrente no Pix, pendente.</summary>
@@ -215,20 +258,26 @@ internal static class VinculoExtensions
             CadastrarDespesaRecorrenteRequest recorrente,
             GerarDespesasDoMesRequest geracao)
         {
+            await api.CadastrarRecorrenteNoPixAsync(idUsuario, idBeneficiario, recorrente);
+            await api.GerarDoMesAsync(idUsuario, geracao);
+
+            return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>()))
+                .Single(d => d.IdUsuario == IdUsuario.From(idUsuario));
+        }
+
+        private async Task<Guid> CadastrarRecorrenteNoPixAsync(Guid idUsuario, Guid idBeneficiario, CadastrarDespesaRecorrenteRequest recorrente)
+        {
             Guid idCategoria = (await api.ObterTodosAsync(db => db.Categorias))
                 .First(c => c.IdUsuario == IdUsuario.From(idUsuario))
                 .Id.Value;
-            await api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with
+
+            return await api.CadastrarDespesaRecorrenteAsync(idUsuario, recorrente with
             {
                 FormaPagamento = FormaPagamento.Pix,
                 IdCartao = null,
                 IdBeneficiario = idBeneficiario,
                 IdCategoria = idCategoria,
             });
-            await api.GerarDoMesAsync(idUsuario, geracao);
-
-            return (await api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>()))
-                .Single(d => d.IdUsuario == IdUsuario.From(idUsuario));
         }
 
         private async Task GerarDoMesAsync(Guid idUsuario, GerarDespesasDoMesRequest geracao)
