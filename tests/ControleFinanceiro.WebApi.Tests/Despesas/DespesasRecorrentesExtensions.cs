@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.ConfirmarLigacaoRecorrente;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas;
@@ -43,6 +44,14 @@ internal static class DespesasRecorrentesExtensions
                 Valor = valor,
                 MargemValor = 20m,
             });
+        }
+
+        /// <summary>Confirma pela rota que a despesa é da recorrente.</summary>
+        public Task<HttpResponseMessage> ConfirmarLigacaoRecorrenteAsync(Guid idUsuario, Guid idDespesa, Guid idDespesaRecorrente)
+        {
+            return api.Client.PostAsJsonAsync(
+                new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente", UriKind.Relative),
+                new ConfirmarLigacaoRecorrenteRequest { IdDespesaRecorrente = idDespesaRecorrente });
         }
 
         /// <summary>A categoria que nasce com o usuário, quando o teste não cadastra outra.</summary>

@@ -104,7 +104,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
    docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD psql -U postgres -d controlefinanceiro -At -c 'SELECT count(*) FROM mensagens_outbox WHERE processada_em IS NULL'"
    ```
 
-   A ligação só alcança as recorrentes vigentes no mês da fatura. Se o início de alguma ainda estiver tarde demais, antecipe-o pelo mesmo `PATCH` do passo 3, e o worker liga as compras dela. O início cedo demais já não se adia assim: a compra ligada num mês anterior ao novo início faz o `PATCH` responder 409. Desfaça antes a ligação de cada uma, pelo `DELETE /api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente`, sabendo que a compra desfeita não é ligada de novo a nenhuma recorrente. A ligação que você tinha desfeito se perde com a limpeza, e o worker a refaz: desfaça-a outra vez.
+   A ligação só alcança as recorrentes vigentes no mês da fatura. Se o início de alguma ainda estiver tarde demais, antecipe-o pelo mesmo `PATCH` do passo 3, e o worker liga as compras dela. O início cedo demais já não se adia assim: a compra ligada num mês anterior ao novo início faz o `PATCH` responder 409. Desfaça antes a ligação de cada uma, pelo `DELETE /api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente`, sabendo que a compra desfeita não é ligada de novo sozinha a nenhuma recorrente: para ligá-la, confirme-a pelo `POST` da mesma rota, com o `idDespesaRecorrente` no corpo. A ligação que você tinha desfeito se perde com a limpeza, e o worker a refaz: desfaça-a outra vez.
 
 6. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta, inclusive os candidatos a pagamento da fatura sincronizada.
 
