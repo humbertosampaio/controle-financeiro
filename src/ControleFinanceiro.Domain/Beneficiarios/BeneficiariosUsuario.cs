@@ -23,6 +23,11 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
 
     public int Count => _beneficiarios.Count;
 
+    /// <summary>O beneficiário com o id de um agregado já gravado. Para o id que pode não ser do usuário, há o <see cref="Obter"/>.</summary>
+    /// <exception cref="ArgumentException">Quando o beneficiário não está na coleção: é bug de quem chama.</exception>
+    public Beneficiario this[IdBeneficiario idBeneficiario] =>
+        Obter(idBeneficiario).GetValueOrThrow(new ArgumentException("O beneficiário não está na coleção.", nameof(idBeneficiario)));
+
     /// <summary>Confere que os beneficiários são do usuário e que nenhum alias está em dois.</summary>
     /// <param name="beneficiarios">Todos os beneficiários do usuário, como o repositório os lista.</param>
     /// <exception cref="ArgumentException">

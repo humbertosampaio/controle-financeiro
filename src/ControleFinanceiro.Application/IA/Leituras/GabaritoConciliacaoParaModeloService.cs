@@ -51,7 +51,7 @@ public sealed class GabaritoConciliacaoParaModeloService
             .Select(despesa => VinculoTransacaoMes(
                 saidasPorId[despesa.TransacaoVinculoConfirmado.Value],
                 despesa,
-                beneficiarios.Obter(despesa.IdBeneficiario).Value,
+                beneficiarios[despesa.IdBeneficiario],
                 mesReferencia));
         IEnumerable<VinculoConfirmadoParaModelo> vinculosTransacaoOutroMes = despesasMes
             .Where(despesa => despesa.TemVinculoConfirmado && !saidasPorId.ContainsKey(despesa.TransacaoVinculoConfirmado.Value))

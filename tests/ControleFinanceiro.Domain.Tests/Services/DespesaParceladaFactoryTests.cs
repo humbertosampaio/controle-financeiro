@@ -625,7 +625,7 @@ public sealed class DespesaParceladaFactoryTests
             faturas.Importacoes,
             saidas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoes");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("idCartao");
     }
 
     [Theory, CompraFaturasImportadasAutoData]

@@ -32,7 +32,7 @@ public sealed class FaturaCartao : ValueObject
     /// <exception cref="ArgumentException">Quando o cartão não está na lista: é bug de quem chama.</exception>
     public static FaturaCartao DoCartao(IdCartao idCartao, CartoesUsuario cartoesUsuario, MesReferencia mesVencimento)
     {
-        Cartao cartao = CartaoComId(idCartao, cartoesUsuario);
+        Cartao cartao = cartoesUsuario[idCartao];
         return Agrupar(cartao.Banco, [cartao], cartoesUsuario, cartao.ObterVencimentoNoMes(mesVencimento));
     }
 
@@ -101,12 +101,6 @@ public sealed class FaturaCartao : ValueObject
             .ToHashSet();
 
         return new FaturaCartao(cartoes, banco, vencimento);
-    }
-
-    private static Cartao CartaoComId(IdCartao idCartao, CartoesUsuario cartoesUsuario)
-    {
-        return cartoesUsuario.Obter(idCartao)
-            .GetValueOrThrow(new ArgumentException("O cartão não está na lista.", nameof(cartoesUsuario)));
     }
 
     protected override IEnumerable<object?> GetEqualityComponents()

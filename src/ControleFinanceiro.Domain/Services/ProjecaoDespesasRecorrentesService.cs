@@ -116,10 +116,7 @@ public static class ProjecaoDespesasRecorrentesService
         if (recorrente.IdCartao is not IdCartao idCartao)
             return ProjetarComPagamentoImediato(recorrente, mesReferencia);
 
-        Cartao cartao = cartoesUsuario.Obter(idCartao)
-            .GetValueOrThrow(new ArgumentException("O cartão de uma despesa recorrente não está na lista.", nameof(cartoesUsuario)));
-
-        return ProjetarComPagamentoAdiado(recorrente, cartao, mesReferencia);
+        return ProjetarComPagamentoAdiado(recorrente, cartoesUsuario[idCartao], mesReferencia);
     }
 
     /// <summary>

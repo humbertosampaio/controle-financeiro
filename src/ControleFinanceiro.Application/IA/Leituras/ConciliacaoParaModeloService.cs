@@ -94,7 +94,7 @@ public sealed class ConciliacaoParaModeloService
             despesasMes
                 .Where(despesaMes => _visaoConciliacao.DespesaAguardaVinculo(despesaMes.Despesa, mesReferencia))
                 .Select(despesaMes => despesaMes.Despesa.ParaModelo(
-                    beneficiarios.Obter(despesaMes.Despesa.IdBeneficiario).Value,
+                    beneficiarios[despesaMes.Despesa.IdBeneficiario],
                     mesReferencia,
                     _visaoConciliacao.DespesaEstaAConferir(despesaMes)))
                 .ToArray());

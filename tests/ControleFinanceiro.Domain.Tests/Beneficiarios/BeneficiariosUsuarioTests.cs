@@ -103,6 +103,33 @@ public sealed class BeneficiariosUsuarioTests
     }
 
     [Theory, DomainAutoData]
+    public void Indexador_Quando_BeneficiarioDaColecao_Deve_RetornarOBeneficiario(
+        [Frozen] IdUsuario idUsuario,
+        Beneficiario outroBeneficiario,
+        Beneficiario beneficiario)
+    {
+        BeneficiariosUsuario sut = new(idUsuario, [outroBeneficiario, beneficiario]);
+
+        Beneficiario result = sut[beneficiario.Id];
+
+        result.Should().Be(beneficiario);
+    }
+
+    [Theory, DomainAutoData]
+    public void Indexador_Quando_BeneficiarioForaDaColecao_Deve_LancarExcecao(
+        Beneficiario beneficiario,
+        IdBeneficiario idBeneficiarioForaColecao)
+    {
+        BeneficiariosUsuario sut = beneficiario.MontarBeneficiariosUsuario();
+
+        Action act = () => _ = sut[idBeneficiarioForaColecao];
+
+        act.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("idBeneficiario")
+            .WithMessage("O beneficiário não está na coleção.*");
+    }
+
+    [Theory, DomainAutoData]
     public void ObterDoAlias_Quando_BeneficiarioTemOAlias_Deve_DevolverOBeneficiario(
         [Frozen] IdUsuario idUsuario,
         Beneficiario beneficiario,
