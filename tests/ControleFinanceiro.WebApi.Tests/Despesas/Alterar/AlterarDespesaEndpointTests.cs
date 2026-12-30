@@ -5,7 +5,6 @@ using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.Alterar;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
@@ -31,16 +30,16 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Patch_Quando_DespesaGeradaPorRecorrente_Deve_RetornarConflitoSemAlterar(
+    public async Task Patch_Quando_DespesaDeRecorrente_Deve_RetornarConflitoSemAlterar(
         CadastrarUsuarioRequest cadastro,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarLoteCategoriasRequest categorias,
         CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao,
+        MesReferencia mes,
         AlterarDespesaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+        DespesaSimples despesa = await _api.GravarPrevistaSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
         using HttpResponseMessage resposta = await AlterarAsync(idUsuario, despesa.Id.Value, requisicao with { IdCategoria = idCategoria });
@@ -94,10 +93,10 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         AlterarDespesaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        Guid idPrevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+        DespesaSimples prevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idPrevista, requisicao with { IdCategoria = idCategoria });
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, prevista.Id.Value, requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

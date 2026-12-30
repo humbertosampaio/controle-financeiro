@@ -7,7 +7,6 @@ using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Alterar;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.ListarMovimentosDoMes;
@@ -78,14 +77,14 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
         CadastrarEmpresaRequest empresa,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao,
+        MesReferencia mes,
         ExtratoDeTeste extrato)
     {
         LancamentoConta linha = empresa.MontarLinhaComCnpj(extrato.Saida, extrato.Saida.Data);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await SincronizarAsync(idUsuario, extrato.ComSaida(linha));
         TransacaoConta saida = await ObterTransacaoContaAsync(idUsuario, linha);
-        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+        DespesaSimples despesa = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         await _api.VincularComSucessoAsync(idUsuario, despesa, saida.Id);
         await _api.CadastrarEmpresaAsync(idUsuario, empresa);
 

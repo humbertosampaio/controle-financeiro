@@ -1,12 +1,12 @@
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Despesas.Eventos;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Eventos;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
@@ -28,7 +28,7 @@ public sealed class DesfazerLigacaoRecorrenteEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Delete_Quando_CompraLigada_Deve_TirarARecorrenteEAGeracaoSeguinteNaoRefazer(
+    public async Task Delete_Quando_CompraLigada_Deve_TirarARecorrenteEOEventoTratadoDeNovoNaoRefazer(
         CadastrarUsuarioRequest cadastro,
         FaturaDeTeste fatura,
         CadastrarDespesaRecorrenteRequest recorrente)
@@ -36,15 +36,14 @@ public sealed class DesfazerLigacaoRecorrenteEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaAdiada compra = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         List<IdDespesa> idsDespesasAntes = (await _api.ObterTodosAsync(db => db.Despesas)).ConvertAll(d => d.Id);
-        await _api.CadastrarRecorrenteDaCompraAsync(idUsuario, compra, recorrente, valor: compra.ValorVigente);
-        GerarDespesasDoMesResponse primeiraGeracao = await _api.GerarDoMesComSucessoAsync(idUsuario, fatura.MesVencimento);
-        primeiraGeracao.Ligadas.Should().Be(1);
+        Guid idRecorrente = await _api.CadastrarRecorrenteDaCompraAsync(idUsuario, compra, recorrente, valor: compra.ValorVigente);
+        await _api.ProcessarOutboxAsync();
+        (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).IdDespesaRecorrente.Should().Be(IdDespesaRecorrente.From(idRecorrente));
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, compra.Id.Value);
-        GerarDespesasDoMesResponse geracaoSeguinte = await _api.GerarDoMesComSucessoAsync(idUsuario, fatura.MesVencimento);
+        await _api.TratarDeNovoAsync<DespesaRecorrenteCadastradaEvent>();
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        geracaoSeguinte.Should().Be(new GerarDespesasDoMesResponse(Geradas: 0, Ligadas: 0, AConfirmar: 0, SemCompra: 1, JaExistentes: 0));
         (await _api.ObterTodosAsync(db => db.Despesas)).Select(d => d.Id).Should().BeEquivalentTo(idsDespesasAntes);
         DespesaAdiada gravada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         gravada.IdDespesaRecorrente.Should().BeNull();
@@ -52,14 +51,14 @@ public sealed class DesfazerLigacaoRecorrenteEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Delete_Quando_GeradaPelaRecorrente_Deve_RetornarConflitoEManterARecorrente(
+    public async Task Delete_Quando_PrevistaGravada_Deve_RetornarConflitoEManterARecorrente(
         CadastrarUsuarioRequest cadastro,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao)
+        MesReferencia mes)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+        DespesaSimples despesa = await _api.GravarPrevistaSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, despesa.Id.Value);
 
@@ -85,9 +84,9 @@ public sealed class DesfazerLigacaoRecorrenteEndpointTests : IAsyncLifetime
         MesReferencia mes)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        Guid idPrevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+        DespesaSimples prevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
 
-        using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, idPrevista);
+        using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, prevista.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -106,7 +105,7 @@ public sealed class DesfazerLigacaoRecorrenteEndpointTests : IAsyncLifetime
             compraOutroUsuario,
             recorrente,
             valor: compraOutroUsuario.ValorVigente);
-        await _api.GerarDoMesComSucessoAsync(idOutroUsuario, fatura.MesVencimento);
+        await _api.ProcessarOutboxAsync();
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, compraOutroUsuario.Id.Value);

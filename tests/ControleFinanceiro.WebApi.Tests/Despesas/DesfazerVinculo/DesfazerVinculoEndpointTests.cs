@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
@@ -35,11 +34,11 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
         ExtratoDeTeste extrato,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao)
+        MesReferencia mes)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
-        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+        DespesaSimples despesa = await _api.GravarPrevistaSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.VincularComSucessoAsync(idUsuario, despesa, transacao.Id);
 
@@ -61,15 +60,14 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
-        Guid idPrevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+        DespesaSimples prevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        using HttpResponseMessage respostaVinculo = await _api.VincularAsync(idUsuario, idPrevista, mes, transacao.Id);
-        respostaVinculo.StatusCode.Should().Be(HttpStatusCode.OK);
+        await _api.VincularComSucessoAsync(idUsuario, prevista, transacao.Id);
 
-        await _api.DesfazerVinculoComSucessoAsync(idUsuario, idPrevista, transacao.Id.Value);
+        await _api.DesfazerVinculoComSucessoAsync(idUsuario, prevista.Id.Value, transacao.Id.Value);
 
         DespesaSimples gravada = (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>())).Single();
-        gravada.Id.Value.Should().Be(idPrevista);
+        gravada.Id.Should().Be(prevista.Id);
         gravada.Pagamento.Status.Should().Be(StatusPagamento.Pendente);
         gravada.VinculosDesfeitos.Should().Equal((VinculoDesfeito)transacao.Id);
     }
@@ -84,10 +82,10 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
-        Guid idPrevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+        DespesaSimples prevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
 
-        using HttpResponseMessage resposta = await _api.DesfazerVinculoAsync(idUsuario, idPrevista, transacao.Id.Value);
+        using HttpResponseMessage resposta = await _api.DesfazerVinculoAsync(idUsuario, prevista.Id.Value, transacao.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -102,7 +100,7 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        DespesaSimples despesa = await _api.GerarSimplesBeneficiarioIdentificadoAsync(idUsuario, transacao, recorrente);
+        DespesaSimples despesa = await _api.GravarPrevistaBeneficiarioIdentificadoAsync(idUsuario, transacao, recorrente);
         VinculoAutomatico registro = await _api.VincularAutomaticamenteAsync(transacao, despesa, modelo);
 
         using HttpResponseMessage resposta = await _api.DesfazerVinculoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
@@ -171,11 +169,11 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
         ExtratoDeTeste extrato,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao)
+        MesReferencia mes)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
-        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+        DespesaSimples despesa = await _api.GravarPrevistaSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
 
         using HttpResponseMessage resposta = await _api.DesfazerVinculoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);

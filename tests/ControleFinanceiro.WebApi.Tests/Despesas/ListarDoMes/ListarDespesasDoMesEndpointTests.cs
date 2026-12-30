@@ -1,4 +1,3 @@
-using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
@@ -8,14 +7,12 @@ using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
-using ControleFinanceiro.WebApi.Tests.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -70,13 +67,13 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         };
         Guid idNoPix = await _api.CadastrarDespesaRecorrenteAsync(idUsuario, noPix);
         Guid idNoCredito = await _api.CadastrarDespesaRecorrenteAsync(idUsuario, noCredito);
-        await GerarAsync(idUsuario, mesReferencia);
-        await GerarAsync(idUsuario, outroMes);
+        await GravarPrevistasAsync(idNoPix, idNoCredito, mesReferencia);
+        await GravarPrevistasAsync(idNoPix, idNoCredito, outroMes);
         Guid idOutroUsuario = await _api.CadastrarUsuarioAsync(outroCadastro);
-        await _api.CadastrarDespesaRecorrenteAsync(
+        Guid idRecorrenteOutroUsuario = await _api.CadastrarDespesaRecorrenteAsync(
             idOutroUsuario,
             await ComItensDoUsuarioAsync(idOutroUsuario, beneficiarios, noPix));
-        await GerarAsync(idOutroUsuario, mesReferencia);
+        await _api.GravarPrevistaAsync(await _api.PreverSimplesAsync(idRecorrenteOutroUsuario, mesReferencia));
 
         using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
 
@@ -93,7 +90,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Get_Quando_MesNuncaGerado_Deve_TrazerAPrevistaSemGravar(
+    public async Task Get_Quando_SemDespesaGravada_Deve_TrazerAPrevistaSemGravar(
         MesReferencia mesReferencia,
         CadastrarUsuarioRequest cadastro,
         CadastrarLoteBeneficiariosRequest beneficiarios,
@@ -225,20 +222,19 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
 
     [Theory, ApiAutoData]
     public async Task Get_Quando_SimplesVinculada_Deve_TrazerOValorEfetivoEATransacao(
-        [Frozen] MesReferencia mesReferencia,
+        MesReferencia mes,
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
         CadastrarLoteBeneficiariosRequest beneficiarios,
-        CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao)
+        CadastrarDespesaRecorrenteRequest recorrente)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
-        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+        DespesaSimples prevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.VincularComSucessoAsync(idUsuario, despesa, transacao.Id);
+        await _api.VincularComSucessoAsync(idUsuario, prevista, transacao.Id);
 
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mes.Mes, mes.Ano);
 
         ListarDespesasDoMesResponse? corpo = await resposta.Content.ReadFromJsonAsync<ListarDespesasDoMesResponse>();
         ListarDespesasDoMesResponse.Despesa lida = corpo!.Despesas.Should().ContainSingle().Subject;
@@ -257,7 +253,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        DespesaSimples despesa = await _api.GerarSimplesBeneficiarioIdentificadoAsync(idUsuario, transacao, recorrente);
+        DespesaSimples despesa = await _api.GravarPrevistaBeneficiarioIdentificadoAsync(idUsuario, transacao, recorrente);
         VinculoAutomatico registro = await _api.VincularAutomaticamenteAsync(transacao, despesa, modelo);
 
         using HttpResponseMessage resposta = await ListarAsync(idUsuario, despesa.MesReferencia.Mes, despesa.MesReferencia.Ano);
@@ -475,12 +471,10 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
             Parcela: null);
     }
 
-    private async Task GerarAsync(Guid idUsuario, MesReferencia mesReferencia)
+    private async Task GravarPrevistasAsync(Guid idNoPix, Guid idNoCredito, MesReferencia mesReferencia)
     {
-        using HttpResponseMessage resposta = await _api.Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas/geracoes", UriKind.Relative),
-            new GerarDespesasDoMesRequest { Ano = mesReferencia.Ano, Mes = mesReferencia.Mes });
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        await _api.GravarPrevistaAsync(await _api.PreverSimplesAsync(idNoPix, mesReferencia));
+        await _api.GravarPrevistaAsync(await _api.PreverAdiadaAsync(idNoCredito, mesReferencia));
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario, int mes, int ano) =>

@@ -1,10 +1,10 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.GerarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
@@ -97,7 +97,7 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         ExtratoDeTeste destino,
         CadastrarLoteBeneficiariosRequest beneficiarios,
         CadastrarDespesaRecorrenteRequest recorrente,
-        GerarDespesasDoMesRequest geracao)
+        MesReferencia mes)
     {
         LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
         Extrato extratoOrigem = origem.ComSaida(saida);
@@ -105,7 +105,7 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoOrigem);
         await _api.SincronizarEProcessarAsync(idUsuario);
-        DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
+        DespesaSimples despesa = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Transacao transacaoSaida = await _api.ObterTransacaoAsync(idUsuario, saida);
         await _api.VincularComSucessoAsync(idUsuario, despesa, transacaoSaida.Id);
 
