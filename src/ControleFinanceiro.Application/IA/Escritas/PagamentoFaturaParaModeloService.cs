@@ -109,7 +109,7 @@ public sealed class PagamentoFaturaParaModeloService
 
         MesReferencia mesVencimento = mesValido.Value;
         CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
-        IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarDoMesAsync(mesVencimento, cancellationToken);
+        IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarGravadasDoMesAsync(mesVencimento, cancellationToken);
         IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesas.ListarPeloPagamentoAsync(saida.Value.Id, cancellationToken);
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
         EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);

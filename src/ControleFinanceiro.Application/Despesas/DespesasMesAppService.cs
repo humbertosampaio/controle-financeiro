@@ -39,7 +39,7 @@ public sealed class DespesasMesAppService
     {
         IReadOnlyList<DespesaRecorrente> recorrentes = await _despesaRecorrenteRepository.ListarAsync(ct);
         CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
-        IReadOnlyList<Despesa> gravadasMes = await _despesaRepository.ListarDoMesAsync(mesReferencia, ct);
+        IReadOnlyList<Despesa> gravadasMes = await _despesaRepository.ListarGravadasDoMesAsync(mesReferencia, ct);
         IReadOnlyList<ImportacaoFatura> importacoesFaturaMes = await _importacaoFaturaRepository.ListarEmAsync(mesReferencia, ct);
 
         return ProjecaoDespesasRecorrentesService.ProjetarMes(

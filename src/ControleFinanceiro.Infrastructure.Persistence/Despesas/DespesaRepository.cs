@@ -15,7 +15,7 @@ internal sealed class DespesaRepository : IDespesaRepository
         _dbSet = dbContext.Despesas;
     }
 
-    public async Task<IReadOnlyList<Despesa>> ListarDoMesAsync(MesReferencia mesReferencia, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Despesa>> ListarGravadasDoMesAsync(MesReferencia mesReferencia, CancellationToken cancellationToken)
     {
         return await _dbSet
             .Where(d => (d is DespesaInteira && ((DespesaInteira)d).Pagamento.MesReferencia == mesReferencia)
