@@ -75,7 +75,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    O `pg_dump` e o `psql` rodam pelo `sh` do container, que lê a senha do `POSTGRES_PASSWORD` dele: sem ela, o `pg_dump` cria o arquivo vazio e falha. A crase deixa o PowerShell passar a variável sem expandi-la, e o comando não leva aspas internas, que o PowerShell perde ao repassar os argumentos ao `docker`.
 
-3. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). Antes de rodar, confira o mês de início de cada recorrente no crédito e corrija o que estiver errado pelo `PATCH /api/usuarios/{idUsuario}/despesas-recorrentes/{id}`: o worker liga as compras a partir dele. O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
+3. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). Antes de rodar, confira o mês de início e o valor de cada recorrente no crédito e corrija o que estiver errado pelo `PATCH /api/usuarios/{idUsuario}/despesas-recorrentes/{id}`: o worker liga as compras a partir do início, e só as que estão dentro da margem em torno do valor. O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
 
    ```powershell
    $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
