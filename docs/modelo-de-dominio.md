@@ -679,6 +679,7 @@ Um repositório por agregado, que enxerga só os dados do usuário atual. As con
 | `IDespesaRecorrenteRepository` | `DespesaRecorrente` |
 | `IDespesaRepository` | `Despesa` |
 | `ITransferenciaPropriaRepository` | `TransferenciaPropria` |
+| `IPagamentoFaturaRepository` | `PagamentoFatura`, pela `PagamentosFaturas`; o único que remove |
 | `IEmpresaRepository` | `Empresa`, pela `EmpresasUsuario`, na ordem do cadastro |
 
 ## Value objects
