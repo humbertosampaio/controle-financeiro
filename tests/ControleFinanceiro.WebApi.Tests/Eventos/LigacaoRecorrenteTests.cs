@@ -89,9 +89,7 @@ public sealed class LigacaoRecorrenteTests : IAsyncLifetime
 
     private async Task AlterarAsync(Guid idUsuario, Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
     {
-        using HttpResponseMessage resposta = await _api.Client.PatchAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes/{idRecorrente}", UriKind.Relative),
-            requisicao);
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(idUsuario, idRecorrente, requisicao);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 

@@ -10,7 +10,6 @@ using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.AlterarRecorrente;
 
@@ -44,7 +43,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         Guid idOutraRecorrente = await CadastrarNoPixAsync(idUsuario, idBeneficiario, outraRecorrente);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idRecorrente, requisicao with { IdCategoria = idCategoria });
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(idUsuario, idRecorrente, requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await ConferirAsync(idRecorrente, requisicao.MargemValor, idCategoria, requisicao.Inicio);
@@ -62,7 +61,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         Guid idBeneficiario = (await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios))[0];
         Guid idRecorrente = await CadastrarNoPixAsync(idUsuario, idBeneficiario, recorrente);
 
-        using HttpResponseMessage resposta = await AlterarAsync(
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
             idUsuario,
             idRecorrente,
             requisicao with { Inicio = null });
@@ -82,7 +81,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         Guid idBeneficiario = (await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios))[0];
         Guid idRecorrente = await CadastrarNoPixAsync(idUsuario, idBeneficiario, recorrente);
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idRecorrente, requisicao with { MargemValor = null });
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(idUsuario, idRecorrente, requisicao with { MargemValor = null });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await ConferirAsync(idRecorrente, recorrente.MargemValor, await _api.ObterIdCategoriaOutrosAsync(idUsuario), requisicao.Inicio);
@@ -103,7 +102,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         Guid idBeneficiario = (await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios))[0];
         Guid idRecorrente = await CadastrarNoPixAsync(idUsuario, idBeneficiario, recorrente);
 
-        using HttpResponseMessage resposta = await AlterarAsync(
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
             idUsuario,
             idRecorrente,
             requisicao with { IdCategoria = idCategoriaOutroUsuario });
@@ -130,7 +129,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         await _api.GravarPrevistaAsync(await _api.PreverSimplesAsync(idRecorrente, mesGravado));
         MesReferencia mesSeguinte = mesGravado.Posterior();
 
-        using HttpResponseMessage resposta = await AlterarAsync(
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
             idUsuario,
             idRecorrente,
             requisicao with
@@ -157,7 +156,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         Guid idRecorrenteOutroUsuario = await CadastrarNoPixAsync(idOutroUsuario, idBeneficiario, recorrenteOutroUsuario);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idRecorrenteOutroUsuario, requisicao);
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(idUsuario, idRecorrenteOutroUsuario, requisicao);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         await ConferirAsync(
@@ -170,7 +169,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AlterarDespesaRecorrenteRequest requisicao)
     {
-        using HttpResponseMessage resposta = await AlterarAsync(
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
             Guid.Empty,
             Guid.Empty,
             requisicao with { MargemValor = 100.01m, IdCategoria = Guid.Empty, Inicio = new InicioRecorrenteDto { Ano = 1969, Mes = 13 } });
@@ -194,16 +193,6 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
                 FormaPagamento = FormaPagamento.Pix,
                 IdCartao = null,
             });
-    }
-
-    private Task<HttpResponseMessage> AlterarAsync(
-        Guid idUsuario,
-        Guid idDespesaRecorrente,
-        AlterarDespesaRecorrenteRequest requisicao)
-    {
-        return _api.Client.PatchAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes/{idDespesaRecorrente}", UriKind.Relative),
-            requisicao);
     }
 
     private async Task ConferirAsync(Guid idDespesaRecorrente, decimal? margemValor, Guid idCategoria, InicioRecorrenteDto? inicio)
