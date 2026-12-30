@@ -179,6 +179,18 @@ public sealed class CenarioLigacaoRecorrente
             .Value;
     }
 
+    /// <summary>As despesas do mês em que vence a fatura do cenário, já importada.</summary>
+    public DespesasMes Projetar(IReadOnlyCollection<DespesaRecorrente> recorrentes, params DespesaAdiada[] gravadasMes)
+    {
+        return ProjecaoDespesasRecorrentesService.ProjetarMes(
+            _cartao.IdUsuario,
+            recorrentes,
+            _cartao.MontarCartoesUsuario(_outrosCartoes),
+            gravadasMes,
+            [_importacao],
+            _vencimento.Mes);
+    }
+
     /// <summary>Liga as compras de todas as faturas importadas no cenário.</summary>
     public IReadOnlyList<DespesaAdiada> Ligar(IReadOnlyCollection<DespesaRecorrente> recorrentes, params DespesaAdiada[] adiadas)
     {

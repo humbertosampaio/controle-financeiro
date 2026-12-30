@@ -41,15 +41,12 @@ public static class GeracaoDespesasDoMesService
         if (despesasDoMes.OfType<DespesaInteira>().Any(d => d.MesReferencia != mesReferencia))
             throw new ArgumentException("A lista traz uma despesa de outro mês.", nameof(despesasDoMes));
 
-        HashSet<IdDespesaRecorrente> idsRecorrentesComDespesa = despesasDoMes
-            .Select(d => d.IdDespesaRecorrente)
-            .OfType<IdDespesaRecorrente>()
-            .ToHashSet();
-
-        ILookup<bool, DespesaRecorrente> recorrentesPorTerDespesa = recorrentes
+        IReadOnlyList<DespesaRecorrente> recorrentesSemDespesa = ProjecaoDespesasRecorrentesService.ListarVigentesSemDespesa(recorrentes, despesasDoMes, mesReferencia);
+        DespesaRecorrente[] jaComDespesa = recorrentes
             .Where(recorrente => recorrente.EstaVigenteEm(mesReferencia))
-            .ToLookup(recorrente => idsRecorrentesComDespesa.Contains(recorrente.Id));
-        ILookup<bool, DespesaRecorrente> semDespesaPorFaturaImportada = recorrentesPorTerDespesa[false]
+            .Except(recorrentesSemDespesa)
+            .ToArray();
+        ILookup<bool, DespesaRecorrente> semDespesaPorFaturaImportada = recorrentesSemDespesa
             .ToLookup(recorrente => LigacaoRecorrenteService.TemFaturaImportada(recorrente, cartoesDoUsuario, importacoesFaturaMes, mesReferencia));
 
         Despesa[] geradas = semDespesaPorFaturaImportada[false]
@@ -57,7 +54,7 @@ public static class GeracaoDespesasDoMesService
             .ToArray();
 
         return LigarCompras(
-            jaComDespesa: recorrentesPorTerDespesa[true].ToArray(),
+            jaComDespesa,
             geradas,
             semDespesaPorFaturaImportada[true].ToArray(),
             cartoesDoUsuario,

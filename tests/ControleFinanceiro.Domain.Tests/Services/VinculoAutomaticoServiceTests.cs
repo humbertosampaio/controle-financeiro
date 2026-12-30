@@ -31,6 +31,17 @@ public sealed class VinculoAutomaticoServiceTests
     }
 
     [Theory, VinculoAutomaticoAutoData]
+    public void Vincular_Quando_PendenteEOutraInstanciaDaMesmaPrevista_Deve_Vincular(DespesaSimples despesa, CenarioVinculoAutomatico cenario)
+    {
+        DespesaSimples outraInstancia = despesa.PrevistaDeNovo();
+
+        UnitResult<Erro> result = Vincular(cenario, despesa, saidasLivresMes: [cenario.Saida], despesasPendentesMes: [outraInstancia]);
+
+        result.Should().Succeed();
+        despesa.Pagamento.IdTransacao.Should().Be(cenario.Saida.Id);
+    }
+
+    [Theory, VinculoAutomaticoAutoData]
     public void Vincular_Quando_AdiadaECompraDoCartao_Deve_CobrarERegistrar(
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,

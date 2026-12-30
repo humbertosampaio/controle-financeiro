@@ -44,7 +44,8 @@ public static class LigacaoRecorrenteService
         foreach (MesReferencia mes in importacoesFaturas.ListarMesesVencimento())
         {
             DespesaAdiada[] adiadasDoMes = adiadasPorMes[mes].ToArray();
-            DespesaRecorrente[] recorrentesSemDespesa = ListarRecorrentesSemDespesaNoMes(recorrentes, adiadasDoMes, mes)
+            DespesaRecorrente[] recorrentesSemDespesa = ProjecaoDespesasRecorrentesService
+                .ListarVigentesSemDespesa(recorrentes, adiadasDoMes, mes)
                 .Where(recorrente => TemFaturaImportada(recorrente, cartoesUsuario, importacoesFaturas, mes))
                 .ToArray();
 
@@ -73,7 +74,7 @@ public static class LigacaoRecorrenteService
     /// Se alguma compra da fatura do mês pode ser a da recorrente, mesmo fora da margem de valor dela. Depois da ligação, a compra
     /// que foi ligada a outra recorrente não conta.
     /// </summary>
-    /// <param name="recorrente">Uma recorrente no crédito sem despesa no mês.</param>
+    /// <param name="recorrente">Uma recorrente no crédito que nenhuma compra cobrou no mês.</param>
     /// <exception cref="ArgumentException">Quando a recorrente não é no crédito ou o cartão dela não está na lista.</exception>
     internal static bool PossuiCompraCandidata(
         DespesaRecorrente recorrente,
@@ -111,23 +112,6 @@ public static class LigacaoRecorrenteService
             compra.LigarRecorrente(recorrente.Id, recorrente.IdCategoria);
 
         return paresSemDuvida.Select(par => par.Segundo).ToArray();
-    }
-
-    /// <summary>As recorrentes vigentes no mês que não têm despesa nele. Lê as recorrentes e as despesas, por isso mora aqui.</summary>
-    private static DespesaRecorrente[] ListarRecorrentesSemDespesaNoMes(
-        IReadOnlyCollection<DespesaRecorrente> recorrentes,
-        DespesaAdiada[] adiadasDoMes,
-        MesReferencia mesReferencia)
-    {
-        HashSet<IdDespesaRecorrente> idsComDespesa = adiadasDoMes
-            .Select(despesa => despesa.IdDespesaRecorrente)
-            .OfType<IdDespesaRecorrente>()
-            .ToHashSet();
-
-        return recorrentes
-            .Where(recorrente => recorrente.EstaVigenteEm(mesReferencia))
-            .Where(recorrente => !idsComDespesa.Contains(recorrente.Id))
-            .ToArray();
     }
 
     /// <summary>
