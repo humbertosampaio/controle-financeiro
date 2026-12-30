@@ -78,6 +78,7 @@ node scripts/harness/testes-integracao.test.mjs
 node scripts/harness/claude-md-aplicaveis.test.mjs
 node scripts/harness/espelho-endpoints.test.mjs
 node scripts/harness/instrucoes.test.mjs
+node scripts/fechamento-mes/conciliar-mes.test.mjs
 sh .githooks/scan-staged.sh --branch origin/main
 ```
 

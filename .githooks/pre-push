@@ -2,8 +2,8 @@
 # Na ordem, parando no primeiro que falhar: os checks baratos vêm antes dos caros.
 #   1. nada vai direto para a main (tudo entra por PR)
 #   2. nome da branch no padrão <tipo>/<issue>-<slug> (ou dependabot/..., para ajustar um PR dele)
-#   3. o guardrail e os scripts do harness continuam íntegros, cada endpoint tem o teste espelhado e as
-#      instruções cabem no teto
+#   3. o guardrail, os scripts do harness e o do fechamento do mês continuam íntegros, cada endpoint tem o
+#      teste espelhado e as instruções cabem no teto
 #   4. build e testes de unidade
 #   5. testes de integração dos endpoints afetados pelo push e do servidor MCP, se afetado, em paralelo
 #      (precisam do Docker)
@@ -80,6 +80,9 @@ node "$raiz/scripts/harness/espelho-endpoints.test.mjs" >"$log" 2>&1 ||
 # estourá-lo juntas na main, e o CI confere de novo.
 node "$raiz/scripts/harness/instrucoes.test.mjs" >"$log" 2>&1 ||
   falhou "As instruções passaram do teto ou citam algo que não existe: rode node scripts/harness/instrucoes.test.mjs"
+
+node "$raiz/scripts/fechamento-mes/conciliar-mes.test.mjs" >"$log" 2>&1 ||
+  falhou "Os testes do script do fechamento do mês falharam: rode node scripts/fechamento-mes/conciliar-mes.test.mjs"
 
 dotnet build "$raiz/ControleFinanceiro.slnx" --nologo -v q >"$log" 2>&1 ||
   falhou "O build falhou: rode dotnet build ControleFinanceiro.slnx"

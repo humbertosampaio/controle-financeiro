@@ -90,6 +90,9 @@ jobs:
       - name: Tamanho e referências das instruções
         run: node --test scripts/harness/instrucoes.test.mjs
 
+      - name: Testes do script do fechamento do mês
+        run: node --test scripts/fechamento-mes/conciliar-mes.test.mjs
+
       - name: Varredura de dados financeiros e secrets
         if: github.event_name == 'pull_request'
         run: sh .githooks/scan-staged.sh --branch "origin/${{ github.base_ref }}"
