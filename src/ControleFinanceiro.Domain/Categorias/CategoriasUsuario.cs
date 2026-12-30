@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using System.Collections;
 using AtribuicaoAlias = (ControleFinanceiro.Domain.Categorias.CategoriaDespesa Destino, ControleFinanceiro.Domain.Shared.ValueObjects.Alias Alias);
@@ -61,6 +62,36 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
     /// <summary>A categoria com o id; vazio quando ela não é do usuário.</summary>
     public Maybe<CategoriaDespesa> Obter(IdCategoriaDespesa idCategoria) =>
         _categorias.TryFirst(c => c.Id == idCategoria);
+
+    /// <summary>
+    /// As categorias do banco de um extrato ou de uma fatura que ainda não são alias de nenhuma categoria: o que o usuário
+    /// precisa resolver antes de importar. Vale para todo lançamento, inclusive a entrada e o estorno, que abate o gasto da
+    /// categoria no balanço.
+    /// </summary>
+    /// <param name="lancamentos">Os lançamentos, na ordem da fonte.</param>
+    /// <returns>
+    /// Um alias por forma normalizada, com o texto original da primeira vez que ela aparece, na ordem dos lançamentos. O
+    /// lançamento sem categoria do banco fica de fora, assim como o texto que fica vazio depois de normalizado.
+    /// </returns>
+    public IReadOnlyList<Alias> ListarAliasesPendentes(IEnumerable<Lancamento> lancamentos)
+    {
+        return lancamentos
+            .Select(l => l.AliasCategoriaBanco)
+            .OfType<Alias>()
+            .Distinct()
+            .Where(alias => !_categorias.Exists(c => c.PossuiAlias(alias)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Falha quando o <see cref="ListarAliasesPendentes"/> traz algum texto: nenhum lançamento é importado.
+    /// </summary>
+    public UnitResult<Erro> ConferirCategoriasBanco(IEnumerable<Lancamento> lancamentos)
+    {
+        return ListarAliasesPendentes(lancamentos).Count == 0
+            ? UnitResult.Success<Erro>()
+            : ErroCategoriasBancoNaoResolvidas.Instancia;
+    }
 
     /// <summary>
     /// Aplica o lote inteiro ou nada: cria as categorias novas, que entram na coleção, e adiciona os aliases, às novas e às

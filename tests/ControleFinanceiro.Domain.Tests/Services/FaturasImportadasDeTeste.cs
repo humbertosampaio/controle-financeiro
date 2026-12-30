@@ -77,8 +77,8 @@ public class FaturasImportadasDeTeste
 
     private IEnumerable<CategoriaNova> NovasCategorias(IReadOnlyCollection<LancamentoCartao> compras)
     {
-        return AliasesCategoriaPendentesService
-            .Listar(IdUsuario, Categorias, compras)
+        return Categorias
+            .ListarAliasesPendentes(compras)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
     }
 }

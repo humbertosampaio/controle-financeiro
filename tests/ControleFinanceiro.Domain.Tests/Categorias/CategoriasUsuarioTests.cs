@@ -1,7 +1,9 @@
+using AutoFixture;
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -361,5 +363,152 @@ public sealed class CategoriasUsuarioTests
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("categoria")
             .WithMessage("A categoria não está entre as categorias do usuário.*");
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_SemCategorias_Deve_DevolverTodosOsTextos(
+        IdUsuario idUsuario,
+        LancamentoConta primeiro,
+        LancamentoConta segundo)
+    {
+        CategoriasUsuario sut = new(idUsuario, categorias: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([primeiro, segundo]);
+
+        result.Select(a => a.TextoOriginal).Should().Equal(primeiro.CategoriaBanco, segundo.CategoriaBanco);
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_AliasEmOutraCaixaComAcentoOuEspacosRepetidos_Deve_OmitirOTexto(
+        LancamentoConta lancamento,
+        Fixture fixture)
+    {
+        fixture.Inject((Alias)"Supermercado São João");
+        CategoriaDespesa categoria = fixture.Create<CategoriaDespesa>();
+        CategoriasUsuario sut = categoria.MontarCategoriasUsuario();
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([ComCategoria(lancamento, "SUPERMERCADO  sao joao")]);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_GrafiasDiferentesDoMesmoTexto_Deve_DevolverUmComOOriginalDaPrimeira(
+        IdUsuario idUsuario,
+        LancamentoConta lancamento)
+    {
+        LancamentoConta[] lancamentos = [ComCategoria(lancamento, "Restaurante São João"), ComCategoria(lancamento, "RESTAURANTE  SAO JOAO")];
+        CategoriasUsuario sut = new(idUsuario, categorias: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes(lancamentos);
+
+        result.Should().ContainSingle().Which.TextoOriginal.Should().Be("Restaurante São João");
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_VariosTextos_Deve_ManterAOrdemDaPrimeiraOcorrencia(
+        IdUsuario idUsuario,
+        LancamentoConta lancamento,
+        string primeira,
+        string segunda,
+        string terceira)
+    {
+        LancamentoConta[] lancamentos =
+        [
+            ComCategoria(lancamento, primeira),
+            ComCategoria(lancamento, segunda),
+            ComCategoria(lancamento, primeira),
+            ComCategoria(lancamento, terceira),
+        ];
+        CategoriasUsuario sut = new(idUsuario, categorias: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes(lancamentos);
+
+        result.Select(a => a.TextoOriginal).Should().Equal(primeira, segunda, terceira);
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_CategoriaBancoNula_Deve_Ignorar(IdUsuario idUsuario, LancamentoConta lancamento)
+    {
+        CategoriasUsuario sut = new(idUsuario, categorias: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([ComCategoria(lancamento, categoriaBanco: null)]);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_TextoNaoViraAlias_Deve_Ignorar(IdUsuario idUsuario, LancamentoConta lancamento)
+    {
+        CategoriasUsuario sut = new(idUsuario, categorias: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([ComCategoria(lancamento, "́́")]);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarAliasesPendentes_Quando_LancamentoDeEntrada_Deve_DevolverACategoria(
+        IdUsuario idUsuario,
+        LancamentoConta lancamento,
+        ReaisPositivo valorEntrada)
+    {
+        LancamentoConta estorno = ComValor(lancamento, valorEntrada);
+        CategoriasUsuario sut = new(idUsuario, categorias: []);
+
+        IReadOnlyList<Alias> result = sut.ListarAliasesPendentes([estorno]);
+
+        result.Should().ContainSingle().Which.TextoOriginal.Should().Be(lancamento.CategoriaBanco);
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirCategoriasBanco_Quando_TodosOsTextosSaoAlias_Deve_RetornarSucesso(
+        [Frozen] Alias alias,
+        CategoriaDespesa categoria,
+        LancamentoConta lancamento)
+    {
+        CategoriasUsuario sut = categoria.MontarCategoriasUsuario();
+
+        UnitResult<Erro> result = sut.ConferirCategoriasBanco([ComCategoria(lancamento, alias.TextoOriginal), ComCategoria(lancamento, categoriaBanco: null)]);
+
+        result.Should().Succeed();
+    }
+
+    [Theory, DomainAutoData]
+    public void ConferirCategoriasBanco_Quando_TextoSemAlias_Deve_RetornarCategoriasBancoNaoResolvidas(
+        [Frozen] Alias alias,
+        CategoriaDespesa categoria,
+        LancamentoConta lancamento,
+        string semAlias)
+    {
+        CategoriasUsuario sut = categoria.MontarCategoriasUsuario();
+
+        UnitResult<Erro> result = sut.ConferirCategoriasBanco([ComCategoria(lancamento, alias.TextoOriginal), ComCategoria(lancamento, semAlias)]);
+
+        result.Should().Fail().Which.Should().Be(ErroCategoriasBancoNaoResolvidas.Instancia);
+    }
+
+    private static LancamentoConta ComCategoria(LancamentoConta lancamento, string? categoriaBanco)
+    {
+        return LancamentoConta.Criar(
+            lancamento.Data,
+            lancamento.Hora,
+            lancamento.Valor,
+            lancamento.Descricao,
+            lancamento.Contraparte,
+            categoriaBanco,
+            lancamento.Identidade);
+    }
+
+    private static LancamentoConta ComValor(LancamentoConta lancamento, Reais valor)
+    {
+        return LancamentoConta.Criar(
+            lancamento.Data,
+            lancamento.Hora,
+            valor,
+            lancamento.Descricao,
+            lancamento.Contraparte,
+            lancamento.CategoriaBanco,
+            lancamento.Identidade);
     }
 }

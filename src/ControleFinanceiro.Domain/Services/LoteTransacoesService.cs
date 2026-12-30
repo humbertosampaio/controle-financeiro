@@ -16,16 +16,17 @@ internal static class LoteTransacoesService
     /// texto de beneficiário sem alias não impede o lote: a transação entra e espera o alias.
     /// </summary>
     /// <param name="donoOrigem">O dono da conta ou do cartão dos lançamentos.</param>
-    /// <exception cref="ArgumentException">Quando a lista traz uma categoria de outro usuário.</exception>
+    /// <exception cref="ArgumentException">Quando as categorias são de outro usuário.</exception>
     internal static UnitResult<Erro> Conferir(
         IdUsuario idUsuario,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         IdUsuario donoOrigem,
         IReadOnlyList<Lancamento> lancamentos)
     {
         if (donoOrigem != idUsuario)
             return ErroOrigemNaoPertenceAoUsuario.Instancia;
 
-        return AliasesCategoriaPendentesService.Conferir(idUsuario, categoriasDoUsuario, lancamentos);
+        categoriasUsuario.ConferirDono(idUsuario, nameof(categoriasUsuario));
+        return categoriasUsuario.ConferirCategoriasBanco(lancamentos);
     }
 }

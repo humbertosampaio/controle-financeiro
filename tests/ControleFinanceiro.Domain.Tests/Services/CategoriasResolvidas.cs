@@ -1,5 +1,4 @@
 using ControleFinanceiro.Domain.Categorias;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -16,8 +15,8 @@ internal static class CategoriasResolvidas
     public static CategoriasUsuario Dos(IdUsuario idUsuario, IEnumerable<Lancamento> lancamentos)
     {
         CategoriasUsuario categorias = new(idUsuario, categorias: []);
-        IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentesService
-            .Listar(idUsuario, categorias, lancamentos)
+        IEnumerable<CategoriaNova> novas = categorias
+            .ListarAliasesPendentes(lancamentos)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
 
         _ = categorias.Resolver(novas).Value;

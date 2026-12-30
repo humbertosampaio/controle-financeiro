@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
@@ -48,7 +49,7 @@ public sealed class TransacoesDeTeste
     {
         LancamentoConta lancamento = linha.NaConta();
         ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, _periodo, lidas: 1, _importadaEm);
-        return LoteTransacoesContaFactory.Criar(_idUsuario, categoriasDoUsuario: [], _conta, importacao, [lancamento]).Value.Single();
+        return LoteTransacoesContaFactory.Criar(_idUsuario, new CategoriasUsuario(_idUsuario, categorias: []), _conta, importacao, [lancamento]).Value.Single();
     }
 
     /// <summary>
@@ -65,6 +66,6 @@ public sealed class TransacoesDeTeste
         ImportacaoFatura importacao = ImportacaoFactory
             .Registrar(cartao, cartoesUsuario: cartao.MontarCartoesUsuario(), importacoesFaturaMes: [], _periodo, _vencimentoFatura, lidas: 1, pagamentosAnteriores: [], _importadaEm)
             .Value;
-        return LoteTransacoesCartaoFactory.Criar(_idUsuario, categoriasDoUsuario: [], cartao, importacao, [lancamento]).Value.Single();
+        return LoteTransacoesCartaoFactory.Criar(_idUsuario, new CategoriasUsuario(_idUsuario, categorias: []), cartao, importacao, [lancamento]).Value.Single();
     }
 }
