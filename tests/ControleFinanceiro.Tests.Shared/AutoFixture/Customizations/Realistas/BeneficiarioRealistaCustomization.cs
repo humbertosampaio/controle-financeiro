@@ -1,6 +1,5 @@
 using Bogus.DataSets;
 using ControleFinanceiro.Domain.Beneficiarios;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 
@@ -27,7 +26,7 @@ public sealed class BeneficiarioRealistaCustomization : ICustomization
             string nome = _nomes.FullName();
             BeneficiarioNovo novo = new((TextoObrigatorio)nome, (Alias)nome.ToUpperInvariant());
 
-            return BeneficiarioFactory.Resolver(idUsuario, beneficiariosDoUsuario: [], [novo]).Value[0];
+            return new BeneficiariosUsuario(idUsuario, beneficiarios: []).Resolver([novo]).Value[0];
         });
     }
 }

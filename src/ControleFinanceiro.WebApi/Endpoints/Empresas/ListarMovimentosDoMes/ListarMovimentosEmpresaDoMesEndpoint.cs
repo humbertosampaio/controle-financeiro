@@ -50,7 +50,7 @@ public sealed class ListarMovimentosEmpresaDoMesEndpoint
 
         ListarMovimentosEmpresaDoMesResponse.Movimento[] movimentosResponse = MovimentosEmpresaService
             .Listar(empresasUsuario, transacoesConta, despesasPagas, transferencias)
-            .Select(m => (Empresa: empresasUsuario.Obter(m.IdEmpresa).Value, m.Tipo, Transacao: transacoesPorId[m.IdTransacao]))
+            .Select(m => (Empresa: empresasUsuario[m.IdEmpresa], m.Tipo, Transacao: transacoesPorId[m.IdTransacao]))
             .OrderBy(m => m.Transacao.Data)
             .ThenBy(m => m.Transacao.Id)
             .Select(m => new ListarMovimentosEmpresaDoMesResponse.Movimento(

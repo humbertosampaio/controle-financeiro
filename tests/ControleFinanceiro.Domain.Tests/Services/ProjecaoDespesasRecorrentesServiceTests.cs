@@ -311,7 +311,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     {
         Action act = () => ProjetarSemCartao([recorrente], mes);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("idCartao");
     }
 
     [Theory, DomainAutoData]

@@ -35,7 +35,7 @@ public sealed class DespesaParceladaFactoryTests
     [Theory, CompraAutoData]
     public void CriarDaFatura_Quando_CompraSemDespesa_Deve_CriarADespesaDoCartao([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, [compra]);
+        BeneficiariosUsuario beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, [compra]);
         CategoriasUsuario categorias = CategoriasResolvidas.Dos(idUsuario, [compra]);
 
         IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
@@ -155,7 +155,7 @@ public sealed class DespesaParceladaFactoryTests
     public void CriarDaFatura_Quando_OutroTextoDoMesmoBeneficiario_Deve_NaoCriar([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
         DespesaParcelada existente = CriarDaFatura(idUsuario, cartao, parceladas: [], compra).Single();
-        BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, _beneficiarios.Single(), OutroTextoCompra);
+        AtribuirOutroTexto(_beneficiarios.Single());
 
         IReadOnlyList<DespesaParcelada> result = CriarDaFatura(
             idUsuario,
@@ -184,7 +184,7 @@ public sealed class DespesaParceladaFactoryTests
     public void CriarDaFatura_Quando_GemeasDeTextosDoMesmoBeneficiario_Deve_CriarUmaPorCompra([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
         _beneficiarios.AddRange(BeneficiariosResolvidos.Dos(idUsuario, [compra]));
-        BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, _beneficiarios.Single(), OutroTextoCompra);
+        AtribuirOutroTexto(_beneficiarios.Single());
 
         IReadOnlyList<DespesaParcelada> result = CriarDaFatura(
             idUsuario,
@@ -293,7 +293,7 @@ public sealed class DespesaParceladaFactoryTests
         LancamentoCartao compra)
     {
         _beneficiarios.AddRange(BeneficiariosResolvidos.Dos(idUsuario, [compra]));
-        BeneficiariosResolvidos.AtribuirAlias(_beneficiarios, _beneficiarios.Single(), OutroTextoCompra);
+        AtribuirOutroTexto(_beneficiarios.Single());
         LancamentoCartao gemeaComDespesa = Compra(compra.Identidade, descricao: OutroTextoCompra);
         DespesaParcelada existente = CriarDaFatura(idUsuario, cartao, parceladas: [], gemeaComDespesa).Single();
 
@@ -353,7 +353,7 @@ public sealed class DespesaParceladaFactoryTests
             cartao.FaturaCom(_vencimento, compra),
             parceladasDoUsuario: []);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosUsuario");
     }
 
     [Theory, CompraAutoData]
@@ -389,7 +389,7 @@ public sealed class DespesaParceladaFactoryTests
     {
         IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
-            beneficiariosDoUsuario: [],
+            new BeneficiariosUsuario(idUsuario, beneficiarios: []),
             CategoriasResolvidas.Dos(idUsuario, [compra]),
             cartao,
             cartao.FaturaCom(_vencimento, compra),
@@ -412,6 +412,10 @@ public sealed class DespesaParceladaFactoryTests
         result.Should().ContainSingle().Which.IdCategoria.Should().BeNull();
     }
 
+    /// <summary>Dá ao único beneficiário do teste o <see cref="OutroTextoCompra"/> como mais um alias.</summary>
+    private static void AtribuirOutroTexto(Beneficiario beneficiario) =>
+        BeneficiariosResolvidos.AtribuirAlias(beneficiario.MontarBeneficiariosUsuario(), beneficiario, OutroTextoCompra);
+
     /// <summary>A fatura com os lançamentos, cujos textos ainda sem beneficiário ganham um.</summary>
     private IReadOnlyList<DespesaParcelada> CriarDaFatura(
         IdUsuario idUsuario,
@@ -419,11 +423,12 @@ public sealed class DespesaParceladaFactoryTests
         IReadOnlyCollection<DespesaParcelada> parceladas,
         params LancamentoCartao[] lancamentos)
     {
-        _beneficiarios.AddRange(BeneficiariosResolvidos.Novos(idUsuario, _beneficiarios, lancamentos));
+        BeneficiariosUsuario beneficiarios = new(idUsuario, _beneficiarios);
+        _beneficiarios.AddRange(BeneficiariosResolvidos.Resolver(beneficiarios, lancamentos));
 
         return DespesaParceladaFactory.CriarDaFatura(
             idUsuario,
-            _beneficiarios,
+            beneficiarios,
             CategoriasResolvidas.Dos(idUsuario, lancamentos),
             cartao,
             cartao.FaturaCom(_vencimento, lancamentos),
@@ -620,7 +625,7 @@ public sealed class DespesaParceladaFactoryTests
             faturas.Importacoes,
             saidas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoes");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("idCartao");
     }
 
     [Theory, CompraFaturasImportadasAutoData]

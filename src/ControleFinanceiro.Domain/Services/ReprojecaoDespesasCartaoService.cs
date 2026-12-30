@@ -40,10 +40,7 @@ public static class ReprojecaoDespesasCartaoService
         adiadas.ConferirDono(idUsuario, nameof(adiadas));
         recorrentes.ConferirDono(idUsuario, nameof(recorrentes));
 
-        Cartao cartao = cartoesUsuario
-            .Obter(idCartao)
-            .GetValueOrThrow(new ArgumentException("O cartão não está na lista.", nameof(cartoesUsuario)));
-
+        Cartao cartao = cartoesUsuario[idCartao];
         HashSet<MesReferencia> mesesFaturaImportada = ObterMesesFaturaImportada(cartao, cartoesUsuario, importacoesFaturas);
         CicloFatura ciclo = cartao.CicloFatura;
 

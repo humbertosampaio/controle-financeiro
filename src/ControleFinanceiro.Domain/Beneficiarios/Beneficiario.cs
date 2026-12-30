@@ -34,8 +34,8 @@ public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsu
     }
 
     /// <remarks>
-    /// Interno pois um alias aponta para um beneficiário só em cada usuário, e só a
-    /// <see cref="Services.BeneficiarioFactory"/>, que recebe os beneficiários do usuário, confere isso.
+    /// Interno pois um alias aponta para um beneficiário só em cada usuário, e só a <see cref="BeneficiariosUsuario"/>,
+    /// que reúne os beneficiários do usuário, confere isso.
     /// </remarks>
     internal static Beneficiario Criar(IdUsuario idUsuario, TextoObrigatorio nome) =>
         new(IdBeneficiario.FromNewVersion7Guid(), idUsuario, nome);

@@ -349,6 +349,28 @@ public sealed class CartoesUsuarioTests
     }
 
     [Theory, DomainAutoData]
+    public void Indexador_Quando_CartaoNaColecao_Deve_RetornarOCartao(Cartao cartao, SufixoCartao outroSufixo)
+    {
+        CartoesUsuario sut = cartao.OutroFinal(outroSufixo).MontarCartoesUsuario(cartao);
+
+        Cartao result = sut[cartao.Id];
+
+        result.Should().Be(cartao);
+    }
+
+    [Theory, DomainAutoData]
+    public void Indexador_Quando_CartaoForaDaColecao_Deve_LancarExcecao(Cartao cartao, IdCartao idOutroCartao)
+    {
+        CartoesUsuario sut = cartao.MontarCartoesUsuario();
+
+        Action act = () => _ = sut[idOutroCartao];
+
+        act.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("idCartao")
+            .WithMessage("O cartão não está na coleção.*");
+    }
+
+    [Theory, DomainAutoData]
     public void ObterPrincipal_Quando_BancoComPrincipal_Deve_RetornarOPrincipal(Cartao vigente, SufixoCartao sufixo)
     {
         Cartao adicional = vigente.OutroFinal(sufixo);

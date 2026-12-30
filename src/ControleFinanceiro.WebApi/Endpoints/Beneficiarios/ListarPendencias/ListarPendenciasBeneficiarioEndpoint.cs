@@ -40,13 +40,13 @@ public sealed class ListarPendenciasBeneficiarioEndpoint : Endpoint<ListarPenden
 
     public override async Task HandleAsync(ListarPendenciasBeneficiarioRequest req, CancellationToken ct)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
+        BeneficiariosUsuario beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<Transacao> saidas = await _transacaoRepository.ListarSaidasSemBeneficiarioAsync(ct);
         TransferenciasProprias transferenciasProprias = await _transferenciaPropriaRepository.ListarAsync(ct);
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 
-        ListarPendenciasBeneficiarioResponse.Pendencia[] pendencias = AliasesBeneficiarioPendentesService
-            .ListarPendencias(IdUsuario.From(req.IdUsuario), beneficiarios, saidas, transferenciasProprias, empresasUsuario)
+        ListarPendenciasBeneficiarioResponse.Pendencia[] pendencias = PendenciasBeneficiarioService
+            .Listar(IdUsuario.From(req.IdUsuario), beneficiarios, saidas, transferenciasProprias, empresasUsuario)
             .Select(ListarPendenciasBeneficiarioResponse.Pendencia.De)
             .ToArray();
 

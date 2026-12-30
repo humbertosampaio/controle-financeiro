@@ -21,7 +21,7 @@ public sealed class ListarBeneficiariosEndpoint : Endpoint<ListarBeneficiariosRe
 
     public override async Task HandleAsync(ListarBeneficiariosRequest req, CancellationToken ct)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
+        BeneficiariosUsuario beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
 
         ListarBeneficiariosResponse.Beneficiario[] beneficiariosResponse = beneficiarios
             .OrderBy(b => b.Nome.Value, StringComparer.CurrentCultureIgnoreCase)

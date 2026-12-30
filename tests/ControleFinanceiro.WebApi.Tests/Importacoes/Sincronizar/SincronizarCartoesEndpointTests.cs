@@ -480,6 +480,22 @@ public sealed class SincronizarCartoesEndpointTests : IAsyncLifetime
         ObterImportacaoUnica(corpo).BeneficiariosSemAlias.Should().Be(pendencias.Pendencias.Count);
     }
 
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_OutrosTextosJaSaoAlias_Deve_ContarApenasOTextoSemAlias(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        Guid idCartaoPluggy)
+    {
+        FaturaOpenFinance completa = fatura.Completa();
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverBeneficiariosFaturaAsync(idUsuario, completa, compraSemAlias: fatura.CompraAVista);
+        await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, completa);
+
+        SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario);
+
+        ObterImportacaoUnica(corpo).BeneficiariosSemAlias.Should().Be(1);
+    }
+
     // A fatura seguinte, com o vencimento em outro mês, não muda o que já foi gravado: só a transação nova pega o mês dela.
     [Theory, ApiAutoData]
     public async Task Post_Quando_FaturaSeguinteComOutroVencimento_Deve_ManterOMesDasTransacoesJaGravadas(

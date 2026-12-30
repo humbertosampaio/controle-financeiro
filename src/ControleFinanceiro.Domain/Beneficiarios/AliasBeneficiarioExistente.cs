@@ -1,7 +1,6 @@
-using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 
-namespace ControleFinanceiro.Domain.Services;
+namespace ControleFinanceiro.Domain.Beneficiarios;
 
 /// <summary>O <see cref="Alias"/> passa a apontar para o <see cref="Beneficiario"/>, que o usuário já tem.</summary>
 public sealed class AliasBeneficiarioExistente : IItemLoteBeneficiarios

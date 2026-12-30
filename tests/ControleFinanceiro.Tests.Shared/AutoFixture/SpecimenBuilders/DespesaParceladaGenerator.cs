@@ -36,9 +36,8 @@ public sealed class DespesaParceladaGenerator : ISpecimenBuilder
 
         VencimentoFatura vencimento = cartao.ObterVencimentoNoMes(compra.PrimeiroMesVencimentoPossivel.Posterior());
 
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiarioFactory
-            .Resolver(cartao.IdUsuario, beneficiariosDoUsuario: [], [new BeneficiarioNovo(descricao, (Alias)(string)descricao)])
-            .Value;
+        BeneficiariosUsuario beneficiarios = new(cartao.IdUsuario, beneficiarios: []);
+        _ = beneficiarios.Resolver([new BeneficiarioNovo(descricao, (Alias)(string)descricao)]).Value;
 
         return DespesaParceladaFactory
             .CriarDaFatura(cartao.IdUsuario, beneficiarios, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, cartao.FaturaCom(vencimento, compra), parceladasDoUsuario: [])

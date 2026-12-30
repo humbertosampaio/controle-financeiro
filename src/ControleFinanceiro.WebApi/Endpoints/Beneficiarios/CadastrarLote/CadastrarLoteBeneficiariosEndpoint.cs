@@ -1,11 +1,10 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Beneficiarios;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
-using Lote = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Beneficiarios.Beneficiario> BeneficiariosDoUsuario, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Services.IItemLoteBeneficiarios> Itens);
+using Lote = (ControleFinanceiro.Domain.Beneficiarios.BeneficiariosUsuario Beneficiarios, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Beneficiarios.IItemLoteBeneficiarios> Itens);
 using Resolvido = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Beneficiarios.Beneficiario> Novos, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Beneficiarios.Beneficiario> Destinos);
 
 namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
@@ -17,16 +16,11 @@ namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 /// </summary>
 public sealed class CadastrarLoteBeneficiariosEndpoint : Endpoint<CadastrarLoteBeneficiariosRequest, CadastrarLoteBeneficiariosResponse>
 {
-    private readonly IUsuarioAtual _usuarioAtual;
     private readonly IBeneficiarioRepository _beneficiarioRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public CadastrarLoteBeneficiariosEndpoint(
-        IUsuarioAtual usuarioAtual,
-        IBeneficiarioRepository beneficiarioRepository,
-        IUnitOfWork unitOfWork)
+    public CadastrarLoteBeneficiariosEndpoint(IBeneficiarioRepository beneficiarioRepository, IUnitOfWork unitOfWork)
     {
-        _usuarioAtual = usuarioAtual;
         _beneficiarioRepository = beneficiarioRepository;
         _unitOfWork = unitOfWork;
     }
@@ -50,7 +44,7 @@ public sealed class CadastrarLoteBeneficiariosEndpoint : Endpoint<CadastrarLoteB
     /// <summary>O beneficiário existente que um item cita e o usuário não tem interrompe o lote.</summary>
     private async Task<Result<Lote, Falha>> LerLoteAsync(IReadOnlyList<ItemBeneficiarioDto> itens, CancellationToken ct)
     {
-        IReadOnlyList<Beneficiario> beneficiariosDoUsuario = await _beneficiarioRepository.ListarAsync(ct);
+        BeneficiariosUsuario beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
         List<IItemLoteBeneficiarios> lote = [];
 
         foreach (ItemBeneficiarioDto item in itens)
@@ -62,24 +56,24 @@ public sealed class CadastrarLoteBeneficiariosEndpoint : Endpoint<CadastrarLoteB
             }
 
             IdBeneficiario idBeneficiario = IdBeneficiario.From(guid);
-            if (beneficiariosDoUsuario.FirstOrDefault(b => b.Id == idBeneficiario) is not Beneficiario beneficiario)
+            if (!beneficiarios.Obter(idBeneficiario).TryGetValue(out Beneficiario? beneficiario))
                 return Falha.NaoEncontrado;
 
             lote.Add(new AliasBeneficiarioExistente(beneficiario, (Alias)item.Alias));
         }
 
-        return (beneficiariosDoUsuario, lote);
+        return (beneficiarios, lote);
     }
 
-    private Result<Resolvido, Falha> Resolver(Lote lote)
+    private static Result<Resolvido, Falha> Resolver(Lote lote)
     {
-        return BeneficiarioFactory
-            .Resolver(_usuarioAtual.Id, lote.BeneficiariosDoUsuario, lote.Itens)
+        return lote.Beneficiarios
+            .Resolver(lote.Itens)
             .MapError(Falha.Conflito)
             .Map(novos => (novos, Destinos(lote.Itens, novos)));
     }
 
-    /// <summary>O beneficiário de cada item. Os novos saem da factory na ordem dos itens que os criaram.</summary>
+    /// <summary>O beneficiário de cada item. Os novos saem do domínio na ordem dos itens que os criaram.</summary>
     private static IReadOnlyList<Beneficiario> Destinos(
         IReadOnlyList<IItemLoteBeneficiarios> itens,
         IReadOnlyList<Beneficiario> novos)

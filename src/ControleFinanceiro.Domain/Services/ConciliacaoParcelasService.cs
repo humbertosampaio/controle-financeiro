@@ -17,14 +17,14 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class ConciliacaoParcelasService
 {
-    /// <param name="beneficiarios">Todos os beneficiários do usuário, e só os dele.</param>
+    /// <param name="beneficiarios">Todos os beneficiários do usuário.</param>
     /// <param name="parceladas">Todas as despesas parceladas do usuário, e só as dele.</param>
     /// <param name="transacoesParceladas">Todas as transações com parcela do usuário, e só as dele.</param>
-    /// <exception cref="ArgumentException">Quando um item das listas é de outro usuário.</exception>
+    /// <exception cref="ArgumentException">Quando os beneficiários ou um item das listas são de outro usuário.</exception>
     /// <exception cref="InvalidOperationException">Quando o vínculo falha depois do agrupamento: é bug.</exception>
     public static ConciliacaoParcelas Conciliar(
         IdUsuario idUsuario,
-        IReadOnlyCollection<Beneficiario> beneficiarios,
+        BeneficiariosUsuario beneficiarios,
         IReadOnlyCollection<DespesaParcelada> parceladas,
         IReadOnlyCollection<TransacaoCartao> transacoesParceladas)
     {
@@ -55,12 +55,12 @@ public static class ConciliacaoParcelasService
 
     /// <returns>Vazio quando o texto da transação ainda não é alias de nenhum beneficiário.</returns>
     private static Maybe<ParcelaTransacao> ObterParcelaDaCompra(
-        IReadOnlyCollection<Beneficiario> beneficiarios,
+        BeneficiariosUsuario beneficiarios,
         TransacaoCartao transacao)
     {
-        return AliasesResolvidosService
-            .IdBeneficiarioDo(transacao.AliasTextoBeneficiario, beneficiarios)
-            .Map(idBeneficiario => (ParcelaDaCompra.DaTransacao(transacao, idBeneficiario), transacao));
+        return beneficiarios
+            .ObterDoAlias(transacao.AliasTextoBeneficiario)
+            .Map(b => (ParcelaDaCompra.DaTransacao(transacao, b.Id), transacao));
     }
 
     private static IEnumerable<Vaga> VagasDe(IEnumerable<DespesaParcelada> parceladas, ParcelaDaCompra parcela)

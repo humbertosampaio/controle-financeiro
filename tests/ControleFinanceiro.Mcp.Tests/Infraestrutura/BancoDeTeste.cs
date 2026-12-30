@@ -48,7 +48,7 @@ internal sealed class BancoDeTeste
         ImportacaoExtrato importacao,
         IReadOnlyList<LancamentoConta> lancamentos)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(conta.IdUsuario, lancamentos);
+        BeneficiariosUsuario beneficiarios = BeneficiariosResolvidos.Dos(conta.IdUsuario, lancamentos);
         IReadOnlyList<TransacaoConta> transacoes = LoteTransacoesContaFactory
             .Criar(conta.IdUsuario, new CategoriasUsuario(conta.IdUsuario, categorias: []), conta, importacao, lancamentos)
             .Value;
@@ -81,7 +81,7 @@ internal sealed class BancoDeTeste
         ImportacaoFatura importacao,
         IReadOnlyList<LancamentoCartao> lancamentos)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, lancamentos);
+        BeneficiariosUsuario beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, lancamentos);
         IReadOnlyList<TransacaoCartao> transacoes = LoteTransacoesCartaoFactory
             .Criar(cartao.IdUsuario, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, importacao, lancamentos)
             .Value;
@@ -109,7 +109,7 @@ internal sealed class BancoDeTeste
         ImportacaoFatura importacao,
         LancamentoCartao parcela)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, [parcela]);
+        BeneficiariosUsuario beneficiarios = BeneficiariosResolvidos.Dos(cartao.IdUsuario, [parcela]);
         TransacaoCartao compra = LoteTransacoesCartaoFactory
             .Criar(cartao.IdUsuario, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, importacao, [parcela])
             .Value
@@ -193,8 +193,8 @@ internal sealed class BancoDeTeste
         }
 
         TextoObrigatorio descricao = fixture.Create<TextoObrigatorio>();
-        Beneficiario beneficiario = BeneficiarioFactory
-            .Resolver(idUsuario, beneficiariosDoUsuario: [], [new BeneficiarioNovo(descricao, alias: null)])
+        Beneficiario beneficiario = new BeneficiariosUsuario(idUsuario, beneficiarios: [])
+            .Resolver([new BeneficiarioNovo(descricao, alias: null)])
             .Value[0];
         DespesaRecorrente recorrente = criar(beneficiario, descricao, outros);
 

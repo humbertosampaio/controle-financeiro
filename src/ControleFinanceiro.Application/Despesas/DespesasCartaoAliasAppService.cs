@@ -128,7 +128,7 @@ public sealed class DespesasCartaoAliasAppService
 
         IReadOnlyList<DespesaParcelada> existentes = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<TransacaoCartao> transacoesParceladas = await _transacaoCartaoRepository.ListarParceladasAsync(ct);
-        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
+        BeneficiariosUsuario beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
 
         IReadOnlyList<DespesaParcelada> novas = DespesaParceladaFactory.CriarDoBeneficiario(
             idUsuario,

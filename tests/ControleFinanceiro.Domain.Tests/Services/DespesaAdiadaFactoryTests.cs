@@ -249,7 +249,7 @@ public sealed class DespesaAdiadaFactoryTests
 
         Action act = () => fatura.CriarAdiadas(new CartoesUsuario(cartao.IdUsuario, cartoes: []), adiadasDoUsuario: [], novas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("idCartao");
     }
 
     [Theory, CompraAutoData]
@@ -259,7 +259,7 @@ public sealed class DespesaAdiadaFactoryTests
 
         IReadOnlyList<DespesaAdiada> result = DespesaAdiadaFactory.CriarDaFatura(
             idUsuario,
-            beneficiariosDoUsuario: [],
+            new BeneficiariosUsuario(idUsuario, beneficiarios: []),
             fatura.Categorias,
             cartao.MontarCartoesUsuario(),
             adiadasDoUsuario: [],
@@ -300,7 +300,7 @@ public sealed class DespesaAdiadaFactoryTests
             _vencimento,
             novas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosDoUsuario");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiariosUsuario");
     }
 
     [Theory, CompraAutoData]
@@ -357,7 +357,7 @@ public sealed class DespesaAdiadaFactoryTests
 
         Action act = () => DespesaAdiadaFactory.CriarDaFatura(
             idUsuario,
-            beneficiariosDoUsuario: [],
+            new BeneficiariosUsuario(idUsuario, beneficiarios: []),
             new CategoriasUsuario(idUsuario, categorias: []),
             cartoesDoUsuario: new CartoesUsuario(idUsuario, cartoes: []),
             adiadasDoUsuario: [],
@@ -518,6 +518,53 @@ public sealed class DespesaAdiadaFactoryTests
             saidas);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("beneficiario");
+    }
+
+    [Theory, CompraAutoData]
+    public void CriarDoAlias_Quando_CategoriaDeOutroUsuario_Deve_LancarExcecao(Cartao cartao, FaturaDeTeste fatura, LancamentoCartao compra)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, compra);
+
+        Action act = () => DespesaAdiadaFactory.CriarDoAlias(
+            cartao.IdUsuario,
+            fatura.BeneficiarioDe(compra),
+            compra.AliasTextoBeneficiario!,
+            CategoriasResolvidas.Dos(IdUsuario.FromNewVersion7Guid(), [compra]),
+            cartao.MontarCartoesUsuario(),
+            adiadasDoUsuario: [],
+            fatura.Importacoes,
+            saidas);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("categoriasUsuario");
+    }
+
+    [Theory, CompraAutoData]
+    public void CriarDoAlias_Quando_CartoesDeOutroUsuario_Deve_LancarExcecao(Cartao cartao, FaturaDeTeste fatura, LancamentoCartao compra)
+    {
+        IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, compra);
+        CartoesUsuario cartoesOutroUsuario = new(IdUsuario.FromNewVersion7Guid(), cartoes: []);
+
+        Action act = () => fatura.CriarAdiadasDoAlias(compra, cartoesOutroUsuario, adiadasDoUsuario: [], saidas);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesDoUsuario");
+    }
+
+    // A despesa vem antes do [Frozen]: só o que é pedido depois dele sai do usuário congelado.
+    [Theory, DomainAutoData]
+    public void CriarDoAlias_Quando_AdiadaDeOutroUsuario_Deve_LancarExcecao(
+        DespesaAdiada adiadaOutroUsuario,
+        [Frozen] IdUsuario idUsuario,
+        Cartao cartao,
+        FaturaDeTeste fatura,
+        IdentidadeLancamento identidade)
+    {
+        adiadaOutroUsuario.IdUsuario.Should().NotBe(idUsuario);
+        LancamentoCartao compra = Compra(identidade);
+        IReadOnlyList<TransacaoCartao> saidas = fatura.Importar(cartao, compra);
+
+        Action act = () => fatura.CriarAdiadasDoAlias(compra, cartao.MontarCartoesUsuario(), [adiadaOutroUsuario], saidas);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("adiadasDoUsuario");
     }
 
     /// <param name="parcela">Nula na compra à vista.</param>

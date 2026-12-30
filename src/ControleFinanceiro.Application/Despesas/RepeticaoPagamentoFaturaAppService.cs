@@ -81,7 +81,7 @@ public sealed class RepeticaoPagamentoFaturaAppService
     /// <summary>A fatura que trouxe a compra, com o cartão dela.</summary>
     private static (Cartao Cartao, FaturaCartao Fatura) FaturaCompra(CartoesUsuario cartoes, TransacaoCartao compra)
     {
-        Cartao cartao = cartoes.Obter(compra.IdCartao).Value;
+        Cartao cartao = cartoes[compra.IdCartao];
 
         return (cartao, FaturaCartao.DoCartao(cartao.Id, cartoes, compra.MesVencimentoFatura));
     }

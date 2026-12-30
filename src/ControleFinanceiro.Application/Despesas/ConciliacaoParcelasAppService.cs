@@ -28,7 +28,7 @@ public sealed class ConciliacaoParcelasAppService
 
     public async Task<ConciliacaoParcelas> ConciliarAsync(IdUsuario idUsuario, CancellationToken ct)
     {
-        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
+        BeneficiariosUsuario beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<DespesaParcelada> parceladas = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<TransacaoCartao> transacoes = await _transacaoCartaoRepository.ListarParceladasAsync(ct);
 

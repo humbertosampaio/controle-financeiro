@@ -1,13 +1,12 @@
 using AutoFixture.Kernel;
 using ControleFinanceiro.Domain.Beneficiarios;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 
 /// <summary>
-/// Monta o <see cref="Beneficiario"/> pela <see cref="BeneficiarioFactory"/>, a única entrada, como o primeiro
+/// Monta o <see cref="Beneficiario"/> pela <see cref="BeneficiariosUsuario"/>, a única entrada, como o primeiro
 /// beneficiário do usuário, com um alias. Com <c>[Frozen] IdUsuario</c> ou <c>[Frozen] Alias</c> no teste, o
 /// beneficiário sai desse usuário ou com esse alias.
 /// </summary>
@@ -20,8 +19,8 @@ public sealed class BeneficiarioGenerator : ISpecimenBuilder
 
         BeneficiarioNovo novo = new(context.Create<TextoObrigatorio>(), context.Create<Alias>());
 
-        return BeneficiarioFactory
-            .Resolver(context.Create<IdUsuario>(), beneficiariosDoUsuario: [], [novo])
+        return new BeneficiariosUsuario(context.Create<IdUsuario>(), beneficiarios: [])
+            .Resolver([novo])
             .Value[0];
     }
 }

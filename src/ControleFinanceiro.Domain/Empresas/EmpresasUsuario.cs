@@ -18,6 +18,11 @@ public sealed class EmpresasUsuario : IReadOnlyCollection<Empresa>
 
     public int Count => _empresas.Count;
 
+    /// <summary>A empresa com o id de um agregado já gravado. Para o id que pode não ser do usuário, há o <see cref="Obter"/>.</summary>
+    /// <exception cref="ArgumentException">Quando a empresa não está na coleção: é bug de quem chama.</exception>
+    public Empresa this[IdEmpresa idEmpresa] =>
+        Obter(idEmpresa).GetValueOrThrow(new ArgumentException("A empresa não está na coleção.", nameof(idEmpresa)));
+
     /// <summary>Confere que as empresas são do usuário.</summary>
     /// <remarks>
     /// Aceita a raiz de CNPJ e o alias repetidos, que duas requisições ao mesmo tempo podem gravar: recusá-los aqui impediria

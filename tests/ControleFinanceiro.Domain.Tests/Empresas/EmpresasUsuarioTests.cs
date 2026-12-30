@@ -62,4 +62,24 @@ public sealed class EmpresasUsuarioTests
 
         sut.Obter(idOutraEmpresa).Should().HaveNoValue();
     }
+
+    [Theory, EmpresaAutoData]
+    public void Indexador_Quando_EmpresaNaColecao_Deve_DevolverAEmpresa(Empresa primeiraEmpresa, Empresa segundaEmpresa)
+    {
+        EmpresasUsuario sut = primeiraEmpresa.MontarEmpresasUsuario(segundaEmpresa);
+
+        sut[segundaEmpresa.Id].Should().Be(segundaEmpresa);
+    }
+
+    [Theory, DomainAutoData]
+    public void Indexador_Quando_EmpresaForaDaColecao_Deve_LancarExcecao(Empresa empresa, IdEmpresa idOutraEmpresa)
+    {
+        EmpresasUsuario sut = empresa.MontarEmpresasUsuario();
+
+        Action act = () => _ = sut[idOutraEmpresa];
+
+        act.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("idEmpresa")
+            .WithMessage("A empresa não está na coleção.*");
+    }
 }

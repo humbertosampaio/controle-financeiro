@@ -83,13 +83,13 @@ public sealed class ImportacaoFaturaAppService
         CancellationToken ct)
     {
         CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
-        IReadOnlyList<Beneficiario> beneficiariosDoUsuario = await _beneficiarioRepository.ListarAsync(ct);
+        BeneficiariosUsuario beneficiariosUsuario = await _beneficiarioRepository.ListarAsync(ct);
         CategoriasUsuario categoriasUsuario = await _categoriaDespesaRepository.ListarAsync(ct);
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<DespesaAdiada> adiadasDoUsuario = await _despesaRepository.ListarAdiadasAsync(ct);
         IReadOnlyList<ImportacaoFatura> importacoesFaturaMes = await _importacaoFaturaRepository.ListarEmAsync(fatura.Vencimento.Mes, ct);
-        int beneficiariosSemAlias = AliasesBeneficiarioPendentesService
-            .Listar(idUsuario, beneficiariosDoUsuario, fatura.Lancamentos.Select(l => l.Lancamento))
+        int beneficiariosSemAlias = beneficiariosUsuario
+            .ListarAliasesPendentes(fatura.Lancamentos.Select(l => l.Lancamento))
             .Count;
 
         return await fatura
@@ -99,7 +99,7 @@ public sealed class ImportacaoFaturaAppService
                 idUsuario,
                 cartoesDoUsuario,
                 importacoesFaturaMes,
-                beneficiariosDoUsuario,
+                beneficiariosUsuario,
                 categoriasUsuario,
                 parceladasDoUsuario,
                 fatura,
@@ -111,7 +111,7 @@ public sealed class ImportacaoFaturaAppService
                 lotes,
                 novas => DespesaAdiadaFactory.CriarDaFatura(
                     idUsuario,
-                    beneficiariosDoUsuario,
+                    beneficiariosUsuario,
                     categoriasUsuario,
                     cartoesDoUsuario,
                     adiadasDoUsuario,
@@ -136,7 +136,7 @@ public sealed class ImportacaoFaturaAppService
         IdUsuario idUsuario,
         CartoesUsuario cartoesUsuario,
         IReadOnlyList<ImportacaoFatura> importacoesFaturaMes,
-        IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
+        BeneficiariosUsuario beneficiariosUsuario,
         CategoriasUsuario categoriasUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
         FaturaOpenFinance fatura,
@@ -151,7 +151,7 @@ public sealed class ImportacaoFaturaAppService
                 idUsuario,
                 cartoesUsuario,
                 importacoesFaturaMes,
-                beneficiariosDoUsuario,
+                beneficiariosUsuario,
                 categoriasUsuario,
                 parceladasDoUsuario,
                 fatura,
@@ -176,7 +176,7 @@ public sealed class ImportacaoFaturaAppService
         IdUsuario idUsuario,
         CartoesUsuario cartoesUsuario,
         IReadOnlyList<ImportacaoFatura> importacoesFaturaMes,
-        IReadOnlyList<Beneficiario> beneficiariosDoUsuario,
+        BeneficiariosUsuario beneficiariosUsuario,
         CategoriasUsuario categoriasUsuario,
         IReadOnlyList<DespesaParcelada> parceladasDoUsuario,
         FaturaOpenFinance fatura,
@@ -207,7 +207,7 @@ public sealed class ImportacaoFaturaAppService
                 {
                     IReadOnlyList<DespesaParcelada> despesasParceladas = DespesaParceladaFactory.CriarDaFatura(
                         idUsuario,
-                        beneficiariosDoUsuario,
+                        beneficiariosUsuario,
                         categoriasUsuario,
                         cartao,
                         fatura,

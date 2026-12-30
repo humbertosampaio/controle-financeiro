@@ -28,6 +28,11 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
 
     public int Count => _cartoes.Count;
 
+    /// <summary>O cartão com o id de um agregado já gravado. Para o id que pode não ser do usuário, há o <see cref="Obter"/>.</summary>
+    /// <exception cref="ArgumentException">Quando o cartão não está na coleção: é bug de quem chama.</exception>
+    public Cartao this[IdCartao idCartao] =>
+        Obter(idCartao).GetValueOrThrow(new ArgumentException("O cartão não está na coleção.", nameof(idCartao)));
+
     /// <summary>
     /// Confere que os cartões são do usuário e que nenhum banco tem dois com o mesmo final nem mais de um principal.
     /// </summary>

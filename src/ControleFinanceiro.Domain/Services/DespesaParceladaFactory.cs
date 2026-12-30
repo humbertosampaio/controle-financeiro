@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using ChaveLinha = (ControleFinanceiro.Domain.Despesas.ChaveCompraParcelada Chave, ControleFinanceiro.Domain.Transacoes.CompraParceladaCartao Linha);
+using CompraBeneficiario = (ControleFinanceiro.Domain.Beneficiarios.IdBeneficiario IdBeneficiario, ControleFinanceiro.Domain.Transacoes.ICompraCartao Compra);
 
 namespace ControleFinanceiro.Domain.Services;
 
@@ -18,7 +19,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class DespesaParceladaFactory
 {
-    /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
+    /// <param name="beneficiariosUsuario">Todos os beneficiários do usuário.</param>
     /// <param name="fatura">
     /// A fatura importada, de onde saem os lançamentos do cartão, na ordem dela, e o vencimento em que a parcela informada
     /// vence: os dois vêm da mesma fatura.
@@ -34,7 +35,7 @@ public static class DespesaParceladaFactory
     /// </exception>
     public static IReadOnlyList<DespesaParcelada> CriarDaFatura(
         IdUsuario idUsuario,
-        IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
+        BeneficiariosUsuario beneficiariosUsuario,
         CategoriasUsuario categoriasUsuario,
         Cartao cartao,
         FaturaOpenFinance fatura,
@@ -48,18 +49,16 @@ public static class DespesaParceladaFactory
         if (!fatura.Sufixos.Contains(cartao.Sufixo))
             throw new ArgumentException("A fatura não traz o final do cartão.", nameof(fatura));
 
-        beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
+        beneficiariosUsuario.ConferirDono(idUsuario, nameof(beneficiariosUsuario));
         categoriasUsuario.ConferirDono(idUsuario, nameof(categoriasUsuario));
         parceladasDoUsuario.ConferirDono(idUsuario, nameof(parceladasDoUsuario));
 
-        return Criar(
-            idUsuario,
-            beneficiariosDoUsuario,
-            categoriasUsuario,
-            cartao,
-            fatura.Vencimento,
-            parceladasDoUsuario,
-            fatura.LancamentosCartao(cartao.Sufixo));
+        IEnumerable<CompraBeneficiario> compras = fatura
+            .LancamentosCartao(cartao.Sufixo)
+            .Select(l => beneficiariosUsuario.ObterDoAlias(l.AliasTextoBeneficiario).Map(b => (b.Id, (ICompraCartao)l)))
+            .Choose();
+
+        return Criar(idUsuario, categoriasUsuario, cartao, fatura.Vencimento, parceladasDoUsuario, compras);
     }
 
     /// <summary>
@@ -99,15 +98,16 @@ public static class DespesaParceladaFactory
         List<DespesaParcelada> criadas = [];
         foreach (ImportacaoFatura importacao in importacoesFatura.OrderBy(i => i.Vencimento))
         {
-            TransacaoCartao[] comprasImportacao = compras.Where(t => t.IdImportacao == importacao.Id).ToArray();
+            CompraBeneficiario[] comprasImportacao = compras
+                .Where(t => t.IdImportacao == importacao.Id)
+                .Select(t => (beneficiario.Id, (ICompraCartao)t))
+                .ToArray();
             if (comprasImportacao.Length == 0)
                 continue;
 
-            Cartao cartao = cartoes.Obter(importacao.IdCartao)
-                .GetValueOrThrow(new ArgumentException("O cartão de uma importação não está na lista.", nameof(cartoes)));
-
+            Cartao cartao = cartoes[importacao.IdCartao];
             IReadOnlyList<DespesaParcelada> novas =
-                Criar(idUsuario, [beneficiario], categorias, cartao, importacao.Vencimento, existentes, comprasImportacao);
+                Criar(idUsuario, categorias, cartao, importacao.Vencimento, existentes, comprasImportacao);
             existentes.AddRange(novas);
             criadas.AddRange(novas);
         }
@@ -115,21 +115,21 @@ public static class DespesaParceladaFactory
         return criadas;
     }
 
-    /// <summary>As despesas das compras parceladas de uma fatura do cartão que ainda faltam.</summary>
+    /// <summary>
+    /// As despesas que ainda faltam das compras parceladas de uma fatura do cartão, cada uma com o beneficiário já conhecido.
+    /// </summary>
     /// <param name="vencimento">O vencimento da fatura que trouxe as compras: a parcela informada vence nele.</param>
+    /// <param name="compras">As compras da fatura; a sem parcela é ignorada.</param>
     private static DespesaParcelada[] Criar(
         IdUsuario idUsuario,
-        IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
         CategoriasUsuario categoriasUsuario,
         Cartao cartao,
         VencimentoFatura vencimento,
         IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario,
-        IEnumerable<ICompraCartao> compras)
+        IEnumerable<CompraBeneficiario> compras)
     {
         return compras
-            .Select(c => c.ComoParcelada())
-            .Choose()
-            .Select(c => ObterChaveCompra(beneficiariosDoUsuario, cartao, c))
+            .Select(c => ObterChaveCompra(cartao, c))
             .Choose()
             .GroupBy(c => c.Chave, c => c.Linha)
             .SelectMany(compra => ComprasSemDespesaService.Listar(compra, compra.Key, parceladasDoUsuario)
@@ -137,15 +137,12 @@ public static class DespesaParceladaFactory
             .ToArray();
     }
 
-    /// <returns>Vazio quando o texto da compra ainda não é alias de nenhum beneficiário: ela espera o alias.</returns>
-    private static Maybe<ChaveLinha> ObterChaveCompra(
-        IReadOnlyCollection<Beneficiario> beneficiarios,
-        Cartao cartao,
-        CompraParceladaCartao parcelada)
+    /// <returns>Vazio quando a compra não tem parcela.</returns>
+    private static Maybe<ChaveLinha> ObterChaveCompra(Cartao cartao, CompraBeneficiario compra)
     {
-        return AliasesResolvidosService
-            .IdBeneficiarioDo(parcelada.Compra.AliasTextoBeneficiario, beneficiarios)
-            .Map(idBeneficiario => (ChaveCompraParcelada.DaCompra(cartao.Id, parcelada, idBeneficiario), parcelada));
+        return compra.Compra
+            .ComoParcelada()
+            .Map(parcelada => (ChaveCompraParcelada.DaCompra(cartao.Id, parcelada, compra.IdBeneficiario), parcelada));
     }
 
     private static DespesaParcelada Criar(
