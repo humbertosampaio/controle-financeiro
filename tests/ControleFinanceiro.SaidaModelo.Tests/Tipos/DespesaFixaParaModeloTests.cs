@@ -23,7 +23,7 @@ public sealed class DespesaFixaParaModeloTests
     [Theory, RecorrenteSemCartaoAutoData]
     public void Serializar_Quando_ComDespesaDoMes_Deve_TerOsCamposDaRecorrenteEDaDespesa(DespesaRecorrente recorrente, MesReferencia mes)
     {
-        Despesa despesaDoMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
+        Despesa despesaDoMes = ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, mes);
 
         JsonObject json = recorrente.ParaModelo(despesaDoMes, faturaFoiImportada: false, mes).Serializar();
 
@@ -45,7 +45,7 @@ public sealed class DespesaFixaParaModeloTests
     [Theory, RecorrenteSemCartaoAutoData]
     public void Serializar_Quando_ComDespesaDoMesEFaturaImportada_Deve_OmitirAFaturaImportada(DespesaRecorrente recorrente, MesReferencia mes)
     {
-        Despesa despesaDoMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
+        Despesa despesaDoMes = ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, mes);
 
         JsonObject json = recorrente.ParaModelo(despesaDoMes, faturaFoiImportada: true, mes).Serializar();
 
@@ -55,7 +55,7 @@ public sealed class DespesaFixaParaModeloTests
     [Theory, RecorrenteSemCartaoAutoData]
     public void Serializar_Deve_LevarOsValoresDaRecorrenteEDaDespesaDoMes(DespesaRecorrente recorrente, MesReferencia mes)
     {
-        Despesa despesaDoMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
+        Despesa despesaDoMes = ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, mes);
 
         JsonObject json = recorrente.ParaModelo(despesaDoMes, faturaFoiImportada: false, mes).Serializar();
 
@@ -79,7 +79,7 @@ public sealed class DespesaFixaParaModeloTests
     {
         fixture.Inject((TextoObrigatorio)$"ALUGUEL {documentos.Em(forma)}");
         DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
-        Despesa despesaDoMes = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
+        Despesa despesaDoMes = ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, mes);
 
         JsonObject json = recorrente.ParaModelo(despesaDoMes, faturaFoiImportada: false, mes).Serializar();
 

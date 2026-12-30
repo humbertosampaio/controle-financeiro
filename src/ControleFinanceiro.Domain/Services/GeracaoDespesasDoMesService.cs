@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
-using CSharpFunctionalExtensions.ValueTasks;
 
 namespace ControleFinanceiro.Domain.Services;
 
@@ -53,24 +52,22 @@ public static class GeracaoDespesasDoMesService
         ILookup<bool, DespesaRecorrente> semDespesaPorFaturaImportada = recorrentesPorTerDespesa[false]
             .ToLookup(recorrente => LigacaoRecorrenteService.TemFaturaImportada(recorrente, cartoesDoUsuario, importacoesFaturaMes, mesReferencia));
 
-        Result<Despesa>[] resultados = semDespesaPorFaturaImportada[false]
-            .Select(recorrente => Gerar(recorrente, cartoesDoUsuario, mesReferencia))
+        Despesa[] geradas = semDespesaPorFaturaImportada[false]
+            .Select(recorrente => ProjecaoDespesasRecorrentesService.Projetar(recorrente, cartoesDoUsuario, mesReferencia))
             .ToArray();
 
-        return resultados
-            .Combine()
-            .Map(geradas => LigarCompras(
-                jaComDespesa: recorrentesPorTerDespesa[true].ToArray(),
-                geradas.ToArray(),
-                semDespesaPorFaturaImportada[true].ToArray(),
-                cartoesDoUsuario,
-                despesasDoMes,
-                mesReferencia));
+        return LigarCompras(
+            jaComDespesa: recorrentesPorTerDespesa[true].ToArray(),
+            geradas,
+            semDespesaPorFaturaImportada[true].ToArray(),
+            cartoesDoUsuario,
+            despesasDoMes,
+            mesReferencia);
     }
 
     /// <summary>
     /// Liga as compras às recorrentes cuja fatura já foi importada e separa as que ficaram sem despesa. Vem depois de gerar,
-    /// para a geração que falha não deixar nenhuma despesa ligada.
+    /// para a exceção da geração não deixar nenhuma despesa ligada.
     /// </summary>
     private static GeracaoDespesasDoMes LigarCompras(
         DespesaRecorrente[] jaComDespesa,
@@ -91,87 +88,5 @@ public static class GeracaoDespesasDoMesService
             .ToArray();
 
         return new GeracaoDespesasDoMes(geradas, ligadas, aConfirmar, SemCompra: naoLigadas.Except(aConfirmar).ToArray(), jaComDespesa);
-    }
-
-    private static Result<Despesa> Gerar(
-        DespesaRecorrente recorrente,
-        CartoesUsuario cartoesDoUsuario,
-        MesReferencia mesReferencia)
-    {
-        if (recorrente.IdCartao is not IdCartao idCartao)
-            return GerarComPagamentoImediato(recorrente, mesReferencia);
-
-        return GerarComPagamentoAdiado(recorrente, ObterCartaoRecorrente(idCartao, cartoesDoUsuario), mesReferencia);
-    }
-
-    private static Cartao ObterCartaoRecorrente(IdCartao idCartao, CartoesUsuario cartoesDoUsuario)
-    {
-        return cartoesDoUsuario.Obter(idCartao)
-            .GetValueOrThrow(new ArgumentException("O cartão de uma despesa recorrente não está na lista.", nameof(cartoesDoUsuario)));
-    }
-
-    /// <summary>
-    /// A despesa do mês de uma recorrente paga sem cartão, ainda pendente: a data e o pagamento projetado ficam no
-    /// próprio mês.
-    /// </summary>
-    /// <remarks>
-    /// Lê só a recorrente, mas fica no serviço: movê-lo faria a recorrente criar um agregado de outro tipo, e o par
-    /// <see cref="GerarComPagamentoAdiado"/> precisa ficar aqui porque lê também o cartão.
-    /// </remarks>
-    /// <exception cref="ArgumentException">Quando a despesa recorrente é no crédito.</exception>
-    public static Result<Despesa> GerarComPagamentoImediato(DespesaRecorrente despesaRecorrente, MesReferencia mesReferencia)
-    {
-        if (despesaRecorrente.FormaPagamento == FormaPagamento.Credito)
-            throw new ArgumentException("A despesa recorrente no crédito precisa do cartão.", nameof(despesaRecorrente));
-
-        DateOnly dataOcorrencia = mesReferencia.NoDia(despesaRecorrente.DiaOcorrencia);
-        return DespesaSimples
-            .Prever(
-                despesaRecorrente.IdUsuario,
-                despesaRecorrente.IdBeneficiario,
-                despesaRecorrente.Descricao,
-                despesaRecorrente.IdCategoria,
-                dataOcorrencia,
-                despesaRecorrente.FormaPagamento,
-                despesaRecorrente.Valor,
-                despesaRecorrente.Id)
-            .Map(despesa => despesa as Despesa);
-    }
-
-    /// <summary>
-    /// A despesa do mês de uma recorrente no crédito: o pagamento fica no vencimento do cartão no mês de referência, e
-    /// a data, no mês da compra que cai na fatura desse vencimento, de zero a dois meses antes.
-    /// </summary>
-    /// <param name="cartao">
-    /// O cartão da despesa recorrente. A posse foi conferida na criação da recorrente: outro cartão é erro de
-    /// quem chama.
-    /// </param>
-    /// <exception cref="ArgumentException">
-    /// Quando a despesa recorrente não é no crédito ou o cartão não é o dela.
-    /// </exception>
-    public static Result<Despesa> GerarComPagamentoAdiado(
-        DespesaRecorrente despesaRecorrente,
-        Cartao cartao,
-        MesReferencia mesReferencia)
-    {
-        if (despesaRecorrente.FormaPagamento != FormaPagamento.Credito)
-            throw new ArgumentException("Só a despesa recorrente no crédito tem cartão.", nameof(despesaRecorrente));
-
-        if (cartao.Id != despesaRecorrente.IdCartao)
-            throw new ArgumentException("O cartão não é o da despesa recorrente.", nameof(cartao));
-
-        DateOnly dataOcorrencia = cartao.DataOcorrenciaQueVenceEm(mesReferencia, despesaRecorrente.DiaOcorrencia);
-
-        return DespesaAdiada
-            .Prever(
-                despesaRecorrente.IdUsuario,
-                despesaRecorrente.IdBeneficiario,
-                despesaRecorrente.Descricao,
-                despesaRecorrente.IdCategoria,
-                dataOcorrencia,
-                despesaRecorrente.Valor,
-                cartao.Id,
-                cartao.ObterVencimentoNoMes(mesReferencia),
-                despesaRecorrente.Id);
     }
 }

@@ -258,7 +258,7 @@ internal sealed class BancoDeTeste
     /// <summary>Grava a despesa que a recorrente gera no mês, pendente, como a geração do mês faria.</summary>
     public async Task<Despesa> GravarDespesaDoMesAsync(DespesaRecorrente recorrente, MesReferencia mes)
     {
-        Despesa despesa = GeracaoDespesasDoMesService.GerarComPagamentoImediato(recorrente, mes).Value;
+        Despesa despesa = ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, mes);
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(recorrente.IdUsuario);
         await dbContext.Despesas.AddAsync(despesa);
