@@ -1,8 +1,8 @@
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Pluggy;
+using ControleFinanceiro.Observabilidade;
 using ControleFinanceiro.Worker;
-using Serilog;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
@@ -20,10 +20,10 @@ try
 }
 catch (Exception excecao)
 {
-    Log.Fatal(excecao, "O worker terminou com uma exceção.");
+    builder.RegistrarFalhaFatal(excecao, "O worker terminou com uma exceção.");
     throw;
 }
 finally
 {
-    await Log.CloseAndFlushAsync();
+    await builder.FecharLogAsync();
 }

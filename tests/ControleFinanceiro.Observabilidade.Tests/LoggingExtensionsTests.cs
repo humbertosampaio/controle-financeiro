@@ -1,15 +1,15 @@
 using ControleFinanceiro.Tests.Shared;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Serilog;
+using Microsoft.Extensions.Logging;
 
 namespace ControleFinanceiro.Observabilidade.Tests;
 
 /// <summary>
 /// O que o <c>AddLogging</c> manda ao Seq: a chave de ingestão, lida de <c>Seq:ApiKey</c> e entregue ao sink do Serilog, e o
-/// <c>IdProcesso</c> em cada evento.
+/// <c>IdProcesso</c> em cada evento; e o log de cada host separado do de outro no mesmo processo.
 /// </summary>
-[Collection(LogGlobalCollection.Nome)]
 public sealed class LoggingExtensionsTests : IDisposable
 {
     private readonly SeqFalso _seq = new();
@@ -51,13 +51,96 @@ public sealed class LoggingExtensionsTests : IDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Seq:ApiKey"] = apiKey });
 
         builder.AddLogging();
-        await Log.CloseAndFlushAsync();
+        await builder.FecharLogAsync();
 
         builder.Configuration.GetSection("Serilog:WriteTo:Seq").Exists().Should().BeFalse();
     }
 
+    /// <summary>A API em memória de um teste pode encerrar depois de a do teste seguinte ter subido.</summary>
+    [Theory, AutoData]
+    public async Task FecharLogAsync_Quando_OutroHostSubiuDepois_Deve_ManterOLogDoOutro(string marcador)
+    {
+        using SeqFalso seqHostAnterior = new();
+        HostApplicationBuilder builderAnterior = CriarBuilder(seqHostAnterior);
+        HostApplicationBuilder builderSeguinte = CriarBuilder(_seq);
+        builderAnterior.AddLogging();
+        builderSeguinte.AddLogging();
+
+        await builderAnterior.FecharLogAsync();
+        await LogarEFecharAsync(builderSeguinte, marcador);
+
+        _seq.Texto.Should().Contain(marcador);
+    }
+
+    [Theory, AutoData]
+    public async Task AddLogging_Quando_OutroHostSubiuDepois_Deve_MandarAoProprioSeq(string marcador)
+    {
+        using SeqFalso seqHostSeguinte = new();
+        HostApplicationBuilder builderAnterior = CriarBuilder(_seq);
+        HostApplicationBuilder builderSeguinte = CriarBuilder(seqHostSeguinte);
+        builderAnterior.AddLogging();
+        builderSeguinte.AddLogging();
+
+        await LogarEFecharAsync(builderAnterior, marcador);
+        await builderSeguinte.FecharLogAsync();
+
+        _seq.Texto.Should().Contain(marcador);
+        seqHostSeguinte.Texto.Should().NotContain(marcador);
+    }
+
+    /// <summary>O <c>RunAsync</c> descarta o host antes de a exceção chegar a quem a registra.</summary>
+    [Theory, AutoData]
+    public async Task RegistrarFalhaFatal_Quando_HostDescartado_Deve_MandarAoSeq(Exception excecao, string mensagem)
+    {
+        HostApplicationBuilder builder = CriarBuilder(_seq);
+        builder.AddLogging();
+        using (IHost host = builder.Build())
+            host.Services.GetRequiredService<ILogger<LoggingExtensionsTests>>();
+
+        builder.RegistrarFalhaFatal(excecao, mensagem);
+        await builder.FecharLogAsync();
+
+        _seq.Texto.Should().Contain(mensagem).And.Contain(excecao.Message);
+    }
+
+    [Theory, AutoData]
+    public async Task RegistrarFalhaFatal_Quando_OutroHostSubiuDepois_Deve_MandarAoProprioSeq(Exception excecao, string mensagem)
+    {
+        using SeqFalso seqHostSeguinte = new();
+        HostApplicationBuilder builderAnterior = CriarBuilder(_seq);
+        HostApplicationBuilder builderSeguinte = CriarBuilder(seqHostSeguinte);
+        builderAnterior.AddLogging();
+        builderSeguinte.AddLogging();
+
+        builderAnterior.RegistrarFalhaFatal(excecao, mensagem);
+        await builderAnterior.FecharLogAsync();
+        await builderSeguinte.FecharLogAsync();
+
+        _seq.Texto.Should().Contain(mensagem);
+        seqHostSeguinte.Texto.Should().NotContain(mensagem);
+    }
+
+    /// <summary>Loga pelo <see cref="ILogger{TCategoryName}"/> do host, como a aplicação, e fecha o log para o lote sair.</summary>
+    private static async Task LogarEFecharAsync(HostApplicationBuilder builder, string marcador)
+    {
+        using IHost host = builder.Build();
+        host.Services
+            .GetRequiredService<ILogger<LoggingExtensionsTests>>()
+            .LogInformation("Evento {Marcador}", marcador);
+        await builder.FecharLogAsync();
+    }
+
     /// <summary>Sobe o log com o sink <c>SeqOtlp</c> apontando para o Seq falso e a <paramref name="configuracao"/> do caso.</summary>
     private async Task RegistrarAsync(Dictionary<string, string?> configuracao)
+    {
+        HostApplicationBuilder builder = CriarBuilder(_seq);
+        builder.Configuration.AddInMemoryCollection(configuracao);
+
+        builder.AddLogging();
+        await LogarEFecharAsync(builder, "Evento");
+    }
+
+    private static HostApplicationBuilder CriarBuilder(SeqFalso seq)
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -68,12 +151,9 @@ public sealed class LoggingExtensionsTests : IDisposable
             ["Serilog:Using:0"] = "ControleFinanceiro.Observabilidade",
             ["Serilog:WriteTo:Seq:Name"] = "SeqOtlp",
             ["Serilog:WriteTo:Seq:Args:serviceName"] = "servico-teste",
-            ["Serilog:WriteTo:Seq:Args:endpoint"] = _seq.UrlLogs,
+            ["Serilog:WriteTo:Seq:Args:endpoint"] = seq.UrlLogs,
         });
-        builder.Configuration.AddInMemoryCollection(configuracao);
 
-        builder.AddLogging();
-        Log.Information("Evento");
-        await Log.CloseAndFlushAsync();
+        return builder;
     }
 }

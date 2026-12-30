@@ -10,7 +10,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Serilog;
 
 // dotnet run --project src/ControleFinanceiro.Agente.Cli -- [avaliar] <mes> <ano>, a partir da raiz do repositório, de
 // onde parte o caminho do servidor publicado no appsettings.Development.json. Sem o subcomando, concilia; com ele, avalia
@@ -96,12 +95,12 @@ try
 }
 catch (Exception excecao)
 {
-    Log.Fatal(excecao, "O agente de conciliação terminou com uma exceção.");
+    builder.RegistrarFalhaFatal(excecao, "O agente de conciliação terminou com uma exceção.");
     throw;
 }
 finally
 {
-    await Log.CloseAndFlushAsync();
+    await builder.FecharLogAsync();
 }
 
 // Com mais de uma seção inválida, a partida junta as falhas num AggregateException.

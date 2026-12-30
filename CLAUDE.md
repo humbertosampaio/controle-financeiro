@@ -14,11 +14,11 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 | `src/ControleFinanceiro.Application` | Portas (`IUnitOfWork`), validação de entrada, tipos de saída para o modelo (`IA/Saida/`, e as leituras que vão ao modelo em `IA/Leituras/`) | Domain |
 | `src/ControleFinanceiro.Infrastructure.Pluggy` | Adaptador do Open Finance pela Pluggy | Application |
 | `src/ControleFinanceiro.Infrastructure.Persistence` | EF Core + Postgres, repositórios, migrations | Domain, Application |
-| `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence, Pluggy |
+| `src/ControleFinanceiro.WebApi` | Endpoints FastEndpoints | Application, Persistence, Pluggy, Observabilidade |
 | `src/ControleFinanceiro.Mcp` | Servidor MCP local por stdio, iniciado pelo cliente MCP | Application, Persistence, Pluggy, Observabilidade |
 | `src/ControleFinanceiro.Agente` | Agente de conciliação, cliente do servidor MCP publicado | Application |
 | `src/ControleFinanceiro.Agente.Cli` | Host de linha de comando do agente | Agente, Observabilidade |
-| `src/ControleFinanceiro.Worker` | Processo que trata as mensagens do outbox pelos tratadores dos eventos | Application, Persistence, Pluggy |
+| `src/ControleFinanceiro.Worker` | Trata as mensagens do outbox | Application, Persistence, Pluggy, Observabilidade |
 | `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres, o Seq, a API e o worker localmente | — |
 | `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | Observabilidade |
 | `src/ControleFinanceiro.Observabilidade` | Serilog dos hosts e envio do log ao Seq | — |

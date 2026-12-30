@@ -3,7 +3,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Serilog;
 using System.Diagnostics;
 
 namespace ControleFinanceiro.Observabilidade.Tests;
@@ -12,7 +11,6 @@ namespace ControleFinanceiro.Observabilidade.Tests;
 /// O log da API e do worker pelo <c>ConfigureLogging</c> do ServiceDefaults, que manda ao dashboard do Aspire pelas
 /// variáveis <c>OTEL_*</c> que o AppHost injeta. O <see cref="SeqFalso"/> faz o papel do dashboard.
 /// </summary>
-[Collection(LogGlobalCollection.Nome)]
 public sealed class ServiceDefaultsLoggingTests : IDisposable
 {
     private const string NomeServico = "webapi";
@@ -43,7 +41,7 @@ public sealed class ServiceDefaultsLoggingTests : IDisposable
             host.Services
                 .GetRequiredService<ILogger<ServiceDefaultsLoggingTests>>()
                 .LogInformation("Evento {Marcador}", marcador);
-            await Log.CloseAndFlushAsync();
+            await builder.FecharLogAsync();
 
             _dashboard.Texto.Should().Contain(marcador);
             _dashboard.RecebeuAtributo("service.name", NomeServico).Should().BeTrue();

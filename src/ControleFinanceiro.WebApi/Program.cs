@@ -2,6 +2,7 @@ using ControleFinanceiro.Application;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Pluggy;
+using ControleFinanceiro.Observabilidade;
 using ControleFinanceiro.WebApi;
 using ControleFinanceiro.WebApi.Autenticacao;
 using CSharpFunctionalExtensions;
@@ -9,7 +10,6 @@ using FastEndpoints;
 using FastEndpoints.Swagger;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
 
 Result.Configuration.ErrorMessagesSeparator = "\n";
 ValidatorOptions.Global.LanguageManager.Culture = AppDefaults.CulturaPtBr;
@@ -58,10 +58,10 @@ try
 // O WebApplicationFactory dos testes interrompe a partida com o HostAbortedException depois de montar o host.
 catch (Exception excecao) when (excecao is not HostAbortedException)
 {
-    Log.Fatal(excecao, "A API terminou com uma exceção.");
+    builder.RegistrarFalhaFatal(excecao, "A API terminou com uma exceção.");
     throw;
 }
 finally
 {
-    await Log.CloseAndFlushAsync();
+    await builder.FecharLogAsync();
 }

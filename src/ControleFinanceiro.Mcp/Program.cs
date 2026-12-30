@@ -6,7 +6,6 @@ using ControleFinanceiro.Observabilidade;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Serilog;
 
 // O diretório de trabalho é o que o cliente MCP escolher: a raiz do conteúdo não pode depender dele.
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
@@ -53,10 +52,10 @@ try
 }
 catch (Exception excecao)
 {
-    Log.Fatal(excecao, "O servidor MCP terminou com uma exceção.");
+    builder.RegistrarFalhaFatal(excecao, "O servidor MCP terminou com uma exceção.");
     throw;
 }
 finally
 {
-    await Log.CloseAndFlushAsync();
+    await builder.FecharLogAsync();
 }
