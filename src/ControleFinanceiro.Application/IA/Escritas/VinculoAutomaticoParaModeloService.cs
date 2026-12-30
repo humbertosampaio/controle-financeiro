@@ -14,9 +14,9 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 
 /// <summary>
 /// O vínculo que o agente faz sem perguntar ao usuário, já como tipo de saída. A regra, com a trava objetiva, é a do
-/// <see cref="VinculoAutomaticoService"/>, refeita aqui sobre o que está gravado, e a compra do cartão que a fatura já
-/// estornou deixa a despesa estornada. A despesa só prevista é incluída entre as gravadas, e quem commita é a ferramenta,
-/// quando o vínculo não falhou. A recusa vai ao log.
+/// <see cref="VinculoAutomaticoService"/>, refeita aqui sobre as despesas do mês, gravadas e previstas, e a compra do cartão
+/// que a fatura já estornou deixa a despesa estornada. A despesa só prevista é incluída entre as gravadas, e quem commita é a
+/// ferramenta, quando o vínculo não falhou. A recusa vai ao log.
 /// </summary>
 public sealed class VinculoAutomaticoParaModeloService
 {

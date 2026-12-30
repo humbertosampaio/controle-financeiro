@@ -2,6 +2,7 @@ using AutoFixture;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -107,7 +108,6 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
         gravada.VinculoEhAutomatico(compra.Id).Should().BeTrue();
     }
 
-    // As duas compras são do mês anterior ao da fatura: quem disputa é a fatura, e não o mês da data.
     [Theory, DomainAutoData]
     public async Task Vincular_Quando_PrevistaNaoGravadaECompraEstornada_Deve_GravarAPrevistaEstornadaComORegistro(Fixture fixture)
     {
@@ -123,6 +123,7 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
         gravada.Cobranca.IdTransacaoEstorno.Should().Be(estorno.Id);
     }
 
+    // As duas compras são do mês anterior ao da fatura: quem disputa é a fatura, e não o mês da data.
     [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraCompraDaMesmaFatura_Deve_DevolverVinculoAmbiguoSemGravar(Fixture fixture)
     {
@@ -264,6 +265,32 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.VinculoAmbiguo.Mensagem);
         await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_OutraDespesaPrevistaDoBeneficiario_Deve_DevolverVinculoAmbiguoSemGravar(Fixture fixture)
+    {
+        (Transacao saida, Despesa despesa) = await GravarParUnicoAsync(fixture);
+        await _vinculo.GravarRecorrenteMesmoBeneficiarioAsync(fixture, despesa);
+
+        CallToolResult resultado = await VincularAsync(saida, despesa);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.VinculoAmbiguo.Mensagem);
+        await DeveContinuarSemVinculoAsync(despesa, saida);
+    }
+
+    // A fatura da compra já foi importada: a outra prevista está a conferir, e disputa a compra mesmo assim.
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_OutraDespesaAConferirDoBeneficiario_Deve_DevolverVinculoAmbiguoSemGravar(Fixture fixture)
+    {
+        (Cartao cartao, TransacaoCartao compra, DespesaAdiada prevista) = await _fatura.GravarCompraERecorrenteAsync(fixture);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(compra, prevista);
+        await _vinculo.GravarRecorrenteNoCreditoMesmoBeneficiarioAsync(fixture, prevista, cartao);
+
+        CallToolResult resultado = await VincularAsync(compra, prevista);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.VinculoAmbiguo.Mensagem);
+        await _vinculo.DeveNaoEstarGravadaAsync(prevista);
     }
 
     [Theory, DomainAutoData]

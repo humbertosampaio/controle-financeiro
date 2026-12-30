@@ -1,6 +1,7 @@
 using AutoFixture;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
@@ -228,26 +229,60 @@ internal sealed class VinculoDeTeste
     }
 
     /// <summary>Outra despesa Pix do beneficiário da despesa, pendente no mês: disputa com ela a saída que o identifica.</summary>
-    public async Task<Despesa> GravarDespesaMesmoBeneficiarioAsync(IFixture fixture, Despesa despesa, MesReferencia mes)
+    public async Task<Despesa> GravarDespesaMesmoBeneficiarioAsync(IFixture fixture, Despesa despesa, MesReferencia mes) =>
+        await _banco.GravarDespesaDoMesAsync(await GravarRecorrenteMesmoBeneficiarioAsync(fixture, despesa), mes);
+
+    /// <summary>
+    /// Outra recorrente no Pix do beneficiário da despesa, sem despesa gravada: a que ela prevê para o mês disputa com a despesa
+    /// a saída que o identifica.
+    /// </summary>
+    public Task<DespesaRecorrente> GravarRecorrenteMesmoBeneficiarioAsync(IFixture fixture, Despesa despesa)
     {
-        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
-        DespesaRecorrente recorrente = DespesaRecorrenteFactory
+        return GravarRecorrenteMesmoBeneficiarioAsync(despesa, (beneficiario, categoria) => DespesaRecorrenteFactory
             .CriarSemCartao(
                 despesa.IdUsuario,
                 recorrentesDoUsuario: [],
-                await dbContext.Beneficiarios.SingleAsync(b => b.Id == despesa.IdBeneficiario),
+                beneficiario,
                 fixture.Create<TextoObrigatorio>(),
-                await dbContext.Categorias.FirstAsync(),
+                categoria,
                 FormaPagamento.Pix,
                 fixture.Create<ReaisPositivo>(),
                 fixture.Create<MargemValor>(),
                 fixture.Create<DiaOcorrenciaRecorrente>(),
                 fixture.Create<MesInicioRecorrente>())
-            .Value;
+            .Value);
+    }
+
+    /// <summary>Como a do Pix, no crédito do cartão, já gravado.</summary>
+    public Task<DespesaRecorrente> GravarRecorrenteNoCreditoMesmoBeneficiarioAsync(IFixture fixture, Despesa despesa, Cartao cartao)
+    {
+        return GravarRecorrenteMesmoBeneficiarioAsync(despesa, (beneficiario, categoria) => DespesaRecorrenteFactory
+            .CriarNoCredito(
+                despesa.IdUsuario,
+                recorrentesDoUsuario: [],
+                beneficiario,
+                fixture.Create<TextoObrigatorio>(),
+                categoria,
+                cartao,
+                fixture.Create<ReaisPositivo>(),
+                fixture.Create<MargemValor>(),
+                fixture.Create<DiaOcorrenciaRecorrente>(),
+                fixture.Create<MesInicioRecorrente>())
+            .Value);
+    }
+
+    private async Task<DespesaRecorrente> GravarRecorrenteMesmoBeneficiarioAsync(
+        Despesa despesa,
+        Func<Beneficiario, CategoriaDespesa, DespesaRecorrente> criar)
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
+        DespesaRecorrente recorrente = criar(
+            await dbContext.Beneficiarios.SingleAsync(b => b.Id == despesa.IdBeneficiario),
+            await dbContext.Categorias.FirstAsync());
         await dbContext.DespesasRecorrentes.AddAsync(recorrente);
         await dbContext.SaveChangesAsync();
 
-        return await _banco.GravarDespesaDoMesAsync(recorrente, mes);
+        return recorrente;
     }
 
     /// <summary>

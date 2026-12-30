@@ -160,14 +160,14 @@ A **`vincular_automaticamente`** grava numa chamada só, sem prévia nem resumo 
 
 **O que ela recebe:** os ids da transação e da despesa, o mês e o ano da despesa, a confiança e os critérios da sugestão, pelo nome exato do domínio (`Média`, com o acento). O vínculo fica gravado com a confiança, os critérios e a data, e a despesa prevista é gravada com ele.
 
-**O que ela recusa.** O servidor refaz a regra sobre o que está gravado e, na recusa, devolve o erro sem gravar nada. Estes são os que decidem o vínculo automático; os demais são os do [vínculo em duas etapas](#vínculo-em-duas-etapas):
+**O que ela recusa.** O servidor refaz a regra sobre as despesas do mês, gravadas e previstas, e, na recusa, devolve o erro sem gravar nada. Estes são os que decidem o vínculo automático; os demais são os do [vínculo em duas etapas](#vínculo-em-duas-etapas):
 
 | Erro | Quando |
 |---|---|
 | `SugestaoInvalida` | a confiança é `Baixa` ou desconhecida, ou os critérios faltam ou trazem um desconhecido |
 | `BeneficiarioNaoIdentificado` | o texto da saída não é um alias do beneficiário da despesa |
 | `DespesaNaoAguardaVinculo` | a despesa é de outro mês, já está paga ou já foi cobrada |
-| `VinculoAmbiguo` | outra saída livre ou outra despesa pendente do mesmo beneficiário disputa o par no mês; a saída numa transferência própria e o aporte não disputam |
+| `VinculoAmbiguo` | outra saída livre ou outra despesa pendente do mesmo beneficiário, gravada ou prevista, disputa o par no mês; a saída numa transferência própria e o aporte não disputam |
 | `VinculoDesfeito` | você já desfez o vínculo desse par, e só a `confirmar_vinculo` o refaz |
 
 O mês é o da data, na saída da conta, e o do vencimento da fatura, na compra do cartão. O valor diferente do previsto não impede o vínculo. Como na `confirmar_vinculo`, gravar a compra do cartão também registra os estornos das faturas importadas que esperavam a cobrança, e as despesas deles ficam estornadas. A regra completa está no [modelo de domínio](modelo-de-dominio.md#invariantes-que-valem-saber). O vínculo automático se desfaz como o confirmado, pelo endpoint de desfazer o vínculo da API.

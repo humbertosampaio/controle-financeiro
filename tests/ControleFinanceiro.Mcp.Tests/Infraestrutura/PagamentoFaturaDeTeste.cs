@@ -110,6 +110,20 @@ internal sealed class PagamentoFaturaDeTeste
     }
 
     /// <summary>
+    /// Um cartão do usuário do servidor, uma compra à vista nele e a adiada que uma recorrente no cartão prevê para a fatura da
+    /// compra, sem linha gravada.
+    /// </summary>
+    public async Task<(Cartao Cartao, TransacaoCartao Compra, DespesaAdiada Prevista)> GravarCompraERecorrenteAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        Cartao cartao = fixture.Create<Cartao>();
+        TransacaoCartao compra = await GravarCompraAVistaAsync(fixture, cartao);
+        DespesaRecorrente recorrente = await _banco.GravarRecorrenteNoCreditoAsync(fixture, cartao);
+
+        return (cartao, compra, ProjecaoDespesasRecorrentesService.ProjetarComPagamentoAdiado(recorrente, cartao, compra.MesDespesa));
+    }
+
+    /// <summary>
     /// Uma compra da fatura importada, já ligada a uma recorrente no cartão, e a despesa que a recorrente previa para o mês e
     /// cujo lugar a compra ocupou.
     /// </summary>
