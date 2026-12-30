@@ -10,7 +10,7 @@ namespace ControleFinanceiro.Domain.Tests.Services;
 
 /// <summary>
 /// A ligação das compras em todos os meses com fatura importada. A regra do par sem dúvida, dentro de um mês, está nos
-/// <see cref="GeracaoDespesasDoMesLigacaoTests"/>.
+/// <see cref="LigacaoRecorrenteMesTests"/>.
 /// </summary>
 public sealed class LigacaoRecorrenteServiceTests
 {
@@ -31,11 +31,11 @@ public sealed class LigacaoRecorrenteServiceTests
     public void LigarCompras_Quando_MesJaTemDespesaDaRecorrente_Deve_LigarApenasNoOutroMes(CenarioLigacaoRecorrente cenario)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
-        DespesaAdiada compraGerada = cenario.ComprarGerada(recorrente);
+        DespesaAdiada compraPrevista = cenario.ComprarPrevista(recorrente);
         DespesaAdiada compraMesmoMes = cenario.Comprar(100m);
         DespesaAdiada compraMesSeguinte = cenario.ComprarNaFaturaSeguinte(100m);
 
-        IReadOnlyList<DespesaAdiada> result = cenario.Ligar([recorrente], compraGerada, compraMesmoMes, compraMesSeguinte);
+        IReadOnlyList<DespesaAdiada> result = cenario.Ligar([recorrente], compraPrevista, compraMesmoMes, compraMesSeguinte);
 
         result.Should().Equal(compraMesSeguinte);
         compraMesmoMes.IdDespesaRecorrente.Should().BeNull();

@@ -32,7 +32,7 @@ public sealed class AlteracaoInicioRecorrenteServiceTests
         MesReferencia primeiroMes)
     {
         MesReferencia novoInicio = primeiroMes.Anterior(mesesAntesPrimeiraDespesa);
-        DespesaInteira[] despesas = [Gerar(recorrente, primeiroMes.Posterior()), Gerar(recorrente, primeiroMes)];
+        DespesaInteira[] despesas = [Projetar(recorrente, primeiroMes.Posterior()), Projetar(recorrente, primeiroMes)];
 
         UnitResult<Erro> result = AlteracaoInicioRecorrenteService.Alterar(recorrente, despesas, (MesInicioRecorrente)novoInicio);
 
@@ -47,7 +47,7 @@ public sealed class AlteracaoInicioRecorrenteServiceTests
     {
         MesInicioRecorrente inicioOriginal = recorrente.MesInicio;
         MesReferencia novoInicio = primeiroMes.Posterior();
-        DespesaInteira[] despesas = [Gerar(recorrente, novoInicio), Gerar(recorrente, primeiroMes)];
+        DespesaInteira[] despesas = [Projetar(recorrente, novoInicio), Projetar(recorrente, primeiroMes)];
 
         UnitResult<Erro> result = AlteracaoInicioRecorrenteService.Alterar(recorrente, despesas, (MesInicioRecorrente)novoInicio);
 
@@ -62,7 +62,7 @@ public sealed class AlteracaoInicioRecorrenteServiceTests
         [Frozen] MesInicioRecorrente inicioAtual,
         DespesaRecorrente recorrente)
     {
-        DespesaInteira despesaAnteriorInicio = Gerar(recorrente, inicioAtual.Value.Anterior());
+        DespesaInteira despesaAnteriorInicio = Projetar(recorrente, inicioAtual.Value.Anterior());
 
         UnitResult<Erro> result = AlteracaoInicioRecorrenteService.Alterar(recorrente, [despesaAnteriorInicio], inicioAtual);
 
@@ -77,7 +77,7 @@ public sealed class AlteracaoInicioRecorrenteServiceTests
         DespesaRecorrente recorrenteOutroUsuario,
         MesReferencia mes)
     {
-        Action act = () => AlteracaoInicioRecorrenteService.Alterar(recorrente, [Gerar(recorrenteOutroUsuario, mes)], (MesInicioRecorrente)mes);
+        Action act = () => AlteracaoInicioRecorrenteService.Alterar(recorrente, [Projetar(recorrenteOutroUsuario, mes)], (MesInicioRecorrente)mes);
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("despesasGravadas")
@@ -91,14 +91,14 @@ public sealed class AlteracaoInicioRecorrenteServiceTests
         DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
         DespesaRecorrente outraRecorrente = fixture.Create<DespesaRecorrente>();
 
-        Action act = () => AlteracaoInicioRecorrenteService.Alterar(recorrente, [Gerar(outraRecorrente, mes)], (MesInicioRecorrente)mes);
+        Action act = () => AlteracaoInicioRecorrenteService.Alterar(recorrente, [Projetar(outraRecorrente, mes)], (MesInicioRecorrente)mes);
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("despesasGravadas")
             .WithMessage("A lista traz uma despesa que não é da recorrente.*");
     }
 
-    private static DespesaInteira Gerar(DespesaRecorrente recorrente, MesReferencia mes) =>
+    private static DespesaInteira Projetar(DespesaRecorrente recorrente, MesReferencia mes) =>
         ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, mes);
 
     /// <summary>As recorrentes no Pix, cuja despesa do mês sai sem cartão.</summary>

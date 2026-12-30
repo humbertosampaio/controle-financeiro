@@ -149,7 +149,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     public void ProjetarMes_Quando_GravadaSemCobrancaEFaturaImportada_Deve_FicarAConferirENoBalanco(CenarioLigacaoRecorrente cenario)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
-        DespesaAdiada gravada = cenario.Prever(valor: 100m).GeradaPor(recorrente.Id);
+        DespesaAdiada gravada = cenario.Prever(valor: 100m).PrevistaPor(recorrente.Id);
         DespesaAdiada compra = cenario.Comprar(valor: 150m);
 
         DespesasMes despesas = cenario.Projetar([recorrente], gravada, compra);
@@ -165,7 +165,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     public void ProjetarMes_Quando_GravadaSemCobrancaEFaturaImportadaSemCompra_Deve_FicarAConferirSemCandidata(CenarioLigacaoRecorrente cenario)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
-        DespesaAdiada gravada = cenario.Prever(valor: 100m).GeradaPor(recorrente.Id);
+        DespesaAdiada gravada = cenario.Prever(valor: 100m).PrevistaPor(recorrente.Id);
 
         DespesaMes despesaMes = cenario.Projetar([recorrente], gravada).Should().ContainSingle().Subject;
 
@@ -191,7 +191,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
     public void ProjetarMes_Quando_GravadaCobradaPelaFatura_Deve_FicarRegistrada(CenarioLigacaoRecorrente cenario)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
-        DespesaAdiada cobrada = cenario.ComprarGerada(recorrente);
+        DespesaAdiada cobrada = cenario.ComprarPrevista(recorrente);
 
         cenario.Projetar([recorrente], cobrada)
             .Should().ContainSingle()

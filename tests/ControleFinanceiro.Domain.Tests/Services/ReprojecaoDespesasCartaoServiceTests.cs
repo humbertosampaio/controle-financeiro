@@ -142,18 +142,18 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     }
 
     [Theory, ReprojecaoAutoData]
-    public void Reprojetar_Quando_AdiadaDaRecorrenteEmMesSemFatura_Deve_FicarComoAGeracaoDoMesNoCicloNovo(
+    public void Reprojetar_Quando_AdiadaDaRecorrenteEmMesSemFatura_Deve_FicarComoAProjecaoDoMesNoCicloNovo(
         Cartao cartao,
         DespesaRecorrente recorrente,
         MesReferencia mes,
         CicloFatura novoCiclo)
     {
-        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        DespesaAdiada adiada = ProjetarAdiada(recorrente, cartao, mes);
         cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         ReprojetarAdiada(cartao, importacoes: [], recorrente, adiada);
 
-        DespesaAdiada esperada = GerarAdiada(recorrente, cartao, mes);
+        DespesaAdiada esperada = ProjetarAdiada(recorrente, cartao, mes);
         adiada.Pagamento.Should().Be(esperada.Pagamento);
         adiada.DataOcorrencia.Should().Be(esperada.DataOcorrencia);
         adiada.MesReferencia.Should().Be(mes);
@@ -179,7 +179,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         MesReferencia mes,
         CicloFatura novoCiclo)
     {
-        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        DespesaAdiada adiada = ProjetarAdiada(recorrente, cartao, mes);
         Pagamento antes = adiada.Pagamento;
         DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
@@ -207,7 +207,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         TransacoesDeTeste transacoes,
         LancamentoConta linhaCompra)
     {
-        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        DespesaAdiada adiada = ProjetarAdiada(recorrente, cartao, mes);
         Transacao compra = transacoes.DoCartao(cartao, linhaCompra.NoCartaoComValor(-recorrente.Valor));
         VinculoTransacaoService.Vincular(compra, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(adiada.IdUsuario, empresas: []), cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false);
         Pagamento antes = adiada.Pagamento;
@@ -228,7 +228,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         CicloFatura novoCiclo,
         FaturasImportadasDeTeste faturas)
     {
-        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        DespesaAdiada adiada = ProjetarAdiada(recorrente, cartao, mes);
         Pagamento antes = adiada.Pagamento;
         DateOnly dataOcorrenciaAntes = adiada.DataOcorrencia;
         faturas.Importar(cartao, (VencimentoFatura)antes.DataProjetada);
@@ -249,7 +249,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
         CicloFatura novoCiclo)
     {
         IReadOnlyList<DespesaParcelada> parceladas = compra.Despesas(compra.Parcela(), compra.Parcela());
-        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        DespesaAdiada adiada = ProjetarAdiada(recorrente, cartao, mes);
         cartao.MontarCartoesUsuario().AlterarCicloFatura(cartao, novoCiclo);
 
         ReprojecaoDespesasCartao result = ReprojecaoDespesasCartaoService.Reprojetar(
@@ -299,7 +299,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
     [Theory, ReprojecaoAutoData]
     public void Reprojetar_Quando_RecorrenteDaAdiadaAusente_Deve_LancarExcecao(Cartao cartao, DespesaRecorrente recorrente, MesReferencia mes)
     {
-        DespesaAdiada adiada = GerarAdiada(recorrente, cartao, mes);
+        DespesaAdiada adiada = ProjetarAdiada(recorrente, cartao, mes);
 
         Action act = () => ReprojetarAdiada(cartao, importacoes: [], recorrente: null, adiada);
 
@@ -342,7 +342,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
             recorrente is null ? [] : [recorrente]);
     }
 
-    private static DespesaAdiada GerarAdiada(DespesaRecorrente recorrente, Cartao cartao, MesReferencia mes) =>
+    private static DespesaAdiada ProjetarAdiada(DespesaRecorrente recorrente, Cartao cartao, MesReferencia mes) =>
         ProjecaoDespesasRecorrentesService.ProjetarComPagamentoAdiado(recorrente, cartao, mes);
 
     /// <summary>

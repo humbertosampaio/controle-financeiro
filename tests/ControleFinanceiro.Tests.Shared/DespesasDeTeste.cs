@@ -4,7 +4,7 @@ using ControleFinanceiro.Domain.Despesas;
 namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>
-/// Outra despesa com os campos de uma despesa do fixture: com ou sem a recorrente, porque os generators montam a simples gerada
+/// Outra despesa com os campos de uma despesa do fixture: com ou sem a recorrente, porque os generators montam a simples prevista
 /// por ela e a adiada sem ela, ou outra instância da mesma despesa.
 /// </summary>
 public static class DespesasDeTeste
@@ -45,8 +45,8 @@ public static class DespesasDeTeste
 
     extension(DespesaAdiada despesa)
     {
-        /// <summary>A mesma despesa pendente, gerada pela recorrente, como a geração do mês.</summary>
-        public DespesaAdiada GeradaPor(IdDespesaRecorrente idDespesaRecorrente)
+        /// <summary>A mesma despesa pendente, como a que a recorrente prevê.</summary>
+        public DespesaAdiada PrevistaPor(IdDespesaRecorrente idDespesaRecorrente)
         {
             return DespesaAdiada.Prever(
                 despesa.IdUsuario,
