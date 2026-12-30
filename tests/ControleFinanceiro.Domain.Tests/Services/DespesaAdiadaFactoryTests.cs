@@ -249,7 +249,7 @@ public sealed class DespesaAdiadaFactoryTests
 
         Action act = () => fatura.CriarAdiadas(new CartoesUsuario(cartao.IdUsuario, cartoes: []), adiadasDoUsuario: [], novas);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("idCartao");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("id");
     }
 
     [Theory, CompraAutoData]

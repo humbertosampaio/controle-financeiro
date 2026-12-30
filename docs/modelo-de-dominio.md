@@ -26,11 +26,17 @@ classDiagram
         class DescontoSalarial {
             <<Entity>>
         }
+        class ColecaoUsuario {
+            <<FirstClassCollection, abstract>>
+        }
     }
 
     namespace Cartoes {
         class Cartao {
             <<AggregateRoot>>
+        }
+        class CartoesUsuario {
+            <<FirstClassCollection>>
         }
         class CicloFatura {
             <<ValueObject>>
@@ -222,10 +228,18 @@ classDiagram
     }
 
     Usuario "1" *-- "*" DescontoSalarial
+    ColecaoUsuario ..> Usuario : IdUsuario
+    ColecaoUsuario <|-- CartoesUsuario
+    ColecaoUsuario <|-- ContasUsuario
+    ColecaoUsuario <|-- BeneficiariosUsuario
+    ColecaoUsuario <|-- CategoriasUsuario
+    ColecaoUsuario <|-- TransferenciasProprias
+    ColecaoUsuario <|-- EmpresasUsuario
     Cartao ..> Usuario : IdUsuario
     Cartao *-- CicloFatura
     Cartao *-- PapelCartao
     Cartao ..> CicloFaturaCartaoAlteradoEvent : registra
+    CartoesUsuario o-- Cartao : todos do usuário
     ContaBancaria ..> Usuario : IdUsuario
     ContasUsuario o-- ContaBancaria : todas do usuário
 

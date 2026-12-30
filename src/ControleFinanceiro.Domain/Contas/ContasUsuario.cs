@@ -1,7 +1,6 @@
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
-using System.Collections;
 
 namespace ControleFinanceiro.Domain.Contas;
 
@@ -14,15 +13,8 @@ namespace ControleFinanceiro.Domain.Contas;
 /// A coleção reúne a regra, mas não impede duas requisições ao mesmo tempo: o índice único de banco e final é a rede no
 /// banco.
 /// </remarks>
-public sealed class ContasUsuario : IReadOnlyCollection<ContaBancaria>
+public sealed class ContasUsuario : ColecaoUsuario<ContaBancaria, IdConta>
 {
-    private readonly List<ContaBancaria> _contas;
-
-    /// <summary>O dono de todas as contas.</summary>
-    public IdUsuario IdUsuario { get; }
-
-    public int Count => _contas.Count;
-
     /// <summary>Confere que as contas são do usuário e que nenhum banco tem duas com o mesmo final.</summary>
     /// <param name="contas">Todas as contas do usuário, como o repositório as lista.</param>
     /// <exception cref="ArgumentException">
@@ -30,18 +22,13 @@ public sealed class ContasUsuario : IReadOnlyCollection<ContaBancaria>
     /// recusa o repetido.
     /// </exception>
     public ContasUsuario(IdUsuario idUsuario, IEnumerable<ContaBancaria> contas)
+        : base(idUsuario, contas, nameof(contas))
     {
-        List<ContaBancaria> contasUsuario = contas.ToList();
-        contasUsuario.ConferirDono(idUsuario, nameof(contas));
-
-        bool existeFinalRepetido = contasUsuario
-            .Exists(conta => contasUsuario.Count(c => c.PossuiBancoESufixo(conta.Banco, conta.Sufixo)) > 1);
+        bool existeFinalRepetido = Itens
+            .Any(conta => Itens.Count(c => c.PossuiBancoESufixo(conta.Banco, conta.Sufixo)) > 1);
 
         if (existeFinalRepetido)
             throw new ArgumentException("Um banco tem mais de uma conta com o mesmo final.", nameof(contas));
-
-        IdUsuario = idUsuario;
-        _contas = contasUsuario;
     }
 
     /// <summary>
@@ -82,12 +69,8 @@ public sealed class ContasUsuario : IReadOnlyCollection<ContaBancaria>
         return conta;
     }
 
-    public IEnumerator<ContaBancaria> GetEnumerator() => _contas.GetEnumerator();
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
     private Maybe<ContaBancaria> ObterDoFinal(Banco banco, SufixoConta sufixo) =>
-        _contas.TryFirst(c => c.PossuiBancoESufixo(banco, sufixo));
+        Itens.TryFirst(c => c.PossuiBancoESufixo(banco, sufixo));
 
     private ContaBancaria CriarConta(Banco banco, TipoConta tipo, SufixoConta sufixo)
     {
@@ -96,6 +79,4 @@ public sealed class ContasUsuario : IReadOnlyCollection<ContaBancaria>
 
         return conta;
     }
-
-    private void Adicionar(ContaBancaria conta) => _contas.Add(conta);
 }

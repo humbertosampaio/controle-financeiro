@@ -74,7 +74,7 @@ public sealed class BeneficiariosUsuarioTests
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("beneficiariosUsuario")
-            .WithMessage("Os beneficiários são de outro usuário.*");
+            .WithMessage("A coleção é de outro usuário.*");
     }
 
     [Theory, DomainAutoData]
@@ -125,8 +125,8 @@ public sealed class BeneficiariosUsuarioTests
         Action act = () => _ = sut[idBeneficiarioForaColecao];
 
         act.Should().ThrowExactly<ArgumentException>()
-            .WithParameterName("idBeneficiario")
-            .WithMessage("O beneficiário não está na coleção.*");
+            .WithParameterName("id")
+            .WithMessage("O agregado não está na coleção.*");
     }
 
     [Theory, DomainAutoData]
@@ -513,7 +513,7 @@ public sealed class BeneficiariosUsuarioTests
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("itens")
-            .WithMessage("O beneficiário não está entre os beneficiários do usuário.*");
+            .WithMessage("O agregado não está na coleção.*");
     }
 
     [Theory, DomainAutoData]

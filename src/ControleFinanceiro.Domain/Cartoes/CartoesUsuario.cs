@@ -2,7 +2,6 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
-using System.Collections;
 
 namespace ControleFinanceiro.Domain.Cartoes;
 
@@ -15,23 +14,12 @@ namespace ControleFinanceiro.Domain.Cartoes;
 /// A coleção reúne a regra, mas não impede duas requisições ao mesmo tempo: o índice único de banco e final e a exclusion
 /// constraint <c>EX_cartoes_principal_banco</c> são a rede no banco.
 /// </remarks>
-public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
+public sealed class CartoesUsuario : ColecaoUsuario<Cartao, IdCartao>
 {
-    private readonly List<Cartao> _cartoes;
     private readonly List<Cartao> _criados = [];
-
-    /// <summary>O dono de todos os cartões.</summary>
-    public IdUsuario IdUsuario { get; }
 
     /// <summary>Os cartões que a coleção criou desde que foi montada, que quem a usa ainda precisa gravar.</summary>
     public IReadOnlyList<Cartao> Criados => _criados;
-
-    public int Count => _cartoes.Count;
-
-    /// <summary>O cartão com o id de um agregado já gravado. Para o id que pode não ser do usuário, há o <see cref="Obter"/>.</summary>
-    /// <exception cref="ArgumentException">Quando o cartão não está na coleção: é bug de quem chama.</exception>
-    public Cartao this[IdCartao idCartao] =>
-        Obter(idCartao).GetValueOrThrow(new ArgumentException("O cartão não está na coleção.", nameof(idCartao)));
 
     /// <summary>
     /// Confere que os cartões são do usuário e que nenhum banco tem dois com o mesmo final nem mais de um principal.
@@ -42,37 +30,21 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
     /// quem chama, e o banco recusa o final e o principal repetidos.
     /// </exception>
     public CartoesUsuario(IdUsuario idUsuario, IEnumerable<Cartao> cartoes)
+        : base(idUsuario, cartoes, nameof(cartoes))
     {
-        List<Cartao> cartoesUsuario = cartoes.ToList();
-        cartoesUsuario.ConferirDono(idUsuario, nameof(cartoes));
-
-        bool existeFinalRepetido = cartoesUsuario
-            .Exists(cartao => cartoesUsuario.Count(c => c.PossuiBancoESufixo(cartao.Banco, cartao.Sufixo)) > 1);
+        bool existeFinalRepetido = Itens
+            .Any(cartao => Itens.Count(c => c.PossuiBancoESufixo(cartao.Banco, cartao.Sufixo)) > 1);
 
         if (existeFinalRepetido)
             throw new ArgumentException("Um banco tem mais de um cartão com o mesmo final.", nameof(cartoes));
 
-        bool bancoComDoisPrincipais = cartoesUsuario
+        bool bancoComDoisPrincipais = Itens
             .Where(c => c.EhPrincipal)
             .GroupBy(c => c.Banco)
             .Any(principais => principais.Count() > 1);
 
         if (bancoComDoisPrincipais)
             throw new ArgumentException("Um banco tem mais de um cartão principal.", nameof(cartoes));
-
-        IdUsuario = idUsuario;
-        _cartoes = cartoesUsuario;
-    }
-
-    /// <summary>
-    /// Confere que a coleção é do usuário. A coleção de outro usuário é bug de quem chama, e não falha prevista.
-    /// </summary>
-    /// <param name="nomeParametro">O nome do parâmetro que recebeu a coleção, para a exceção apontá-lo.</param>
-    /// <exception cref="ArgumentException">Quando a coleção é de outro usuário.</exception>
-    public void ConferirDono(IdUsuario idUsuario, string nomeParametro)
-    {
-        if (IdUsuario != idUsuario)
-            throw new ArgumentException("Os cartões são de outro usuário.", nomeParametro);
     }
 
     /// <summary>
@@ -88,7 +60,7 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
             SubstituirPrincipal(banco, OrigemPapelCartao.Usuario);
 
         Cartao cartao = Cartao.Criar(IdUsuario, banco, sufixo, cicloFatura, OrigemCicloFatura.Usuario, papel, OrigemPapelCartao.Usuario);
-        Adicionar(cartao);
+        AdicionarCartaoCriado(cartao);
 
         return cartao;
     }
@@ -100,8 +72,7 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
     /// <exception cref="ArgumentException">Quando o cartão não está na coleção.</exception>
     public void AlterarPapel(Cartao cartao, PapelCartao papel)
     {
-        if (!_cartoes.Contains(cartao))
-            throw new ArgumentException("O cartão não está entre os cartões do usuário.", nameof(cartao));
+        ConferirPresenca(cartao, nameof(cartao));
 
         if (papel == PapelCartao.Principal && !cartao.EhPrincipal)
             SubstituirPrincipal(cartao.Banco, OrigemPapelCartao.Usuario);
@@ -116,11 +87,10 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
     /// <exception cref="ArgumentException">Quando o cartão não está na coleção.</exception>
     public void AlterarCicloFatura(Cartao cartao, CicloFatura ciclo)
     {
-        if (!_cartoes.Contains(cartao))
-            throw new ArgumentException("O cartão não está entre os cartões do usuário.", nameof(cartao));
+        ConferirPresenca(cartao, nameof(cartao));
 
         // Junta antes de trocar: com o ciclo novo, o cartão deixaria de ser da mesma fatura dos outros finais.
-        Cartao[] cartoesMesmaFatura = _cartoes
+        Cartao[] cartoesMesmaFatura = Itens
             .Where(c => c.EhDaMesmaFaturaQue(cartao))
             .ToArray();
 
@@ -134,24 +104,20 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
     /// </summary>
     public IReadOnlyList<Cartao> ListarCicloFaturaAConfirmar()
     {
-        return _cartoes
+        return Itens
             .Where(c => c.CicloFaturaAguardaConfirmacao)
             .OrderBy(c => c.Banco)
             .ThenBy(c => c.Sufixo)
             .ToArray();
     }
 
-    /// <summary>O cartão com o id; vazio quando ele não é do usuário.</summary>
-    public Maybe<Cartao> Obter(IdCartao idCartao) =>
-        _cartoes.TryFirst(c => c.Id == idCartao);
-
     /// <summary>O principal vigente do banco, o dono do pagamento da fatura; vazio quando o banco não tem.</summary>
     public Maybe<Cartao> ObterPrincipal(Banco banco) =>
-        _cartoes.TryFirst(c => c.Banco == banco && c.EhPrincipal);
+        Itens.TryFirst(c => c.Banco == banco && c.EhPrincipal);
 
     /// <summary>O cartão com o final no banco, o que a prévia usa para marcar os finais já cadastrados.</summary>
     public Maybe<Cartao> ObterDoFinal(Banco banco, SufixoCartao sufixo) =>
-        _cartoes.TryFirst(c => c.PossuiBancoESufixo(banco, sufixo));
+        Itens.TryFirst(c => c.PossuiBancoESufixo(banco, sufixo));
 
     /// <summary>
     /// Os cartões que entram na importação da fatura: o de cada final, criando os que faltam (<see cref="Criados"/>), com
@@ -221,7 +187,7 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
             ? ObterPrincipal(fatura.Banco)
             : Maybe<Cartao>.None;
 
-        return _cartoes
+        return Itens
             .Where(c => fatura.Sufixos.Any(sufixo => c.PossuiBancoESufixo(fatura.Banco, sufixo)) || principalDonoPagamento == c)
             .ToArray();
     }
@@ -232,10 +198,6 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
     /// </summary>
     public FaturaCartao ObterFaturaCartao(FaturaOpenFinance fatura) =>
         FaturaCartao.Importada(fatura.Banco, ListarCadastradosFatura(fatura), this, fatura.Vencimento);
-
-    public IEnumerator<Cartao> GetEnumerator() => _cartoes.GetEnumerator();
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     /// <summary>
     /// O papel da fonte para o final, menos o de principal quando o banco tem outro principal definido pelo usuário: aí o
@@ -276,12 +238,12 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
             SubstituirPrincipal(banco, OrigemPapelCartao.OpenFinance);
 
         Cartao cartao = Cartao.Criar(IdUsuario, banco, sufixo, ciclo.Ciclo, ciclo.Origem, papel, OrigemPapelCartao.OpenFinance);
-        Adicionar(cartao);
+        AdicionarCartaoCriado(cartao);
     }
 
-    private void Adicionar(Cartao cartao)
+    private void AdicionarCartaoCriado(Cartao cartao)
     {
-        _cartoes.Add(cartao);
+        Adicionar(cartao);
         _criados.Add(cartao);
     }
 

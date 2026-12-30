@@ -79,7 +79,7 @@ public sealed class EmpresasUsuarioTests
         Action act = () => _ = sut[idOutraEmpresa];
 
         act.Should().ThrowExactly<ArgumentException>()
-            .WithParameterName("idEmpresa")
-            .WithMessage("A empresa não está na coleção.*");
+            .WithParameterName("id")
+            .WithMessage("O agregado não está na coleção.*");
     }
 }
