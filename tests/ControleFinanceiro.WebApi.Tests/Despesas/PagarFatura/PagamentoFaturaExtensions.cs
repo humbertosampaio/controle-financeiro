@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
@@ -8,7 +9,7 @@ using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 
-/// <summary>O pagamento da fatura pela rota, compartilhado pelos testes de pagar a fatura e de desfazer o vínculo.</summary>
+/// <summary>O pagamento da fatura, compartilhado pelos testes de pagar a fatura, de desfazer o vínculo e de listar as despesas.</summary>
 internal static class PagamentoFaturaExtensions
 {
     extension(PagarFaturaRequest requisicao)
@@ -37,6 +38,23 @@ internal static class PagamentoFaturaExtensions
         {
             using HttpResponseMessage resposta = await api.PagarFaturaAsync(idUsuario, requisicao);
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        }
+
+        /// <summary>
+        /// Grava o pagamento da fatura do cartão, pelo domínio, porque nenhuma rota o cria. As despesas da fatura não mudam.
+        /// </summary>
+        public async Task RegistrarPagamentoFaturaAsync(Transacao saida, IdCartao idCartao, MesReferencia mesVencimento)
+        {
+            Cartao[] cartoes = (await api.ObterTodosAsync(db => db.Cartoes)).Where(c => c.IdUsuario == saida.IdUsuario).ToArray();
+            FaturaCartao fatura = FaturaCartao.DoCartao(idCartao, new CartoesUsuario(saida.IdUsuario, cartoes), mesVencimento);
+            PagamentosFaturas pagamentos = new(saida.IdUsuario, pagamentos: []);
+            pagamentos.Registrar(saida.Id, saida.Data, fatura).Should().Succeed();
+
+            await api.ConsultarAsync(db =>
+            {
+                db.PagamentosFaturas.AddRange(pagamentos.Criados);
+                return db.SaveChangesAsync();
+            });
         }
     }
 }
