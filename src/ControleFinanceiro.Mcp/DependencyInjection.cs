@@ -24,6 +24,7 @@ public static class DependencyInjection
                 .AddMcpServer()
                 .WithStdioServerTransport()
                 .ComFerramenta<VerificarServidorTool>()
+                .ComFerramenta<VerificarProcessamentoTool>()
                 .ComFerramenta<ListarTransacoesTool>()
                 .ComFerramenta<ListarDespesasFixasTool>()
                 .ComFerramenta<BalancoMensalTool>()

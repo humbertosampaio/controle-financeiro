@@ -59,6 +59,7 @@ public static class DependencyInjection
                 .AddTransient<UnitOfWorkSomenteLeitura>()
                 .AddTransient(UnitOfWork)
                 .AddTransient<MensagemOutboxRepository>()
+                .AddTransient<IEventosPendentes, MensagemOutboxRepository>()
                 .AddTransient<IUsuarioRepository, UsuarioRepository>()
                 .AddTransient<ICartaoRepository, CartaoRepository>()
                 .AddTransient<IContaRepository, ContaRepository>()

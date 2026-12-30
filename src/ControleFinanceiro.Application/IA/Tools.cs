@@ -7,6 +7,7 @@ namespace ControleFinanceiro.Application.IA;
 public static class Tools
 {
     public const string VerificarServidor = "verificar_servidor";
+    public const string VerificarProcessamento = "verificar_processamento";
 
     public const string ListarTransacoes = "listar_transacoes";
     public const string ListarDespesasFixas = "listar_despesas_fixas";

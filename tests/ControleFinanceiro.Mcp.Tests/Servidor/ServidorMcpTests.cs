@@ -25,7 +25,7 @@ public sealed class ServidorMcpTests
     }
 
     [Fact]
-    public async Task ListarFerramentas_Deve_TerAVerificacaoAsLeiturasAsDuasEtapasDoVinculoEDoPagamentoDaFaturaEASincronizacao()
+    public async Task ListarFerramentas_Deve_TerAsVerificacoesAsLeiturasAsDuasEtapasDoVinculoEDoPagamentoDaFaturaEASincronizacao()
     {
         IList<McpClientTool> ferramentas = await _fixture.ClienteMcp.ListToolsAsync();
 
@@ -33,6 +33,7 @@ public sealed class ServidorMcpTests
             .Select(ferramenta => ferramenta.Name)
             .Should().BeEquivalentTo(
                 "verificar_servidor",
+                "verificar_processamento",
 
                 "listar_transacoes",
                 "listar_despesas_fixas",

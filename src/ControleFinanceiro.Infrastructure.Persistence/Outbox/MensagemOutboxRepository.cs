@@ -1,3 +1,4 @@
+using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Shared;
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
@@ -5,10 +6,14 @@ using Microsoft.EntityFrameworkCore;
 namespace ControleFinanceiro.Infrastructure.Persistence.Outbox;
 
 /// <summary>
-/// Grava e lê as mensagens do outbox. Sem porta no domínio, porque a mensagem não é agregado
+/// Grava e lê as mensagens do outbox. Sem porta no domínio, porque a mensagem não é agregado: só a contagem das não
+/// processadas sai da persistência, pela <see cref="IEventosPendentes"/>.
 /// </summary>
-public sealed class MensagemOutboxRepository
+public sealed class MensagemOutboxRepository : IEventosPendentes
 {
+    /// <summary>A chave que junta todas as mensagens num grupo, para as contagens saírem numa consulta só.</summary>
+    private const int GrupoUnico = 1;
+
     private readonly DbSet<MensagemOutbox> _dbSet;
     private readonly TimeProvider _timeProvider;
 
@@ -51,6 +56,23 @@ public sealed class MensagemOutboxRepository
             .ToArrayAsync(cancellationToken);
 
         return mensagens.SingleOrDefault();
+    }
+
+    /// <summary>
+    /// As não processadas, separadas pelas que já falharam. Numa consulta só: em duas, a mensagem que falhasse entre elas
+    /// sumiria das duas contagens, e a fila pareceria vazia.
+    /// </summary>
+    public async Task<EventosPendentesDto> ContarAsync(CancellationToken cancellationToken)
+    {
+        EventosPendentesDto? contagem = await _dbSet
+            .Where(mensagem => mensagem.ProcessadaEm == null)
+            .GroupBy(_ => GrupoUnico)
+            .Select(naoProcessadas => new EventosPendentesDto(
+                naoProcessadas.Count(mensagem => mensagem.Falhas == 0),
+                naoProcessadas.Count(mensagem => mensagem.Falhas > 0)))
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return contagem ?? EventosPendentesDto.Nenhum;
     }
 
     /// <summary>Soma uma falha e grava o erro, direto no banco, fora da transação do processamento que falhou.</summary>
