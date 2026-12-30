@@ -73,7 +73,7 @@ public sealed class TransacaoCartao : Transacao, ICompraCartao
     public bool CompoeTotalFatura(FaturaCartao fatura)
     {
         return fatura.Contem(IdCartao)
-            && MesVencimentoFatura == fatura.Vencimento.Mes;
+            && VeioEmFaturaDoMes(fatura.Vencimento.Mes);
     }
 
     /// <summary>
@@ -96,7 +96,7 @@ public sealed class TransacaoCartao : Transacao, ICompraCartao
     private bool EhDoMesmoCartaoQue(TransacaoCartao outra) => IdCartao == outra.IdCartao;
 
     /// <summary>Verdadeiro quando as faturas que trouxeram as duas vencem no mesmo mês.</summary>
-    private bool VeioEmFaturaDoMesmoMesQue(TransacaoCartao outra) => MesVencimentoFatura == outra.MesVencimentoFatura;
+    private bool VeioEmFaturaDoMesmoMesQue(TransacaoCartao outra) => VeioEmFaturaDoMes(outra.MesVencimentoFatura);
 
     /// <summary>Verdadeiro quando a data não é anterior: a devolução pode vir dias depois da compra, e nunca antes.</summary>
     private bool OcorreuNaDataOuDepoisDe(TransacaoCartao outra) => Data >= outra.Data;
