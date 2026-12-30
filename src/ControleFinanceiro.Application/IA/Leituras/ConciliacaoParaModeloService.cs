@@ -88,14 +88,13 @@ public sealed class ConciliacaoParaModeloService
 
         DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesReferencia, cancellationToken);
         BeneficiariosUsuario beneficiarios = await _beneficiarios.ListarAsync(cancellationToken);
-        Dictionary<IdBeneficiario, Beneficiario> beneficiariosPorId = beneficiarios.ToDictionary(beneficiario => beneficiario.Id);
 
         return DespesasPendentesDoMesParaModelo.De(
             mesReferencia,
             despesasMes
                 .Where(despesaMes => _visaoConciliacao.DespesaAguardaVinculo(despesaMes.Despesa, mesReferencia))
                 .Select(despesaMes => despesaMes.Despesa.ParaModelo(
-                    beneficiariosPorId[despesaMes.Despesa.IdBeneficiario],
+                    beneficiarios.Obter(despesaMes.Despesa.IdBeneficiario).Value,
                     mesReferencia,
                     _visaoConciliacao.DespesaEstaAConferir(despesaMes)))
                 .ToArray());

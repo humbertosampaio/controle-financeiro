@@ -45,14 +45,13 @@ public sealed class GabaritoConciliacaoParaModeloService
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidasPorId.Values, cancellationToken);
         IReadOnlyList<Despesa> despesasMes = await _despesas.ListarGravadasDoMesAsync(mesReferencia, cancellationToken);
         BeneficiariosUsuario beneficiarios = await _beneficiarios.ListarAsync(cancellationToken);
-        Dictionary<IdBeneficiario, Beneficiario> beneficiariosPorId = beneficiarios.ToDictionary(beneficiario => beneficiario.Id);
 
         IEnumerable<VinculoConfirmadoParaModelo> vinculosTransacaoNoMes = despesasQueUsam
             .Where(despesa => despesa.TemVinculoConfirmado && saidasPorId.ContainsKey(despesa.TransacaoVinculoConfirmado.Value))
             .Select(despesa => VinculoTransacaoMes(
                 saidasPorId[despesa.TransacaoVinculoConfirmado.Value],
                 despesa,
-                beneficiariosPorId[despesa.IdBeneficiario],
+                beneficiarios.Obter(despesa.IdBeneficiario).Value,
                 mesReferencia));
         IEnumerable<VinculoConfirmadoParaModelo> vinculosTransacaoOutroMes = despesasMes
             .Where(despesa => despesa.TemVinculoConfirmado && !saidasPorId.ContainsKey(despesa.TransacaoVinculoConfirmado.Value))
