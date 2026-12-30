@@ -17,7 +17,7 @@ Como registrar o servidor MCP (`src/ControleFinanceiro.Mcp`) no Claude Code e no
    dotnet user-secrets set "Mcp:IdUsuario" "<id do usuário>" --project src/ControleFinanceiro.Mcp
    ```
 
-   Variável de ambiente vence o secret, mas a conexão com senha fica só no User Secret, nunca no `env` de um `.mcp.json` ou do `claude_desktop_config.json`. O guardrail e o `pre-commit` barram senha no `.mcp.json`. Sem o `Mcp:IdUsuario`, só o `verificar_servidor` responde.
+   Variável de ambiente vence o secret, mas a conexão com senha fica só no User Secret, nunca no `env` de um `.mcp.json` ou do `claude_desktop_config.json`. O guardrail e o `pre-commit` barram senha no `.mcp.json`. Sem o `Mcp:IdUsuario`, só o `verificar_servidor` e a `verificar_processamento` respondem.
 
    O servidor também sincroniza pelo Open Finance e precisa da seção `Pluggy`, a mesma da API ([passo 5 do ambiente local](../desenvolvimento-local/ambiente-local.md)). Copie para ele todos os secrets `Pluggy:` da API:
 
@@ -203,6 +203,15 @@ A **`sincronizar_open_finance`** traz do Open Finance, pela Pluggy, o que é nov
 
 Se a Pluggy recusar as credenciais, não achar uma conexão ou estiver fora do ar, a ferramenta devolve só o erro, com o que fazer: conferir ou atualizar a seção `Pluggy` dos User Secrets do servidor, ou tentar mais tarde.
 
+## Processamento dos eventos
+
+A importação grava eventos que o worker trata depois: é ele que liga as compras do cartão às despesas fixas, vincula as parcelas, registra os estornos e reconhece as transferências próprias. A **`verificar_processamento`** diz se ele terminou, sem parâmetros e sem gravar nada, em duas contagens:
+
+- **`pendentesSemFalha`**: os eventos que ainda não foram tratados nem falharam. O worker procura novos a cada 5 segundos. Se a contagem não baixa, ele está parado ou atrasado.
+- **`pendentesComFalha`**: os que falharam ao menos uma vez e continuam sem tratar. O worker tenta cada um de novo e desiste depois de 10 falhas, então essa contagem pode não zerar sozinha. O motivo está no log do worker.
+
+Com as duas em zero, o worker tratou tudo o que já foi gravado. Uma sincronização ainda em andamento, como a que ele faz ao subir, pode gravar mais. As contagens são da fila inteira, de todos os usuários e tipos de evento, e por isso a ferramenta não depende do `Mcp:IdUsuario`. O tipo, o conteúdo e o erro do evento não saem.
+
 ## Roteiro de conferência
 
 Faça as perguntas em ordem, numa conversa nova, em cada cliente. Troque `<mês>` por um mês com transações importadas.
@@ -210,6 +219,7 @@ Faça as perguntas em ordem, numa conversa nova, em cada cliente. Troque `<mês>
 | Pergunta | Ferramenta esperada | O que conferir |
 |---|---|---|
 | "O servidor do controle financeiro está de pé?" | `verificar_servidor` | banco `disponivel` |
+| "O worker já terminou de tratar o que a importação trouxe?" | `verificar_processamento` | as contagens `pendentesSemFalha` e `pendentesComFalha`, as duas em zero com o worker de pé e a fila tratada |
 | "Quais transações tive em `<mês>`?" | `listar_transacoes` | as transações das contas e dos cartões, com data, valor, descrição e contraparte |
 | "Quais despesas fixas ainda estão pendentes em `<mês>`?" | `listar_despesas_fixas` | as despesas fixas vigentes no mês, cada uma com a despesa dele, inclusive a só prevista, e o status (Pago, Pendente ou Estornado); a do cartão com a fatura já importada e sem compra ligada vem com `aConferir` |
 | "Como está o balanço de `<mês>`?" | `balanco_mensal` | renda líquida, total pago, total pendente, com as despesas só previstas, e saldo previsto |
