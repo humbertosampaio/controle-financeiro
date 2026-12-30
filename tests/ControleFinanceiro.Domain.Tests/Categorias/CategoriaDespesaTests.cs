@@ -10,6 +10,16 @@ namespace ControleFinanceiro.Domain.Tests.Categorias;
 public sealed class CategoriaDespesaTests
 {
     [Theory, DomainAutoData]
+    public void CriarOutros_Deve_CriarACategoriaOutrosDoUsuarioSemAliases(IdUsuario idUsuario)
+    {
+        CategoriaDespesa outros = CategoriaDespesa.CriarOutros(idUsuario);
+
+        outros.IdUsuario.Should().Be(idUsuario);
+        outros.Nome.Should().Be(CategoriaDespesa.NomeOutros);
+        outros.Aliases.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
     public void PossuiAlias_Quando_MesmoTextoNormalizado_Deve_RetornarVerdadeiro([Frozen] Alias alias, CategoriaDespesa categoria)
     {
         string desnormalizado = $"  {alias.TextoOriginal.ToLowerInvariant()} ";
