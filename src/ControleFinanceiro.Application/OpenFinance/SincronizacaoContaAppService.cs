@@ -1,7 +1,6 @@
 using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
@@ -41,10 +40,10 @@ public sealed class SincronizacaoContaAppService
         ContaOpenFinance conta,
         CancellationToken ct)
     {
-        IReadOnlyList<ContaBancaria> contas = await _contaRepository.ListarAsync(ct);
+        ContasUsuario contas = await _contaRepository.ListarAsync(ct);
 
-        return await ContaBancariaFactory
-            .ObterDoFinal(idUsuario, contas, conta.Banco, conta.TipoConta, conta.SufixoConta)
+        return await contas
+            .ObterDoFinal(conta.Banco, conta.TipoConta, conta.SufixoConta)
             .MapError(RecusaOrigemDto.De)
             .Map((Maybe<ContaBancaria> contaCadastrada) => ObterPeriodoAsync(contaCadastrada, janela, ct))
             .Bind(periodo => LerExtratoAsync(conta, periodo, ct))

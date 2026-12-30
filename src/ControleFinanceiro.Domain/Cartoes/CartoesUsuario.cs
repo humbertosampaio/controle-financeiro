@@ -28,16 +28,24 @@ public sealed class CartoesUsuario : IReadOnlyCollection<Cartao>
 
     public int Count => _cartoes.Count;
 
-    /// <summary>Confere que os cartões são do usuário e que nenhum banco tem mais de um principal.</summary>
+    /// <summary>
+    /// Confere que os cartões são do usuário e que nenhum banco tem dois com o mesmo final nem mais de um principal.
+    /// </summary>
     /// <param name="cartoes">Todos os cartões do usuário, como o repositório os lista.</param>
     /// <exception cref="ArgumentException">
-    /// Quando um cartão é de outro usuário ou um banco tem dois principais: os dois são bug de quem chama, e o banco os
-    /// recusa.
+    /// Quando um cartão é de outro usuário ou um banco tem dois com o mesmo final ou dois principais: os três são bug de
+    /// quem chama, e o banco recusa o final e o principal repetidos.
     /// </exception>
     public CartoesUsuario(IdUsuario idUsuario, IEnumerable<Cartao> cartoes)
     {
         List<Cartao> cartoesUsuario = cartoes.ToList();
         cartoesUsuario.ConferirDono(idUsuario, nameof(cartoes));
+
+        bool existeFinalRepetido = cartoesUsuario
+            .Exists(cartao => cartoesUsuario.Count(c => c.PossuiBancoESufixo(cartao.Banco, cartao.Sufixo)) > 1);
+
+        if (existeFinalRepetido)
+            throw new ArgumentException("Um banco tem mais de um cartão com o mesmo final.", nameof(cartoes));
 
         bool bancoComDoisPrincipais = cartoesUsuario
             .Where(c => c.EhPrincipal)

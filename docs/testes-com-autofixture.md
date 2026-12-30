@@ -19,7 +19,7 @@ Antes de escrever `new` ou chamar um método de fábrica no corpo do teste, veja
 - `IdentidadeLancamentoCustomization` registra `(string identificador) => IdentidadeLancamento.Composta(identificador).Value`. Assim, o teste pede `IdentidadeLancamento identidade`, em vez de pedir uma `string identificador` que só serviria para chamar o `Composta`.
 - `ImportacaoExtratoGenerator` monta a importação pela `ImportacaoFactory`, a partir de uma `ContaBancaria` do contexto. Com `[Frozen] ContaBancaria conta`, a `ImportacaoExtrato importacao` do mesmo teste é dessa conta, sem `ImportacaoFactory.Registrar(conta, ...)` no corpo. O `ImportacaoFaturaGenerator` faz o mesmo com o `[Frozen] Cartao`.
 - `LancamentoGenerator` monta o `LancamentoConta` e o `LancamentoCartao`, e não o `Lancamento` abstrato: o teste pede a filha da origem que o caso usa. O mesmo vale para toda base abstrata, que não ganha relay para uma filha escolhida.
-- `[Frozen] Banco banco` e `[Frozen] SufixoConta sufixo` fazem duas `ContaBancaria` pedidas como parâmetro terem o mesmo banco e o mesmo sufixo, em vez de duas chamadas à `ContaBancariaFactory` no corpo do teste.
+- `[Frozen] Banco banco` e `[Frozen] SufixoConta sufixo` fazem duas `ContaBancaria` pedidas como parâmetro terem o mesmo banco e o mesmo sufixo, em vez de duas chamadas à `ContasUsuario.Criar` no corpo do teste.
 
 **Valor com uma restrição a mais pede um tipo que a represente.** Quando nem todo valor gerado do tipo serve, o mais comum é faltar uma abstração: em vez de gerar um valor e conferir se ele atende, crie ou use o tipo que só existe com a restrição, no domínio, se ela for um conceito dele, ou nos testes. Quem precisa de um CPF pede um `Cpf`, e não um `Documento` a conferir, e o teste que precisa de um CNPJ só de dígitos pede o `CnpjNumerico`. Quando um tipo novo não se justifica, gere os valores pelo `Generator<T>` do AutoFixture e fique com o primeiro que atende, em vez de escrever um laço próprio, como o `EmpresaGenerator` faz com o alias sem documento. Para vários valores sem restrição, basta pedir a coleção (`Cartao[] cartoes`).
 
@@ -226,7 +226,7 @@ O resto vai para a unidade:
 | Regra | Onde |
 |---|---|
 | Borda de value object (limite do dia, trim, sufixo malformado) | `ControleFinanceiro.Domain.Tests`, no teste do value object |
-| Invariante do agregado, ou regra de uma factory de domínio (sufixo repetido no mesmo banco) | `ControleFinanceiro.Domain.Tests`, no teste do agregado ou da factory |
+| Invariante do agregado, ou regra de uma factory ou coleção de domínio (sufixo repetido no mesmo banco) | `ControleFinanceiro.Domain.Tests`, no teste do agregado, da factory ou da coleção |
 | Regra que o validator acrescenta (código de SmartEnum, id vazio) | `<Acao>ValidatorTests`, na pasta do teste do endpoint, sem `ApiCollection`, com `TestValidate` |
 
 O `AdicionarCartao` é o modelo: cinco casos de integração no `AdicionarCartaoEndpointTests` e as regras do banco e do id no `AdicionarCartaoValidatorTests`.
