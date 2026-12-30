@@ -43,11 +43,45 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         Guid idOutraRecorrente = await CadastrarNoPixAsync(idUsuario, idBeneficiario, outraRecorrente);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
-        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(idUsuario, idRecorrente, requisicao with { IdCategoria = idCategoria });
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
+            idUsuario,
+            idRecorrente,
+            requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await ConferirAsync(idRecorrente, requisicao.MargemValor, idCategoria, requisicao.Inicio);
-        await ConferirAsync(idOutraRecorrente, outraRecorrente.MargemValor, idOutros, outraRecorrente.Inicio);
+        await ConferirAsync(
+            idRecorrente,
+            new RecorrenteEsperada(
+                (ReaisPositivo)requisicao.Valor!.Value,
+                (MargemValor)requisicao.MargemValor!.Value,
+                IdCategoriaDespesa.From(idCategoria),
+                ObterMesInicio(requisicao.Inicio!)));
+        await ConferirAsync(idOutraRecorrente, MontarEsperada(outraRecorrente, idOutros));
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_ApenasValor_Deve_ManterOsDemaisCampos(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        AlterarDespesaRecorrenteRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idBeneficiario = (await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios))[0];
+        Guid idRecorrente = await CadastrarNoPixAsync(idUsuario, idBeneficiario, recorrente);
+
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
+            idUsuario,
+            idRecorrente,
+            requisicao with { MargemValor = null, Inicio = null });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ConferirAsync(
+            idRecorrente,
+            MontarEsperada(recorrente, await _api.ObterIdCategoriaOutrosAsync(idUsuario)) with
+            {
+                Valor = (ReaisPositivo)requisicao.Valor!.Value,
+            });
     }
 
     [Theory, ApiAutoData]
@@ -64,10 +98,15 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
             idUsuario,
             idRecorrente,
-            requisicao with { Inicio = null });
+            requisicao with { Valor = null, Inicio = null });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await ConferirAsync(idRecorrente, requisicao.MargemValor, await _api.ObterIdCategoriaOutrosAsync(idUsuario), recorrente.Inicio);
+        await ConferirAsync(
+            idRecorrente,
+            MontarEsperada(recorrente, await _api.ObterIdCategoriaOutrosAsync(idUsuario)) with
+            {
+                MargemValor = (MargemValor)requisicao.MargemValor!.Value,
+            });
     }
 
     [Theory, ApiAutoData]
@@ -81,10 +120,18 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         Guid idBeneficiario = (await _api.CadastrarBeneficiariosAsync(idUsuario, beneficiarios))[0];
         Guid idRecorrente = await CadastrarNoPixAsync(idUsuario, idBeneficiario, recorrente);
 
-        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(idUsuario, idRecorrente, requisicao with { MargemValor = null });
+        using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
+            idUsuario,
+            idRecorrente,
+            requisicao with { Valor = null, MargemValor = null });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await ConferirAsync(idRecorrente, recorrente.MargemValor, await _api.ObterIdCategoriaOutrosAsync(idUsuario), requisicao.Inicio);
+        await ConferirAsync(
+            idRecorrente,
+            MontarEsperada(recorrente, await _api.ObterIdCategoriaOutrosAsync(idUsuario)) with
+            {
+                MesInicio = ObterMesInicio(requisicao.Inicio!),
+            });
     }
 
     [Theory, ApiAutoData]
@@ -109,7 +156,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.CamposComErroAsync()).Should().Equal("idCategoria");
-        await ConferirAsync(idRecorrente, recorrente.MargemValor, await _api.ObterIdCategoriaOutrosAsync(idUsuario), recorrente.Inicio);
+        await ConferirAsync(idRecorrente, MontarEsperada(recorrente, await _api.ObterIdCategoriaOutrosAsync(idUsuario)));
     }
 
     [Theory, ApiAutoData]
@@ -140,7 +187,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await resposta.CamposComErroAsync()).Should().Equal("inicio");
-        await ConferirAsync(idRecorrente, recorrente.MargemValor, idOutros, recorrente.Inicio);
+        await ConferirAsync(idRecorrente, MontarEsperada(recorrente, idOutros));
     }
 
     [Theory, ApiAutoData]
@@ -161,9 +208,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         await ConferirAsync(
             idRecorrenteOutroUsuario,
-            recorrenteOutroUsuario.MargemValor,
-            await _api.ObterIdCategoriaOutrosAsync(idOutroUsuario),
-            recorrenteOutroUsuario.Inicio);
+            MontarEsperada(recorrenteOutroUsuario, await _api.ObterIdCategoriaOutrosAsync(idOutroUsuario)));
     }
 
     [Theory, ApiAutoData]
@@ -172,11 +217,17 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
             Guid.Empty,
             Guid.Empty,
-            requisicao with { MargemValor = 100.01m, IdCategoria = Guid.Empty, Inicio = new InicioRecorrenteDto { Ano = 1969, Mes = 13 } });
+            requisicao with
+            {
+                Valor = -0.01m,
+                MargemValor = 100.01m,
+                IdCategoria = Guid.Empty,
+                Inicio = new InicioRecorrenteDto { Ano = 1969, Mes = 13 },
+            });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo(
-            "idUsuario", "idDespesaRecorrente", "margemValor", "idCategoria", "inicio.ano", "inicio.mes");
+            "idUsuario", "idDespesaRecorrente", "valor", "margemValor", "idCategoria", "inicio.ano", "inicio.mes");
     }
 
     /// <summary>Cadastra a recorrente no Pix, com a categoria Outros do usuário.</summary>
@@ -195,7 +246,19 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
             });
     }
 
-    private async Task ConferirAsync(Guid idDespesaRecorrente, decimal? margemValor, Guid idCategoria, InicioRecorrenteDto? inicio)
+    /// <summary>O estado da recorrente como o cadastro a deixou, na categoria informada.</summary>
+    private static RecorrenteEsperada MontarEsperada(CadastrarDespesaRecorrenteRequest cadastro, Guid idCategoria)
+    {
+        return new RecorrenteEsperada(
+            (ReaisPositivo)cadastro.Valor,
+            (MargemValor)cadastro.MargemValor!.Value,
+            IdCategoriaDespesa.From(idCategoria),
+            ObterMesInicio(cadastro.Inicio));
+    }
+
+    private static MesInicioRecorrente ObterMesInicio(InicioRecorrenteDto inicio) => (MesInicioRecorrente)(inicio.Mes, inicio.Ano);
+
+    private async Task ConferirAsync(Guid idDespesaRecorrente, RecorrenteEsperada esperada)
     {
         List<DespesaRecorrente> recorrentes = await _api.ObterTodosAsync(db => db.DespesasRecorrentes);
         DespesaRecorrente recorrente = recorrentes
@@ -203,8 +266,15 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
             .ContainSingle(d => d.Id == IdDespesaRecorrente.From(idDespesaRecorrente))
             .Subject;
 
-        recorrente.MargemValor.Should().Be((MargemValor)margemValor!.Value);
-        recorrente.IdCategoria.Should().Be(IdCategoriaDespesa.From(idCategoria));
-        recorrente.MesInicio.Should().Be((MesInicioRecorrente)(inicio!.Mes, inicio.Ano));
+        new RecorrenteEsperada(recorrente.Valor, recorrente.MargemValor, recorrente.IdCategoria, recorrente.MesInicio)
+            .Should()
+            .Be(esperada);
     }
+
+    /// <summary>Os campos da recorrente que a rota altera, como devem estar no banco.</summary>
+    private sealed record class RecorrenteEsperada(
+        ReaisPositivo Valor,
+        MargemValor MargemValor,
+        IdCategoriaDespesa IdCategoria,
+        MesInicioRecorrente MesInicio);
 }

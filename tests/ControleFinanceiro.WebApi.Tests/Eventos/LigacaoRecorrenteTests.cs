@@ -67,6 +67,25 @@ public sealed class LigacaoRecorrenteTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_ValorPassaAoDaCompra_Deve_LigarACompra(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaAdiada compra = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        decimal valorForaMargem = compra.ValorVigente * 2;
+        Guid idRecorrente = await _api.CadastrarRecorrenteDaCompraAsync(idUsuario, compra, recorrente, valorForaMargem);
+        await _api.ProcessarOutboxAsync();
+        (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).IdDespesaRecorrente.Should().BeNull();
+
+        await AlterarAsync(idUsuario, idRecorrente, new AlterarDespesaRecorrenteRequest { Valor = compra.ValorVigente });
+        await _api.ProcessarOutboxAsync();
+
+        await DeveEstarLigadaAsync(idUsuario, fatura, idRecorrente);
+    }
+
+    [Theory, ApiAutoData]
     public async Task ProcessarOutbox_Quando_InicioAntecipadoParaOMesDaCompra_Deve_LigarACompra(
         CadastrarUsuarioRequest cadastro,
         FaturaDeTeste fatura,
