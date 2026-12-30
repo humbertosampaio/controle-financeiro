@@ -26,7 +26,7 @@ public sealed class UsuarioRealistaCustomization : ICustomization
     {
         fixture.Register((IEnumerable<DescontoSalarial> descontos) => Usuario.Criar(
             (TextoObrigatorio)_nomes.FullName(),
-            (ReaisPositivo)SortearRenda(),
+            (ReaisNaoNegativo)SortearRenda(),
             descontos.ToList()));
     }
 

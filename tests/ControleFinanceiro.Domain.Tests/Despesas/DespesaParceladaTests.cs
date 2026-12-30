@@ -125,7 +125,7 @@ public sealed class DespesaParceladaTests
     {
         DespesaParcelada result = Parcelar(idUsuario, cartao, numero: 3, total: 10);
 
-        result.Parcelas.Should().OnlyContain(p => p.Pagamento.ValorProjetado == (ReaisPositivo)99.90m);
+        result.Parcelas.Should().OnlyContain(p => p.Pagamento.ValorProjetado == (ReaisNaoNegativo)99.90m);
     }
 
     [Theory]
@@ -188,7 +188,7 @@ public sealed class DespesaParceladaTests
     {
         ParcelaDespesa ultima = despesa.Parcelas[^1];
 
-        Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(ultima.MesReferencia);
+        Maybe<ReaisNaoNegativo> result = despesa.ValorVigenteDoMes(ultima.MesReferencia);
 
         result.Should().HaveValue(ultima.ValorProjetado);
     }
@@ -196,7 +196,7 @@ public sealed class DespesaParceladaTests
     [Theory, DomainAutoData]
     public void ValorVigenteDoMes_Quando_NaoHaParcelaNoMes_Deve_RetornarVazio(DespesaParcelada despesa)
     {
-        Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.Parcelas[^1].MesReferencia.Posterior());
+        Maybe<ReaisNaoNegativo> result = despesa.ValorVigenteDoMes(despesa.Parcelas[^1].MesReferencia.Posterior());
 
         result.Should().HaveNoValue();
     }

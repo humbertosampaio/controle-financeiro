@@ -26,7 +26,7 @@ public sealed class VinculoTransacaoServiceTests
         SaidaDeTeste saida)
     {
         Transacao transacao = transacoes.DaConta(saida.AVista());
-        ReaisPositivo previsto = despesa.Pagamento.ValorProjetado;
+        ReaisNaoNegativo previsto = despesa.Pagamento.ValorProjetado;
         DateOnly projetada = despesa.Pagamento.DataProjetada;
 
         UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false);
@@ -45,7 +45,7 @@ public sealed class VinculoTransacaoServiceTests
         TransacoesDeTeste transacoes,
         SaidaDeTeste saida)
     {
-        ReaisPositivo projetado = despesa.Pagamento.ValorProjetado;
+        ReaisNaoNegativo projetado = despesa.Pagamento.ValorProjetado;
 
         UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false);
 
@@ -1370,7 +1370,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
-        Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia);
+        Maybe<ReaisNaoNegativo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia);
 
         result.Should().HaveValue(saida.ValorPago);
     }
@@ -1384,7 +1384,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3)), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
 
-        Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.Parcelas[2].MesReferencia);
+        Maybe<ReaisNaoNegativo> result = despesa.ValorVigenteDoMes(despesa.Parcelas[2].MesReferencia);
 
         result.Should().HaveValue(saida.ValorPago);
     }
@@ -1399,7 +1399,7 @@ public sealed class VinculoTransacaoServiceTests
         ParcelaDespesa primeira = despesa.Parcelas[0];
         VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 1)), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
 
-        Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(primeira.MesReferencia);
+        Maybe<ReaisNaoNegativo> result = despesa.ValorVigenteDoMes(primeira.MesReferencia);
 
         result.Should().HaveValue(primeira.Pagamento.ValorEfetivo!);
     }
@@ -1412,7 +1412,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         VinculoTransacaoService.Vincular(transacoes.DaConta(saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
 
-        Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia);
+        Maybe<ReaisNaoNegativo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia);
 
         result.Should().HaveValue(saida.ValorPago);
     }
@@ -1425,9 +1425,9 @@ public sealed class VinculoTransacaoServiceTests
         private readonly TextoObrigatorio _descricao;
         private readonly IdentidadeLancamento _identidade;
 
-        public ReaisPositivo ValorPago => (ReaisPositivo)decimal.Abs(_valor);
+        public ReaisNaoNegativo ValorPago => (ReaisNaoNegativo)decimal.Abs(_valor);
 
-        public SaidaDeTeste(DateOnly data, ReaisPositivo valor, TextoObrigatorio descricao, IdentidadeLancamento identidade)
+        public SaidaDeTeste(DateOnly data, ReaisNaoNegativo valor, TextoObrigatorio descricao, IdentidadeLancamento identidade)
         {
             _data = data;
             _valor = (valor + 1m) * -1;

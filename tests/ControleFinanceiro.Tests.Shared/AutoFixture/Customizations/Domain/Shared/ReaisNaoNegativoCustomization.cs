@@ -2,8 +2,8 @@
 
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Shared;
 
-internal sealed class ReaisPositivoCustomization : ICustomization
+internal sealed class ReaisNaoNegativoCustomization : ICustomization
 {
     public void Customize(IFixture fixture) =>
-        fixture.Register((decimal valor) => (ReaisPositivo)valor);
+        fixture.Register((decimal valor) => (ReaisNaoNegativo)valor);
 }

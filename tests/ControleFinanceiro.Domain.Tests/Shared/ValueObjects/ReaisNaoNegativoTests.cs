@@ -4,14 +4,14 @@ using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Shared.ValueObjects;
 
-public sealed class ReaisPositivoTests
+public sealed class ReaisNaoNegativoTests
 {
     [Theory]
     [InlineDomainAutoData]
     [InlineData(0)]
     public void Criar_Quando_ValorMaiorOuIgualAZero_Deve_RetornarSucesso(decimal valor)
     {
-        Result<ReaisPositivo> result = ReaisPositivo.Criar(valor);
+        Result<ReaisNaoNegativo> result = ReaisNaoNegativo.Criar(valor);
 
         result.Should().Succeed()
             .And.Subject.Value.AsDecimal().Should().Be(valor);
@@ -20,7 +20,7 @@ public sealed class ReaisPositivoTests
     [Fact]
     public void Criar_Quando_NegativoQueArredondaParaZero_Deve_RetornarZero()
     {
-        Result<ReaisPositivo> result = ReaisPositivo.Criar(-0.004m);
+        Result<ReaisNaoNegativo> result = ReaisNaoNegativo.Criar(-0.004m);
 
         result.Should().Succeed().Which.Value.Should().Be(0m);
     }
@@ -28,7 +28,7 @@ public sealed class ReaisPositivoTests
     [Fact]
     public void Zero_Deve_SerOValorZero()
     {
-        ReaisPositivo.Zero.Should().Be((ReaisPositivo)0m);
+        ReaisNaoNegativo.Zero.Should().Be((ReaisNaoNegativo)0m);
     }
 
     [Theory, DomainAutoData]
@@ -36,9 +36,9 @@ public sealed class ReaisPositivoTests
     {
         valor = -valor;
 
-        Result<ReaisPositivo> result = ReaisPositivo.Criar(valor);
+        Result<ReaisNaoNegativo> result = ReaisNaoNegativo.Criar(valor);
 
-        result.Should().FailWith($"O valor deve ser positivo. Encontrado: {valor}");
+        result.Should().FailWith($"O valor não pode ser negativo. Encontrado: {valor}");
     }
 
     [Theory, DomainAutoData]
@@ -46,8 +46,8 @@ public sealed class ReaisPositivoTests
     {
         decimal valorDecimal = reais;
 
-        Result<ReaisPositivo> resultReais = ReaisPositivo.Criar(reais);
-        Result<ReaisPositivo> resultDecimal = ReaisPositivo.Criar(valorDecimal);
+        Result<ReaisNaoNegativo> resultReais = ReaisNaoNegativo.Criar(reais);
+        Result<ReaisNaoNegativo> resultDecimal = ReaisNaoNegativo.Criar(valorDecimal);
 
         resultReais.Should().Succeed();
         resultDecimal.Should().Succeed();
@@ -55,26 +55,26 @@ public sealed class ReaisPositivoTests
     }
 
     [Theory, DomainAutoData]
-    public void OperadorExplicitoDecimalParaReaisPositivo_Quando_ValorValido_Deve_RetornarInstancia(decimal valor)
+    public void OperadorExplicitoDecimalParaReaisNaoNegativo_Quando_ValorValido_Deve_RetornarInstancia(decimal valor)
     {
-        ReaisPositivo result = (ReaisPositivo)valor;
+        ReaisNaoNegativo result = (ReaisNaoNegativo)valor;
 
         result.AsDecimal().Should().Be(valor);
     }
 
     [Theory, DomainAutoData]
-    public void OperadorExplicitoDecimalParaReaisPositivo_Quando_ValorInvalido_Deve_LancarExcecao(decimal valor)
+    public void OperadorExplicitoDecimalParaReaisNaoNegativo_Quando_ValorInvalido_Deve_LancarExcecao(decimal valor)
     {
-        Func<ReaisPositivo> result = () => (ReaisPositivo)(-valor);
+        Func<ReaisNaoNegativo> result = () => (ReaisNaoNegativo)(-valor);
 
         result.Should().ThrowExactly<ResultFailureException>();
     }
 }
 
-internal static class ReaisPositivoExtensions
+internal static class ReaisNaoNegativoExtensions
 {
-    extension(ReaisPositivo reaisPositivo)
+    extension(ReaisNaoNegativo reaisNaoNegativo)
     {
-        public decimal AsDecimal() => reaisPositivo;
+        public decimal AsDecimal() => reaisNaoNegativo;
     }
 }

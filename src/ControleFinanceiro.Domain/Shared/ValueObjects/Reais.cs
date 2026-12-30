@@ -24,18 +24,18 @@ public class Reais : SimpleValueObject<decimal>
     }
 
     /// <summary>
-    /// O mesmo valor como <see cref="ReaisPositivo"/>, para quem já sabe que ele não é negativo. Faz o papel de uma
+    /// O mesmo valor como <see cref="ReaisNaoNegativo"/>, para quem já sabe que ele não é negativo. Faz o papel de uma
     /// conversão explícita, que o C# não permite entre o tipo base e o derivado.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">Quando o valor é negativo: é bug de quem chama.</exception>
-    public ReaisPositivo ComoPositivo()
+    public ReaisNaoNegativo ComoNaoNegativo()
     {
         ArgumentOutOfRangeException.ThrowIfNegative(Value);
-        return (ReaisPositivo)Value;
+        return (ReaisNaoNegativo)Value;
     }
 
     /// <summary>O valor sem o sinal.</summary>
-    public ReaisPositivo Absoluto => (ReaisPositivo)decimal.Abs(Value);
+    public ReaisNaoNegativo Absoluto => (ReaisNaoNegativo)decimal.Abs(Value);
 
     public override string ToString() => Value.ToString("C2", FormatProvider);
 

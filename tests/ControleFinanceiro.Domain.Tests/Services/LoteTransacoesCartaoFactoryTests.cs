@@ -141,7 +141,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         IdentidadeLancamento identidade,
         DateOnly data,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         TextoObrigatorio estabelecimento)
     {
         LancamentoCartao compra = LancamentoCartao.Criar(data, hora: null, -valor, estabelecimento, contraparte: null, parcela: null, categoriaBanco: null, identidade);
@@ -161,7 +161,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         IdentidadeLancamento identidade,
         DateOnly data,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         TextoObrigatorio descricao)
     {
         LancamentoCartao entrada = LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela: null, categoriaBanco: null, identidade);
@@ -180,7 +180,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         IdentidadeLancamento identidade,
         DateOnly data,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         TextoObrigatorio estabelecimento)
     {
         LancamentoCartao compra = LancamentoCartao.Criar(data, hora: null, -valor, estabelecimento, contraparte: null, parcela: null, categoriaBanco: null, identidade);

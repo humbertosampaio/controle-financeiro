@@ -26,7 +26,7 @@ public sealed class DespesaRecorrenteFactoryTests
         TextoObrigatorio descricao,
         CategoriaDespesa categoria,
         Cartao cartao,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -57,7 +57,7 @@ public sealed class DespesaRecorrenteFactoryTests
         Beneficiario beneficiario,
         TextoObrigatorio descricao,
         CategoriaDespesa categoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -79,7 +79,7 @@ public sealed class DespesaRecorrenteFactoryTests
         Beneficiario beneficiario,
         TextoObrigatorio descricao,
         CategoriaDespesa categoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -97,7 +97,7 @@ public sealed class DespesaRecorrenteFactoryTests
         Beneficiario beneficiario,
         TextoObrigatorio descricao,
         CategoriaDespesa categoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -114,7 +114,7 @@ public sealed class DespesaRecorrenteFactoryTests
         [Frozen] IdUsuario idUsuario,
         TextoObrigatorio descricao,
         CategoriaDespesa categoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -131,7 +131,7 @@ public sealed class DespesaRecorrenteFactoryTests
         [Frozen] IdUsuario idUsuario,
         Beneficiario beneficiario,
         TextoObrigatorio descricao,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -149,7 +149,7 @@ public sealed class DespesaRecorrenteFactoryTests
         Beneficiario beneficiario,
         TextoObrigatorio descricao,
         CategoriaDespesa categoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -165,7 +165,7 @@ public sealed class DespesaRecorrenteFactoryTests
         [Frozen] IdUsuario idUsuario,
         Beneficiario beneficiario,
         CategoriaDespesa categoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -187,7 +187,7 @@ public sealed class DespesaRecorrenteFactoryTests
         [Frozen] IdUsuario idUsuario,
         Beneficiario beneficiario,
         CategoriaDespesa categoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -209,7 +209,7 @@ public sealed class DespesaRecorrenteFactoryTests
         Beneficiario outroBeneficiario,
         CategoriaDespesa categoria,
         Cartao cartao,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)

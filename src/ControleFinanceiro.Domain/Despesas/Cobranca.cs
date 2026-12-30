@@ -11,7 +11,7 @@ namespace ControleFinanceiro.Domain.Despesas;
 public sealed class Cobranca : ValueObject
 {
     public IdTransacao IdTransacao { get; }
-    public ReaisPositivo Valor { get; }
+    public ReaisNaoNegativo Valor { get; }
 
     /// <summary>A entrada da mesma fatura que devolveu a compra inteira, ou nulo enquanto nenhuma a devolveu.</summary>
     public IdTransacao? IdTransacaoEstorno { get; }
@@ -19,12 +19,12 @@ public sealed class Cobranca : ValueObject
     /// <summary>Verdadeiro quando um estorno devolveu a compra: a despesa não é mais gasto.</summary>
     public bool FoiEstornada => IdTransacaoEstorno is not null;
 
-    public Cobranca(IdTransacao idTransacao, ReaisPositivo valor)
+    public Cobranca(IdTransacao idTransacao, ReaisNaoNegativo valor)
         : this(idTransacao, valor, idTransacaoEstorno: null)
     {
     }
 
-    private Cobranca(IdTransacao idTransacao, ReaisPositivo valor, IdTransacao? idTransacaoEstorno)
+    private Cobranca(IdTransacao idTransacao, ReaisNaoNegativo valor, IdTransacao? idTransacaoEstorno)
     {
         IdTransacao = idTransacao;
         Valor = valor;

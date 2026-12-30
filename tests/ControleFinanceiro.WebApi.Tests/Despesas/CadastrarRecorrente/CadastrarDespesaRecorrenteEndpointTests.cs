@@ -56,7 +56,7 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
         gravada.IdCategoria.Should().Be(IdCategoriaDespesa.From(itens.IdCategoria));
         gravada.FormaPagamento.Should().Be(FormaPagamento.Credito);
         gravada.IdCartao.Should().Be(IdCartao.From(itens.IdCartao));
-        gravada.Valor.Should().Be((ReaisPositivo)noCredito.Valor);
+        gravada.Valor.Should().Be((ReaisNaoNegativo)noCredito.Valor);
         gravada.MargemValor.Should().Be((MargemValor)noCredito.MargemValor!.Value);
         gravada.DiaOcorrencia.Should().Be((DiaOcorrenciaRecorrente)noCredito.DiaOcorrencia);
         gravada.MesInicio.Should().Be((MesInicioRecorrente)(noCredito.Inicio.Mes, noCredito.Inicio.Ano));

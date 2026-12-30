@@ -25,7 +25,7 @@ public sealed class DespesaSimplesGenerator : ISpecimenBuilder
                 idCategoria: null,
                 context.Create<DateOnly>(),
                 FormaPagamento.Pix,
-                context.Create<ReaisPositivo>(),
+                context.Create<ReaisNaoNegativo>(),
                 context.Create<IdDespesaRecorrente>())
             .Value;
     }

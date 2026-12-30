@@ -25,7 +25,7 @@ public sealed class DespesaSimplesTests
         IdBeneficiario idBeneficiario,
         TextoObrigatorio descricao,
         IdCategoriaDespesa idCategoria,
-        ReaisPositivo valor)
+        ReaisNaoNegativo valor)
     {
         DateOnly dataOcorrencia = mesReferencia.Inicio.AddDays(14);
 
@@ -60,7 +60,7 @@ public sealed class DespesaSimplesTests
         IdBeneficiario idBeneficiario,
         TextoObrigatorio descricao,
         DateOnly dataOcorrencia,
-        ReaisPositivo valor)
+        ReaisNaoNegativo valor)
     {
         Result<DespesaSimples> result = DespesaSimples.Criar(
             idUsuario,
@@ -82,7 +82,7 @@ public sealed class DespesaSimplesTests
         IdBeneficiario idBeneficiario,
         TextoObrigatorio descricao,
         IdCategoriaDespesa idCategoria,
-        ReaisPositivo valor)
+        ReaisNaoNegativo valor)
     {
         DateOnly dataOcorrencia = mesReferencia.Inicio.AddDays(14);
 
@@ -108,7 +108,7 @@ public sealed class DespesaSimplesTests
         IdBeneficiario idBeneficiario,
         TextoObrigatorio descricao,
         IdCategoriaDespesa idCategoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         IdDespesaRecorrente idDespesaRecorrente)
     {
         FormaPagamento formaPagamento = FormaPagamento.FromValue(valorFormaPagamento);
@@ -149,7 +149,7 @@ public sealed class DespesaSimplesTests
         TextoObrigatorio descricao,
         IdCategoriaDespesa idCategoria,
         DateOnly dataOcorrencia,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         IdDespesaRecorrente idDespesaRecorrente)
     {
         Result<DespesaSimples> result = DespesaSimples.Prever(
@@ -184,7 +184,7 @@ public sealed class DespesaSimplesTests
     [Theory, DomainAutoData]
     public void ValorVigenteDoMes_Quando_Pendente_Deve_RetornarOValorProjetado(DespesaSimples despesa)
     {
-        Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia);
+        Maybe<ReaisNaoNegativo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia);
 
         result.Should().HaveValue(despesa.Pagamento.ValorProjetado);
     }
@@ -192,7 +192,7 @@ public sealed class DespesaSimplesTests
     [Theory, DomainAutoData]
     public void ValorVigenteDoMes_Quando_OutroMes_Deve_RetornarVazio(DespesaSimples despesa)
     {
-        Maybe<ReaisPositivo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia.Posterior());
+        Maybe<ReaisNaoNegativo> result = despesa.ValorVigenteDoMes(despesa.MesReferencia.Posterior());
 
         result.Should().HaveNoValue();
     }

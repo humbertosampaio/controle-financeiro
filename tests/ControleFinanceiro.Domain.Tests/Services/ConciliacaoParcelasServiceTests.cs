@@ -58,7 +58,7 @@ public sealed class ConciliacaoParcelasServiceTests
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
         result.Vinculadas.Should().Equal(transacao);
-        despesa.Parcelas[0].Cobranca.Should().Be(new Cobranca(transacao.Id, (ReaisPositivo)ValorMaior));
+        despesa.Parcelas[0].Cobranca.Should().Be(new Cobranca(transacao.Id, (ReaisNaoNegativo)ValorMaior));
         despesa.Parcelas[0].Pagamento.Should().Be(pagamento);
     }
 

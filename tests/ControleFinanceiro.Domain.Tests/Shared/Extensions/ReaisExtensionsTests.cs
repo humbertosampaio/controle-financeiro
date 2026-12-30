@@ -8,22 +8,22 @@ public sealed class ReaisExtensionsTests
     [Fact]
     public void Sum_Quando_SequenciaVazia_Deve_RetornarZero()
     {
-        ReaisPositivo[] valores = [];
+        ReaisNaoNegativo[] valores = [];
 
-        ReaisPositivo result = valores.Sum(valor => valor);
+        ReaisNaoNegativo result = valores.Sum(valor => valor);
 
-        result.Should().Be(ReaisPositivo.Zero);
+        result.Should().Be(ReaisNaoNegativo.Zero);
     }
 
     // Os valores são o assunto: a soma é calculada à mão.
     [Fact]
     public void Sum_Deve_SomarOsValoresSelecionados()
     {
-        ReaisPositivo[] valores = [(ReaisPositivo)10.25m, (ReaisPositivo)0.75m, (ReaisPositivo)89m];
+        ReaisNaoNegativo[] valores = [(ReaisNaoNegativo)10.25m, (ReaisNaoNegativo)0.75m, (ReaisNaoNegativo)89m];
 
-        ReaisPositivo result = valores.Sum(valor => valor);
+        ReaisNaoNegativo result = valores.Sum(valor => valor);
 
-        result.Should().Be((ReaisPositivo)100m);
+        result.Should().Be((ReaisNaoNegativo)100m);
     }
 
     // Os valores são o assunto: a soma com sinal é calculada à mão.

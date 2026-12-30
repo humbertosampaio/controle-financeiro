@@ -11,7 +11,7 @@ namespace ControleFinanceiro.Domain.Tests.Despesas;
 public sealed class PagamentoTests
 {
     [Theory, DomainAutoData]
-    public void Pendente_Deve_CriarPagamentoPendente(ReaisPositivo valor, DateOnly dataProjetada)
+    public void Pendente_Deve_CriarPagamentoPendente(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
         Pagamento pagamento = Pagamento.Pendente(valor, dataProjetada);
 
@@ -24,38 +24,38 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void ValorVigenteCom_Quando_PendenteSemCobranca_Deve_RetornarOValorProjetado(ReaisPositivo valor, DateOnly dataProjetada)
+    public void ValorVigenteCom_Quando_PendenteSemCobranca_Deve_RetornarOValorProjetado(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
-        ReaisPositivo result = Pagamento.Pendente(valor, dataProjetada).ValorVigenteCom(cobranca: null);
+        ReaisNaoNegativo result = Pagamento.Pendente(valor, dataProjetada).ValorVigenteCom(cobranca: null);
 
         result.Should().Be(valor);
     }
 
     [Theory, DomainAutoData]
-    public void ValorVigenteCom_Quando_PendenteCobrado_Deve_RetornarOValorCobrado(ReaisPositivo valor, DateOnly dataProjetada, Cobranca cobranca)
+    public void ValorVigenteCom_Quando_PendenteCobrado_Deve_RetornarOValorCobrado(ReaisNaoNegativo valor, DateOnly dataProjetada, Cobranca cobranca)
     {
-        ReaisPositivo result = Pagamento.Pendente(valor, dataProjetada).ValorVigenteCom(cobranca);
+        ReaisNaoNegativo result = Pagamento.Pendente(valor, dataProjetada).ValorVigenteCom(cobranca);
 
         result.Should().Be(cobranca.Valor);
     }
 
     [Theory, DomainAutoData]
     public void ValorVigenteCom_Quando_PagoECobrado_Deve_RetornarOValorEfetivo(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         DateOnly dataEfetiva,
         Cobranca cobranca)
     {
         Pagamento pago = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
 
-        ReaisPositivo result = pago.ValorVigenteCom(cobranca);
+        ReaisNaoNegativo result = pago.ValorVigenteCom(cobranca);
 
         result.Should().Be(pago.ValorEfetivo);
     }
 
     [Theory, DomainAutoData]
     public void PagarPelaFatura_Quando_PendenteCobrado_Deve_PagarComADataDaSaidaEOValorCobrado(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         Cobranca cobranca,
         IdTransacao idSaida,
@@ -70,7 +70,7 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void PagarPelaFatura_Quando_PendenteSemCobranca_Deve_RetornarNada(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         IdTransacao idSaida,
         DateOnly dataPagamento)
@@ -82,7 +82,7 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void PagarPelaFatura_Quando_JaPago_Deve_RetornarNada(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         DateOnly dataEfetiva,
         Cobranca cobranca,
@@ -96,7 +96,7 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void PagarPelaFatura_Quando_Estornado_Deve_RetornarNada(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         Cobranca cobranca,
         IdTransacao idSaida,
@@ -108,7 +108,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void Pago_Deve_CriarPagamentoPago(ReaisPositivo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
+    public void Pago_Deve_CriarPagamentoPago(ReaisNaoNegativo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
     {
         Pagamento pagamento = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
 
@@ -121,7 +121,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void Pendente_Deve_GuardarOMesDaDataProjetada(ReaisPositivo valor, DateOnly dataProjetada)
+    public void Pendente_Deve_GuardarOMesDaDataProjetada(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
         Pagamento pagamento = Pagamento.Pendente(valor, dataProjetada);
 
@@ -129,7 +129,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void Pago_Deve_GuardarOMesDaDataProjetada(ReaisPositivo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
+    public void Pago_Deve_GuardarOMesDaDataProjetada(ReaisNaoNegativo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
     {
         Pagamento pagamento = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
 
@@ -137,7 +137,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void EstaPago_Quando_PagamentoPendente_Deve_RetornarFalse(ReaisPositivo valor, DateOnly dataProjetada)
+    public void EstaPago_Quando_PagamentoPendente_Deve_RetornarFalse(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
         Pagamento pagamento = Pagamento.Pendente(valor, dataProjetada);
 
@@ -145,7 +145,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void EstaPago_Quando_PagamentoPago_Deve_RetornarTrue(ReaisPositivo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
+    public void EstaPago_Quando_PagamentoPago_Deve_RetornarTrue(ReaisNaoNegativo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
     {
         Pagamento pagamento = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
 
@@ -153,24 +153,24 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void EstaPendente_Quando_PagamentoPendente_Deve_SerVerdadeiro(ReaisPositivo valor, DateOnly dataProjetada)
+    public void EstaPendente_Quando_PagamentoPendente_Deve_SerVerdadeiro(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
         Pagamento.Pendente(valor, dataProjetada).EstaPendente.Should().BeTrue();
     }
 
     [Theory, DomainAutoData]
-    public void EstaPendente_Quando_PagamentoPago_Deve_SerFalso(ReaisPositivo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
+    public void EstaPendente_Quando_PagamentoPago_Deve_SerFalso(ReaisNaoNegativo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
     {
         Pagamento.Pago(valor, dataProjetada, dataEfetiva).EstaPendente.Should().BeFalse();
     }
 
     [Theory, DomainAutoData]
     public void Estornar_Quando_PagoPorTransacao_Deve_FicarEstornadoSemOsEfetivosEPreservarOPrevisto(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         IdTransacao idTransacao,
         DateOnly dataEfetiva,
-        ReaisPositivo valorEfetivo)
+        ReaisNaoNegativo valorEfetivo)
     {
         Pagamento pago = Pagamento.Pendente(valor, dataProjetada).PagarCom(idTransacao, dataEfetiva, valorEfetivo);
 
@@ -186,7 +186,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void Cancelar_Quando_Pendente_Deve_FicarCanceladoEPreservarOPrevisto(ReaisPositivo valor, DateOnly dataProjetada)
+    public void Cancelar_Quando_Pendente_Deve_FicarCanceladoEPreservarOPrevisto(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
         Pagamento pendente = Pagamento.Pendente(valor, dataProjetada);
 
@@ -200,11 +200,11 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void PagarCom_Deve_RegistrarOsEfetivosEPreservarOPrevisto(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         IdTransacao idTransacao,
         DateOnly dataEfetiva,
-        ReaisPositivo valorEfetivo)
+        ReaisNaoNegativo valorEfetivo)
     {
         Pagamento result = Pagamento.Pendente(valor, dataProjetada).PagarCom(idTransacao, dataEfetiva, valorEfetivo);
 
@@ -218,11 +218,11 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void Reabrir_Deve_VoltarParaPendenteSemOsEfetivos(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         IdTransacao idTransacao,
         DateOnly dataEfetiva,
-        ReaisPositivo valorEfetivo)
+        ReaisNaoNegativo valorEfetivo)
     {
         Pagamento pago = Pagamento.Pendente(valor, dataProjetada).PagarCom(idTransacao, dataEfetiva, valorEfetivo);
 
@@ -233,11 +233,11 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void PagarCom_Deve_PreservarOMes(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         IdTransacao idTransacao,
         DateOnly dataEfetiva,
-        ReaisPositivo valorEfetivo)
+        ReaisNaoNegativo valorEfetivo)
     {
         Pagamento result = Pagamento.Pendente(valor, dataProjetada).PagarCom(idTransacao, dataEfetiva, valorEfetivo);
 
@@ -246,11 +246,11 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void Reabrir_Deve_PreservarOMes(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         IdTransacao idTransacao,
         DateOnly dataEfetiva,
-        ReaisPositivo valorEfetivo)
+        ReaisNaoNegativo valorEfetivo)
     {
         Pagamento pago = Pagamento.Pendente(valor, dataProjetada).PagarCom(idTransacao, dataEfetiva, valorEfetivo);
 
@@ -261,11 +261,11 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void Reabrir_Quando_PagoPelaTransacao_Deve_VoltarParaPendenteSemOsEfetivos(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         IdTransacao idTransacao,
         DateOnly dataEfetiva,
-        ReaisPositivo valorEfetivo)
+        ReaisNaoNegativo valorEfetivo)
     {
         Pagamento pago = Pagamento.Pendente(valor, dataProjetada).PagarCom(idTransacao, dataEfetiva, valorEfetivo);
 
@@ -276,12 +276,12 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void Reabrir_Quando_PagoPorOutraTransacao_Deve_RetornarNaoPagouADespesa(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         IdTransacao idTransacao,
         IdTransacao outraTransacao,
         DateOnly dataEfetiva,
-        ReaisPositivo valorEfetivo)
+        ReaisNaoNegativo valorEfetivo)
     {
         Pagamento pago = Pagamento.Pendente(valor, dataProjetada).PagarCom(outraTransacao, dataEfetiva, valorEfetivo);
 
@@ -291,7 +291,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void Reabrir_Quando_Pendente_Deve_RetornarNaoPagouADespesa(ReaisPositivo valor, DateOnly dataProjetada, IdTransacao idTransacao)
+    public void Reabrir_Quando_Pendente_Deve_RetornarNaoPagouADespesa(ReaisNaoNegativo valor, DateOnly dataProjetada, IdTransacao idTransacao)
     {
         Result<Pagamento, Erro> result = Pagamento.Pendente(valor, dataProjetada).Reabrir(idTransacao);
 
@@ -300,7 +300,7 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void Reabrir_Quando_NasceuPago_Deve_RetornarNaoPagouADespesa(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         DateOnly dataProjetada,
         DateOnly dataEfetiva,
         IdTransacao idTransacao)
@@ -312,7 +312,7 @@ public sealed class PagamentoTests
 
     [Theory, DomainAutoData]
     public void ReprojetarPara_Quando_Pendente_Deve_TrocarApenasAData(
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MesReferencia mes,
         DiaVencimentoCartao dia,
         DiaVencimentoCartao outroDia)
@@ -327,7 +327,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void ReprojetarPara_Quando_Pago_Deve_LancarExcecao(ReaisPositivo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
+    public void ReprojetarPara_Quando_Pago_Deve_LancarExcecao(ReaisNaoNegativo valor, DateOnly dataProjetada, DateOnly dataEfetiva)
     {
         Pagamento pago = Pagamento.Pago(valor, dataProjetada, dataEfetiva);
 
@@ -337,7 +337,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void ReprojetarPara_Quando_Estornado_Deve_LancarExcecao(ReaisPositivo valor, DateOnly dataProjetada)
+    public void ReprojetarPara_Quando_Estornado_Deve_LancarExcecao(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
         Pagamento estornado = Pagamento.Pendente(valor, dataProjetada).Estornar();
 
@@ -347,7 +347,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void ReprojetarPara_Quando_Cancelado_Deve_LancarExcecao(ReaisPositivo valor, DateOnly dataProjetada)
+    public void ReprojetarPara_Quando_Cancelado_Deve_LancarExcecao(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
         Pagamento cancelado = Pagamento.Pendente(valor, dataProjetada).Cancelar();
 
@@ -357,7 +357,7 @@ public sealed class PagamentoTests
     }
 
     [Theory, DomainAutoData]
-    public void ReprojetarPara_Quando_DataDeOutroMes_Deve_LancarExcecao(ReaisPositivo valor, DateOnly dataProjetada)
+    public void ReprojetarPara_Quando_DataDeOutroMes_Deve_LancarExcecao(ReaisNaoNegativo valor, DateOnly dataProjetada)
     {
         Pagamento pendente = Pagamento.Pendente(valor, dataProjetada);
 

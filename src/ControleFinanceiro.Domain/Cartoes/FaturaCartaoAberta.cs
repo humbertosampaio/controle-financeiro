@@ -19,9 +19,9 @@ public sealed class FaturaCartaoAberta : ValueObject
     /// O que a fatura cobra: as compras, as parcelas, os estornos e as tarifas dos cartões dela, sem o pagamento da
     /// anterior, pelo <see cref="FaturaCartao.CalcularTotal"/>.
     /// </summary>
-    public ReaisPositivo Total { get; }
+    public ReaisNaoNegativo Total { get; }
 
-    private FaturaCartaoAberta(FaturaCartao fatura, VencimentoFatura vencimento, ReaisPositivo total)
+    private FaturaCartaoAberta(FaturaCartao fatura, VencimentoFatura vencimento, ReaisNaoNegativo total)
     {
         Fatura = fatura;
         Vencimento = vencimento;
@@ -41,11 +41,11 @@ public sealed class FaturaCartaoAberta : ValueObject
         if (total <= 0)
             return Maybe<FaturaCartaoAberta>.None;
 
-        return new FaturaCartaoAberta(fatura, vencimento, total.ComoPositivo());
+        return new FaturaCartaoAberta(fatura, vencimento, total.ComoNaoNegativo());
     }
 
     /// <summary>Se o pagamento pode ser o desta fatura: o valor é exatamente o total e a data cai na janela do vencimento.</summary>
-    public bool AceitaPagamento(ReaisPositivo valor, DateOnly data) => valor == Total && Vencimento.AceitaPagamentoEm(data);
+    public bool AceitaPagamento(ReaisNaoNegativo valor, DateOnly data) => valor == Total && Vencimento.AceitaPagamentoEm(data);
 
     protected override IEnumerable<object> GetEqualityComponents()
     {

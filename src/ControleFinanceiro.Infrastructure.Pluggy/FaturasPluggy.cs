@@ -124,7 +124,7 @@ public static class FaturasPluggy
         Result<TextoObrigatorio, FalhaOpenFinance> descricao = transacao.ObterDescricao();
         Result<SufixoCartao, FalhaOpenFinance> sufixo = ObterSufixo(transacao);
 
-        Result<ReaisPositivo, FalhaOpenFinance> valor = ReaisPositivo
+        Result<ReaisNaoNegativo, FalhaOpenFinance> valor = ReaisNaoNegativo
             .Criar(transacao.ValorCartao)
             .MapError(_ => FalhasPluggy.RespostaInvalida("Um pagamento da fatura anterior na Pluggy tem o valor de uma compra."));
 

@@ -40,10 +40,10 @@ public sealed class AlterarDespesaRecorrenteValidator : Validator<AlterarDespesa
             .SetValidator(new InicioRecorrenteDtoValidator()!);
     }
 
-    /// <summary>Compara o valor já arredondado: menos de meio centavo vira zero no <see cref="ReaisPositivo"/>, que o aceita.</summary>
-    private static Result<ReaisPositivo> CriarValorMaiorQueZero(decimal valor)
+    /// <summary>Compara o valor já arredondado: menos de meio centavo vira zero no <see cref="ReaisNaoNegativo"/>, que o aceita.</summary>
+    private static Result<ReaisNaoNegativo> CriarValorMaiorQueZero(decimal valor)
     {
-        return ReaisPositivo.Criar(valor)
-            .Ensure(v => v != ReaisPositivo.Zero, "O valor da despesa recorrente deve ser maior que zero");
+        return ReaisNaoNegativo.Criar(valor)
+            .Ensure(v => v != ReaisNaoNegativo.Zero, "O valor da despesa recorrente deve ser maior que zero");
     }
 }

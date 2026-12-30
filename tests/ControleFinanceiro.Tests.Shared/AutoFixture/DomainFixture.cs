@@ -15,7 +15,7 @@ public class DomainFixture : Fixture
             .Customize(new AsyncEnumerableCustomization())
             .Customize(new StrictDecimalCustomization())
             .Customize(new VogenCustomization())
-            .Customize(new ReaisPositivoCustomization())
+            .Customize(new ReaisNaoNegativoCustomization())
             .Customize(new CpfCustomization())
             .Customize(new CnpjCustomization())
             .Customize(new CnpjNumericoCustomization())

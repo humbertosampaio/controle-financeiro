@@ -17,7 +17,7 @@ public sealed record class DespesasPagasFatura
 
     /// <summary>O que a saída pagou nesta chamada: a soma do valor cobrado das despesas e das parcelas do mês.</summary>
     /// <remarks>O <c>Value</c> é seguro: cada despesa paga tem pagamento no mês de vencimento.</remarks>
-    public ReaisPositivo Total => Pagas.Sum(despesa => despesa.ValorVigenteDoMes(MesVencimento).Value);
+    public ReaisNaoNegativo Total => Pagas.Sum(despesa => despesa.ValorVigenteDoMes(MesVencimento).Value);
 
     /// <remarks>
     /// Interno porque só o <see cref="Services.PagamentoFaturaService"/>, que acabou de pagar as despesas no mês, garante

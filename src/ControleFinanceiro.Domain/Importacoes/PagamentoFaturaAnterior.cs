@@ -12,7 +12,7 @@ namespace ControleFinanceiro.Domain.Importacoes;
 public sealed class PagamentoFaturaAnterior : ValueObject
 {
     public DateOnly Data { get; private set; }
-    public ReaisPositivo Valor { get; private set; } = null!;
+    public ReaisNaoNegativo Valor { get; private set; } = null!;
     public TextoObrigatorio Descricao { get; private set; } = null!;
 
     /// <summary>O final que a fonte deu ao lançamento do pagamento.</summary>
@@ -22,7 +22,7 @@ public sealed class PagamentoFaturaAnterior : ValueObject
     {
     }
 
-    private PagamentoFaturaAnterior(DateOnly data, ReaisPositivo valor, TextoObrigatorio descricao, SufixoCartao sufixo)
+    private PagamentoFaturaAnterior(DateOnly data, ReaisNaoNegativo valor, TextoObrigatorio descricao, SufixoCartao sufixo)
     {
         Data = data;
         Valor = valor;
@@ -30,7 +30,7 @@ public sealed class PagamentoFaturaAnterior : ValueObject
         Sufixo = sufixo;
     }
 
-    public static PagamentoFaturaAnterior Criar(DateOnly data, ReaisPositivo valor, TextoObrigatorio descricao, SufixoCartao sufixo) =>
+    public static PagamentoFaturaAnterior Criar(DateOnly data, ReaisNaoNegativo valor, TextoObrigatorio descricao, SufixoCartao sufixo) =>
         new(data, valor, descricao, sufixo);
 
     protected override IEnumerable<object?> GetEqualityComponents()

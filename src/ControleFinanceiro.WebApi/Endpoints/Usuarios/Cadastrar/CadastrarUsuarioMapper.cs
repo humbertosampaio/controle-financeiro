@@ -9,11 +9,11 @@ public sealed class CadastrarUsuarioMapper : Mapper<CadastrarUsuarioRequest, Cad
     public override Usuario ToEntity(CadastrarUsuarioRequest r)
     {
         IEnumerable<DescontoSalarial> descontosSalariais = r.DescontosSalariais
-            .Select(d => DescontoSalarial.Criar((TextoObrigatorio)d.Descricao, (ReaisPositivo)d.Valor));
+            .Select(d => DescontoSalarial.Criar((TextoObrigatorio)d.Descricao, (ReaisNaoNegativo)d.Valor));
 
         return Usuario.Criar(
             (TextoObrigatorio)r.Nome,
-            (ReaisPositivo)r.RendaBruta,
+            (ReaisNaoNegativo)r.RendaBruta,
             descontosSalariais);
     }
 

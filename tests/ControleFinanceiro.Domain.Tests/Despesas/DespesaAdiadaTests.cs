@@ -26,7 +26,7 @@ public sealed class DespesaAdiadaTests
         IdBeneficiario idBeneficiario,
         TextoObrigatorio descricao,
         IdCategoriaDespesa idCategoria,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         IdCartao idCartao)
     {
         DateOnly dataOcorrencia = new(2026, 02, 05);
@@ -65,7 +65,7 @@ public sealed class DespesaAdiadaTests
         IdUsuario idUsuario,
         IdBeneficiario idBeneficiario,
         TextoObrigatorio descricao,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         IdCartao idCartao,
         DiaVencimentoCartao diaVencimento)
     {

@@ -52,7 +52,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
         await ConferirAsync(
             idRecorrente,
             new RecorrenteEsperada(
-                (ReaisPositivo)requisicao.Valor!.Value,
+                (ReaisNaoNegativo)requisicao.Valor!.Value,
                 (MargemValor)requisicao.MargemValor!.Value,
                 IdCategoriaDespesa.From(idCategoria),
                 ObterMesInicio(requisicao.Inicio!)));
@@ -80,7 +80,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
             idRecorrente,
             MontarEsperada(recorrente, await _api.ObterIdCategoriaOutrosAsync(idUsuario)) with
             {
-                Valor = (ReaisPositivo)requisicao.Valor!.Value,
+                Valor = (ReaisNaoNegativo)requisicao.Valor!.Value,
             });
     }
 
@@ -250,7 +250,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
     private static RecorrenteEsperada MontarEsperada(CadastrarDespesaRecorrenteRequest cadastro, Guid idCategoria)
     {
         return new RecorrenteEsperada(
-            (ReaisPositivo)cadastro.Valor,
+            (ReaisNaoNegativo)cadastro.Valor,
             (MargemValor)cadastro.MargemValor!.Value,
             IdCategoriaDespesa.From(idCategoria),
             ObterMesInicio(cadastro.Inicio));
@@ -273,7 +273,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
 
     /// <summary>Os campos da recorrente que a rota altera, como devem estar no banco.</summary>
     private sealed record class RecorrenteEsperada(
-        ReaisPositivo Valor,
+        ReaisNaoNegativo Valor,
         MargemValor MargemValor,
         IdCategoriaDespesa IdCategoria,
         MesInicioRecorrente MesInicio);

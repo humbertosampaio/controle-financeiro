@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ControleFinanceiro.Infrastructure.Persistence.ValueConverters.ValueObjects;
 
-internal sealed class ReaisPositivoConverter : ValueConverter<ReaisPositivo, decimal>
+internal sealed class ReaisNaoNegativoConverter : ValueConverter<ReaisNaoNegativo, decimal>
 {
-    public ReaisPositivoConverter() : base(
+    public ReaisNaoNegativoConverter() : base(
         reais => reais.Value,
-        valor => (ReaisPositivo)valor)
+        valor => (ReaisNaoNegativo)valor)
     {
     }
 }

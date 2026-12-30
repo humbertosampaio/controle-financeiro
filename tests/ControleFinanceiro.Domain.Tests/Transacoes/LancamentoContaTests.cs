@@ -111,11 +111,11 @@ public sealed class LancamentoContaTests
     {
         LancamentoConta sut = ComValor(lancamento, valor);
 
-        sut.ValorAbsoluto.Should().Be((ReaisPositivo)esperado);
+        sut.ValorAbsoluto.Should().Be((ReaisNaoNegativo)esperado);
     }
 
     [Theory, DomainAutoData]
-    public void TextoBeneficiario_Quando_Saida_Deve_RetornarAContraparte(LancamentoConta lancamento, ReaisPositivo valor, string contraparte)
+    public void TextoBeneficiario_Quando_Saida_Deve_RetornarAContraparte(LancamentoConta lancamento, ReaisNaoNegativo valor, string contraparte)
     {
         LancamentoConta saida = ComValor(lancamento, -valor, contraparte);
 
@@ -123,7 +123,7 @@ public sealed class LancamentoContaTests
     }
 
     [Theory, DomainAutoData]
-    public void TextoBeneficiario_Quando_SaidaSemContraparte_Deve_RetornarNulo(LancamentoConta lancamento, ReaisPositivo valor)
+    public void TextoBeneficiario_Quando_SaidaSemContraparte_Deve_RetornarNulo(LancamentoConta lancamento, ReaisNaoNegativo valor)
     {
         LancamentoConta boleto = ComValor(lancamento, -valor, contraparte: null);
 
@@ -141,7 +141,7 @@ public sealed class LancamentoContaTests
     }
 
     [Theory, DomainAutoData]
-    public void AliasTextoBeneficiario_Quando_Saida_Deve_RetornarOAliasDaContraparte(LancamentoConta lancamento, ReaisPositivo valor, string contraparte)
+    public void AliasTextoBeneficiario_Quando_Saida_Deve_RetornarOAliasDaContraparte(LancamentoConta lancamento, ReaisNaoNegativo valor, string contraparte)
     {
         LancamentoConta saida = ComValor(lancamento, -valor, contraparte);
 
@@ -149,7 +149,7 @@ public sealed class LancamentoContaTests
     }
 
     [Theory, DomainAutoData]
-    public void AliasTextoBeneficiario_Quando_SaidaSemContraparte_Deve_RetornarNulo(LancamentoConta lancamento, ReaisPositivo valor)
+    public void AliasTextoBeneficiario_Quando_SaidaSemContraparte_Deve_RetornarNulo(LancamentoConta lancamento, ReaisNaoNegativo valor)
     {
         LancamentoConta boleto = ComValor(lancamento, -valor, contraparte: null);
 

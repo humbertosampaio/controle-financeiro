@@ -22,7 +22,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     public IdCategoriaDespesa IdCategoria { get; private set; }
     public FormaPagamento FormaPagamento { get; private set; } = null!;
     public IdCartao? IdCartao { get; private set; }
-    public ReaisPositivo Valor { get; private set; } = null!;
+    public ReaisNaoNegativo Valor { get; private set; } = null!;
     public MargemValor MargemValor { get; private set; } = null!;
     public DiaOcorrenciaRecorrente DiaOcorrencia { get; private set; } = null!;
     public MesInicioRecorrente MesInicio { get; private set; } = null!;
@@ -39,7 +39,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         IdCategoriaDespesa idCategoria,
         FormaPagamento formaPagamento,
         IdCartao? idCartao,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -69,7 +69,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
         IdCategoriaDespesa idCategoria,
         FormaPagamento formaPagamento,
         IdCartao? idCartao,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -99,7 +99,7 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     /// O valor novo vale para toda despesa ainda só prevista, de qualquer mês, e a gravada mantém o dela. Registra o
     /// <see cref="ValorRecorrenteAlteradoEvent"/> só quando o valor muda.
     /// </remarks>
-    public void AlterarValor(ReaisPositivo valor)
+    public void AlterarValor(ReaisNaoNegativo valor)
     {
         if (Valor == valor)
             return;
@@ -155,5 +155,5 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     }
 
     /// <summary>Se o valor de uma compra está dentro da margem em torno do valor da recorrente.</summary>
-    public bool ValorEstaProximoDe(ReaisPositivo valorCompra) => MargemValor.Aceita(referencia: Valor, valorCompra);
+    public bool ValorEstaProximoDe(ReaisNaoNegativo valorCompra) => MargemValor.Aceita(referencia: Valor, valorCompra);
 }

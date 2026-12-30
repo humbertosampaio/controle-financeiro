@@ -101,7 +101,7 @@ public sealed class LogSeqTests : IAsyncLifetime
     public async Task Sincronizacao_Quando_FaturaNaoSomaOTotalCobrado_Deve_MandarWarningSemValorAoSeq(
         CadastrarUsuarioRequest cadastro,
         FaturaDeTeste fatura,
-        ReaisPositivo valorFaltante,
+        ReaisNaoNegativo valorFaltante,
         Guid idCartaoPluggy)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);

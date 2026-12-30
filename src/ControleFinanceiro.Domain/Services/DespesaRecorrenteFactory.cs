@@ -31,7 +31,7 @@ public static class DespesaRecorrenteFactory
         TextoObrigatorio descricao,
         CategoriaDespesa categoria,
         Cartao cartao,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -64,7 +64,7 @@ public static class DespesaRecorrenteFactory
         TextoObrigatorio descricao,
         CategoriaDespesa categoria,
         FormaPagamento formaPagamento,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)
@@ -94,7 +94,7 @@ public static class DespesaRecorrenteFactory
         CategoriaDespesa categoria,
         FormaPagamento formaPagamento,
         IdCartao? idCartao,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         MargemValor margemValor,
         DiaOcorrenciaRecorrente diaOcorrencia,
         MesInicioRecorrente mesInicio)

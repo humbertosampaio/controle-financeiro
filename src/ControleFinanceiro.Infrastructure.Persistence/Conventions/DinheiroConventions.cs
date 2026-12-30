@@ -7,7 +7,7 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Conventions;
 
 /// <summary>
 /// Toda coluna de dinheiro vira <c>numeric(14,2)</c>: as propriedades <see cref="Reais"/>,
-/// <see cref="ReaisPositivo"/> e <see cref="decimal"/>, sem configuração por propriedade.
+/// <see cref="ReaisNaoNegativo"/> e <see cref="decimal"/>, sem configuração por propriedade.
 /// </summary>
 internal static class DinheiroConventions
 {
@@ -22,7 +22,7 @@ internal static class DinheiroConventions
         public void ConfigurarDinheiro()
         {
             configurationBuilder.Dinheiro<Reais, ReaisConverter>();
-            configurationBuilder.Dinheiro<ReaisPositivo, ReaisPositivoConverter>();
+            configurationBuilder.Dinheiro<ReaisNaoNegativo, ReaisNaoNegativoConverter>();
 
             configurationBuilder
                 .Properties<decimal>()

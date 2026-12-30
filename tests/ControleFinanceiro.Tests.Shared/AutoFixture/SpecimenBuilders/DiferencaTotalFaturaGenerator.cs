@@ -16,7 +16,7 @@ public sealed class DiferencaTotalFaturaGenerator : ISpecimenBuilder
             return new NoSpecimen();
 
         FaturaOpenFinance fatura = context.Create<FaturaOpenFinance>();
-        Reais totalGravado = fatura.TotalCobrado! - context.Create<ReaisPositivo>();
+        Reais totalGravado = fatura.TotalCobrado! - context.Create<ReaisNaoNegativo>();
 
         return fatura.ConferirTotalCom(totalGravado).Error;
     }

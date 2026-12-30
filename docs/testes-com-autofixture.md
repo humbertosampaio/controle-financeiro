@@ -40,7 +40,7 @@ public void Casar_Quando_DataEDescricaoIguais_Deve_EncontrarDespesa(
     TextoObrigatorio descricao,
     IdUsuario idUsuario,
     IdBeneficiario idBeneficiario,
-    ReaisPositivo valor,
+    ReaisNaoNegativo valor,
     FormaPagamento formaPagamento)
 {
     DespesaParcelada despesa = CriarDespesa(idUsuario, idBeneficiario, descricao, data, valor, formaPagamento);

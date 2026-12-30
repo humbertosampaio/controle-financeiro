@@ -498,7 +498,7 @@ public sealed class CategoriasUsuarioTests
     public void ListarAliasesPendentes_Quando_LancamentoDeEntrada_Deve_DevolverACategoria(
         IdUsuario idUsuario,
         LancamentoConta lancamento,
-        ReaisPositivo valorEntrada)
+        ReaisNaoNegativo valorEntrada)
     {
         LancamentoConta estorno = ComValor(lancamento, valorEntrada);
         CategoriasUsuario sut = new(idUsuario, categorias: []);

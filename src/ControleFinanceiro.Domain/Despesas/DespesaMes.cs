@@ -20,7 +20,7 @@ public abstract record class DespesaMes
     /// O valor que vale para o <see cref="Pagamento"/>: o efetivo quando pago, o cobrado quando a fatura cobrou a despesa,
     /// senão o projetado.
     /// </summary>
-    public ReaisPositivo ValorVigente => Pagamento.EstaPago
+    public ReaisNaoNegativo ValorVigente => Pagamento.EstaPago
         ? Pagamento.ValorEfetivo
         : Despesa.ValorVigenteDoMes(Pagamento.MesReferencia).Value;
 

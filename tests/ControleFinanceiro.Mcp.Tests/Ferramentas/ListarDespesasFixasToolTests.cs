@@ -145,7 +145,7 @@ public sealed class ListarDespesasFixasToolTests : IAsyncLifetime
     public async Task Listar_Quando_CompraDaFaturaLigada_Deve_TrazerADespesaDoMesSemAConferir(Fixture fixture)
     {
         (Cartao cartao, ImportacaoFatura importacao) = MontarFatura(fixture);
-        ReaisPositivo valor = fixture.Freeze<ReaisPositivo>();
+        ReaisNaoNegativo valor = fixture.Freeze<ReaisNaoNegativo>();
         LancamentoCartao linha = fixture.Create<LancamentoCartao>().SemCategoria();
         LancamentoCartao compraAVista = linha.NaFatura(linha.Data, parcela: null).NoCartaoComValor(-valor);
         TransacaoCartao compra = (await _banco.GravarFaturaAsync(cartao, importacao, [compraAVista])).Single();

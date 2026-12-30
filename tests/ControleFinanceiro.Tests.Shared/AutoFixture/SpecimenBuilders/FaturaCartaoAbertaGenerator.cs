@@ -40,7 +40,7 @@ public sealed class FaturaCartaoAbertaGenerator : ISpecimenBuilder
         VencimentoFatura vencimento = context.Create<VencimentoFatura>();
 
         cenario.ImportarFatura(cartao, vencimento, context.Create<Lancamento>().NoCartaoComValor(-100m));
-        cenario.Saida(context.Create<Lancamento>(), vencimento, (ReaisPositivo)100m);
+        cenario.Saida(context.Create<Lancamento>(), vencimento, (ReaisNaoNegativo)100m);
         return cenario.Apontar(cartoes, vencimento.Mes).Single().FaturaCartaoAberta;
     }
 }

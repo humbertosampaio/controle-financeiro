@@ -62,7 +62,7 @@ public sealed class DiferencaTotalFaturaTests
         DiferencaTotalFatura sut = Conferir(modelo, GravadoComFalta);
 
         sut.EhFalta.Should().BeTrue();
-        sut.ValorAbsoluto.Should().Be((ReaisPositivo)20m);
+        sut.ValorAbsoluto.Should().Be((ReaisNaoNegativo)20m);
     }
 
     [Theory, DomainAutoData]
@@ -71,7 +71,7 @@ public sealed class DiferencaTotalFaturaTests
         DiferencaTotalFatura sut = Conferir(modelo, GravadoComSobra);
 
         sut.EhFalta.Should().BeFalse();
-        sut.ValorAbsoluto.Should().Be((ReaisPositivo)20m);
+        sut.ValorAbsoluto.Should().Be((ReaisNaoNegativo)20m);
     }
 
     private static DiferencaTotalFatura Conferir(FaturaOpenFinance modelo, Reais totalGravado)

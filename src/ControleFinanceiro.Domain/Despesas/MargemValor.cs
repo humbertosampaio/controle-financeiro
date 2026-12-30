@@ -31,7 +31,7 @@ public sealed class MargemValor : SimpleValueObject<decimal>
     /// Se <paramref name="valor"/> está dentro da margem em torno de <paramref name="referencia"/>, com os limites
     /// incluídos e sem arredondá-los. A margem zero aceita só o valor igual.
     /// </summary>
-    public bool Aceita(ReaisPositivo referencia, ReaisPositivo valor)
+    public bool Aceita(ReaisNaoNegativo referencia, ReaisNaoNegativo valor)
     {
         decimal diferencaMaxima = referencia * Value / 100m;
         return decimal.Abs(valor - referencia) <= diferencaMaxima;

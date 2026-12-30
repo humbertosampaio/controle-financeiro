@@ -44,9 +44,9 @@ public sealed class DespesaAdiadaFactoryTests
         despesa.Descricao.Should().Be((TextoObrigatorio)DescricaoCompra);
         despesa.DataOcorrencia.Should().Be(_dataCompra);
         despesa.MesReferencia.Should().Be(_vencimento.Mes);
-        despesa.Cobranca.Should().Be(new Cobranca(novas.Single().Id, (ReaisPositivo)99.90m));
+        despesa.Cobranca.Should().Be(new Cobranca(novas.Single().Id, (ReaisNaoNegativo)99.90m));
         despesa.Pagamento.EstaPago.Should().BeFalse();
-        despesa.Pagamento.ValorProjetado.Should().Be((ReaisPositivo)99.90m);
+        despesa.Pagamento.ValorProjetado.Should().Be((ReaisNaoNegativo)99.90m);
         despesa.Pagamento.DataProjetada.Should().Be(_vencimento);
     }
 
@@ -383,7 +383,7 @@ public sealed class DespesaAdiadaFactoryTests
         despesa.IdBeneficiario.Should().Be(fatura.BeneficiarioDe(compra).Id);
         despesa.IdCategoria.Should().Be(fatura.Categorias.Single().Id);
         despesa.IdCartao.Should().Be(cartao.Id);
-        despesa.Cobranca.Should().Be(new Cobranca(saidas.Single().Id, (ReaisPositivo)99.90m));
+        despesa.Cobranca.Should().Be(new Cobranca(saidas.Single().Id, (ReaisNaoNegativo)99.90m));
         despesa.Pagamento.EstaPago.Should().BeFalse();
         despesa.Pagamento.DataProjetada.Should().Be(_vencimento);
     }
