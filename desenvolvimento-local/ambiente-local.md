@@ -56,7 +56,7 @@ O que preparar uma vez por máquina antes de subir o AppHost (`dotnet run --proj
 
 ## Recomeçar do zero
 
-Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, os vínculos e as cobranças ligados a elas, as transferências próprias entre elas, inclusive as desfeitas, as marcas de devolução de aporte, as despesas adiadas e parceladas nascidas das faturas e as mensagens do outbox. Ficam o usuário, os cartões, os beneficiários, as categorias e as empresas com os aliases, as despesas recorrentes e as geradas por elas, pendentes de novo. A sincronização acha os cartões cadastrados pelo final e só cria os que faltam. Os comandos rodam da raiz do repositório.
+Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-finance.sql`](limpar-open-finance.sql) apaga as contas, as importações, as transações, as transferências próprias entre elas, inclusive as desfeitas, as marcas de devolução de aporte, todas as despesas, com os vínculos e as cobranças delas, e as mensagens do outbox. Ficam o usuário e os descontos salariais, os cartões, os beneficiários, as categorias e as empresas com os aliases e as despesas recorrentes, cujas despesas do mês voltam a ser só previstas. A sincronização acha os cartões cadastrados pelo final e só cria os que faltam. Os comandos rodam da raiz do repositório.
 
 1. **Backup do banco** em `dados/`, com o AppHost rodando (o container do Postgres se chama `database`):
 
@@ -75,7 +75,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    O `pg_dump` e o `psql` rodam pelo `sh` do container, que lê a senha do `POSTGRES_PASSWORD` dele: sem ela, o `pg_dump` cria o arquivo vazio e falha. A crase deixa o PowerShell passar a variável sem expandi-la, e o comando não leva aspas internas, que o PowerShell perde ao repassar os argumentos ao `docker`.
 
-3. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). Antes de rodar, confira o mês de início de cada recorrente no crédito e corrija o que estiver errado pelo `PATCH /api/usuarios/{idUsuario}/despesas-recorrentes/{id}`: o worker liga as compras a partir dele. O adiamento responde 409 quando a recorrente já tem despesa gerada antes do início novo, que a limpeza mantém. O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
+3. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). Antes de rodar, confira o mês de início de cada recorrente no crédito e corrija o que estiver errado pelo `PATCH /api/usuarios/{idUsuario}/despesas-recorrentes/{id}`: o worker liga as compras a partir dele. O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
 
    ```powershell
    $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
@@ -104,7 +104,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
 6. **Roteiro de conferência** do [servidor MCP](../docs/servidor-mcp.md#roteiro-de-conferência), de ponta a ponta, inclusive os candidatos a pagamento da fatura sincronizada.
 
-O gabarito da [avaliação do agente](../docs/agente-conciliacao.md#avaliar-a-taxa-de-acerto) são os vínculos confirmados, que a limpeza apaga: refaça os vínculos das despesas geradas pelas recorrentes antes de avaliar de novo.
+O gabarito da [avaliação do agente](../docs/agente-conciliacao.md#avaliar-a-taxa-de-acerto) são os vínculos confirmados, que a limpeza apaga: refaça os vínculos das despesas previstas das recorrentes antes de avaliar de novo.
 
 ## Log da API e do worker
 
