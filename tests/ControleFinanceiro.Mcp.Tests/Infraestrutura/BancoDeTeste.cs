@@ -188,7 +188,7 @@ internal sealed class BancoDeTeste
         CategoriaDespesa? outros = await dbContext.Categorias.FirstOrDefaultAsync();
         if (outros is null)
         {
-            outros = CategoriaDespesaFactory.CriarOutros(idUsuario);
+            outros = CategoriaDespesa.CriarOutros(idUsuario);
             await dbContext.Categorias.AddAsync(outros);
         }
 

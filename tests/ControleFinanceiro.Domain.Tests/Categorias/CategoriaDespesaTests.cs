@@ -1,6 +1,5 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Categorias;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -63,8 +62,8 @@ public sealed class CategoriaDespesaTests
         string desnormalizado,
         IdUsuario idUsuario)
     {
-        CategoriaDespesa categoria = CategoriaDespesaFactory
-            .Resolver(idUsuario, categoriasDoUsuario: [], [new CategoriaNova((TextoObrigatorio)nome, alias: null)])
+        CategoriaDespesa categoria = new CategoriasUsuario(idUsuario, categorias: [])
+            .Resolver([new CategoriaNova((TextoObrigatorio)nome, alias: null)])
             .Value[0];
 
         bool result = categoria.PossuiNome((TextoObrigatorio)desnormalizado);
@@ -83,7 +82,7 @@ public sealed class CategoriaDespesaTests
     [Theory, DomainAutoData]
     public void EhOutros_Quando_CategoriaOutros_Deve_RetornarVerdadeiro(IdUsuario idUsuario)
     {
-        CategoriaDespesa outros = CategoriaDespesaFactory.CriarOutros(idUsuario);
+        CategoriaDespesa outros = CategoriaDespesa.CriarOutros(idUsuario);
 
         outros.EhOutros.Should().BeTrue();
     }

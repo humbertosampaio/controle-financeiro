@@ -12,8 +12,8 @@ namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 /// <summary>
 /// Monta a <see cref="DespesaRecorrente"/> pela <see cref="DespesaRecorrenteFactory"/>, como a primeira recorrente
 /// do usuário. Só pede um <see cref="Cartao"/> ao contexto quando a forma de pagamento é crédito, e então a despesa é
-/// do usuário do cartão, como a factory exige. O beneficiário e a categoria são criados para esse usuário, pelas
-/// factories deles. Com <c>[Frozen] IdUsuario</c> no teste, o cartão e a despesa saem desse usuário; com
+/// do usuário do cartão, como a factory exige. O beneficiário e a categoria Outros são criados para esse
+/// usuário. Com <c>[Frozen] IdUsuario</c> no teste, o cartão e a despesa saem desse usuário; com
 /// <c>[Frozen] Cartao</c>, a despesa usa esse cartão.
 /// </summary>
 public sealed class DespesaRecorrenteGenerator : ISpecimenBuilder
@@ -31,7 +31,7 @@ public sealed class DespesaRecorrenteGenerator : ISpecimenBuilder
         Beneficiario beneficiario = BeneficiarioFactory
             .Resolver(idUsuario, beneficiariosDoUsuario: [], [beneficiarioNovo])
             .Value[0];
-        CategoriaDespesa categoria = CategoriaDespesaFactory.CriarOutros(idUsuario);
+        CategoriaDespesa categoria = CategoriaDespesa.CriarOutros(idUsuario);
 
         TextoObrigatorio descricao = context.Create<TextoObrigatorio>();
         ReaisPositivo valor = context.Create<ReaisPositivo>();

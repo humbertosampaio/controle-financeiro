@@ -167,7 +167,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ImportacaoFatura importacao,
         IReadOnlyList<LancamentoCartao> lancamentos)
     {
-        IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas.Dos(idUsuario, lancamentos);
+        CategoriasUsuario categorias = CategoriasResolvidas.Dos(idUsuario, lancamentos);
         return LoteTransacoesCartaoFactory.Criar(idUsuario, categorias, cartao, importacao, lancamentos);
     }
 }

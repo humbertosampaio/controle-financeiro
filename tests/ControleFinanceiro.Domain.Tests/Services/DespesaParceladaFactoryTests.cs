@@ -36,7 +36,7 @@ public sealed class DespesaParceladaFactoryTests
     public void CriarDaFatura_Quando_CompraSemDespesa_Deve_CriarADespesaDoCartao([Frozen] IdUsuario idUsuario, Cartao cartao, LancamentoCartao compra)
     {
         IReadOnlyList<Beneficiario> beneficiarios = BeneficiariosResolvidos.Dos(idUsuario, [compra]);
-        IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas.Dos(idUsuario, [compra]);
+        CategoriasUsuario categorias = CategoriasResolvidas.Dos(idUsuario, [compra]);
 
         IReadOnlyList<DespesaParcelada> result = DespesaParceladaFactory.CriarDaFatura(
             idUsuario,

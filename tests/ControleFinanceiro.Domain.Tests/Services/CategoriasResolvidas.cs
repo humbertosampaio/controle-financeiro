@@ -13,12 +13,14 @@ namespace ControleFinanceiro.Domain.Tests.Services;
 internal static class CategoriasResolvidas
 {
     /// <returns>Uma categoria do usuário por texto pendente, com o próprio texto como nome e alias.</returns>
-    public static IReadOnlyList<CategoriaDespesa> Dos(IdUsuario idUsuario, IEnumerable<Lancamento> lancamentos)
+    public static CategoriasUsuario Dos(IdUsuario idUsuario, IEnumerable<Lancamento> lancamentos)
     {
+        CategoriasUsuario categorias = new(idUsuario, categorias: []);
         IEnumerable<CategoriaNova> novas = AliasesCategoriaPendentesService
-            .Listar(idUsuario, categoriasDoUsuario: [], lancamentos)
+            .Listar(idUsuario, categorias, lancamentos)
             .Select(alias => new CategoriaNova((TextoObrigatorio)alias.TextoOriginal, alias));
 
-        return CategoriaDespesaFactory.Resolver(idUsuario, categoriasDoUsuario: [], novas).Value;
+        _ = categorias.Resolver(novas).Value;
+        return categorias;
     }
 }

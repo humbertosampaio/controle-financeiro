@@ -57,7 +57,7 @@ public sealed class ConferenciaSomaPeriodoTests
 
     private static TransacaoConta[] Lote(ContaBancaria conta, ImportacaoExtrato importacao, IReadOnlyList<LancamentoConta> lancamentos)
     {
-        IReadOnlyList<CategoriaDespesa> categorias = CategoriasResolvidas.Dos(conta.IdUsuario, lancamentos);
+        CategoriasUsuario categorias = CategoriasResolvidas.Dos(conta.IdUsuario, lancamentos);
         return LoteTransacoesContaFactory.Criar(conta.IdUsuario, categorias, conta, importacao, lancamentos).Value.ToArray();
     }
 
