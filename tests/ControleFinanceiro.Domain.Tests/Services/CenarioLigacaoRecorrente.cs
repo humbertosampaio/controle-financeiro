@@ -5,10 +5,12 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
+using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
@@ -192,6 +194,16 @@ public sealed class CenarioLigacaoRecorrente
             _cartao.MontarCartoesUsuario(_outrosCartoes),
             adiadas,
             _importacoes);
+    }
+
+    /// <summary>Confirma que a despesa é da recorrente, com as despesas que ela já tem gravadas.</summary>
+    public UnitResult<Erro> Confirmar(Despesa despesa, DespesaRecorrente recorrente, params DespesaInteira[] despesasGravadas)
+    {
+        return ConfirmacaoLigacaoRecorrenteService.Confirmar(
+            despesa,
+            recorrente,
+            _cartao.MontarCartoesUsuario(_outrosCartoes),
+            despesasGravadas);
     }
 
     private DespesaAdiada Cobrar(DespesaAdiada despesa, decimal valor)

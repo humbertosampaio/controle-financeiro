@@ -155,37 +155,70 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
 
     /// <summary>
     /// Verdadeiro quando a despesa pode ser ligada a uma recorrente: a fatura já a cobrou, ela não foi estornada e não tem
-    /// recorrente. A que teve a ligação desfeita fica de fora, para a ligação não ser refeita.
+    /// recorrente. A que teve a ligação desfeita também pode, mas só pelo usuário.
     /// </summary>
     public bool PodeLigarRecorrente =>
         Cobranca is not null
         && !Pagamento.FoiEstornado
-        && IdDespesaRecorrente is null
-        && !LigacaoRecorrenteFoiDesfeita;
+        && IdDespesaRecorrente is null;
 
     /// <summary>
     /// Verdadeiro quando a despesa é uma compra candidata à ligação com uma recorrente do beneficiário no cartão da
-    /// <paramref name="fatura"/>: ela <see cref="PodeLigarRecorrente"/>, é do beneficiário e consta na fatura.
+    /// <paramref name="fatura"/>: ela passa no <see cref="ConferirLigacao"/> e não teve a ligação desfeita, que só o usuário
+    /// refaz.
     /// </summary>
-    public bool EhCompraCandidata(FaturaCartao fatura, IdBeneficiario idBeneficiario)
+    public bool EhCompraCandidata(FaturaCartao fatura, IdBeneficiario idBeneficiario) =>
+        !LigacaoRecorrenteFoiDesfeita && ConferirLigacao(fatura, idBeneficiario).IsSuccess;
+
+    /// <summary>
+    /// Confere que a despesa pode ser ligada a uma recorrente do beneficiário no cartão da <paramref name="fatura"/>. Falha com
+    /// <see cref="ErroDespesaJaTemRecorrente"/> quando ela já é de uma recorrente, e com
+    /// <see cref="ErroCompraIncompativelComRecorrente"/> quando não <see cref="PodeLigarRecorrente"/> por outro motivo, é de
+    /// outro beneficiário ou não consta na fatura.
+    /// </summary>
+    internal UnitResult<Erro> ConferirLigacao(FaturaCartao fatura, IdBeneficiario idBeneficiario)
     {
-        return PodeLigarRecorrente
-            && IdBeneficiario == idBeneficiario
-            && ConstaNaFatura(fatura);
+        if (IdDespesaRecorrente is not null)
+            return ErroDespesaJaTemRecorrente.Instancia;
+
+        return PodeLigarRecorrente && IdBeneficiario == idBeneficiario && ConstaNaFatura(fatura)
+            ? UnitResult.Success<Erro>()
+            : ErroCompraIncompativelComRecorrente.Instancia;
     }
 
     /// <summary>
-    /// Liga a despesa que já existe à recorrente dela, com a categoria da recorrente no lugar da que a despesa tinha. O resto
+    /// Liga sozinha à recorrente a despesa que já existe, com a categoria da recorrente no lugar da que a despesa tinha. O resto
     /// da despesa fica como está.
     /// </summary>
     /// <remarks>
-    /// Interno porque só o <see cref="Services.LigacaoRecorrenteService"/> confere que a compra é da recorrente, e de
-    /// nenhuma outra.
+    /// Interno porque só o <see cref="Services.LigacaoRecorrenteService"/> confere que a compra é da recorrente e não deixa dúvida.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// Quando a despesa não <see cref="PodeLigarRecorrente"/> ou o usuário desfez a ligação dela, que só ele refaz: é bug de quem
+    /// chama.
+    /// </exception>
+    internal void LigarRecorrente(IdDespesaRecorrente idDespesaRecorrente, IdCategoriaDespesa idCategoria)
+    {
+        if (LigacaoRecorrenteFoiDesfeita)
+            throw new InvalidOperationException("Só o usuário refaz a ligação que ele desfez.");
+
+        AssumirRecorrente(idDespesaRecorrente, idCategoria);
+    }
+
+    /// <summary>
+    /// Liga à recorrente a despesa que o usuário confirmou ser dela, como o <see cref="LigarRecorrente"/>, também quando ele
+    /// tinha desfeito a ligação.
+    /// </summary>
+    /// <remarks>
+    /// Interno porque só o <see cref="Services.ConfirmacaoLigacaoRecorrenteService"/> confere que a compra é da recorrente.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     /// Quando a despesa não <see cref="PodeLigarRecorrente"/>: é bug de quem chama.
     /// </exception>
-    internal void LigarRecorrente(IdDespesaRecorrente idDespesaRecorrente, IdCategoriaDespesa idCategoria)
+    internal void ConfirmarLigacaoRecorrente(IdDespesaRecorrente idDespesaRecorrente, IdCategoriaDespesa idCategoria) =>
+        AssumirRecorrente(idDespesaRecorrente, idCategoria);
+
+    private void AssumirRecorrente(IdDespesaRecorrente idDespesaRecorrente, IdCategoriaDespesa idCategoria)
     {
         if (!PodeLigarRecorrente)
             throw new InvalidOperationException("A despesa não pode ser ligada a uma recorrente.");
@@ -196,7 +229,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     }
 
     /// <summary>
-    /// Tira a recorrente e registra a ligação como desfeita, para ela não ser refeita. O resto da despesa fica como
+    /// Tira a recorrente e registra a ligação como desfeita, para só o usuário a refazer. O resto da despesa fica como
     /// está, inclusive a categoria que veio da recorrente, também na já paga pela fatura. Falha com
     /// <see cref="ErroDespesaNaoLigadaRecorrente"/> quando não há ligação vigente.
     /// </summary>
@@ -211,7 +244,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     }
 
     /// <summary>
-    /// A ligada à recorrente fica fora da conciliação: a compra já a cobrou quando ela nasceu, e ninguém confirmou o vínculo.
+    /// A ligada à recorrente fica fora da conciliação, mesmo quando o usuário confirmou a ligação: a compra já a cobrou quando
+    /// ela nasceu, e a descrição e o valor dela são os da própria compra.
     /// Desfazer o vínculo da compra não desfaz a ligação: a despesa volta a aguardar vínculo e continua fora, mesmo que o
     /// usuário confirme outro depois.
     /// </summary>

@@ -130,6 +130,17 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     /// <summary>Se a recorrente já vale no mês de referência.</summary>
     public bool EstaVigenteEm(MesReferencia mesReferencia) => MesInicio.Alcanca(mesReferencia);
 
+    /// <summary>
+    /// Confere que a recorrente já vale no mês da compra. Falha com <see cref="ErroCompraAnteriorInicioRecorrente"/> quando a
+    /// compra é anterior ao início.
+    /// </summary>
+    internal UnitResult<Erro> ConferirVigenciaEm(MesReferencia mesCompra)
+    {
+        return EstaVigenteEm(mesCompra)
+            ? UnitResult.Success<Erro>()
+            : new ErroCompraAnteriorInicioRecorrente(MesInicio);
+    }
+
     /// <summary>Se o valor de uma compra está dentro da margem em torno do valor da recorrente.</summary>
     public bool ValorEstaProximoDe(ReaisPositivo valorCompra) => MargemValor.Aceita(referencia: Valor, valorCompra);
 }
