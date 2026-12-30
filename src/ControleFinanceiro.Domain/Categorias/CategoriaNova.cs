@@ -1,6 +1,6 @@
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 
-namespace ControleFinanceiro.Domain.Services;
+namespace ControleFinanceiro.Domain.Categorias;
 
 /// <summary>Uma categoria nova, com o <see cref="Alias"/> quando ele vem de uma transação importada.</summary>
 public sealed class CategoriaNova : IItemLoteCategorias

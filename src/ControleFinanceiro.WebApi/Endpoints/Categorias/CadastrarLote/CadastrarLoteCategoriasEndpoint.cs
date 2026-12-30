@@ -5,7 +5,7 @@ using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
-using Lote = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> CategoriasDoUsuario, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Services.IItemLoteCategorias> Itens);
+using Lote = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> CategoriasDoUsuario, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.IItemLoteCategorias> Itens);
 using Resolvido = (System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> Novas, System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Categorias.CategoriaDespesa> Destinos);
 
 namespace ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
