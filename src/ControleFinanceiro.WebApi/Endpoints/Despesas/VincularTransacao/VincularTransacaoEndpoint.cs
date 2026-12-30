@@ -18,7 +18,8 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 /// mantém o id da listagem.
 /// A saída da conta paga a despesa simples, e a compra do cartão cobra a despesa adiada, também de outro cartão da mesma fatura,
 /// ou uma parcela, sem pagá-la. Na parcelada, a parcela vem do número informado na transação, e não da requisição. A compra que
-/// a fatura já estornou deixa a despesa estornada.
+/// a fatura já estornou deixa a despesa estornada. A compra à vista só cobra a despesa que vence na mesma fatura que a trouxe, e a
+/// de outro mês responde 422.
 /// A saída numa transferência própria vigente e o aporte numa empresa do usuário respondem 409. A despesa que não está entre as
 /// do mês responde 404, inclusive a prevista cujo lugar foi ocupado por uma compra ligada à recorrente.
 /// </summary>
@@ -141,7 +142,10 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;
 
-            case ErroTransacaoNaoEhSaida or ErroOrigemIncompativelComDespesa or ErroParcelaIncompativelComDespesa:
+            case ErroTransacaoNaoEhSaida
+                or ErroOrigemIncompativelComDespesa
+                or ErroFaturaIncompativelComDespesa
+                or ErroParcelaIncompativelComDespesa:
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
                 break;
 

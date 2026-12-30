@@ -96,7 +96,10 @@ public static class VinculoTransacaoService
         };
     }
 
-    /// <remarks>A compra de qualquer cartão da fatura em que a despesa vence a cobra, como os finais do C6.</remarks>
+    /// <remarks>
+    /// A compra de qualquer cartão da fatura em que a despesa vence a cobra, como os finais do C6. A de outro mês não: a
+    /// despesa espera o pagamento da fatura do mês dela, que não trouxe essa compra.
+    /// </remarks>
     private static Result<VinculoTransacao, Erro> VincularAdiada(
         TransacaoCartao compra,
         DespesaAdiada adiada,
@@ -110,6 +113,9 @@ public static class VinculoTransacaoService
 
         if (!fatura.Contem(compra.IdCartao))
             return ErroOrigemIncompativelComDespesa.Instancia;
+
+        if (!compra.VeioEmFaturaDoMes(fatura.Vencimento.Mes))
+            return ErroFaturaIncompativelComDespesa.Instancia;
 
         return adiada.CobrarCom(new Cobranca(compra.Id, compra.ValorAbsoluto), refazerVinculoDesfeito);
     }

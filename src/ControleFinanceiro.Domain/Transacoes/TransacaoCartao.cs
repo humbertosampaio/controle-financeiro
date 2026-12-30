@@ -62,6 +62,9 @@ public sealed class TransacaoCartao : Transacao, ICompraCartao
         Parcela = lancamento.Parcela;
     }
 
+    /// <summary>Verdadeiro quando a fatura que trouxe a transação vence no <paramref name="mes"/>.</summary>
+    public bool VeioEmFaturaDoMes(MesReferencia mes) => MesVencimentoFatura == mes;
+
     /// <summary>
     /// Verdadeiro na linha que entra no total da <paramref name="fatura"/>: de um cartão dela, trazida pela fatura do mês
     /// de vencimento dela (o <see cref="MesVencimentoFatura"/>). Entram as compras, as parcelas, os estornos e as tarifas;

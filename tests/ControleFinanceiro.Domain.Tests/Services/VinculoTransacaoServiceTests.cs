@@ -90,6 +90,23 @@ public sealed class VinculoTransacaoServiceTests
     }
 
     [Theory, VinculoAutoData]
+    public void Vincular_Quando_ParcelaVeioNaFaturaDoMesSeguinte_Deve_Cobrar(
+        [Frozen] Cartao cartao,
+        DespesaParcelada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        ParcelaDespesa terceira = despesa.Parcelas[2];
+        VencimentoFatura vencimentoMesSeguinte = cartao.ObterVencimentoNoMes(terceira.MesReferencia.Posterior());
+        Transacao transacao = transacoes.CopiarParaFatura(vencimentoMesSeguinte).DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
+
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false);
+
+        result.Should().Succeed();
+        terceira.Cobranca.Should().Be(new Cobranca(transacao.Id, saida.ValorPago));
+    }
+
+    [Theory, VinculoAutoData]
     public void Vincular_Quando_ParcelaNasceuPagaSemTransacao_Deve_CobrarEContinuarPaga(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
@@ -259,6 +276,36 @@ public sealed class VinculoTransacaoServiceTests
         Cartao outroBanco = cartao.EmOutroBanco();
 
         UnitResult<Erro> result = VinculoTransacaoService.Vincular(transacoes.DoCartao(outroBanco, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(outroBanco), refazerVinculoDesfeito: false);
+
+        result.Should().Fail().Which.Should().Be(ErroOrigemIncompativelComDespesa.Instancia);
+    }
+
+    [Theory, VinculoAutoData]
+    public void Vincular_Quando_AdiadaComCompraDaFaturaSeguinte_Deve_RetornarFaturaIncompativelSemCobrar(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        Transacao compraFaturaSeguinte = transacoes.CopiarParaFaturaSeguinte().DoCartao(cartao, saida.AVista());
+
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(compraFaturaSeguinte, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false);
+
+        result.Should().Fail().Which.Should().Be(ErroFaturaIncompativelComDespesa.Instancia);
+        despesa.Cobranca.Should().BeNull();
+    }
+
+    [Theory, VinculoAutoData]
+    public void Vincular_Quando_AdiadaComCompraDeOutroCartaoNaFaturaSeguinte_Deve_RetornarOrigemIncompativel(
+        [Frozen] Cartao cartao,
+        DespesaAdiada despesa,
+        TransacoesDeTeste transacoes,
+        SaidaDeTeste saida)
+    {
+        Cartao outroBanco = cartao.EmOutroBanco();
+        Transacao compraFaturaSeguinte = transacoes.CopiarParaFaturaSeguinte().DoCartao(outroBanco, saida.AVista());
+
+        UnitResult<Erro> result = VinculoTransacaoService.Vincular(compraFaturaSeguinte, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(outroBanco), refazerVinculoDesfeito: false);
 
         result.Should().Fail().Which.Should().Be(ErroOrigemIncompativelComDespesa.Instancia);
     }
