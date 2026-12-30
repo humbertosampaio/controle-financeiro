@@ -318,6 +318,21 @@ public sealed class FaturasPluggyTests
     }
 
     [Theory, DomainAutoData]
+    public void Criar_Quando_FaturaFechouDepoisFimPeriodo_Deve_DeixarDeFora(CartaoOpenFinance cartao, Periodo periodo)
+    {
+        Bill fatura = CriarFatura(periodo);
+        fatura.BillClosingDate = InstantesPluggy.ObterMeiaNoiteUtc(periodo.Fim.AddDays(1));
+
+        Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> result = FaturasPluggy.Criar(
+            cartao,
+            periodo,
+            [CriarCompra(fatura, periodo.Fim)],
+            [fatura]);
+
+        result.Should().Succeed().Which.Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
     public void Criar_Quando_FaturaAnteriorFechouAntesVesperaInicioPeriodo_Deve_DeixarDeFora(CartaoOpenFinance cartao, Periodo periodo)
     {
         Bill fatura = CriarFatura(periodo);

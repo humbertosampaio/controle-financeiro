@@ -20,8 +20,11 @@ internal static class BillExtensions
         /// <summary>O total que o banco cobrou, em centavos exatos; vazio quando a Pluggy não o informa.</summary>
         public Reais? TotalCobrado => fatura.TotalAmount is double total ? ValoresPluggy.ObterReais(total) : null;
 
-        /// <summary>Verdadeiro quando a fatura fechou antes do início do período.</summary>
-        public bool FechouAntes(Periodo periodo) => fatura.DataFechamento < periodo.Inicio;
+        /// <summary>
+        /// Verdadeiro quando a fatura fechou dentro do período, contando as duas pontas, ou quando a Pluggy não informa o
+        /// fechamento: sem ele, não há como dizer que ela fechou fora.
+        /// </summary>
+        public bool FechouEm(Periodo periodo) => fatura.DataFechamento is not DateOnly fechamento || periodo.Contem(fechamento);
 
         /// <summary>
         /// Verdadeiro quando a fatura começou antes do início do período: a anterior dela nas <paramref name="faturas"/>,
@@ -38,7 +41,7 @@ internal static class BillExtensions
                 .Where(f => f < fechamento)
                 .Max();
 
-            return fechamentoAnterior < periodo.Inicio.AddDays(-1);
+            return fechamentoAnterior < periodo.VesperaInicio;
         }
     }
 }

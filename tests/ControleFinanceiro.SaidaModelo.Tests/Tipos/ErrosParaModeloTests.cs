@@ -47,7 +47,7 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.Sincronizacao.PeriodoIncompleto,
         ErrosParaModelo.Sincronizacao.DataInvalida,
         ErrosParaModelo.Sincronizacao.PeriodoInvalido,
-        ErrosParaModelo.Sincronizacao.PeriodoForaHistorico,
+        ErrosParaModelo.Sincronizacao.PeriodoFuturo,
         ErrosParaModelo.Sincronizacao.Autenticacao,
         ErrosParaModelo.Sincronizacao.ConexaoExpirada,
         ErrosParaModelo.Sincronizacao.Indisponivel,
@@ -67,7 +67,7 @@ public sealed class ErrosParaModeloTests
         { ErroTransacaoPagaOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura },
         { ErroFaturaPagaPorOutraSaida.Instancia, ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida },
         { ErroFaturaSemCobrancaPendente.Instancia, ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente },
-        { ErroPeriodoForaHistorico.Instancia, ErrosParaModelo.Sincronizacao.PeriodoForaHistorico },
+        { ErroPeriodoFuturo.Instancia, ErrosParaModelo.Sincronizacao.PeriodoFuturo },
     };
 
     public static readonly TheoryData<TipoFalhaOpenFinance, ErroParaModelo> FalhasListagemConexoes = new()
@@ -181,9 +181,9 @@ public sealed class ErrosParaModeloTests
     [Fact]
     public void De_Quando_PeriodoRecusado_Deve_RetornarAMensagemFixa()
     {
-        ErroParaModelo erro = ErrosParaModelo.De(FalhaSincronizacao.De(ErroPeriodoForaHistorico.Instancia));
+        ErroParaModelo erro = ErrosParaModelo.De(FalhaSincronizacao.De(ErroPeriodoFuturo.Instancia));
 
-        erro.Should().BeSameAs(ErrosParaModelo.Sincronizacao.PeriodoForaHistorico);
+        erro.Should().BeSameAs(ErrosParaModelo.Sincronizacao.PeriodoFuturo);
     }
 
     [Fact]

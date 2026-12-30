@@ -43,17 +43,17 @@ public sealed class PeriodoTests
     }
 
     [Theory, DomainAutoData]
-    public void Contem_Quando_OutroPeriodoDentroOuNasBordas_Deve_RetornarTrue(Periodo sut)
+    public void VesperaInicio_Deve_SerODiaAntesDoInicio(Periodo sut)
     {
-        sut.Contem(sut).Should().BeTrue();
-        sut.Contem(Periodo.Criar(sut.Fim, sut.Fim).Value).Should().BeTrue();
+        sut.VesperaInicio.Should().Be(sut.Inicio.AddDays(-1));
     }
 
     [Theory, DomainAutoData]
-    public void Contem_Quando_OutroPeriodoPassaDeUmaPonta_Deve_RetornarFalse(Periodo sut)
+    public void VesperaInicio_Quando_InicioNaMenorData_Deve_SerOProprioInicio(DateOnly fim)
     {
-        sut.Contem(Periodo.Criar(sut.Inicio.AddDays(-1), sut.Fim).Value).Should().BeFalse();
-        sut.Contem(Periodo.Criar(sut.Inicio, sut.Fim.AddDays(1)).Value).Should().BeFalse();
+        Periodo sut = Periodo.Criar(DateOnly.MinValue, fim).Value;
+
+        sut.VesperaInicio.Should().Be(DateOnly.MinValue);
     }
 
     // As datas são o assunto: 5 dias antes de 10/03 e 3 depois de 20/03.

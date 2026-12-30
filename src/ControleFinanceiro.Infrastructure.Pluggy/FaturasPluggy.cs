@@ -33,7 +33,8 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <item>O <c>/bills</c> lista as faturas fechadas do cartão sem filtro de data, numa página de 500 por padrão. A fatura começa
 /// no dia seguinte ao fechamento da anterior, a de maior fechamento antes do dela na lista: quando esse dia é antes do
 /// início do período, os lançamentos anteriores a ele ficariam de fora, e a fatura inteira fica de fora, para não entrar
-/// cortada. Sem anterior na lista, ou sem fechamento, ela entra.</item>
+/// cortada. Pelo mesmo motivo, fica de fora a que fechou depois do fim do período. Sem anterior na lista, ou
+/// sem fechamento, ela entra.</item>
 /// </list>
 /// </remarks>
 public static class FaturasPluggy
@@ -47,9 +48,11 @@ public static class FaturasPluggy
         TransacoesFaturasFechadas(periodo, transacoes).Any();
 
     /// <summary>
-    /// Uma fatura por <c>billId</c> das transações efetivadas do período, em ordem de vencimento, cada uma inteira. A
-    /// fatura que fechou ou começou antes do início do período fica de fora. Falha quando um <c>billId</c> não está nas
-    /// <paramref name="faturas"/>, quando a fatura não tem vencimento ou quando uma transação não se lê.
+    /// Uma fatura por <c>billId</c> das transações efetivadas do período, em ordem de vencimento. A fatura que
+    /// fechou ou começou antes do início do período, ou fechou depois do fim, fica de fora, para não entrar cortada. Da sem
+    /// anterior na lista não se sabe o começo, e da sem fechamento, nenhuma das pontas: elas entram, e podem vir só com
+    /// parte das transações. Falha quando um <c>billId</c> não está nas <paramref name="faturas"/>, quando a fatura não tem
+    /// vencimento ou quando uma transação não se lê.
     /// </summary>
     public static Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> Criar(
         CartaoOpenFinance cartao,
@@ -65,7 +68,7 @@ public static class FaturasPluggy
             if (!faturasPorId.TryGetValue(transacoesFatura.Key, out Bill? fatura))
                 return FalhasPluggy.RespostaInvalida("Uma transação do cartão aponta uma fatura que a Pluggy não lista.");
 
-            if (fatura.FechouAntes(periodo) || fatura.ComecouAntes(periodo, faturasPorId.Values))
+            if (!fatura.FechouEm(periodo) || fatura.ComecouAntes(periodo, faturasPorId.Values))
                 continue;
 
             Result<FaturaOpenFinance, FalhaOpenFinance> lida = CriarFatura(cartao.Banco, fatura, transacoesFatura);

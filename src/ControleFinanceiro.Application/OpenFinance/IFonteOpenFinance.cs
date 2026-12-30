@@ -36,8 +36,9 @@ public interface IFonteOpenFinance
     /// do período é de fatura fechada.
     /// </summary>
     /// <remarks>
-    /// Cada fatura vem inteira: a que fechou ou começou antes do início do período fica de fora, e quem chama não precisa
-    /// alinhar o início com um fechamento.
+    /// A fatura que fechou ou começou antes do início do período, ou fechou depois do fim, fica de fora, para não vir
+    /// cortada, e quem chama não precisa alinhar as pontas com um fechamento. Da mais antiga que a fonte lista
+    /// não se sabe o começo, e da sem fechamento, nenhuma das pontas: elas vêm, e podem trazer só parte dos lançamentos.
     /// </remarks>
     Task<Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance>> LerFaturasFechadasAsync(
         CartaoOpenFinance cartao,

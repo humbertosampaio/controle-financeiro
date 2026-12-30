@@ -13,7 +13,7 @@ public sealed class ImportacaoExtrato : Importacao
 {
     /// <summary>
     /// Quantos dias antes do fim desta importação a sincronização seguinte da conta volta a ler, quando ela não pede
-    /// outro período. O pedido de um período escolhido, dentro do histórico do Open Finance, sobrepõe este padrão.
+    /// outro período. O pedido de um período escolhido sobrepõe este padrão.
     /// </summary>
     internal const int DiasReleituraPadrao = 7;
 
@@ -71,7 +71,7 @@ public sealed class ImportacaoExtrato : Importacao
         // O período entre as duas só existe quando sobra pelo menos um dia: com os períodos se tocando ou se
         // sobrepondo, o início fica depois do fim, o Criar falha, e não há período não importado.
         return Periodo
-            .Criar(ultima.Value.Periodo.Fim.AddDays(1), Periodo.Inicio.AddDays(-1))
+            .Criar(ultima.Value.Periodo.Fim.AddDays(1), Periodo.VesperaInicio)
             .AsMaybe();
     }
 

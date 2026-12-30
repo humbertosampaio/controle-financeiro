@@ -88,7 +88,7 @@ public static class ErrosParaModelo
 
         public static readonly ErroParaModelo PeriodoInvalido = Fixo("O início do período vem depois do fim: informe o início até o fim.");
 
-        public static readonly ErroParaModelo PeriodoForaHistorico = Fixo("O período precisa terminar até hoje e caber no histórico do Open Finance, e nada foi sincronizado: peça um período mais recente, ou deixe o início e o fim vazios para o período padrão.");
+        public static readonly ErroParaModelo PeriodoFuturo = Fixo("O período precisa terminar até hoje, e nada foi sincronizado: informe um fim até hoje, ou deixe o início e o fim vazios para o período padrão.");
 
         public static readonly ErroParaModelo Autenticacao = Fixo("A Pluggy recusou as credenciais do servidor MCP, e nada foi sincronizado: confira as credenciais da Pluggy nos User Secrets do servidor.");
 
@@ -123,7 +123,7 @@ public static class ErrosParaModelo
             ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
             ErroFaturaPagaPorOutraSaida => PagamentoFatura.FaturaPagaPorOutraSaida,
             ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,
-            ErroPeriodoForaHistorico => Sincronizacao.PeriodoForaHistorico,
+            ErroPeriodoFuturo => Sincronizacao.PeriodoFuturo,
             _ => throw new InvalidOperationException($"Erro sem mensagem mapeada: {erro}"),
         };
     }

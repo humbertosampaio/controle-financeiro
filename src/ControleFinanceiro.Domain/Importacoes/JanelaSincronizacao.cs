@@ -4,13 +4,13 @@ namespace ControleFinanceiro.Domain.Importacoes;
 
 /// <summary>
 /// O que uma sincronização com o Open Finance pode pedir à fonte: o dia em que ela acontece e, quando há, o período
-/// escolhido para todas as contas e cartões, no lugar do padrão de cada um. Nenhum período da janela termina depois de hoje nem
-/// começa antes do histórico que o Open Finance guarda.
+/// escolhido para todas as contas e cartões, no lugar do padrão de cada um. Nenhum período da janela termina depois de hoje. O
+/// padrão se limita aos <see cref="MesesPeriodoPadrao"/> meses; o escolhido pode começar antes, para ler tudo o que a fonte guarda.
 /// </summary>
 public sealed class JanelaSincronizacao : ValueObject
 {
-    /// <summary>Quantos meses de histórico o Open Finance dá a ler.</summary>
-    internal const int MesesHistorico = 12;
+    /// <summary>Quantos meses o período padrão alcança.</summary>
+    private const int MesesPeriodoPadrao = 12;
 
     private readonly Maybe<Periodo> _periodoEscolhido;
 
@@ -24,22 +24,22 @@ public sealed class JanelaSincronizacao : ValueObject
     }
 
     /// <summary>
-    /// A janela da sincronização em <paramref name="hoje"/>. Falha quando o período escolhido não cabe no histórico:
-    /// termina depois de <paramref name="hoje"/> ou começa antes dos <see cref="MesesHistorico"/> meses até ele.
+    /// A janela da sincronização em <paramref name="hoje"/>. Falha quando o período escolhido termina depois de
+    /// <paramref name="hoje"/>.
     /// </summary>
     /// <param name="periodoEscolhido">O período de todas as contas e cartões; nada para o padrão de cada um.</param>
-    public static Result<JanelaSincronizacao, ErroPeriodoForaHistorico> Criar(DateOnly hoje, Maybe<Periodo> periodoEscolhido)
+    public static Result<JanelaSincronizacao, ErroPeriodoFuturo> Criar(DateOnly hoje, Maybe<Periodo> periodoEscolhido)
     {
-        if (periodoEscolhido.TryGetValue(out Periodo? escolhido) && !ObterHistorico(hoje).Contem(escolhido))
-            return ErroPeriodoForaHistorico.Instancia;
+        if (periodoEscolhido.TryGetValue(out Periodo? escolhido) && escolhido.Fim > hoje)
+            return ErroPeriodoFuturo.Instancia;
 
         return new JanelaSincronizacao(hoje, periodoEscolhido);
     }
 
     /// <summary>
     /// O período do extrato da conta: o escolhido, quando há; senão, o padrão. O padrão, na primeira sincronização, são os
-    /// <see cref="MesesHistorico"/> meses até <see cref="Hoje"/>; depois, o
-    /// <see cref="ImportacaoExtrato.ObterPeriodoReleitura"/> da última importação, com o início limitado ao histórico. Uma
+    /// <see cref="MesesPeriodoPadrao"/> meses até <see cref="Hoje"/>; depois, o
+    /// <see cref="ImportacaoExtrato.ObterPeriodoReleitura"/> da última importação, com o início limitado a esses meses. Uma
     /// conta sem sincronizar há mais tempo que isso fica com o buraco que o
     /// <see cref="ImportacaoExtrato.PeriodoNaoImportado"/> aponta.
     /// </summary>
@@ -49,27 +49,27 @@ public sealed class JanelaSincronizacao : ValueObject
         if (_periodoEscolhido.TryGetValue(out Periodo? escolhido))
             return escolhido;
 
-        Periodo historico = ObterHistorico(Hoje);
+        Periodo padrao = ObterPeriodoPadrao(Hoje);
 
         if (!ultimaImportacaoConta.TryGetValue(out ImportacaoExtrato? ultima))
-            return historico;
+            return padrao;
 
         Periodo releitura = ultima.ObterPeriodoReleitura(Hoje);
 
-        return releitura.Inicio < historico.Inicio ? historico : releitura;
+        return releitura.Inicio < padrao.Inicio ? padrao : releitura;
     }
 
     /// <summary>
-    /// O período das faturas do cartão: o escolhido, quando há; senão, os <see cref="MesesHistorico"/> meses até
+    /// O período das faturas do cartão: o escolhido, quando há; senão, os <see cref="MesesPeriodoPadrao"/> meses até
     /// <see cref="Hoje"/>, em toda sincronização. A fatura fechada não muda, e a já importada não é regravada, só tem o
     /// total conferido, então não há releitura pela última importação: a estimativa do ciclo do cartão novo recebe todas
     /// as faturas da fonte, e a fatura recusada volta na sincronização seguinte.
     /// </summary>
     public Periodo ObterPeriodoCartao() =>
-        _periodoEscolhido.TryGetValue(out Periodo? escolhido) ? escolhido : ObterHistorico(Hoje);
+        _periodoEscolhido.TryGetValue(out Periodo? escolhido) ? escolhido : ObterPeriodoPadrao(Hoje);
 
-    /// <summary>Os <see cref="MesesHistorico"/> meses até <paramref name="hoje"/>, que o Open Finance dá a ler.</summary>
-    private static Periodo ObterHistorico(DateOnly hoje) => Periodo.Criar(hoje.AddMonths(-MesesHistorico), hoje).Value;
+    /// <summary>Os <see cref="MesesPeriodoPadrao"/> meses até <paramref name="hoje"/>.</summary>
+    private static Periodo ObterPeriodoPadrao(DateOnly hoje) => Periodo.Criar(hoje.AddMonths(-MesesPeriodoPadrao), hoje).Value;
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {

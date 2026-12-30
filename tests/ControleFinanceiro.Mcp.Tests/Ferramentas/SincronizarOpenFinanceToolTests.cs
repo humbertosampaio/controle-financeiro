@@ -17,8 +17,8 @@ namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
 [Collection(ServidorMcpCollection.Nome)]
 public sealed class SincronizarOpenFinanceToolTests
 {
-    private const string InicioForaHistorico = "2000-01-01";
-    private const string FimForaHistorico = "2000-01-31";
+    private const string InicioFuturo = "2999-01-01";
+    private const string FimFuturo = "2999-01-31";
 
     private readonly ServidorMcpFixture _servidor;
 
@@ -65,11 +65,11 @@ public sealed class SincronizarOpenFinanceToolTests
 
     // O período passa pela leitura e é recusado pela janela antes de chegar à Pluggy.
     [Fact]
-    public async Task Sincronizar_Quando_PeriodoForaHistorico_Deve_DevolverApenasOErro()
+    public async Task Sincronizar_Quando_PeriodoFuturo_Deve_DevolverApenasOErro()
     {
-        CallToolResult resultado = await _servidor.ClienteMcp.SincronizarOpenFinanceAsync(InicioForaHistorico, FimForaHistorico);
+        CallToolResult resultado = await _servidor.ClienteMcp.SincronizarOpenFinanceAsync(InicioFuturo, FimFuturo);
 
-        DeveTerApenasOErro(resultado.Json, ErrosParaModelo.Sincronizacao.PeriodoForaHistorico);
+        DeveTerApenasOErro(resultado.Json, ErrosParaModelo.Sincronizacao.PeriodoFuturo);
     }
 
     private static void DeveTerApenasOErro(JsonObject json, ErroParaModelo esperado)

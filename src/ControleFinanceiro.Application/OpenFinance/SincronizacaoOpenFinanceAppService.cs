@@ -13,7 +13,7 @@ namespace ControleFinanceiro.Application.OpenFinance;
 /// sincroniza as contas delas pelo <see cref="SincronizacaoContaAppService"/> e depois os cartões pelo
 /// <see cref="SincronizacaoCartaoAppService"/>, todos com a mesma janela. As contas e os cartões da conexão com a
 /// autorização expirada não são lidos. Cada conta e cada fatura é gravada no seu commit, e a recusa de uma não impede as
-/// outras. Falha, sem gravar nada, quando o período escolhido não cabe no histórico ou a listagem das conexões falha.
+/// outras. Falha, sem gravar nada, quando o período escolhido termina depois de hoje ou a listagem das conexões falha.
 /// O relato vai ao log aqui, pelo <see cref="RelatoSincronizacaoLog"/>, seja quem for que chame: os avisos e as recusas
 /// de cada conexão quando ela termina, e as contagens ou a falha no fim.
 /// </summary>
