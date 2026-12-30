@@ -48,7 +48,7 @@ public sealed class PagamentoFatura : AggregateRoot<IdPagamentoFatura>, IPertenc
     /// <summary>O pagamento da fatura inteira: cobre todos os cartões dela, também os que ainda não têm importação.</summary>
     /// <remarks>
     /// Interno pois uma fatura é paga por uma saída só, e uma saída paga uma fatura só: apenas a
-    /// coleção com todos os pagamentos do usuário confere isso.
+    /// <see cref="PagamentosFaturas"/>, que tem todos os pagamentos do usuário, confere isso.
     /// </remarks>
     /// <exception cref="ArgumentException">Quando a fatura não tem cartão: é bug de quem chama.</exception>
     internal static PagamentoFatura Criar(IdUsuario idUsuario, IdTransacao idSaida, DateOnly data, FaturaCartao fatura)
@@ -78,7 +78,7 @@ public sealed class PagamentoFatura : AggregateRoot<IdPagamentoFatura>, IPertenc
 
     /// <summary>Inclui no pagamento os cartões que entraram na fatura depois dele, no mesmo mês de vencimento.</summary>
     /// <remarks>
-    /// Interno pois só a coleção com todos os pagamentos do usuário confere que nenhum pagamento já cobre os cartões no mês.
+    /// Interno pois só a <see cref="PagamentosFaturas"/> confere que nenhum pagamento já cobre os cartões no mês.
     /// </remarks>
     internal void IncluirCartoes(IEnumerable<IdCartao> idsCartoes)
     {
