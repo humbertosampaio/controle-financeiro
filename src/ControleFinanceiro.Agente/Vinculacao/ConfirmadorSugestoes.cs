@@ -2,6 +2,7 @@ using ControleFinanceiro.Agente.Ferramentas;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
@@ -31,7 +32,9 @@ public sealed class ConfirmadorSugestoes
     /// usuário não quis vincular e, com o motivo, a que não tem mais opção, cuja prévia falhou ou que o servidor não gravou. Sem
     /// quem responda, nada é chamado.
     /// </summary>
+    /// <param name="mes">O mês da conciliação, de que são as despesas sugeridas.</param>
     public async Task<VinculacaoSugestoes> ConfirmarAsync(
+        MesReferencia mes,
         VinculacaoSugestoes vinculacao,
         FerramentasConfirmacao ferramentas,
         CancellationToken cancellationToken)
@@ -45,8 +48,8 @@ public sealed class ConfirmadorSugestoes
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            Result<Maybe<VinculoEscolhidoGravado>> confirmacao = await PreverOpcoesAsync(pendente.Sugestao, ferramentas.PreverVinculo, cancellationToken)
-                .Bind(opcoes => PerguntarEGravarAsync(pendente.Sugestao.IdTransacao, opcoes, ferramentas.ConfirmarVinculo, cancellationToken));
+            Result<Maybe<VinculoEscolhidoGravado>> confirmacao = await PreverOpcoesAsync(mes, pendente.Sugestao, ferramentas.PreverVinculo, cancellationToken)
+                .Bind(opcoes => PerguntarEGravarAsync(mes, pendente.Sugestao.IdTransacao, opcoes, ferramentas.ConfirmarVinculo, cancellationToken));
             if (confirmacao.IsFailure)
             {
                 pendentes.Add(pendente with { Falha = confirmacao.Error });
@@ -73,6 +76,7 @@ public sealed class ConfirmadorSugestoes
     /// opção.
     /// </summary>
     private static async Task<Result<OpcaoVinculo[]>> PreverOpcoesAsync(
+        MesReferencia mes,
         SugestaoVinculo sugestao,
         AIFunction preverVinculo,
         CancellationToken cancellationToken)
@@ -80,7 +84,7 @@ public sealed class ConfirmadorSugestoes
         List<Result<OpcaoVinculo>> previas = [];
         foreach (IdDespesa idDespesa in sugestao.Alternativas.Prepend(sugestao.IdDespesa))
         {
-            Result<JsonObject> conteudo = await ChamarAsync(preverVinculo, MontarPar(sugestao.IdTransacao, idDespesa), cancellationToken)
+            Result<JsonObject> conteudo = await ChamarAsync(preverVinculo, ArgumentosVinculo.Montar(sugestao.IdTransacao, idDespesa, mes), cancellationToken)
                 .Bind(resposta => ResultadoFerramentaServidor.ConferirResposta(preverVinculo.Name, resposta));
             if (conteudo.IsFailure)
                 return conteudo.ConvertFailure<OpcaoVinculo[]>();
@@ -98,6 +102,7 @@ public sealed class ConfirmadorSugestoes
     }
 
     private async Task<Result<Maybe<VinculoEscolhidoGravado>>> PerguntarEGravarAsync(
+        MesReferencia mes,
         IdTransacao idTransacao,
         OpcaoVinculo[] opcoes,
         AIFunction confirmarVinculo,
@@ -109,7 +114,7 @@ public sealed class ConfirmadorSugestoes
             return Maybe<VinculoEscolhidoGravado>.None;
 
         (IdDespesa idDespesa, string resumo) = opcaoEscolhida.Value;
-        AIFunctionArguments argumentos = MontarPar(idTransacao, idDespesa);
+        AIFunctionArguments argumentos = ArgumentosVinculo.Montar(idTransacao, idDespesa, mes);
         argumentos[Tools.Parametros.Resumo] = resumo;
 
         return await ChamarAsync(confirmarVinculo, argumentos, cancellationToken)
@@ -119,13 +124,4 @@ public sealed class ConfirmadorSugestoes
 
     private static Task<Result<JsonObject?>> ChamarAsync(AIFunction ferramenta, AIFunctionArguments argumentos, CancellationToken cancellationToken) =>
         ChamadaServidor.ChamarAsync(ferramenta, argumentos, cancellationToken).Map(ResultadoFerramentaServidor.Ler);
-
-    private static AIFunctionArguments MontarPar(IdTransacao idTransacao, IdDespesa idDespesa)
-    {
-        return new AIFunctionArguments
-        {
-            [Tools.Parametros.IdTransacao] = idTransacao.Value,
-            [Tools.Parametros.IdDespesa] = idDespesa.Value,
-        };
-    }
 }

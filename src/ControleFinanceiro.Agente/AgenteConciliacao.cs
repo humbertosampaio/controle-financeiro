@@ -85,7 +85,7 @@ public sealed class AgenteConciliacao
         return await ConversarEConfirmarAsync(
             mes,
             anunciadas,
-            aceitas => _vinculadorSugestoes.VincularAsync(aceitas, limiar, ferramentas, cancellationToken),
+            aceitas => _vinculadorSugestoes.VincularAsync(mes, aceitas, limiar, ferramentas, cancellationToken),
             cancellationToken);
     }
 
@@ -113,7 +113,7 @@ public sealed class AgenteConciliacao
                 VinculacaoSugestoes vinculacao = await vincular(relato.Aceitas);
                 return new ResultadoConciliacao(
                     relato,
-                    await _confirmadorSugestoes.ConfirmarAsync(vinculacao, ferramentasConfirmacao, cancellationToken));
+                    await _confirmadorSugestoes.ConfirmarAsync(mes, vinculacao, ferramentasConfirmacao, cancellationToken));
             });
     }
 }

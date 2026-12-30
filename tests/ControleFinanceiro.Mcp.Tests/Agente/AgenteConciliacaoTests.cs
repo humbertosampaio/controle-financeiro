@@ -125,6 +125,22 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             RegistrarSugestaoFerramenta.NomeRegistrarSemSugestao));
     }
 
+    /// <summary>O mês que a prévia recebe é o da conciliação, e o modelo não tem onde informá-lo.</summary>
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Deve_OferecerORegistroDaSugestaoSemOMes(MesReferencia mes)
+    {
+        await ConciliarAsync(mes, [Concluindo()]);
+
+        _opcoesEnviadas.Single()!.Tools!
+            .OfType<AIFunction>()
+            .Single(ferramenta => ferramenta.Name == RegistrarSugestaoFerramenta.NomeRegistrarSugestao)
+            .JsonSchema
+            .GetProperty("properties")
+            .EnumerateObject()
+            .Select(p => p.Name)
+            .Should().Equal("idTransacao", "idDespesa", "confianca", "criterios", "motivo", "alternativas");
+    }
+
     [Theory, DomainAutoData]
     public async Task ConciliarAsync_Quando_ModeloPedeFerramentaNaoOferecida_Deve_ResponderSemExecutar(Fixture fixture)
     {
@@ -750,7 +766,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
     /// <summary>O servidor caiu depois da conversa: cada gravação falha sem lançar, e todas ficam pendentes.</summary>
     [Theory, DomainAutoData]
-    public async Task VincularAsync_Quando_ServidorEncerrado_Deve_DeixarTodasPendentesComAFalha(Fixture fixture)
+    public async Task VincularAsync_Quando_ServidorEncerrado_Deve_DeixarTodasPendentesComAFalha(MesReferencia mes, Fixture fixture)
     {
         fixture.Inject(NivelConfianca.Alta);
         SugestaoVinculo[] sugestoes = fixture.CreateMany<SugestaoVinculo>().ToArray();
@@ -759,7 +775,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
             ferramentas = new FerramentasVinculacao(FerramentasPermitidas.SelecionarVinculoAutomatico(await cliente.ListToolsAsync()).Value);
 
         VinculacaoSugestoes vinculacao = await new VinculadorSugestoes(_destinoVinculos)
-            .VincularAsync(sugestoes, NivelConfianca.Alta, ferramentas, CancellationToken.None);
+            .VincularAsync(mes, sugestoes, NivelConfianca.Alta, ferramentas, CancellationToken.None);
 
         vinculacao.VinculosAutomaticos.Should().BeEmpty();
         vinculacao.Pendentes.Select(pendente => pendente.Sugestao).Should().Equal(sugestoes);
@@ -1032,6 +1048,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         await using ServiceProvider servicos = MontarAgente(MontarModelo([Concluindo()]));
 
         VinculacaoSugestoes vinculacao = await servicos.GetRequiredService<ConfirmadorSugestoes>().ConfirmarAsync(
+            saida.Data,
             VinculacaoSugestoes.DeixarPendentes([sugestao]),
             new FerramentasConfirmacao(previa, FerramentasPermitidas.SelecionarConfirmacaoVinculo(anunciadas).Value),
             CancellationToken.None);

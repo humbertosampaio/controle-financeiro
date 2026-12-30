@@ -124,8 +124,10 @@ O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e
 
 O vínculo de uma saída a uma despesa é gravado em duas chamadas, e só a segunda grava:
 
-1. **`prever_vinculo`** recebe os ids da transação e da despesa, aplica a regra do vínculo em memória e devolve a transação, a despesa, o valor previsto e um `resumo` em uma frase (valor e data da saída, descrição e contraparte, despesa, mês e valor previsto, com os documentos mascarados e sem ids). Nada é gravado, e o cliente não pergunta nada.
-2. **`confirmar_vinculo`** recebe o `resumo` da prévia e os mesmos ids. O cliente pede a sua aprovação antes de chamá-la, e o pedido mostra os argumentos, com o resumo primeiro: é o texto que você aprova, e não dois GUIDs. O servidor refaz o vínculo do zero e só grava se o resumo recalculado for o mesmo.
+1. **`prever_vinculo`** recebe os ids da transação e da despesa e o mês e o ano da despesa, aplica a regra do vínculo em memória e devolve a transação, a despesa, o valor previsto e um `resumo` em uma frase (valor e data da saída, descrição e contraparte, despesa, mês e valor previsto, com os documentos mascarados e sem ids). Nada é gravado, e o cliente não pergunta nada.
+2. **`confirmar_vinculo`** recebe o `resumo` da prévia e os mesmos ids, mês e ano. O cliente pede a sua aprovação antes de chamá-la, e o pedido mostra os argumentos, com o resumo primeiro: é o texto que você aprova, e não dois GUIDs. O servidor refaz o vínculo do zero e só grava se o resumo recalculado for o mesmo.
+
+A despesa é procurada só entre as do mês informado, gravadas ou previstas por uma recorrente. A prevista é gravada com o vínculo e mantém o id. A que não está no mês devolve `DespesaNaoEncontrada`, inclusive a prevista cujo lugar foi ocupado por uma compra ligada à recorrente, e o mês que não existe, `MesInvalido`.
 
 Recusar a aprovação não chama a ferramenta, e nada é gravado. Se algo mudou entre as duas etapas, a confirmação devolve o erro e não grava: a transação já paga outra despesa (`TransacaoJaVinculada`), a transação entrou numa transferência própria (`TransacaoEmTransferenciaPropria`), a transação passou a ser um aporte (`TransacaoEhAporte`), a despesa já foi paga por outra saída (`DespesaJaPaga`) ou o resumo não confere (`ResumoDivergente`, que manda pedir a prévia de novo). Confirmar duas vezes devolve `TransacaoJaVinculada`. O vínculo gravado se desfaz pelo endpoint de desfazer o vínculo da API.
 
@@ -156,7 +158,7 @@ A **`vincular_automaticamente`** grava numa chamada só, sem prévia nem resumo 
 
 **A flag.** A ferramenta só é anunciada com a feature flag `FeatureManagement:VinculoAutomatico` ligada, e ela vem desligada no `appsettings.json`. Quem a liga é o agente, pela variável de ambiente do processo que ele inicia; nunca a ponha na configuração do servidor que o Claude Code ou o Claude Desktop usa. Se ela for ligada ali por engano, as [duas travas](harness.md#ferramentas-do-servidor-mcp-que-gravam) ainda fazem o Claude Code pedir a sua aprovação, e no Claude Desktop só resta o pedido de cada chamada. Com o modo de avaliação também ligado, ele vence, e a ferramenta não é anunciada.
 
-**O que ela recebe:** os ids da transação e da despesa, a confiança e os critérios da sugestão, pelo nome exato do domínio (`Média`, com o acento). O vínculo fica gravado com a confiança, os critérios e a data.
+**O que ela recebe:** os ids da transação e da despesa, o mês e o ano da despesa, a confiança e os critérios da sugestão, pelo nome exato do domínio (`Média`, com o acento). O vínculo fica gravado com a confiança, os critérios e a data, e a despesa prevista é gravada com ele.
 
 **O que ela recusa.** O servidor refaz a regra sobre o que está gravado e, na recusa, devolve o erro sem gravar nada. Estes são os que decidem o vínculo automático; os demais são os do [vínculo em duas etapas](#vínculo-em-duas-etapas):
 

@@ -48,7 +48,7 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
-    public async Task Esquema_Deve_TerOsDoisIdsAConfiancaEOsCriterios()
+    public async Task Esquema_Deve_TerOsDoisIdsOMesAConfiancaEOsCriterios()
     {
         McpClientTool ferramenta = await _clienteVinculoAutomatico.ObterFerramentaAsync(Tools.VincularAutomaticamente);
 
@@ -56,7 +56,7 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
             .GetProperty("properties")
             .EnumerateObject()
             .Select(p => p.Name)
-            .Should().Equal("idTransacao", "idDespesa", "confianca", "criterios");
+            .Should().Equal("idTransacao", "idDespesa", "mes", "ano", "confianca", "criterios");
     }
 
     [Theory, DomainAutoData]
@@ -82,6 +82,17 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
+    public async Task Vincular_Quando_PrevistaNaoGravada_Deve_GravarComOMesmoIdEORegistro(Fixture fixture)
+    {
+        (Transacao saida, DespesaSimples prevista) = await _vinculo.GravarSaidaERecorrenteAsync(fixture);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saida, prevista);
+
+        CallToolResult resultado = await VincularAsync(saida, prevista);
+
+        await DeveTerGravadoAsync(resultado, saida, prevista);
+    }
+
+    [Theory, DomainAutoData]
     public async Task Vincular_Quando_CompraEstornada_Deve_GravarADespesaEstornadaComORegistro(Fixture fixture)
     {
         (TransacaoCartao compra, TransacaoCartao estorno, DespesaAdiada adiada) = await _fatura.GravarCompraEstornadaEDespesaPrevistaAsync(fixture);
@@ -97,6 +108,21 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     }
 
     // As duas compras são do mês anterior ao da fatura: quem disputa é a fatura, e não o mês da data.
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_PrevistaNaoGravadaECompraEstornada_Deve_GravarAPrevistaEstornadaComORegistro(Fixture fixture)
+    {
+        (TransacaoCartao compra, TransacaoCartao estorno, DespesaAdiada prevista) = await _fatura.GravarCompraEstornadaERecorrenteAsync(fixture);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(compra, prevista);
+
+        CallToolResult resultado = await VincularAsync(compra, prevista);
+
+        await DeveTerGravadoAsync(resultado, compra, prevista);
+        DespesaAdiada gravada = (DespesaAdiada)await _banco.LerDespesaAsync(prevista);
+        gravada.Pagamento.FoiEstornado.Should().BeTrue();
+        gravada.Cobranca!.IdTransacao.Should().Be(compra.Id);
+        gravada.Cobranca.IdTransacaoEstorno.Should().Be(estorno.Id);
+    }
+
     [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraCompraDaMesmaFatura_Deve_DevolverVinculoAmbiguoSemGravar(Fixture fixture)
     {
@@ -307,8 +333,8 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     private async Task<CallToolResult> VincularAsync(Transacao transacao, Despesa despesa, NivelConfianca? confianca = null)
     {
         return await _clienteVinculoAutomatico.VincularAutomaticamenteAsync(
-            transacao.Id.Value,
-            despesa.Id.Value,
+            transacao,
+            despesa,
             (confianca ?? NivelConfianca.Alta).Name,
             _criterios);
     }

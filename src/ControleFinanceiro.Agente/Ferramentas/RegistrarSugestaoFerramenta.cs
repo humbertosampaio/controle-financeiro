@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
@@ -23,12 +24,19 @@ public sealed class RegistrarSugestaoFerramenta
     public const string NomeRegistrarSemSugestao = "registrar_sem_sugestao";
 
     private readonly EstadoConciliacao _estado;
+    private readonly MesReferencia _mes;
     private readonly AIFunction _preverVinculo;
     private readonly IDestinoSugestoes _destinoSugestoes;
 
-    public RegistrarSugestaoFerramenta(EstadoConciliacao estado, AIFunction preverVinculo, IDestinoSugestoes destinoSugestoes)
+    /// <param name="mes">O mês da conciliação, que a prévia recebe como o da despesa.</param>
+    public RegistrarSugestaoFerramenta(
+        EstadoConciliacao estado,
+        MesReferencia mes,
+        AIFunction preverVinculo,
+        IDestinoSugestoes destinoSugestoes)
     {
         _estado = estado;
+        _mes = mes;
         _preverVinculo = preverVinculo;
         _destinoSugestoes = destinoSugestoes;
         Funcoes =
@@ -110,11 +118,7 @@ public sealed class RegistrarSugestaoFerramenta
         MotivoRecusaSugestao recusaParIncompativel,
         CancellationToken cancellationToken)
     {
-        AIFunctionArguments argumentos = new()
-        {
-            [Tools.Parametros.IdTransacao] = idTransacao.Value,
-            [Tools.Parametros.IdDespesa] = idDespesa.Value,
-        };
+        AIFunctionArguments argumentos = ArgumentosVinculo.Montar(idTransacao, idDespesa, _mes);
         Result<object?> resultado = await ChamadaServidor.ChamarAsync(_preverVinculo, argumentos, cancellationToken);
         JsonObject? vinculo = resultado.IsSuccess ? ResultadoFerramentaServidor.Ler(resultado.Value) : null;
         if (vinculo is null)

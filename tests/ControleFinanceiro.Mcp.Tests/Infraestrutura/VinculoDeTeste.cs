@@ -44,6 +44,19 @@ internal sealed class VinculoDeTeste
     }
 
     /// <summary>
+    /// Uma saída da conta do usuário do servidor e a despesa Pix que uma recorrente dele prevê para o mês dela, sem nenhuma
+    /// linha gravada.
+    /// </summary>
+    public async Task<(Transacao Transacao, DespesaSimples Prevista)> GravarSaidaERecorrenteAsync(IFixture fixture)
+    {
+        fixture.Inject(_servidor.Usuario.Id);
+        DespesaRecorrente recorrente = await _banco.GravarRecorrenteAsync(fixture);
+        Transacao saida = await GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+
+        return (saida, ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, saida.MesDespesa));
+    }
+
+    /// <summary>
     /// Uma saída da conta do usuário do servidor e uma despesa Pix dele, pendente no mês dela, como o vínculo automático
     /// exige.
     /// </summary>
@@ -174,10 +187,10 @@ internal sealed class VinculoDeTeste
     /// <summary>Grava um vínculo pelas duas etapas, como outra conversa faria antes da chamada do teste.</summary>
     public async Task GravarVinculoAsync(Transacao transacao, Despesa despesa)
     {
-        CallToolResult previa = await _servidor.ClienteMcp.PreverVinculoAsync(transacao.Id.Value, despesa.Id.Value);
+        CallToolResult previa = await _servidor.ClienteMcp.PreverVinculoAsync(transacao, despesa);
         string resumo = new VinculoLido(previa.Json).Resumo;
 
-        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao.Id.Value, despesa.Id.Value, resumo);
+        CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(transacao, despesa, resumo);
         resultado.Json.Should().NotContainKey("erro");
     }
 
@@ -267,6 +280,13 @@ internal sealed class VinculoDeTeste
         await dbContext.SaveChangesAsync();
 
         return registro;
+    }
+
+    /// <summary>A prevista continua sem linha no banco.</summary>
+    public async Task DeveNaoEstarGravadaAsync(Despesa prevista)
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(prevista.IdUsuario);
+        (await dbContext.Despesas.AnyAsync(d => d.Id == prevista.Id)).Should().BeFalse();
     }
 
     public async Task DeveEstarPendenteAsync(Despesa despesa, MesReferencia mes)

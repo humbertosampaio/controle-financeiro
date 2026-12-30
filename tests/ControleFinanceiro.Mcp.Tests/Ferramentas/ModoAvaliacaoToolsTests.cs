@@ -156,7 +156,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         await _vinculo.GravarVinculoAsync(saida, despesa);
 
-        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida.Id.Value, despesa.Id.Value);
+        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida, despesa);
 
         VinculoLido vinculo = new(resultado.Json);
         vinculo.Transacao.Id.Should().Be(saida.Id.Value);
@@ -171,7 +171,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         await _vinculo.GravarVinculoAsync(saida, despesaVinculada);
         Despesa outraDespesa = await _vinculo.GravarDespesaAsync(fixture, mes);
 
-        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida.Id.Value, outraDespesa.Id.Value);
+        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida, outraDespesa);
 
         new VinculoLido(resultado.Json).Despesa.Id.Should().Be(outraDespesa.Id.Value);
         await DeveContinuarPagaPelaSaidaAsync(despesaVinculada, saida);
@@ -184,7 +184,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         (Transacao saida, Despesa despesa) = await _vinculo.GravarSaidaEDespesaAsync(fixture, mes);
         await _vinculo.GravarVinculoDesfeitoAsync(saida, despesa);
 
-        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida.Id.Value, despesa.Id.Value);
+        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(saida, despesa);
 
         new VinculoLido(resultado.Json).Despesa.Id.Should().Be(despesa.Id.Value);
     }
@@ -195,7 +195,7 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);
         Despesa despesa = await _vinculo.GravarDespesaAsync(fixture, mes);
 
-        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(fatura.Adiada.Cobranca!.IdTransacao.Value, despesa.Id.Value);
+        CallToolResult resultado = await _clienteAvaliacao.PreverVinculoAsync(fatura.Adiada.Cobranca!.IdTransacao, despesa.Id, mes);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoJaVinculada.Mensagem);
     }

@@ -9,7 +9,7 @@ O agente é um cliente MCP do servidor publicado: sobe o processo do servidor po
 - as listagens `listar_transacoes_sem_vinculo` e `listar_despesas_pendentes`, sempre com o mês e o ano da conciliação;
 - as ferramentas locais `registrar_sugestao` e `registrar_sem_sugestao`, com que o modelo registra a decisão de cada transação.
 
-A ferramenta local aceita só transações e despesas das listagens da conversa, uma despesa por transação e cada despesa para uma transação só, e até 2 alternativas, que não ocupam a despesa. Ela confere o par da sugerida e o de cada alternativa na `prever_vinculo` do servidor, cujo resultado não vai ao modelo. O modelo recebe só se o registro foi aceito e, na recusa, o motivo (um código fixo). A conversa termina quando o modelo responde sem chamar ferramenta.
+A ferramenta local aceita só transações e despesas das listagens da conversa, uma despesa por transação e cada despesa para uma transação só, e até 2 alternativas, que não ocupam a despesa. Ela confere o par da sugerida e o de cada alternativa na `prever_vinculo` do servidor, cujo resultado não vai ao modelo. O mês da despesa que ela recebe é o da conciliação, e o modelo não o informa. O modelo recebe só se o registro foi aceito e, na recusa, o motivo (um código fixo). A conversa termina quando o modelo responde sem chamar ferramenta.
 
 Quando o servidor ou o modelo falham:
 

@@ -44,7 +44,7 @@ public sealed class ConversaConciliacao
         CancellationToken cancellationToken)
     {
         EstadoConciliacao estado = new();
-        RegistrarSugestaoFerramenta registrar = new(estado, ferramentas.PreverVinculo, destinoSugestoes);
+        RegistrarSugestaoFerramenta registrar = new(estado, mes, ferramentas.PreverVinculo, destinoSugestoes);
         Dictionary<string, AIFunction> oferecidas = ferramentas.Leitura
             .Concat(registrar.Funcoes)
             .ToDictionary(ferramenta => ferramenta.Name);
