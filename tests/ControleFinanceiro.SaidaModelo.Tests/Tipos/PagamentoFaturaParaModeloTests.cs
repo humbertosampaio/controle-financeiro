@@ -152,7 +152,7 @@ public sealed class PagamentoFaturaParaModeloTests
     {
         public Cartao Cartao { get; }
         public Transacao Saida { get; }
-        public PagamentoFatura Pagamento { get; }
+        public DespesasPagasFatura Pagamento { get; }
 
         /// <param name="despesas">Adiadas do cartão no mesmo mês de vencimento.</param>
         public FaturaPagaDeTeste(Cartao cartao, DespesaAdiada[] despesas, TransacoesDeTeste transacoes, LancamentoConta lancamento)

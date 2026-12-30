@@ -101,7 +101,7 @@ public sealed class RepeticaoPagamentoFaturaAppService
         Transacao saida = (await _transacaoRepository.ObterAsync(idSaida, ct)).Value;
         IReadOnlyList<Despesa> pagasPelaSaida = await _despesaRepository.ListarPeloPagamentoAsync(idSaida, ct);
 
-        Result<PagamentoFatura, Erro> pagamento = PagamentoFaturaService.Pagar(
+        Result<DespesasPagasFatura, Erro> pagamento = PagamentoFaturaService.Pagar(
             saida,
             cartao,
             mesVencimento,

@@ -114,7 +114,7 @@ public sealed class PagamentoFaturaParaModeloService
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
         EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
 
-        Result<PagamentoFatura, Erro> pagamento = PagamentoFaturaService
+        Result<DespesasPagasFatura, Erro> pagamento = PagamentoFaturaService
             .Pagar(
                 saida.Value,
                 cartao.Value,
