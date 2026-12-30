@@ -4,8 +4,7 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 
 /// <summary>
-/// Só monta a resposta: a conta nasce na <see cref="Domain.Services.ContaBancariaFactory"/>, que precisa das contas
-/// do usuário.
+/// Só monta a resposta: a conta nasce na <see cref="ContasUsuario"/>, que confere as outras contas do usuário.
 /// </summary>
 /// <remarks>
 /// Herda o <see cref="Mapper{TRequest, TResponse, TEntity}"/> completo, sem o <c>ToEntity</c>, porque o

@@ -1,9 +1,7 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Contas;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
@@ -11,16 +9,13 @@ namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 
 public sealed class AdicionarContaEndpoint : Endpoint<AdicionarContaRequest, AdicionarContaResponse, AdicionarContaMapper>
 {
-    private readonly IUsuarioAtual _usuarioAtual;
     private readonly IContaRepository _contaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public AdicionarContaEndpoint(
-        IUsuarioAtual usuarioAtual,
         IContaRepository contaRepository,
         IUnitOfWork unitOfWork)
     {
-        _usuarioAtual = usuarioAtual;
         _contaRepository = contaRepository;
         _unitOfWork = unitOfWork;
     }
@@ -33,13 +28,9 @@ public sealed class AdicionarContaEndpoint : Endpoint<AdicionarContaRequest, Adi
 
     public override async Task HandleAsync(AdicionarContaRequest req, CancellationToken ct)
     {
-        IdUsuario idUsuario = _usuarioAtual.Id;
+        ContasUsuario contasDoUsuario = await _contaRepository.ListarAsync(ct);
 
-        IReadOnlyList<ContaBancaria> contasDoUsuario = await _contaRepository.ListarAsync(ct);
-
-        Result<ContaBancaria, Erro> criada = ContaBancariaFactory.Criar(
-            idUsuario,
-            contasDoUsuario,
+        Result<ContaBancaria, Erro> criada = contasDoUsuario.Criar(
             Banco.FromValue(req.Banco),
             TipoConta.FromValue(req.Tipo),
             (SufixoConta)req.Sufixo);

@@ -67,13 +67,13 @@ public sealed class ImportacaoExtratoAppService
         Extrato extrato,
         CancellationToken ct)
     {
-        IReadOnlyList<ContaBancaria> contasDoUsuario = await _contaRepository.ListarAsync(ct);
+        ContasUsuario contasDoUsuario = await _contaRepository.ListarAsync(ct);
         IReadOnlyList<Beneficiario> beneficiariosDoUsuario = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<CategoriaDespesa> categoriasDoUsuario = await _categoriaDespesaRepository.ListarAsync(ct);
         int beneficiariosSemAlias = AliasesBeneficiarioPendentesService.Listar(idUsuario, beneficiariosDoUsuario, extrato.Lancamentos).Count;
 
-        return await ContaBancariaFactory
-            .ObterOuCriar(idUsuario, contasDoUsuario, extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
+        return await contasDoUsuario
+            .ObterOuCriar(extrato.Banco, extrato.TipoConta, extrato.SufixoConta)
             .Bind(conta => MontarLote(idUsuario, categoriasDoUsuario, extrato, conta))
             .Map(lote => AcrescentarAsync(extrato, beneficiariosSemAlias, lote, ct));
     }
