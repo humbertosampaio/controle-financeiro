@@ -39,6 +39,15 @@ public sealed class DespesasPendentesDoMesParaModeloTests
         json.ToJsonString().Should().NotContain(beneficiario.Id.Value.ToString());
     }
 
+    [Theory, DomainAutoData]
+    public void Serializar_Quando_DespesaAConferir_Deve_IndicarAConferir(DespesaAdiada despesa, Beneficiario beneficiario)
+    {
+        JsonObject json = despesa.ParaModelo(beneficiario, despesa.MesReferencia, aConferir: true).Serializar();
+
+        json.Select(campo => campo.Key).Should().BeEquivalentTo("despesa", "beneficiario", "aConferir");
+        new DespesaPendenteLida(json).AConferir.Should().BeTrue();
+    }
+
     [Theory, TextoSemDocumentoAutoData]
     public void Serializar_Deve_LevarADespesaEOBeneficiarioDela(DespesaSimples despesa, Beneficiario beneficiario)
     {
@@ -82,5 +91,5 @@ public sealed class DespesasPendentesDoMesParaModeloTests
     }
 
     private static JsonObject Serializar(DespesaSimples despesa, Beneficiario beneficiario) =>
-        DespesasPendentesDoMesParaModelo.De(despesa.MesReferencia, [despesa.ParaModelo(beneficiario, despesa.MesReferencia)]).Serializar();
+        DespesasPendentesDoMesParaModelo.De(despesa.MesReferencia, [despesa.ParaModelo(beneficiario, despesa.MesReferencia, aConferir: false)]).Serializar();
 }

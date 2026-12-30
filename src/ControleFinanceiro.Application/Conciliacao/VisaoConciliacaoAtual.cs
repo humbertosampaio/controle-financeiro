@@ -15,6 +15,8 @@ public sealed class VisaoConciliacaoAtual : IVisaoConciliacao
 
     public bool DespesaAguardaVinculo(Despesa despesa, MesReferencia mesReferencia) => despesa.AguardaVinculo(mesReferencia);
 
+    public bool DespesaEstaAConferir(DespesaMes despesaMes) => despesaMes.Situacao == SituacaoDespesaMes.AConferir;
+
     /// <summary>Nada muda: a despesa que usa a transação é a gravada.</summary>
     public Maybe<Despesa> PrepararVinculo(Transacao transacao, Despesa despesa, Maybe<Despesa> despesaQueUsaATransacao) => despesaQueUsaATransacao;
 }

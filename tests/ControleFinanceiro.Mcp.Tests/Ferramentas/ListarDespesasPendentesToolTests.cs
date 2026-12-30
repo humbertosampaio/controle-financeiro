@@ -16,12 +16,14 @@ namespace ControleFinanceiro.Mcp.Tests.Ferramentas;
 public sealed class ListarDespesasPendentesToolTests : IAsyncLifetime
 {
     private readonly ServidorMcpFixture _servidor;
+    private readonly BancoDeTeste _banco;
     private readonly VinculoDeTeste _vinculo;
     private readonly PagamentoFaturaDeTeste _fatura;
 
     public ListarDespesasPendentesToolTests(ServidorMcpFixture servidor)
     {
         _servidor = servidor;
+        _banco = new BancoDeTeste(servidor);
         _vinculo = new VinculoDeTeste(servidor);
         _fatura = new PagamentoFaturaDeTeste(servidor);
     }
@@ -57,6 +59,30 @@ public sealed class ListarDespesasPendentesToolTests : IAsyncLifetime
         DespesaPendenteLida pendente = lidas.DespesasPendentes.Should().ContainSingle().Subject;
         pendente.Despesa.Id.Should().Be(despesa.Id.Value);
         pendente.Beneficiario.Nome.Should().Be(despesa.Descricao);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_DespesaPrevista_Deve_TrazerOIdQueAPreviaAceitaSemGravar(Fixture fixture)
+    {
+        (Transacao saida, DespesaSimples prevista) = await _vinculo.GravarSaidaERecorrenteAsync(fixture);
+
+        DespesaPendenteLida pendente = (await ListarAsync(prevista.MesReferencia)).DespesasPendentes.Should().ContainSingle().Subject;
+
+        pendente.Despesa.Id.Should().Be(prevista.Id.Value);
+        pendente.AConferir.Should().BeNull();
+        CallToolResult previa = await _servidor.ClienteMcp.PreverVinculoAsync(saida.Id, IdDespesa.From(pendente.Despesa.Id), prevista.MesReferencia);
+        previa.Json.ContainsKey("erro").Should().BeFalse();
+        (await _banco.ContarDespesasAsync(prevista.IdUsuario)).Should().Be(0);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_FaturaImportadaSemCompraLigada_Deve_TrazerADespesaAConferir(Fixture fixture)
+    {
+        MesReferencia mes = await _fatura.GravarFaturaERecorrenteAConferirAsync(fixture);
+
+        DespesasPendentesDoMesLidas lidas = await ListarAsync(mes);
+
+        lidas.DespesasPendentes.Should().ContainSingle().Which.AConferir.Should().BeTrue();
     }
 
     [Theory, DomainAutoData]

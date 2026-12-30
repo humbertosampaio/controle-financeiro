@@ -378,6 +378,23 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
         registro.Criterios.Itens.Should().Equal(CriterioSugestao.AliasExtrato, CriterioSugestao.Valor);
     }
 
+    [Theory, DomainAutoData]
+    public async Task ConciliarAsync_Quando_DespesaPrevistaAcimaDoLimiar_Deve_GravarADespesaComOVinculo(Fixture fixture)
+    {
+        (Transacao saida, DespesaSimples prevista) = await _vinculo.GravarSaidaERecorrenteAsync(fixture);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(saida, prevista);
+
+        Result<ResultadoConciliacao> result = await ConciliarComLimiarAsync(
+            saida.Data,
+            MontarRoteiroSugestao(saida, prevista, NivelConfianca.Alta),
+            NivelConfianca.Media.Name);
+
+        ResultadoConciliacao resultado = result.Should().Succeed().Which;
+        resultado.Relato.Aceitas.Should().ContainSingle().Which.IdDespesa.Should().Be(prevista.Id);
+        resultado.Vinculacao.VinculosAutomaticos.Should().Equal(new VinculoAutomaticoGravado(saida.Id, prevista.Id, NivelConfianca.Alta));
+        (await _banco.LerDespesaAsync(prevista)).UsaTransacao(saida.Id).Should().BeTrue();
+    }
+
     /// <summary>Com o limiar, o servidor anuncia a ferramenta que grava, e o modelo continua sem ela e sem saber do limiar.</summary>
     [Theory, DomainAutoData]
     public async Task ConciliarAsync_Quando_ComLimiar_Deve_MandarAoModeloOMesmoQueSemEle(MesReferencia mes)

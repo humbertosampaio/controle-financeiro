@@ -23,6 +23,13 @@ public sealed class VisaoConciliacaoReaberta : IVisaoConciliacao
     public bool DespesaAguardaVinculo(Despesa despesa, MesReferencia mesReferencia) => despesa.AguardaVinculoReaberto(mesReferencia);
 
     /// <summary>
+    /// A despesa do cartão com vínculo confirmado também está a conferir: a compra que a cobrou veio da fatura importada, e
+    /// sem o vínculo a despesa esperaria por ela.
+    /// </summary>
+    public bool DespesaEstaAConferir(DespesaMes despesaMes) =>
+        despesaMes.Situacao == SituacaoDespesaMes.AConferir || despesaMes.Despesa is DespesaAdiada { TemVinculoConfirmado: true };
+
+    /// <summary>
     /// Reabre a despesa, se ela tem vínculo confirmado, e a despesa que usa a transação, se a usa por ele. A despesa que a
     /// usa por outro caminho continua a usá-la.
     /// </summary>

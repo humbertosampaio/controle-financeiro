@@ -138,6 +138,21 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
         new DespesasPendentesDoMesLidas(resultado.Json).DespesasPendentes.Select(d => d.Despesa.Id).Should().Equal(despesa.Id.Value);
     }
 
+    // Antes do vínculo, a fatura já importada deixava a despesa a conferir.
+    [Theory, DomainAutoData]
+    public async Task ListarDespesasPendentes_Quando_DespesaDoCartaoComVinculoConfirmado_Deve_TrazerADespesaAConferir(Fixture fixture)
+    {
+        (_, TransacaoCartao compra, DespesaAdiada prevista) = await _fatura.GravarCompraERecorrenteAsync(fixture);
+        await _vinculo.GravarVinculoAsync(compra, prevista);
+        MesReferencia mes = prevista.MesReferencia;
+
+        CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarDespesasPendentes, mes.Mes, mes.Ano);
+
+        DespesaPendenteLida pendente = new DespesasPendentesDoMesLidas(resultado.Json).DespesasPendentes.Should().ContainSingle().Subject;
+        pendente.Despesa.Id.Should().Be(prevista.Id.Value);
+        pendente.AConferir.Should().BeTrue();
+    }
+
     [Theory, DomainAutoData]
     public async Task ListarDespesasPendentes_Quando_DespesaVinculadaPeloAgente_Deve_OmitirADespesa(Fixture fixture)
     {
