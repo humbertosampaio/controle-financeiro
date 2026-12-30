@@ -19,5 +19,9 @@ public static class PagamentosFaturasDeTeste
 
             return pagamentos;
         }
+
+        /// <summary>Como o outro, por uma saída qualquer, para quando só importa a fatura estar paga.</summary>
+        public PagamentosFaturas MontarPagamentosFaturas(MesReferencia mesVencimento) =>
+            cartao.MontarPagamentosFaturas(mesVencimento, IdTransacao.FromNewVersion7Guid(), mesVencimento.Inicio);
     }
 }

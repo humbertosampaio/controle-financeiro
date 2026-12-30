@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -24,6 +25,7 @@ public sealed class CandidatosPagamentoFaturaAppService
     private readonly ITransacaoCartaoRepository _transacaoCartaoRepository;
     private readonly ITransacaoContaRepository _transacaoContaRepository;
     private readonly IDespesaRepository _despesaRepository;
+    private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
     private readonly IEmpresaRepository _empresaRepository;
 
@@ -34,6 +36,7 @@ public sealed class CandidatosPagamentoFaturaAppService
         ITransacaoCartaoRepository transacaoCartaoRepository,
         ITransacaoContaRepository transacaoContaRepository,
         IDespesaRepository despesaRepository,
+        IPagamentoFaturaRepository pagamentoFaturaRepository,
         ITransferenciaPropriaRepository transferenciaPropriaRepository,
         IEmpresaRepository empresaRepository)
     {
@@ -43,6 +46,7 @@ public sealed class CandidatosPagamentoFaturaAppService
         _transacaoCartaoRepository = transacaoCartaoRepository;
         _transacaoContaRepository = transacaoContaRepository;
         _despesaRepository = despesaRepository;
+        _pagamentoFaturaRepository = pagamentoFaturaRepository;
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
         _empresaRepository = empresaRepository;
     }
@@ -99,6 +103,7 @@ public sealed class CandidatosPagamentoFaturaAppService
         Dictionary<IdTransacao, TransacaoConta> saidasPorId = saidasConta.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
         IdTransacao[] idsSaidas = saidasPorId.Values.Where(t => t.EhSaida).Select(t => t.Id).ToArray();
         IReadOnlyList<Despesa> despesasPagasSaidas = await _despesaRepository.ListarPagasPorAsync(idsSaidas, ct);
+        PagamentosFaturas pagamentosFaturas = await _pagamentoFaturaRepository.ListarAsync(ct);
         TransferenciasProprias transferenciasProprias = await _transferenciaPropriaRepository.ListarAsync(ct);
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 
@@ -112,6 +117,7 @@ public sealed class CandidatosPagamentoFaturaAppService
                 saidasPorId.Values,
                 despesasMeses.DistinctBy(d => d.Id).ToList(),
                 despesasPagasSaidas,
+                pagamentosFaturas,
                 transferenciasProprias,
                 empresasUsuario)
             .Select(candidato => new CandidatoPagamentoFaturaDto(candidato, saidasPorId[candidato.IdSaida]))
