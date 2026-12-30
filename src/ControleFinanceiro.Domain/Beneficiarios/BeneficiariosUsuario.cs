@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using System.Collections;
-using AtribuicaoAlias = (ControleFinanceiro.Domain.Beneficiarios.Beneficiario Destino, ControleFinanceiro.Domain.Shared.ValueObjects.Alias Alias);
 
 namespace ControleFinanceiro.Domain.Beneficiarios;
 
@@ -40,12 +39,7 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
         List<Beneficiario> beneficiariosUsuario = beneficiarios.ToList();
         beneficiariosUsuario.ConferirDono(idUsuario, nameof(beneficiarios));
 
-        bool existeAliasRepetido = beneficiariosUsuario
-            .SelectMany(b => b.Aliases.Select(a => a.Alias).Distinct())
-            .CountBy(alias => alias)
-            .Any(quantidadeAlias => quantidadeAlias.Value > 1);
-
-        if (existeAliasRepetido)
+        if (AliasesUnicos.ExisteAliasRepetido(beneficiariosUsuario.Select(b => b.Aliases.Select(a => a.Alias))))
             throw new ArgumentException("Um alias está em mais de um beneficiário.", nameof(beneficiarios));
 
         IdUsuario = idUsuario;
@@ -110,7 +104,7 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
     public Result<IReadOnlyList<Beneficiario>, Erro> Resolver(IEnumerable<IItemLoteBeneficiarios> itens)
     {
         List<Beneficiario> novos = [];
-        List<AtribuicaoAlias> atribuicoes = [];
+        List<AtribuicaoAlias<Beneficiario>> atribuicoes = [];
 
         foreach (IItemLoteBeneficiarios item in itens)
         {
@@ -120,14 +114,14 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
                     Beneficiario beneficiarioCriado = Beneficiario.Criar(IdUsuario, novo.Nome);
                     novos.Add(beneficiarioCriado);
                     if (novo.Alias is not null)
-                        atribuicoes.Add((beneficiarioCriado, novo.Alias));
+                        atribuicoes.Add(new(beneficiarioCriado, novo.Alias));
                     break;
 
                 case AliasBeneficiarioExistente existente:
                     if (!_beneficiarios.Contains(existente.Beneficiario))
                         throw new ArgumentException("O beneficiário não está entre os beneficiários do usuário.", nameof(itens));
 
-                    atribuicoes.Add((existente.Beneficiario, existente.Alias));
+                    atribuicoes.Add(new(existente.Beneficiario, existente.Alias));
                     break;
 
                 default:
@@ -135,7 +129,7 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
             }
         }
 
-        if (ObterOutroBeneficiarioDoAlias(atribuicoes).TryGetValue(out Beneficiario? outroBeneficiario))
+        if (AliasesUnicos.ObterOutroAgregadoDoAlias(atribuicoes, ObterDoAlias).TryGetValue(out Beneficiario? outroBeneficiario))
             return new ErroAliasBeneficiarioJaAtribuido(outroBeneficiario.Id);
 
         foreach ((Beneficiario destino, Alias alias) in atribuicoes)
@@ -148,24 +142,4 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
     public IEnumerator<Beneficiario> GetEnumerator() => _beneficiarios.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
-    /// <summary>
-    /// O beneficiário que já tem o alias de uma atribuição, ou que o recebe numa atribuição anterior do lote, quando não é
-    /// o destino dela; vazio quando nenhum alias está em disputa.
-    /// </summary>
-    private Maybe<Beneficiario> ObterOutroBeneficiarioDoAlias(List<AtribuicaoAlias> atribuicoes)
-    {
-        Dictionary<Alias, Beneficiario> beneficiariosPorAlias = [];
-
-        foreach ((Beneficiario destino, Alias alias) in atribuicoes)
-        {
-            Beneficiario? beneficiarioAlias = beneficiariosPorAlias.GetValueOrDefault(alias) ?? ObterDoAlias(alias).GetValueOrDefault();
-            if (beneficiarioAlias is not null && beneficiarioAlias != destino)
-                return beneficiarioAlias;
-
-            beneficiariosPorAlias[alias] = destino;
-        }
-
-        return Maybe<Beneficiario>.None;
-    }
 }

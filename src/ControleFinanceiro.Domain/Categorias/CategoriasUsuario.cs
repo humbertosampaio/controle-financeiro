@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using System.Collections;
-using AtribuicaoAlias = (ControleFinanceiro.Domain.Categorias.CategoriaDespesa Destino, ControleFinanceiro.Domain.Shared.ValueObjects.Alias Alias);
 
 namespace ControleFinanceiro.Domain.Categorias;
 
@@ -36,12 +35,7 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
         List<CategoriaDespesa> categoriasUsuario = categorias.ToList();
         categoriasUsuario.ConferirDono(idUsuario, nameof(categorias));
 
-        bool existeAliasRepetido = categoriasUsuario
-            .SelectMany(c => c.Aliases.Select(a => a.Alias).Distinct())
-            .CountBy(alias => alias)
-            .Any(quantidadeAlias => quantidadeAlias.Value > 1);
-
-        if (existeAliasRepetido)
+        if (AliasesUnicos.ExisteAliasRepetido(categoriasUsuario.Select(c => c.Aliases.Select(a => a.Alias))))
             throw new ArgumentException("Um alias está em mais de uma categoria.", nameof(categorias));
 
         IdUsuario = idUsuario;
@@ -114,7 +108,7 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
     public Result<IReadOnlyList<CategoriaDespesa>, Erro> Resolver(IEnumerable<IItemLoteCategorias> itens)
     {
         List<CategoriaDespesa> novas = [];
-        List<AtribuicaoAlias> atribuicoes = [];
+        List<AtribuicaoAlias<CategoriaDespesa>> atribuicoes = [];
 
         foreach (IItemLoteCategorias item in itens)
         {
@@ -127,12 +121,12 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
                     CategoriaDespesa categoriaCriada = CategoriaDespesa.Criar(IdUsuario, nova.Nome);
                     novas.Add(categoriaCriada);
                     if (nova.Alias is not null)
-                        atribuicoes.Add((categoriaCriada, nova.Alias));
+                        atribuicoes.Add(new(categoriaCriada, nova.Alias));
                     break;
 
                 case AliasCategoriaExistente existente:
                     ConferirPresenca(existente.Categoria, nameof(itens));
-                    atribuicoes.Add((existente.Categoria, existente.Alias));
+                    atribuicoes.Add(new(existente.Categoria, existente.Alias));
                     break;
 
                 default:
@@ -140,7 +134,7 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
             }
         }
 
-        if (ObterOutraCategoriaDoAlias(atribuicoes).TryGetValue(out CategoriaDespesa? outraCategoria))
+        if (AliasesUnicos.ObterOutroAgregadoDoAlias(atribuicoes, ObterDoAlias).TryGetValue(out CategoriaDespesa? outraCategoria))
             return new ErroAliasCategoriaJaAtribuido(outraCategoria.Id);
 
         foreach ((CategoriaDespesa destino, Alias alias) in atribuicoes)
@@ -175,25 +169,5 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
     {
         if (!_categorias.Contains(categoria))
             throw new ArgumentException("A categoria não está entre as categorias do usuário.", nomeParametro);
-    }
-
-    /// <summary>
-    /// A categoria que já tem o alias de uma atribuição, ou que o recebe numa atribuição anterior do lote, quando não é o
-    /// destino dela; vazio quando nenhum alias está em disputa.
-    /// </summary>
-    private Maybe<CategoriaDespesa> ObterOutraCategoriaDoAlias(List<AtribuicaoAlias> atribuicoes)
-    {
-        Dictionary<Alias, CategoriaDespesa> categoriasPorAlias = [];
-
-        foreach ((CategoriaDespesa destino, Alias alias) in atribuicoes)
-        {
-            CategoriaDespesa? categoriaAlias = categoriasPorAlias.GetValueOrDefault(alias) ?? ObterDoAlias(alias).GetValueOrDefault();
-            if (categoriaAlias is not null && categoriaAlias != destino)
-                return categoriaAlias;
-
-            categoriasPorAlias[alias] = destino;
-        }
-
-        return Maybe<CategoriaDespesa>.None;
     }
 }
