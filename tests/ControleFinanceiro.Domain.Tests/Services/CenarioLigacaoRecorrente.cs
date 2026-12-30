@@ -5,10 +5,12 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
+using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
@@ -87,6 +89,13 @@ public sealed class CenarioLigacaoRecorrente
     public DespesaAdiada Comprar(decimal valor, IdBeneficiario idBeneficiario)
     {
         return Cobrar(Prever(valor, idBeneficiario), valor);
+    }
+
+    /// <summary>A compra da mesma fatura feita dias antes das outras do cenário.</summary>
+    public DespesaAdiada ComprarAntes(int dias, decimal valor)
+    {
+        DateOnly dataOcorrencia = _vencimento.Value.AddDays(-dias);
+        return Cobrar(Prever(valor, _beneficiario.Id, _cartao.Id, _vencimento, dataOcorrencia), valor);
     }
 
     /// <summary>A compra do beneficiário noutro cartão do usuário, que passa a contar com o do cenário.</summary>
@@ -194,6 +203,24 @@ public sealed class CenarioLigacaoRecorrente
             _importacoes);
     }
 
+    /// <summary>Confirma que a despesa é da recorrente, com as despesas que ela já tem gravadas.</summary>
+    public UnitResult<Erro> Confirmar(Despesa despesa, DespesaRecorrente recorrente, params DespesaInteira[] despesasGravadas)
+    {
+        return ConfirmacaoLigacaoRecorrenteService.Confirmar(
+            despesa,
+            recorrente,
+            _cartao.MontarCartoesUsuario(_outrosCartoes),
+            despesasGravadas);
+    }
+
+    public IReadOnlyList<DespesaAdiada> ListarComprasCandidatas(DespesaRecorrente recorrente, params DespesaAdiada[] adiadas)
+    {
+        return ConfirmacaoLigacaoRecorrenteService.ListarComprasCandidatas(
+            recorrente,
+            _cartao.MontarCartoesUsuario(_outrosCartoes),
+            adiadas);
+    }
+
     private DespesaAdiada Cobrar(DespesaAdiada despesa, decimal valor)
     {
         _cenarioEstorno.Cobrar(despesa, _cenarioEstorno.Importar(MontarLinha(valor)));
@@ -202,14 +229,22 @@ public sealed class CenarioLigacaoRecorrente
 
     private DespesaAdiada Prever(decimal valor, IdBeneficiario idBeneficiario) => Prever(valor, idBeneficiario, _cartao.Id, _vencimento);
 
-    private DespesaAdiada Prever(decimal valor, IdBeneficiario idBeneficiario, IdCartao idCartao, VencimentoFatura vencimento)
+    private DespesaAdiada Prever(decimal valor, IdBeneficiario idBeneficiario, IdCartao idCartao, VencimentoFatura vencimento) =>
+        Prever(valor, idBeneficiario, idCartao, vencimento, dataOcorrencia: vencimento);
+
+    private DespesaAdiada Prever(
+        decimal valor,
+        IdBeneficiario idBeneficiario,
+        IdCartao idCartao,
+        VencimentoFatura vencimento,
+        DateOnly dataOcorrencia)
     {
         return DespesaAdiada.Criar(
             _cartao.IdUsuario,
             idBeneficiario,
             _linha.Descricao,
             idCategoria: null,
-            dataOcorrencia: vencimento,
+            dataOcorrencia,
             (ReaisPositivo)valor,
             idCartao,
             vencimento);
