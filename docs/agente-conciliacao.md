@@ -111,7 +111,7 @@ Cada transação listada cai num grupo e ganha um resultado:
 |---|---|---|
 | `ComVinculoNoMes` | o gabarito tem o par, com a despesa no mês | `Acerto` (a despesa do gabarito), `Erro` (outra), `SemSugestao`, `NaoAvaliada` |
 | `SemVinculo` | o gabarito não tem par | `SemSugestao` (o certo), `SugestaoIndevida`, `NaoAvaliada` |
-| `ForaDoMes` | o par existe, mas a despesa é de outro mês, como a compra do cartão que vence no mês seguinte | os mesmos do `ComVinculoNoMes`, contados à parte |
+| `ForaDoMes` | o par existe, mas a despesa é de outro mês, como a compra do cartão cuja fatura vence no mês seguinte ou a saída da conta que pagou com atraso a do mês anterior | os mesmos do `ComVinculoNoMes`, contados à parte |
 
 A **taxa de acerto** é a dos acertos sobre o grupo `ComVinculoNoMes`. O **efeito da máscara** sai no recorte `apenasDocumento`: as transações em que só o documento mascarado liga a saída ao beneficiário, sem o nome nem um alias dele no texto.
 
