@@ -37,9 +37,9 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
         categoriasUsuario.ConferirDono(idUsuario, nameof(categorias));
 
         bool existeAliasRepetido = categoriasUsuario
-            .SelectMany(c => c.Aliases)
-            .CountBy(a => a.Alias)
-            .Any(quantidade => quantidade.Value > 1);
+            .SelectMany(c => c.Aliases.Select(a => a.Alias).Distinct())
+            .CountBy(alias => alias)
+            .Any(quantidadeAlias => quantidadeAlias.Value > 1);
 
         if (existeAliasRepetido)
             throw new ArgumentException("Um alias está em mais de uma categoria.", nameof(categorias));
@@ -124,10 +124,10 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
                     if (ObterDoNome(_categorias.Concat(novas), nova.Nome).TryGetValue(out CategoriaDespesa? categoriaMesmoNome))
                         return new ErroCategoriaJaCadastrada(categoriaMesmoNome.Id);
 
-                    CategoriaDespesa criada = CategoriaDespesa.Criar(IdUsuario, nova.Nome);
-                    novas.Add(criada);
+                    CategoriaDespesa categoriaCriada = CategoriaDespesa.Criar(IdUsuario, nova.Nome);
+                    novas.Add(categoriaCriada);
                     if (nova.Alias is not null)
-                        atribuicoes.Add((criada, nova.Alias));
+                        atribuicoes.Add((categoriaCriada, nova.Alias));
                     break;
 
                 case AliasCategoriaExistente existente:

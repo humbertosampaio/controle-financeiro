@@ -280,6 +280,18 @@ public sealed class CategoriasUsuarioTests
     }
 
     [Theory, DomainAutoData]
+    public void Resolver_Quando_ItemDeTipoDesconhecido_Deve_LancarExcecao(IdUsuario idUsuario)
+    {
+        CategoriasUsuario sut = new(idUsuario, categorias: []);
+
+        Action act = () => sut.Resolver([new ItemDesconhecido()]);
+
+        act.Should().ThrowExactly<ArgumentException>()
+            .WithParameterName("itens")
+            .WithMessage("Item de lote desconhecido: ItemDesconhecido.*");
+    }
+
+    [Theory, DomainAutoData]
     public void Renomear_Quando_NomeLivre_Deve_TrocarONomeSemMudarOsAliases(CategoriaDespesa categoria, TextoObrigatorio nome)
     {
         AliasCategoria[] antes = categoria.Aliases.ToArray();
@@ -546,4 +558,6 @@ public sealed class CategoriasUsuarioTests
             lancamento.CategoriaBanco,
             lancamento.Identidade);
     }
+
+    private sealed record ItemDesconhecido : IItemLoteCategorias;
 }
