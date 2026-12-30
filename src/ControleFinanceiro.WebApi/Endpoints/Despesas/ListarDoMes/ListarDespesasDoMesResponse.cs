@@ -3,15 +3,24 @@ using ControleFinanceiro.Domain.Sugestoes;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 
-/// <param name="Despesas">As despesas do usuário no mês, por data de ocorrência e descrição.</param>
+/// <param name="Despesas">As despesas do usuário no mês, gravadas e projetadas, por data de ocorrência e descrição.</param>
 public sealed record class ListarDespesasDoMesResponse(IReadOnlyList<ListarDespesasDoMesResponse.Despesa> Despesas)
 {
+    /// <param name="Id">O mesmo antes e depois de a despesa prevista ser gravada.</param>
+    /// <param name="Situacao">
+    /// O código da situação no mês: o da <see cref="SituacaoDespesaMes.Prevista"/>, da <see cref="SituacaoDespesaMes.AConferir"/>
+    /// ou da <see cref="SituacaoDespesaMes.Registrada"/>.
+    /// </param>
+    /// <param name="PossuiCompraCandidata">
+    /// Verdadeiro quando a despesa está a conferir e alguma compra da fatura pode ser a dela. Contam só as compras que já viraram
+    /// despesa avulsa: a que ainda espera o vínculo fica de fora.
+    /// </param>
     /// <param name="FormaPagamento">
     /// O código da forma de pagamento: o do <see cref="FormaPagamento.Pix"/>, do <see cref="FormaPagamento.Credito"/> ou do
     /// <see cref="FormaPagamento.Boleto"/>.
     /// </param>
     /// <param name="IdCartao">Só no crédito.</param>
-    /// <param name="IdDespesaRecorrente">A recorrente que gerou a despesa ou a que ela foi ligada depois, quando ela é de uma.</param>
+    /// <param name="IdDespesaRecorrente">A recorrente que prevê a despesa ou a que ela foi ligada depois, quando ela é de uma.</param>
     /// <param name="ValorProjetado">Na parcelada, o valor da parcela do mês, assim como os demais dados do pagamento.</param>
     /// <param name="ValorEfetivo">O que de fato saiu, só quando está pago.</param>
     /// <param name="StatusPagamento">
@@ -30,6 +39,8 @@ public sealed record class ListarDespesasDoMesResponse(IReadOnlyList<ListarDespe
     /// <param name="Parcela">A parcela do mês, só na despesa parcelada.</param>
     public sealed record class Despesa(
         Guid Id,
+        int Situacao,
+        bool PossuiCompraCandidata,
         Guid IdBeneficiario,
         string Descricao,
         Guid? IdCategoria,
