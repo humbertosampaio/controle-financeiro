@@ -19,7 +19,7 @@ O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (us
 - **Número ou texto mágico ganha nome que diga o que representa**: argumento nomeado (`Pagar(pago: true)`), variável ou constante (`FaturaDeTeste.QuantidadeCartoes`).
 - **Parâmetro o mais genérico que faça sentido, retorno o mais específico.** O parâmetro aceita tudo para que a operação vale, e nada além: a `Transacao`, se serve às duas origens; a `TransacaoConta`, se só à conta. Na coleção pública, pede só o que usa (`IEnumerable<T>` com LINQ, `IReadOnlyCollection<T>` com `Count`, `IReadOnlyList<T>` com índice), e o retorno é um dos dois últimos. O privado recebe o tipo de quem chama e devolve `T[]`, ou `List<T>` se um método dela (`Add`, `Find`) lhe serve.
 - **Tipo `internal` que um teste usa vira `public`**: o repositório não usa `InternalsVisibleTo`.
-- **Dentro da própria classe, o campo privado** (`_cartoes.Exists(...)`), e não a propriedade exposta.
+- **Dentro da própria classe, o campo privado**, e não a propriedade. Se ela o ordena, o `<summary>` do campo diz como usá-lo.
 - **Comentário que repete o código, que o diff desatualizou ou que anuncia um uso futuro** sai.
 - Só em `src/`: **chamada que não depende do elemento da lambda ou do laço é feita antes dela**, para não se repetir a cada iteração (o `IdBeneficiario.From(guid)` antes do `FirstOrDefault`). Vale para método e conversão; ler na lambda uma propriedade ou um índice já calculados fica.
 - Só em `src/`: **sequência lazy lida mais de uma vez é materializada antes** com `.ToArray()`. O CA1851 pega a releitura no mesmo método; conte também as leituras nos métodos que a recebem.
