@@ -1,3 +1,5 @@
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+
 namespace ControleFinanceiro.Domain.Despesas;
 
 /// <summary>
@@ -13,6 +15,14 @@ public abstract record class DespesaMes
     /// (<see cref="Services.PagamentoDespesaMesService"/>). A própria despesa pode ainda o ter como pendente.
     /// </summary>
     public Pagamento Pagamento { get; }
+
+    /// <summary>
+    /// O valor que vale para o <see cref="Pagamento"/>: o efetivo quando pago, o cobrado quando a fatura cobrou a despesa,
+    /// senão o projetado.
+    /// </summary>
+    public ReaisPositivo ValorVigente => Pagamento.EstaPago
+        ? Pagamento.ValorEfetivo
+        : Despesa.ValorVigenteDoMes(Pagamento.MesReferencia).Value;
 
     public SituacaoDespesaMes Situacao { get; }
 

@@ -116,7 +116,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         DespesasMes despesas = ProjetarMes(avulsa.IdUsuario, recorrentes: [], mes, avulsa, parcelada);
 
         despesas.Should().HaveCount(2).And.OnlyContain(d => d.Situacao == SituacaoDespesaMes.Registrada);
-        despesas.ListarDoBalanco().Should().Equal(avulsa, parcelada);
+        despesas.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(avulsa, parcelada);
     }
 
     [Theory, CreditoAutoData]
@@ -212,7 +212,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         DespesaMes projetada = despesas.Should().ContainSingle(d => d is DespesaMesProjetada).Subject;
         projetada.Situacao.Should().Be(SituacaoDespesaMes.AConferir);
         projetada.PossuiCompraCandidata.Should().BeTrue();
-        despesas.ListarDoBalanco().Should().Equal(compra);
+        despesas.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(compra);
     }
 
     [Theory, CreditoAutoData]
@@ -228,7 +228,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         despesaMes.Should().BeOfType<DespesaMesGravada>();
         despesaMes.Situacao.Should().Be(SituacaoDespesaMes.AConferir);
         despesaMes.PossuiCompraCandidata.Should().BeTrue();
-        despesas.ListarDoBalanco().Should().Equal(gravada, compra);
+        despesas.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(gravada, compra);
     }
 
     [Theory, CreditoAutoData]
@@ -673,7 +673,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         despesaMes.PossuiCompraCandidata.Should().BeFalse();
         despesaMes.Despesa.Id.Should().Be(IdDespesa.DaRecorrente(recorrente.Id, mes));
         despesaMes.Despesa.TemPagamentoNoMes(mes).Should().BeTrue();
-        despesas.ListarDoBalanco().Should().Equal(despesaMes.Despesa);
+        despesas.ListarDoBalanco().Select(d => d.Despesa).Should().Equal(despesaMes.Despesa);
     }
 
     private static DespesasMes ProjetarSemCartao(DespesaRecorrente[] recorrentes, MesReferencia mes, params Despesa[] gravadasMes) =>
@@ -705,12 +705,14 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
         MesReferencia mes,
         SaidaConta saida)
     {
-        CartoesUsuario cartoesUsuario = cartao.MontarCartoesUsuario();
-        PagamentosFaturas pagamentosFaturas = CriarSemPagamentos(cartao.IdUsuario);
-        pagamentosFaturas.Registrar(saida.Id, saida.Data, FaturaCartao.DoCartao(cartao.Id, cartoesUsuario, mes)).Should().Succeed();
-
         return ProjecaoDespesasRecorrentesService.ProjetarMes(
-            cartao.IdUsuario, recorrentes, cartoesUsuario, gravadasMes, importacoes, pagamentosFaturas, mes);
+            cartao.IdUsuario,
+            recorrentes,
+            cartao.MontarCartoesUsuario(),
+            gravadasMes,
+            importacoes,
+            cartao.MontarPagamentosFaturas(mes, saida.Id, saida.Data),
+            mes);
     }
 
     private static PagamentosFaturas CriarSemPagamentos(IdUsuario idUsuario) => new(idUsuario, pagamentos: []);

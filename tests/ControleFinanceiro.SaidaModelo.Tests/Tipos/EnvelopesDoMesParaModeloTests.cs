@@ -46,7 +46,7 @@ public sealed class EnvelopesDoMesParaModeloTests
     [Theory, DomainAutoData]
     public void SerializarBalanco_Deve_TerOMesEOsTotais(Usuario usuario, MesReferencia mes)
     {
-        BalancoMensal balanco = BalancoMensalService.Calcular(usuario, despesasDoMes: [], mes);
+        BalancoMensal balanco = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(mes));
 
         JsonObject json = balanco.ParaModelo().Serializar();
 

@@ -47,13 +47,7 @@ public sealed class DespesasMes : IReadOnlyCollection<DespesaMes>
         _despesas.Where(d => d.Pagamento.IdTransacao == idTransacao).ToArray();
 
     /// <summary>As despesas que contam no balanço do mês (<see cref="DespesaMes.EntraNoBalanco"/>).</summary>
-    public IReadOnlyList<Despesa> ListarDoBalanco()
-    {
-        return _despesas
-            .Where(d => d.EntraNoBalanco)
-            .Select(d => d.Despesa)
-            .ToArray();
-    }
+    public IReadOnlyList<DespesaMes> ListarDoBalanco() => _despesas.Where(d => d.EntraNoBalanco).ToArray();
 
     public IEnumerator<DespesaMes> GetEnumerator() => _despesas.AsEnumerable().GetEnumerator();
 

@@ -1,0 +1,23 @@
+using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
+
+namespace ControleFinanceiro.Tests.Shared;
+
+/// <summary>Os pagamentos de fatura de um usuário, montados pela <see cref="PagamentosFaturas"/> a partir de um cartão dele.</summary>
+public static class PagamentosFaturasDeTeste
+{
+    extension(Cartao cartao)
+    {
+        /// <summary>Os pagamentos do dono do cartão, com um só: o da fatura dele que vence no mês, paga pela saída.</summary>
+        public PagamentosFaturas MontarPagamentosFaturas(MesReferencia mesVencimento, IdTransacao idSaida, DateOnly dataPagamento)
+        {
+            PagamentosFaturas pagamentos = new(cartao.IdUsuario, pagamentos: []);
+            FaturaCartao fatura = FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), mesVencimento);
+            _ = pagamentos.Registrar(idSaida, dataPagamento, fatura).Value;
+
+            return pagamentos;
+        }
+    }
+}

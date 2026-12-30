@@ -203,14 +203,8 @@ public sealed class PagamentoDespesaMesServiceTests
     private static ParcelaDespesa ObterParcela(DespesaParcelada despesa, int numero) => despesa.Parcelas.Single(p => p.NumeroParcela == numero);
 
     /// <summary>Os pagamentos do usuário, com um só: o da fatura do cartão que vence no mês.</summary>
-    private static PagamentosFaturas Cobrir(Cartao cartao, MesReferencia mesVencimento, SaidaConta saida)
-    {
-        PagamentosFaturas pagamentos = new(cartao.IdUsuario, pagamentos: []);
-        FaturaCartao fatura = FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), mesVencimento);
-        pagamentos.Registrar(saida.Id, saida.Data, fatura).Should().Succeed();
-
-        return pagamentos;
-    }
+    private static PagamentosFaturas Cobrir(Cartao cartao, MesReferencia mesVencimento, SaidaConta saida) =>
+        cartao.MontarPagamentosFaturas(mesVencimento, saida.Id, saida.Data);
 
     /// <summary>Tudo sai do mesmo usuário e do mesmo cartão, e a parcelada tem parcelas nascidas pagas e pendentes.</summary>
     private sealed class FaturaCobertaAutoDataAttribute : DomainAutoDataAttribute

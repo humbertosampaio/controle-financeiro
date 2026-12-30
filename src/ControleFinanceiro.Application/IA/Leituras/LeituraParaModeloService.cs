@@ -106,7 +106,7 @@ public sealed class LeituraParaModeloService
         DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesReferencia, cancellationToken);
 
         return BalancoMensalService
-            .Calcular(usuario.Value, despesasMes.ListarDoBalanco(), mesReferencia)
+            .Calcular(usuario.Value, despesasMes)
             .ParaModelo();
     }
 

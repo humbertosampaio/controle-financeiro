@@ -1,6 +1,8 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.Extensions;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -10,6 +12,7 @@ using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
+using SaidaConta = ControleFinanceiro.Domain.Tests.PagamentosFatura.PagamentosFaturasTests.SaidaConta;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
@@ -18,7 +21,7 @@ public sealed class BalancoMensalServiceTests
     [Theory, DespesasDoUsuarioAutoData]
     public void Calcular_Quando_SemDespesas_Deve_TerSaldoIgualARendaLiquida(Usuario usuario, MesReferencia mesReferencia)
     {
-        BalancoMensal result = BalancoMensalService.Calcular(usuario, despesasDoMes: [], mesReferencia);
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(mesReferencia));
 
         result.Mes.Should().Be(mesReferencia);
         result.RendaLiquida.Should().Be(usuario.RendaLiquida);
@@ -34,7 +37,7 @@ public sealed class BalancoMensalServiceTests
         DespesaParcelada[] despesas = fixture.CreateMany<DespesaParcelada>(count: 2).ToArray();
         ParcelaDespesa primeira = despesas[0].Parcelas[0];
 
-        BalancoMensal result = BalancoMensalService.Calcular(usuario, despesas, primeira.MesReferencia);
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(primeira.MesReferencia, despesas));
 
         result.TotalPago.Should().Be(despesas.Sum(d => d.Parcelas[0].ValorVigente));
         result.TotalPendente.Should().Be(ReaisPositivo.Zero);
@@ -43,7 +46,7 @@ public sealed class BalancoMensalServiceTests
     [Theory, DespesasDoUsuarioAutoData]
     public void Calcular_Quando_SoDespesasPendentes_Deve_SomarOsValoresNoPendente(Usuario usuario, DespesaSimples[] despesas)
     {
-        BalancoMensal result = BalancoMensalService.Calcular(usuario, despesas, despesas[0].MesReferencia);
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(despesas[0].MesReferencia, despesas));
 
         result.TotalPago.Should().Be(ReaisPositivo.Zero);
         result.TotalPendente.Should().Be(despesas.Sum(d => d.Pagamento.ValorProjetado));
@@ -59,7 +62,7 @@ public sealed class BalancoMensalServiceTests
         ParcelaDespesa parcelaPaga = paga.Parcelas[0];
         ParcelaDespesa parcelaPendente = pendente.Parcelas[0];
 
-        BalancoMensal result = BalancoMensalService.Calcular(usuario, [paga, pendente], parcelaPaga.MesReferencia);
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(parcelaPaga.MesReferencia, paga, pendente));
 
         result.TotalPago.Should().Be(parcelaPaga.ValorVigente);
         result.TotalPendente.Should().Be(parcelaPendente.ValorVigente);
@@ -77,10 +80,29 @@ public sealed class BalancoMensalServiceTests
         Transacao compra = transacoes.DoCartao(cartao, saida.AVista());
         VinculoTransacaoService.Vincular(compra, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
-        BalancoMensal result = BalancoMensalService.Calcular(usuario, [despesa], despesa.MesReferencia);
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(despesa.MesReferencia, despesa));
 
         result.TotalPago.Should().Be(ReaisPositivo.Zero);
         result.TotalPendente.Should().Be(saida.ValorPago);
+    }
+
+    [Theory, DespesasDoUsuarioAutoData]
+    public void Calcular_Quando_AdiadaCobradaEmFaturaPaga_Deve_SomarOValorCobradoNoPago(
+        Usuario usuario,
+        Cartao cartao,
+        DespesaAdiada despesa,
+        CenarioEstorno cenario,
+        VinculoTransacaoServiceTests.SaidaDeTeste compra,
+        SaidaConta saida)
+    {
+        cenario.Cobrar(despesa, cenario.Importar(compra.AVista()));
+        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(despesa.MesReferencia, saida.Id, saida.Data);
+
+        BalancoMensal result = BalancoMensalService.Calcular(
+            usuario, usuario.Id.MontarDespesasMes(despesa.MesReferencia, pagamentosFaturas, despesa));
+
+        result.TotalPago.Should().Be(compra.ValorPago);
+        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
     }
 
     [Theory, DespesasDoUsuarioAutoData]
@@ -92,7 +114,7 @@ public sealed class BalancoMensalServiceTests
     {
         cenario.CobrarEEstornar(despesa, saida.AVista());
 
-        BalancoMensal result = BalancoMensalService.Calcular(usuario, [despesa], despesa.MesReferencia);
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(despesa.MesReferencia, despesa));
 
         result.TotalPago.Should().Be(ReaisPositivo.Zero);
         result.TotalPendente.Should().Be(ReaisPositivo.Zero);
@@ -108,8 +130,9 @@ public sealed class BalancoMensalServiceTests
         fixture.Inject((Parcela)(1, 10));
         DespesaParcelada despesa = fixture.Create<DespesaParcelada>();
         cenario.CobrarEEstornar(despesa, saida.DaCompra(despesa, numero: 1));
+        MesReferencia mesParcelaCancelada = despesa.Parcelas[1].MesReferencia;
 
-        BalancoMensal result = BalancoMensalService.Calcular(usuario, [despesa], despesa.Parcelas[1].MesReferencia);
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(mesParcelaCancelada, despesa));
 
         result.TotalPago.Should().Be(ReaisPositivo.Zero);
         result.TotalPendente.Should().Be(ReaisPositivo.Zero);
@@ -122,7 +145,7 @@ public sealed class BalancoMensalServiceTests
         fixture.Inject((ReaisPositivo)(decimal.Abs(usuario.RendaLiquida) + 1m));
         DespesaSimples despesa = fixture.Create<DespesaSimples>();
 
-        BalancoMensal result = BalancoMensalService.Calcular(usuario, [despesa], despesa.MesReferencia);
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(despesa.MesReferencia, despesa));
 
         result.SaldoPrevisto.Value.Should().BeNegative();
     }
@@ -130,17 +153,35 @@ public sealed class BalancoMensalServiceTests
     [Theory, DomainAutoData]
     public void Calcular_Quando_DespesaDeOutroUsuario_Deve_LancarExcecao(Usuario usuario, DespesaSimples despesaDeOutroUsuario)
     {
-        Action act = () => BalancoMensalService.Calcular(usuario, [despesaDeOutroUsuario], despesaDeOutroUsuario.MesReferencia);
+        DespesasMes despesasMes = despesaDeOutroUsuario.IdUsuario.MontarDespesasMes(despesaDeOutroUsuario.MesReferencia, despesaDeOutroUsuario);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasDoMes");
+        Action act = () => BalancoMensalService.Calcular(usuario, despesasMes);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasMes");
     }
 
     [Theory, DespesasDoUsuarioAutoData]
-    public void Calcular_Quando_DespesaSemPagamentoNoMes_Deve_LancarExcecao(Usuario usuario, DespesaSimples despesa)
+    public void Calcular_Quando_ProjetadaAConferir_Deve_FicarForaDosDoisTotais(
+        Usuario usuario,
+        Cartao cartao,
+        ImportacaoFatura importacao,
+        Fixture fixture)
     {
-        Action act = () => BalancoMensalService.Calcular(usuario, [despesa], despesa.MesReferencia.Posterior());
+        fixture.Inject(FormaPagamento.Credito);
+        DespesasMes despesasMes = ProjecaoDespesasRecorrentesService.ProjetarMes(
+            usuario.Id,
+            [fixture.Create<DespesaRecorrente>()],
+            cartao.MontarCartoesUsuario(),
+            gravadasMes: [],
+            [importacao],
+            new PagamentosFaturas(usuario.Id, pagamentos: []),
+            importacao.MesVencimento);
+        despesasMes.Should().ContainSingle().Which.Situacao.Should().Be(SituacaoDespesaMes.AConferir);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasDoMes");
+        BalancoMensal result = BalancoMensalService.Calcular(usuario, despesasMes);
+
+        result.TotalPago.Should().Be(ReaisPositivo.Zero);
+        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
     }
 
     /// <summary>
