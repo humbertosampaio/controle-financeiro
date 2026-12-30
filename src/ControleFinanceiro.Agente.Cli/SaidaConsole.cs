@@ -17,7 +17,11 @@ namespace ControleFinanceiro.Agente.Cli;
 /// </summary>
 public static class SaidaConsole
 {
-    /// <summary>As chaves das linhas, que quem lê a saída (a medição da taxa de acerto) usa.</summary>
+    /// <summary>
+    /// As chaves das linhas, que quem lê a saída usa: a medição da taxa de acerto e o
+    /// <c>scripts/fechamento-mes/conciliar-mes.mjs</c>, cujos testes têm linhas de exemplo próprias e não falham quando uma
+    /// chave ou um <see cref="Tipos"/> muda aqui.
+    /// </summary>
     public static class Campos
     {
         public const string Tipo = "tipo";
