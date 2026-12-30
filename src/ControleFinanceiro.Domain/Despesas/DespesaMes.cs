@@ -11,6 +11,8 @@ public abstract record class DespesaMes
 
     /// <summary>
     /// Verdadeiro quando a despesa está <see cref="SituacaoDespesaMes.AConferir"/> e alguma compra da fatura pode ser a dela.
+    /// Na projetada, o usuário confirma a ligação da compra. Na já gravada, a confirmação é recusada, porque daria duas despesas da
+    /// recorrente no mês: a compra continua avulsa, e as duas contam no balanço.
     /// </summary>
     public bool PossuiCompraCandidata { get; }
 

@@ -13,7 +13,8 @@ public sealed record class ListarDespesasDoMesResponse(IReadOnlyList<ListarDespe
     /// </param>
     /// <param name="PossuiCompraCandidata">
     /// Verdadeiro quando a despesa está a conferir e alguma compra da fatura pode ser a dela. Contam só as compras que já viraram
-    /// despesa avulsa: a que ainda espera o vínculo fica de fora.
+    /// despesa avulsa: a que ainda espera o vínculo fica de fora. Na despesa só prevista, a compra se confirma pela rota da ligação;
+    /// na já gravada, essa rota a recusa, porque daria duas despesas da recorrente no mês, e a compra continua avulsa.
     /// </param>
     /// <param name="FormaPagamento">
     /// O código da forma de pagamento: o do <see cref="FormaPagamento.Pix"/>, do <see cref="FormaPagamento.Credito"/> ou do
