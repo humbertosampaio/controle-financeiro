@@ -47,8 +47,8 @@ public static class FaturasPluggy
         TransacoesFaturasFechadas(periodo, transacoes).Any();
 
     /// <summary>
-    /// Uma fatura por <c>billId</c> das transações efetivadas do período, em ordem de vencimento, cada uma inteira. A
-    /// fatura que fechou ou começou antes do início do período fica de fora. Falha quando um <c>billId</c> não está nas
+    /// Uma fatura por <c>billId</c> das transações efetivadas do período, em ordem de vencimento. O período
+    /// não corta nenhuma, mas a mais antiga que a Pluggy guarda pode vir só com parte das transações. A fatura que fechou ou começou antes do início do período fica de fora. Falha quando um <c>billId</c> não está nas
     /// <paramref name="faturas"/>, quando a fatura não tem vencimento ou quando uma transação não se lê.
     /// </summary>
     public static Result<IReadOnlyList<FaturaOpenFinance>, FalhaOpenFinance> Criar(

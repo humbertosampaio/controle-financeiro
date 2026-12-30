@@ -79,10 +79,14 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    ```powershell
    $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
-   Invoke-RestMethod -Method Post -Uri "http://localhost:5070/api/usuarios/$idUsuario/sincronizacoes" -ContentType 'application/json' -Body '{}' | ConvertTo-Json -Depth 10
+   Invoke-RestMethod -Method Post -Uri "https://localhost:7029/api/usuarios/$idUsuario/sincronizacoes" -ContentType 'application/json' -Body '{}' | ConvertTo-Json -Depth 10
    ```
 
-   A resposta traz cada conexão com as contas e os cartões. Cada conta vem com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Cada cartão vem com as faturas fechadas dos últimos 12 meses ainda não importadas, cada uma gravada num commit próprio, com os cartões da fatura (obtidos ou criados pelo final, com o papel da fonte e o ciclo estimado pelas faturas) e as despesas adiadas e parceladas criadas, ou a recusa da fatura; ou a recusa do cartão inteiro. Uma segunda sincronização relê só os últimos dias de cada conta e pula as faturas já importadas.
+   A resposta traz cada conexão com as contas e os cartões. Cada conta vem com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Cada cartão vem com as faturas fechadas dos últimos 12 meses ainda não importadas, cada uma gravada num commit próprio, com os cartões da fatura (obtidos ou criados pelo final, com o papel da fonte e o ciclo estimado pelas faturas) e as despesas adiadas e parceladas criadas, ou a recusa da fatura; ou a recusa do cartão inteiro. Uma segunda sincronização relê só os últimos dias de cada conta e pula as faturas já importadas. Para trazer o que a Pluggy guarda de antes dos 12 meses, mande no corpo um período mais antigo, com o mesmo `$idUsuario`:
+
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri "https://localhost:7029/api/usuarios/$idUsuario/sincronizacoes" -ContentType 'application/json' -Body (@{ inicio = '2020-01-01'; fim = (Get-Date -Format 'yyyy-MM-dd') } | ConvertTo-Json) | ConvertTo-Json -Depth 10
+   ```
 
    Cada sincronização consulta o `/bills` da Pluggy uma vez por cartão com fatura fechada no período. O que cada chamada consome das cotas e os sinais de cota esgotada estão no [docs/pluggy.md](../docs/pluggy.md#na-prática).
 

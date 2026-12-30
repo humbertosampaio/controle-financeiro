@@ -13,12 +13,12 @@ public abstract record class FalhaSincronizacao
     {
     }
 
-    public static FalhaSincronizacao De(ErroPeriodoForaHistorico erro) => new PeriodoRecusado(erro);
+    public static FalhaSincronizacao De(ErroPeriodoFuturo erro) => new PeriodoRecusado(erro);
 
     public static FalhaSincronizacao De(FalhaOpenFinance falha) => new ListagemConexoesFalhou(falha);
 
     /// <param name="Erro">Por que o período escolhido não serve.</param>
-    public sealed record class PeriodoRecusado(ErroPeriodoForaHistorico Erro) : FalhaSincronizacao;
+    public sealed record class PeriodoRecusado(ErroPeriodoFuturo Erro) : FalhaSincronizacao;
 
     /// <param name="Falha">Por que a fonte não listou as conexões.</param>
     public sealed record class ListagemConexoesFalhou(FalhaOpenFinance Falha) : FalhaSincronizacao;

@@ -6,8 +6,8 @@ using System.Globalization;
 namespace ControleFinanceiro.Application.IA.Escritas;
 
 /// <summary>
-/// O período da sincronização com o Open Finance que o modelo pede, lido dos dois textos da ferramenta. Se ele cabe no
-/// histórico do Open Finance, quem decide é a <see cref="Domain.Importacoes.JanelaSincronizacao"/>.
+/// O período da sincronização com o Open Finance que o modelo pede, lido dos dois textos da ferramenta. Se ele
+/// pode ser pedido, quem decide é a <see cref="Domain.Importacoes.JanelaSincronizacao"/>.
 /// </summary>
 public static class PeriodoSincronizacaoInformado
 {

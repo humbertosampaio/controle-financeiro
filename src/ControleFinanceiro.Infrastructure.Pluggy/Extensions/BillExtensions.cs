@@ -38,7 +38,7 @@ internal static class BillExtensions
                 .Where(f => f < fechamento)
                 .Max();
 
-            return fechamentoAnterior < periodo.Inicio.AddDays(-1);
+            return fechamentoAnterior < periodo.VesperaInicio;
         }
     }
 }

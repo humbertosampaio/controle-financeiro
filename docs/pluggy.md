@@ -21,6 +21,8 @@ Tiradas do `FontePluggy`, pelo `PluggyClient`:
 - **por conta e por cartão**: as transações do período (`GET /v2/transactions`, todas as páginas do cursor);
 - **por cartão**: as faturas (`GET /bills`), uma vez, e só quando alguma transação do período é de fatura fechada (`FaturasPluggy.TemFaturaFechada`).
 
+O período padrão alcança 12 meses, mas o escolhido pode começar antes: a Pluggy colhe até 12 meses ao criar a conexão, acumula o que vem depois e devolve o que tiver do período pedido.
+
 Quem dispara a sincronização: o `POST usuarios/{id}/sincronizacoes` da API, o worker e a ferramenta `sincronizar_open_finance` do servidor MCP.
 
 ## O total da fatura
@@ -31,11 +33,11 @@ Em toda sincronização, depois de gravar as faturas novas, o total de cada fatu
 
 O aviso não afirma a causa, porque a fatura não a diz. As possíveis:
 
-- **Falta:** a parcela de uma compra anterior aos 12 meses de histórico, que entra no total sem vir como transação; um encargo sem transação; o saldo não pago da fatura anterior, somado ao total; um lançamento que a importação já tinha gravado por outra fatura, e que conta só nela; um lançamento que a fonte só entregou depois de a fatura ser importada.
+- **Falta:** a parcela de uma compra anterior ao histórico que a Pluggy guarda, que entra no total sem vir como transação; a fatura mais antiga desse histórico, que pode vir só com parte das transações; um encargo sem transação; o saldo não pago da fatura anterior, somado ao total; um lançamento que a importação já tinha gravado por outra fatura, e que conta só nela; um lançamento que a fonte só entregou depois de a fatura ser importada.
 - **Sobra:** um estorno ou um crédito que entrou no total sem vir como transação.
 - **Qualquer uma:** duas contas-cartão do mesmo banco com o mesmo ciclo, que contam como uma fatura só.
 
-A sincronização não completa a fatura já importada: o lançamento que faltou não é gravado depois. Por isso, o aviso se repete em cada sincronização que lê a fatura, enquanto ela não fechar. Ele também some quando a fatura sai dos 12 meses do histórico, porque ela deixa de ser lida, mesmo sem ter sido completada. Com um período escolhido na chamada, só as faturas lidas nele são conferidas.
+A sincronização não completa a fatura já importada: o lançamento que faltou não é gravado depois. Por isso, o aviso se repete em cada sincronização que lê a fatura, enquanto ela não fechar. Ele também some quando a fatura sai dos 12 meses do período padrão, porque ela deixa de ser lida, mesmo sem ter sido completada. Com um período escolhido na chamada, só as faturas lidas nele são conferidas.
 
 ## Cotas mensais da rede Open Finance
 

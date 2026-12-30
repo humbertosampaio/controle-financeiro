@@ -393,7 +393,7 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_PeriodoEscolhido_Deve_PedirOPeriodoEscolhidoEmCadaContaTambemNaJaImportada(
+    public async Task Post_Quando_PeriodoEscolhidoDesdeAMenorData_Deve_PedirOPeriodoEscolhidoEmCadaContaTambemNaJaImportada(
         CadastrarUsuarioRequest cadastro,
         [Frozen] Banco banco,
         ExtratoDeTeste jaImportado,
@@ -404,19 +404,20 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         await _api.SincronizarComSucessoAsync(idUsuario);
         await _api.PluggySimulada.ResetarAsync();
         IReadOnlyList<Guid> idsContas = await _api.ResponderConexaoAsync(jaImportado, novo);
-        Periodo escolhido = jaImportado.Completo().Periodo.Unir(novo.Completo().Periodo);
+        DateOnly fimExtratos = jaImportado.Completo().Periodo.Unir(novo.Completo().Periodo).Fim;
+        Periodo escolhido = Periodo.Criar(DateOnly.MinValue, fimExtratos).Value;
 
         SincronizarResponse corpo = await _api.SincronizarComSucessoAsync(idUsuario, escolhido);
 
         corpo.Conexoes[0].Banco.Should().Be(banco);
         corpo.Conexoes[0].Contas.Should().HaveCount(idsContas.Count).And.OnlyContain(c => c.Recusa == null);
-        Periodo escolhidoComUmDiaACadaLado = escolhido.Ampliado(diasAntes: 1, diasDepois: 1);
-        (await _api.ListarPeriodosPedidosAsync(idsContas[0])).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaACadaLado);
-        (await _api.ListarPeriodosPedidosAsync(idsContas[1])).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaACadaLado);
+        Periodo escolhidoComUmDiaDepois = escolhido.Ampliado(diasAntes: 0, diasDepois: 1);
+        (await _api.ListarPeriodosPedidosAsync(idsContas[0])).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaDepois);
+        (await _api.ListarPeriodosPedidosAsync(idsContas[1])).Should().NotBeEmpty().And.OnlyContain(p => p == escolhidoComUmDiaDepois);
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_PeriodoEscolhidoForaDoHistorico_Deve_RetornarErroNoInicioSemChamarAPluggy(
+    public async Task Post_Quando_PeriodoEscolhidoTerminaDepoisDeHoje_Deve_RetornarErroNoFimSemChamarAPluggy(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato)
     {
@@ -427,7 +428,8 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await _api.SincronizarAsync(idUsuario, Hoje(), amanha);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await resposta.CamposComErroAsync()).Should().Equal("inicio");
+        (await resposta.CamposComErroAsync()).Should().Equal("fim");
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("O período precisa terminar até hoje.");
         (await _api.ContarRequisicoesPluggyAsync()).Should().Be(0);
         await _api.DeveEstarSemImportacaoAsync();
     }

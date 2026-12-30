@@ -61,7 +61,7 @@ Uma regra que depende de mais de um agregado, como "o cartão da despesa recorre
 Sinais de que a lógica está no lugar errado, para conferir em cada método do serviço e em qualquer tipo que pergunte vários campos de outro objeto:
 
 - encadeamento que atravessa o agregado, como `d.Parcelas.First(p => p.Numero == n).Pagamento.Valor`;
-- condição com vários campos de um só objeto, entidade ou value object, como `t.EhSaida && t.Parcela != null`, ou `historico.Contem(escolhido.Inicio) && historico.Contem(escolhido.Fim)`, que virou `historico.Contem(escolhido)`;
+- condição com vários campos de um só objeto, entidade ou value object, como `t.EhSaida && t.Parcela != null`;
 - tupla em `GroupBy`, como `GroupBy(t => (t.Descricao, t.Parcela.Total))`;
 - o mesmo cálculo repetido em dois serviços (veja o parágrafo seguinte).
 

@@ -60,46 +60,35 @@ public sealed class JanelaSincronizacaoTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_PeriodoEscolhidoDentroDoHistorico_Deve_DarOEscolhidoAsContas(DateOnly hoje)
+    public void Criar_Quando_PeriodoEscolhidoTerminaAntesDeHoje_Deve_DarOEscolhidoAsContas(DateOnly hoje)
     {
         Periodo escolhido = Periodo.Criar(hoje.AddMonths(-6), hoje.AddDays(-10)).Value;
 
-        Result<JanelaSincronizacao, ErroPeriodoForaHistorico> result = JanelaSincronizacao.Criar(hoje, escolhido);
+        Result<JanelaSincronizacao, ErroPeriodoFuturo> result = JanelaSincronizacao.Criar(hoje, escolhido);
 
         result.Should().Succeed().Which.ObterPeriodoConta(Maybe.None).Should().Be(escolhido);
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_PeriodoEscolhidoNasDuasPontasDoHistorico_Deve_DarOEscolhidoAsContas(DateOnly hoje)
+    public void Criar_Quando_PeriodoEscolhidoComecaAntesDosDozeMesesETerminaHoje_Deve_DarOEscolhidoAsContas(DateOnly hoje)
     {
-        DateOnly inicioHistorico = hoje.AddMonths(-12);
-        Periodo escolhido = Periodo.Criar(inicioHistorico, hoje).Value;
+        DateOnly inicioAntesDozeMeses = hoje.AddYears(-5);
+        Periodo escolhido = Periodo.Criar(inicioAntesDozeMeses, hoje).Value;
 
-        Result<JanelaSincronizacao, ErroPeriodoForaHistorico> result = JanelaSincronizacao.Criar(hoje, escolhido);
+        Result<JanelaSincronizacao, ErroPeriodoFuturo> result = JanelaSincronizacao.Criar(hoje, escolhido);
 
         result.Should().Succeed().Which.ObterPeriodoConta(Maybe.None).Should().Be(escolhido);
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_PeriodoEscolhidoTerminaDepoisDeHoje_Deve_FalharForaDoHistorico(DateOnly hoje)
+    public void Criar_Quando_PeriodoEscolhidoTerminaDepoisDeHoje_Deve_FalharPeriodoFuturo(DateOnly hoje)
     {
         DateOnly amanha = hoje.AddDays(1);
         Periodo escolhido = Periodo.Criar(hoje.AddMonths(-1), amanha).Value;
 
-        Result<JanelaSincronizacao, ErroPeriodoForaHistorico> result = JanelaSincronizacao.Criar(hoje, escolhido);
+        Result<JanelaSincronizacao, ErroPeriodoFuturo> result = JanelaSincronizacao.Criar(hoje, escolhido);
 
-        result.Should().Fail().Which.Should().Be(ErroPeriodoForaHistorico.Instancia);
-    }
-
-    [Theory, DomainAutoData]
-    public void Criar_Quando_PeriodoEscolhidoComecaAntesDoHistorico_Deve_FalharForaDoHistorico(DateOnly hoje)
-    {
-        DateOnly vesperaHistorico = hoje.AddMonths(-12).AddDays(-1);
-        Periodo escolhido = Periodo.Criar(vesperaHistorico, hoje.AddMonths(-1)).Value;
-
-        Result<JanelaSincronizacao, ErroPeriodoForaHistorico> result = JanelaSincronizacao.Criar(hoje, escolhido);
-
-        result.Should().Fail().Which.Should().Be(ErroPeriodoForaHistorico.Instancia);
+        result.Should().Fail().Which.Should().Be(ErroPeriodoFuturo.Instancia);
     }
 
     [Theory, DomainAutoData]
@@ -125,9 +114,10 @@ public sealed class JanelaSincronizacaoTests
     }
 
     [Theory, DomainAutoData]
-    public void ObterPeriodoCartao_Quando_PeriodoEscolhido_Deve_DarOEscolhido(DateOnly hoje)
+    public void ObterPeriodoCartao_Quando_PeriodoEscolhidoComecaAntesDosDozeMeses_Deve_DarOEscolhido(DateOnly hoje)
     {
-        Periodo escolhido = Periodo.Criar(hoje.AddMonths(-6), hoje.AddDays(-10)).Value;
+        DateOnly inicioAntesDozeMeses = hoje.AddYears(-5);
+        Periodo escolhido = Periodo.Criar(inicioAntesDozeMeses, hoje.AddDays(-10)).Value;
         JanelaSincronizacao sut = JanelaSincronizacao.Criar(hoje, escolhido).Value;
 
         Periodo result = sut.ObterPeriodoCartao();

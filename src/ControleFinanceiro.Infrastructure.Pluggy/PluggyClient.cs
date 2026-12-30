@@ -55,7 +55,7 @@ internal sealed class PluggyClient
     {
         TransactionCursorParameters parametros = new()
         {
-            DateFrom = periodo.Inicio.AddDays(-1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            DateFrom = periodo.VesperaInicio.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
             DateTo = periodo.Fim.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
         };
 
