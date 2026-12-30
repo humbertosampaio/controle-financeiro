@@ -44,7 +44,7 @@ public sealed class GabaritoConciliacaoParaModeloService
             .ToDictionary(saida => saida.Id);
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidasPorId.Values, cancellationToken);
         IReadOnlyList<Despesa> despesasMes = await _despesas.ListarGravadasDoMesAsync(mesReferencia, cancellationToken);
-        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarios.ListarAsync(cancellationToken);
+        BeneficiariosUsuario beneficiarios = await _beneficiarios.ListarAsync(cancellationToken);
         Dictionary<IdBeneficiario, Beneficiario> beneficiariosPorId = beneficiarios.ToDictionary(beneficiario => beneficiario.Id);
 
         IEnumerable<VinculoConfirmadoParaModelo> vinculosTransacaoNoMes = despesasQueUsam

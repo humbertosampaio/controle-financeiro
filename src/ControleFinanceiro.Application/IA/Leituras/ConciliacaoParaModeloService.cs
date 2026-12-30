@@ -87,7 +87,7 @@ public sealed class ConciliacaoParaModeloService
         MesReferencia mesReferencia = mesValido.Value;
 
         DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesReferencia, cancellationToken);
-        IReadOnlyList<Beneficiario> beneficiarios = await _beneficiarios.ListarAsync(cancellationToken);
+        BeneficiariosUsuario beneficiarios = await _beneficiarios.ListarAsync(cancellationToken);
         Dictionary<IdBeneficiario, Beneficiario> beneficiariosPorId = beneficiarios.ToDictionary(beneficiario => beneficiario.Id);
 
         return DespesasPendentesDoMesParaModelo.De(
