@@ -9,4 +9,7 @@ public sealed record class VincularTransacaoRequest
     public Guid IdDespesa { get; init; }
 
     public Guid IdTransacao { get; init; }
+
+    /// <summary>O mês em que a listagem trouxe a despesa: ela é procurada só entre as desse mês.</summary>
+    public MesDespesaDto MesDespesa { get; init; } = new();
 }

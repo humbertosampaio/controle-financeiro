@@ -97,7 +97,7 @@ public sealed class VinculoAutomaticoParaModeloService
                 cartoesUsuario,
                 registro)
             .MapError(ErrosParaModelo.De)
-            .Tap(() => _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao, cancellationToken))
+            .Tap(() => _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao, despesasNovas: [], cancellationToken))
             .Map(() => VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false));
     }
 }

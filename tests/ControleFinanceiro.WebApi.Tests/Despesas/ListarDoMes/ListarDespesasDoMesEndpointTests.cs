@@ -236,7 +236,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacao.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, despesa, transacao.Id);
 
         using HttpResponseMessage resposta = await ListarAsync(idUsuario, mesReferencia.Mes, mesReferencia.Ano);
 
@@ -301,7 +301,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
         MesReferencia mesParcelaFatura = parcelada.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).MesReferencia;
         Transacao transacao = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
-        await _api.VincularComSucessoAsync(idUsuario, parcelada.Id.Value, transacao.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, parcelada, transacao.Id);
 
         using HttpResponseMessage noMes = await ListarAsync(idUsuario, mesParcelaFatura.Mes, mesParcelaFatura.Ano);
         using HttpResponseMessage noMesSeguinte = await ListarAsync(idUsuario, mesParcelaFatura.Posterior().Mes, mesParcelaFatura.Posterior().Ano);
@@ -366,7 +366,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         MesReferencia mesSeguinte = mesParcelaFatura.Posterior();
         Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         Transacao estorno = await _api.ObterTransacaoAsync(idUsuario, FaturaDeTeste.MontarEstornoIntegral(fatura.CompraParcelada));
-        await _api.VincularComSucessoAsync(idUsuario, parcelada.Id.Value, compra.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, parcelada, compra.Id);
 
         using HttpResponseMessage respostaMesParcela = await ListarAsync(idUsuario, mesParcelaFatura.Mes, mesParcelaFatura.Ano);
         using HttpResponseMessage respostaMesSeguinte = await ListarAsync(idUsuario, mesSeguinte.Mes, mesSeguinte.Ano);

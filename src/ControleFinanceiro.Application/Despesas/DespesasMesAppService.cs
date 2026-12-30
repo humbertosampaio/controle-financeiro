@@ -10,7 +10,8 @@ namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
 /// As despesas de um mês, gravadas e projetadas, pelo <see cref="ProjecaoDespesasRecorrentesService"/>. É por aqui que se
-/// consultam as despesas do mês, porque o repositório só conhece as gravadas. Consultar não grava nada.
+/// consultam as despesas do mês, porque o repositório só conhece as gravadas. Consultar não grava nada: a projetada só é
+/// gravada pelo <see cref="AdicionarProjetadaAsync"/>.
 /// </summary>
 public sealed class DespesasMesAppService
 {
@@ -56,5 +57,20 @@ public sealed class DespesasMesAppService
         DespesasMes despesasMes = await ListarAsync(mesReferencia, ct);
 
         return despesasMes.Obter(idDespesa);
+    }
+
+    /// <summary>
+    /// Inclui a despesa projetada entre as gravadas, com o mesmo id, e não faz nada com a que já está gravada. Quem chama a
+    /// vincula antes, porque só o vínculo a grava, e depois confirma a unidade de trabalho.
+    /// </summary>
+    /// <returns>A despesa incluída, ou nenhuma, quando ela já estava gravada.</returns>
+    public async Task<IReadOnlyList<Despesa>> AdicionarProjetadaAsync(DespesaMes despesaMes, CancellationToken ct)
+    {
+        if (despesaMes is not DespesaMesProjetada projetada)
+            return [];
+
+        await _despesaRepository.AdicionarAsync([projetada.Despesa], ct);
+
+        return [projetada.Despesa];
     }
 }

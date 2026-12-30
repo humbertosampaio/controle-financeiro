@@ -52,9 +52,10 @@ public sealed class ConciliacaoEstornosAppService
     /// não muda nada.
     /// </summary>
     /// <param name="transacao">A transação que acabou de ser vinculada, com o vínculo ainda só em memória.</param>
-    public async Task ConciliarAposVinculoAsync(Transacao transacao, CancellationToken ct)
+    /// <param name="despesasNovas">A despesa vinculada, quando o vínculo a criou e o banco ainda não a tem; senão, vazia.</param>
+    public async Task ConciliarAposVinculoAsync(Transacao transacao, IReadOnlyCollection<Despesa> despesasNovas, CancellationToken ct)
     {
         if (transacao is TransacaoCartao)
-            await ConciliarAsync(transacao.IdUsuario, despesasNovas: [], ct);
+            await ConciliarAsync(transacao.IdUsuario, despesasNovas, ct);
     }
 }

@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.Alterar;
@@ -79,6 +80,24 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
         using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idInexistente, requisicao with { IdCategoria = idCategoria });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_PrevistaNaoGravada_Deve_RetornarNaoEncontrado(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarLoteCategoriasRequest categorias,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        MesReferencia mes,
+        AlterarDespesaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        Guid idPrevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+        Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idPrevista, requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

@@ -107,7 +107,7 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         await _api.SincronizarEProcessarAsync(idUsuario);
         DespesaSimples despesa = await _api.GerarSimplesAsync(idUsuario, beneficiarios, recorrente, geracao);
         Transacao transacaoSaida = await _api.ObterTransacaoAsync(idUsuario, saida);
-        await _api.VincularComSucessoAsync(idUsuario, despesa.Id.Value, transacaoSaida.Id.Value);
+        await _api.VincularComSucessoAsync(idUsuario, despesa, transacaoSaida.Id);
 
         await _api.ResponderDuasConexoesAsync(extratoOrigem, extratoDestino);
         await _api.SincronizarEProcessarAsync(idUsuario);

@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
+using FluentValidation;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 
@@ -18,5 +19,9 @@ public sealed class VincularTransacaoValidator : Validator<VincularTransacaoRequ
 
         RuleFor(x => x.IdTransacao)
             .MustBeId(IdTransacao.TryFrom);
+
+        RuleFor(x => x.MesDespesa)
+            .NotNull()
+            .SetValidator(new MesDespesaDtoValidator());
     }
 }

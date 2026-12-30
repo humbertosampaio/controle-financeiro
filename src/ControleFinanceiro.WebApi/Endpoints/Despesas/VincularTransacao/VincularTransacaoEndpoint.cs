@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using CSharpFunctionalExtensions;
@@ -13,10 +14,13 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 
 /// <summary>
-/// Vincula uma saída a uma despesa do usuário: a da conta paga a despesa simples, e a compra do cartão cobra a despesa
-/// adiada, também de outro cartão da mesma fatura, ou uma parcela, sem pagá-la. Na parcelada, a parcela vem do número informado na transação, e não da requisição.
-/// A compra que a fatura já estornou deixa a despesa estornada. A saída numa transferência própria vigente e o
-/// aporte numa empresa do usuário respondem 409.
+/// Vincula uma saída a uma despesa do usuário no mês informado. A prevista, que ainda não está gravada, é gravada com o vínculo e
+/// mantém o id da listagem.
+/// A saída da conta paga a despesa simples, e a compra do cartão cobra a despesa adiada, também de outro cartão da mesma fatura,
+/// ou uma parcela, sem pagá-la. Na parcelada, a parcela vem do número informado na transação, e não da requisição. A compra que
+/// a fatura já estornou deixa a despesa estornada.
+/// A saída numa transferência própria vigente e o aporte numa empresa do usuário respondem 409. A despesa que não está entre as
+/// do mês responde 404, inclusive a prevista cujo lugar foi ocupado por uma compra ligada à recorrente.
 /// </summary>
 public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoRequest, VincularTransacaoResponse>
 {
@@ -25,6 +29,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
     private readonly IEmpresaRepository _empresaRepository;
     private readonly ICartaoRepository _cartaoRepository;
+    private readonly DespesasMesAppService _despesasMesAppService;
     private readonly ConciliacaoEstornosAppService _conciliacaoEstornosAppService;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -34,6 +39,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
         ITransferenciaPropriaRepository transferenciaPropriaRepository,
         IEmpresaRepository empresaRepository,
         ICartaoRepository cartaoRepository,
+        DespesasMesAppService despesasMesAppService,
         ConciliacaoEstornosAppService conciliacaoEstornosAppService,
         IUnitOfWork unitOfWork)
     {
@@ -42,6 +48,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
         _empresaRepository = empresaRepository;
         _cartaoRepository = cartaoRepository;
+        _despesasMesAppService = despesasMesAppService;
         _conciliacaoEstornosAppService = conciliacaoEstornosAppService;
         _unitOfWork = unitOfWork;
     }
@@ -55,14 +62,16 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     public override async Task HandleAsync(VincularTransacaoRequest req, CancellationToken ct)
     {
         IdTransacao idTransacao = IdTransacao.From(req.IdTransacao);
-        Maybe<Despesa> despesa = await _despesaRepository.ObterAsync(IdDespesa.From(req.IdDespesa), ct);
+        MesReferencia mesDespesa = (MesReferencia)(req.MesDespesa.Mes, req.MesDespesa.Ano);
+        Maybe<DespesaMes> despesaMes = await _despesasMesAppService.ObterAsync(IdDespesa.From(req.IdDespesa), mesDespesa, ct);
         Maybe<Transacao> transacao = await _transacaoRepository.ObterAsync(idTransacao, ct);
-        if (despesa.HasNoValue || transacao.HasNoValue)
+        if (despesaMes.HasNoValue || transacao.HasNoValue)
         {
             await Send.NotFoundAsync(ct);
             return;
         }
 
+        Despesa despesa = despesaMes.Value.Despesa;
         Maybe<Despesa> despesaQueUsaATransacao = await _despesaRepository.ObterQueUsaAsync(transacao.Value, ct);
         TransferenciasProprias transferenciasProprias = await _transferenciaPropriaRepository.ListarAsync(ct);
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
@@ -70,7 +79,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
 
         Result<VinculoTransacao, Erro> vinculo = VinculoTransacaoService.Vincular(
             transacao.Value,
-            despesa.Value,
+            despesa,
             despesaQueUsaATransacao,
             transferenciasProprias,
             empresasUsuario,
@@ -82,9 +91,10 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
             return;
         }
 
-        await _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao.Value, ct);
+        IReadOnlyList<Despesa> despesasNovas = await _despesasMesAppService.AdicionarProjetadaAsync(despesaMes.Value, ct);
+        await _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao.Value, despesasNovas, ct);
         await _unitOfWork.CommitAsync(ct);
-        await Send.OkAsync(Ler(despesa.Value, idTransacao), ct);
+        await Send.OkAsync(Ler(despesa, idTransacao), ct);
     }
 
     /// <exception cref="InvalidOperationException">Quando o tipo da despesa não tem resposta mapeada.</exception>
