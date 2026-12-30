@@ -102,12 +102,19 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>, IComparable<Parce
     }
 
     /// <summary>
+    /// Como fica o pagamento da parcela quando a saída paga a fatura, com a data dela e o valor cobrado. Vazio quando a
+    /// parcela não tem cobrança ou não está pendente. A parcela não muda.
+    /// </summary>
+    internal Maybe<Pagamento> ObterPagamentoPelaFatura(IdTransacao idSaida, DateOnly dataPagamento) =>
+        Pagamento.PagarPelaFatura(Cobranca, idSaida, dataPagamento);
+
+    /// <summary>
     /// Paga a parcela pela saída que pagou a fatura, com a data dela e o valor cobrado, quando ela tem cobrança e está
     /// pendente. Devolve se pagou: a parcela que nasceu paga ou ainda não foi cobrada fica como está.
     /// </summary>
     internal bool PagarFatura(IdTransacao idTransacao, DateOnly dataPagamento)
     {
-        Maybe<Pagamento> pago = Pagamento.PagarPelaFatura(Cobranca, idTransacao, dataPagamento);
+        Maybe<Pagamento> pago = ObterPagamentoPelaFatura(idTransacao, dataPagamento);
         if (pago.HasNoValue)
             return false;
 
