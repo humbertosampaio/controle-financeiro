@@ -206,7 +206,7 @@ internal sealed class BancoDeTeste
     }
 
     /// <summary>
-    /// Grava a despesa da compra que a fatura trouxe, já ligada à recorrente pela geração do mês em que a fatura vence.
+    /// Grava a despesa da compra que a fatura trouxe, já ligada à recorrente, como o worker a liga depois da importação.
     /// </summary>
     /// <param name="compra">Uma compra à vista gravada, da mesma importação, com o valor da recorrente.</param>
     public async Task<DespesaAdiada> GravarDespesaLigadaAsync(
@@ -236,9 +236,8 @@ internal sealed class BancoDeTeste
                 refazerVinculoDesfeito: false)
             .Should()
             .Succeed();
-        GeracaoDespesasDoMesService
-            .GerarParaMes(cartao.IdUsuario, [recorrente], cartoes, [despesa], [importacao], importacao.Vencimento.Mes)
-            .Value.Ligadas
+        LigacaoRecorrenteService
+            .LigarCompras(cartao.IdUsuario, [recorrente], cartoes, [despesa], [importacao])
             .Should().Equal(despesa);
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(cartao.IdUsuario);
@@ -262,7 +261,7 @@ internal sealed class BancoDeTeste
         return await dbContext.Despesas.CountAsync();
     }
 
-    /// <summary>Grava a despesa que a recorrente gera no mês, pendente, como a geração do mês faria.</summary>
+    /// <summary>Grava a despesa que a recorrente prevê para o mês, ainda pendente e sem vínculo.</summary>
     public async Task<Despesa> GravarDespesaDoMesAsync(DespesaRecorrente recorrente, MesReferencia mes)
     {
         Despesa despesa = ProjecaoDespesasRecorrentesService.ProjetarComPagamentoImediato(recorrente, mes);
