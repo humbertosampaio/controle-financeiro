@@ -115,7 +115,7 @@ internal sealed class BancoDeTeste
             .Value
             .Single();
         DespesaParcelada parcelada = DespesaParceladaFactory
-            .CriarDaFatura(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, cartao.FaturaCom(importacao.Vencimento, parcela), parceladasDoUsuario: [])
+            .CriarDaFatura(cartao.IdUsuario, beneficiarios, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, cartao.FaturaCom(importacao.Vencimento, parcela), parceladasDoUsuario: [])
             .Single();
         VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(parcelada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(parcelada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 

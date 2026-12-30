@@ -19,7 +19,6 @@ namespace ControleFinanceiro.Domain.Services;
 public static class DespesaParceladaFactory
 {
     /// <param name="beneficiariosDoUsuario">Todos os beneficiários do usuário, e só os dele.</param>
-    /// <param name="categoriasDoUsuario">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="fatura">
     /// A fatura importada, de onde saem os lançamentos do cartão, na ordem dela, e o vencimento em que a parcela informada
     /// vence: os dois vêm da mesma fatura.
@@ -36,7 +35,7 @@ public static class DespesaParceladaFactory
     public static IReadOnlyList<DespesaParcelada> CriarDaFatura(
         IdUsuario idUsuario,
         IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         Cartao cartao,
         FaturaOpenFinance fatura,
         IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario)
@@ -50,13 +49,13 @@ public static class DespesaParceladaFactory
             throw new ArgumentException("A fatura não traz o final do cartão.", nameof(fatura));
 
         beneficiariosDoUsuario.ConferirDono(idUsuario, nameof(beneficiariosDoUsuario));
-        categoriasDoUsuario.ConferirDono(idUsuario, nameof(categoriasDoUsuario));
+        categoriasUsuario.ConferirDono(idUsuario, nameof(categoriasUsuario));
         parceladasDoUsuario.ConferirDono(idUsuario, nameof(parceladasDoUsuario));
 
         return Criar(
             idUsuario,
             beneficiariosDoUsuario,
-            categoriasDoUsuario,
+            categoriasUsuario,
             cartao,
             fatura.Vencimento,
             parceladasDoUsuario,
@@ -70,7 +69,6 @@ public static class DespesaParceladaFactory
     /// existente nas seguintes: cada compra nasce da fatura mais antiga em que aparece, e as parcelas das outras ficam para a
     /// conciliação.
     /// </summary>
-    /// <param name="categorias">Todas as categorias do usuário, e só as dele.</param>
     /// <param name="cartoes">Todos os cartões do usuário, entre eles o de cada importação.</param>
     /// <param name="parceladas">Todas as despesas parceladas do usuário, e só as dele.</param>
     /// <param name="importacoesFatura">As importações de fatura do usuário, entre elas a de cada compra.</param>
@@ -85,7 +83,7 @@ public static class DespesaParceladaFactory
     public static IReadOnlyList<DespesaParcelada> CriarDoBeneficiario(
         IdUsuario idUsuario,
         Beneficiario beneficiario,
-        IReadOnlyCollection<CategoriaDespesa> categorias,
+        CategoriasUsuario categorias,
         CartoesUsuario cartoes,
         IReadOnlyCollection<DespesaParcelada> parceladas,
         IReadOnlyCollection<ImportacaoFatura> importacoesFatura,
@@ -122,7 +120,7 @@ public static class DespesaParceladaFactory
     private static DespesaParcelada[] Criar(
         IdUsuario idUsuario,
         IReadOnlyCollection<Beneficiario> beneficiariosDoUsuario,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         Cartao cartao,
         VencimentoFatura vencimento,
         IReadOnlyCollection<DespesaParcelada> parceladasDoUsuario,
@@ -135,7 +133,7 @@ public static class DespesaParceladaFactory
             .Choose()
             .GroupBy(c => c.Chave, c => c.Linha)
             .SelectMany(compra => ComprasSemDespesaService.Listar(compra, compra.Key, parceladasDoUsuario)
-                .Select(linha => Criar(idUsuario, compra.Key.IdBeneficiario, categoriasDoUsuario, cartao, vencimento, linha)))
+                .Select(linha => Criar(idUsuario, compra.Key.IdBeneficiario, categoriasUsuario, cartao, vencimento, linha)))
             .ToArray();
     }
 
@@ -153,7 +151,7 @@ public static class DespesaParceladaFactory
     private static DespesaParcelada Criar(
         IdUsuario idUsuario,
         IdBeneficiario idBeneficiario,
-        IReadOnlyCollection<CategoriaDespesa> categoriasDoUsuario,
+        CategoriasUsuario categoriasUsuario,
         Cartao cartao,
         VencimentoFatura vencimento,
         CompraParceladaCartao parcelada)
@@ -164,7 +162,7 @@ public static class DespesaParceladaFactory
             idUsuario,
             idBeneficiario,
             compra.Descricao,
-            AliasesResolvidosService.IdCategoriaDo(compra.AliasCategoriaBanco, categoriasDoUsuario),
+            categoriasUsuario.ObterDoAlias(compra.AliasCategoriaBanco).GetValueOrDefault()?.Id,
             compra.Data,
             compra.ValorAbsoluto,
             cartao.Id,

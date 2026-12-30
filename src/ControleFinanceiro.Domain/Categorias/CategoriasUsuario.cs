@@ -64,6 +64,18 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
         _categorias.TryFirst(c => c.Id == idCategoria);
 
     /// <summary>
+    /// A categoria que tem o <paramref name="alias"/>, a categoria do banco de um lançamento; vazio quando o banco não a dá
+    /// ou quando nenhuma categoria tem o alias.
+    /// </summary>
+    public Maybe<CategoriaDespesa> ObterDoAlias(Alias? alias)
+    {
+        if (alias is null)
+            return Maybe<CategoriaDespesa>.None;
+
+        return _categorias.TryFirst(c => c.PossuiAlias(alias));
+    }
+
+    /// <summary>
     /// As categorias do banco de um extrato ou de uma fatura que ainda não são alias de nenhuma categoria: o que o usuário
     /// precisa resolver antes de importar. Vale para todo lançamento, inclusive a entrada e o estorno, que abate o gasto da
     /// categoria no balanço.
@@ -79,7 +91,7 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
             .Select(l => l.AliasCategoriaBanco)
             .OfType<Alias>()
             .Distinct()
-            .Where(alias => !_categorias.Exists(c => c.PossuiAlias(alias)))
+            .Where(alias => ObterDoAlias(alias).HasNoValue)
             .ToList();
     }
 
@@ -175,7 +187,7 @@ public sealed class CategoriasUsuario : IReadOnlyCollection<CategoriaDespesa>
 
         foreach ((CategoriaDespesa destino, Alias alias) in atribuicoes)
         {
-            CategoriaDespesa? categoriaAlias = categoriasPorAlias.GetValueOrDefault(alias) ?? _categorias.Find(c => c.PossuiAlias(alias));
+            CategoriaDespesa? categoriaAlias = categoriasPorAlias.GetValueOrDefault(alias) ?? ObterDoAlias(alias).GetValueOrDefault();
             if (categoriaAlias is not null && categoriaAlias != destino)
                 return categoriaAlias;
 

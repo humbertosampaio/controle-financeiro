@@ -366,6 +366,41 @@ public sealed class CategoriasUsuarioTests
     }
 
     [Theory, DomainAutoData]
+    public void ObterDoAlias_Quando_CategoriaTemOAlias_Deve_DevolverACategoria(
+        [Frozen] IdUsuario idUsuario,
+        CategoriaDespesa categoria,
+        Fixture fixture)
+    {
+        fixture.Inject((Alias)"Supermercado São João");
+        CategoriaDespesa categoriaComAlias = fixture.Create<CategoriaDespesa>();
+        CategoriasUsuario sut = new(idUsuario, [categoria, categoriaComAlias]);
+
+        Maybe<CategoriaDespesa> result = sut.ObterDoAlias((Alias)"SUPERMERCADO  sao joao");
+
+        result.Should().HaveValue(categoriaComAlias);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDoAlias_Quando_NenhumaCategoriaTemOAlias_Deve_DevolverVazio(CategoriaDespesa categoria, Alias aliasSemCategoria)
+    {
+        CategoriasUsuario sut = categoria.MontarCategoriasUsuario();
+
+        Maybe<CategoriaDespesa> result = sut.ObterDoAlias(aliasSemCategoria);
+
+        result.Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDoAlias_Quando_AliasNulo_Deve_DevolverVazio(CategoriaDespesa categoria)
+    {
+        CategoriasUsuario sut = categoria.MontarCategoriasUsuario();
+
+        Maybe<CategoriaDespesa> result = sut.ObterDoAlias(alias: null);
+
+        result.Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
     public void ListarAliasesPendentes_Quando_SemCategorias_Deve_DevolverTodosOsTextos(
         IdUsuario idUsuario,
         LancamentoConta primeiro,

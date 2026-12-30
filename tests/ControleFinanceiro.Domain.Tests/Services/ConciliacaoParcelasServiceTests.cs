@@ -1,6 +1,7 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
@@ -486,7 +487,7 @@ public sealed class ConciliacaoParcelasServiceTests
             return DespesaParceladaFactory.CriarDaFatura(
                 _cartao.IdUsuario,
                 _beneficiarios,
-                categoriasDoUsuario: [],
+                new CategoriasUsuario(_cartao.IdUsuario, categorias: []),
                 _cartao,
                 _cartao.FaturaCom(vencimento, lancamentos),
                 parceladasDoUsuario: []);

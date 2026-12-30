@@ -1,6 +1,7 @@
 using AutoFixture.Kernel;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -40,7 +41,7 @@ public sealed class DespesaParceladaGenerator : ISpecimenBuilder
             .Value;
 
         return DespesaParceladaFactory
-            .CriarDaFatura(cartao.IdUsuario, beneficiarios, categoriasDoUsuario: [], cartao, cartao.FaturaCom(vencimento, compra), parceladasDoUsuario: [])
+            .CriarDaFatura(cartao.IdUsuario, beneficiarios, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, cartao.FaturaCom(vencimento, compra), parceladasDoUsuario: [])
             .Single();
     }
 }
