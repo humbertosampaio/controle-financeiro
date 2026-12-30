@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -101,6 +102,7 @@ internal sealed class VinculoDeTeste
                 _servidor.Usuario,
                 [(TransacaoConta)saida, (TransacaoConta)entrada],
                 despesasPagas: [],
+                new PagamentosFaturas(saida.IdUsuario, pagamentos: []),
                 transferencias,
                 new EmpresasUsuario(saida.IdUsuario, empresas: [])))
             .Single();

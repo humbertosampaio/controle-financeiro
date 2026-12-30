@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -18,6 +19,7 @@ public static class CandidatosTransferenciaPropriaService
 {
     /// <param name="transacoesConta">As transações de todas as contas do usuário: sem uma delas, o empate não aparece.</param>
     /// <param name="despesasPagas">As despesas que alguma das saídas já pagou, inteiras ou por uma das parcelas.</param>
+    /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
     /// <param name="transferencias">Todas as transferências do usuário, vigentes e desfeitas.</param>
     /// <param name="empresasUsuario">Todas as empresas do usuário.</param>
     /// <exception cref="ArgumentException">Quando um item das listas é de outro usuário: é bug de quem chama.</exception>
@@ -25,16 +27,18 @@ public static class CandidatosTransferenciaPropriaService
         Usuario usuario,
         IReadOnlyCollection<TransacaoConta> transacoesConta,
         IReadOnlyCollection<Despesa> despesasPagas,
+        PagamentosFaturas pagamentosFaturas,
         TransferenciasProprias transferencias,
         EmpresasUsuario empresasUsuario)
     {
         transacoesConta.ConferirDono(usuario.Id, nameof(transacoesConta));
         despesasPagas.ConferirDono(usuario.Id, nameof(despesasPagas));
+        pagamentosFaturas.ConferirDono(usuario.Id, nameof(pagamentosFaturas));
         transferencias.ConferirDono(usuario.Id, nameof(transferencias));
         empresasUsuario.ConferirDono(usuario.Id, nameof(empresasUsuario));
 
         TransacaoConta[] transacoesLivres = transacoesConta
-            .Where(transacao => !UsoTransacaoService.EstaEmUso(transacao, despesasPagas, transferencias))
+            .Where(transacao => !UsoTransacaoService.EstaEmUso(transacao, despesasPagas, pagamentosFaturas, transferencias))
             .Where(transacao => ReconhecimentoEmpresaService.Reconhecer(transacao, empresasUsuario).HasNoValue)
             .ToArray();
 

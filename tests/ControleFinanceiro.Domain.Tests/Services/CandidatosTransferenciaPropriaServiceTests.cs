@@ -2,7 +2,9 @@ using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
@@ -179,6 +181,20 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
     }
 
     [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_SaidaPagouFaturaSemDespesaPaga_Deve_FicarSemCandidato(
+        CenarioTransferencia cenario,
+        Cartao cartao,
+        MesReferencia mesVencimento,
+        LancamentoConta linha)
+    {
+        LancamentoConta linhaComNome = cenario.Nomear(linha);
+        TransacaoConta saida = cenario.Enviar(linhaComNome);
+        cenario.Receber(linhaComNome);
+
+        cenario.Apontar(cartao.MontarPagamentosFaturas(mesVencimento, saida.Id, saida.Data)).Should().BeEmpty();
+    }
+
+    [Theory, TransferenciaAutoData]
     public void Apontar_Quando_SaidaEmTransferenciaVigente_Deve_FicarSemCandidato(CenarioTransferencia cenario, LancamentoConta linha)
     {
         cenario.Transferir(linha);
@@ -291,6 +307,7 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
             usuario,
             [transacaoOutroUsuario],
             despesasPagas: [],
+            new PagamentosFaturas(usuario.Id, pagamentos: []),
             new TransferenciasProprias(usuario.Id, transferencias: []),
             new EmpresasUsuario(usuario.Id, empresas: []));
 
@@ -304,10 +321,25 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
             usuario,
             transacoesConta: [],
             [despesaOutroUsuario],
+            new PagamentosFaturas(usuario.Id, pagamentos: []),
             new TransferenciasProprias(usuario.Id, transferencias: []),
             new EmpresasUsuario(usuario.Id, empresas: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasPagas");
+    }
+
+    [Theory, DomainAutoData]
+    public void Apontar_Quando_PagamentosFaturasDeOutroUsuario_Deve_LancarExcecao(Usuario usuario, IdUsuario idOutroUsuario)
+    {
+        Action act = () => CandidatosTransferenciaPropriaService.Apontar(
+            usuario,
+            transacoesConta: [],
+            despesasPagas: [],
+            new PagamentosFaturas(idOutroUsuario, pagamentos: []),
+            new TransferenciasProprias(usuario.Id, transferencias: []),
+            new EmpresasUsuario(usuario.Id, empresas: []));
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("pagamentosFaturas");
     }
 
     [Theory, DomainAutoData]
@@ -317,6 +349,7 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
             usuario,
             transacoesConta: [],
             despesasPagas: [],
+            new PagamentosFaturas(usuario.Id, pagamentos: []),
             new TransferenciasProprias(idOutroUsuario, transferencias: []),
             new EmpresasUsuario(usuario.Id, empresas: []));
 
@@ -330,6 +363,7 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
             usuario,
             transacoesConta: [],
             despesasPagas: [],
+            new PagamentosFaturas(usuario.Id, pagamentos: []),
             new TransferenciasProprias(usuario.Id, transferencias: []),
             new EmpresasUsuario(idOutroUsuario, empresas: []));
 

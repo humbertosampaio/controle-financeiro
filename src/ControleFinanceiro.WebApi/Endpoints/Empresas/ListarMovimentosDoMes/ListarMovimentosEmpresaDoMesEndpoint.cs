@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -18,17 +19,20 @@ public sealed class ListarMovimentosEmpresaDoMesEndpoint
     private readonly IEmpresaRepository _empresaRepository;
     private readonly ITransacaoContaRepository _transacaoContaRepository;
     private readonly IDespesaRepository _despesaRepository;
+    private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
 
     public ListarMovimentosEmpresaDoMesEndpoint(
         IEmpresaRepository empresaRepository,
         ITransacaoContaRepository transacaoContaRepository,
         IDespesaRepository despesaRepository,
+        IPagamentoFaturaRepository pagamentoFaturaRepository,
         ITransferenciaPropriaRepository transferenciaPropriaRepository)
     {
         _empresaRepository = empresaRepository;
         _transacaoContaRepository = transacaoContaRepository;
         _despesaRepository = despesaRepository;
+        _pagamentoFaturaRepository = pagamentoFaturaRepository;
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
     }
 
@@ -44,12 +48,13 @@ public sealed class ListarMovimentosEmpresaDoMesEndpoint
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
         IReadOnlyList<TransacaoConta> transacoesConta = await _transacaoContaRepository.ListarDoMesAsync(mesReferencia, ct);
         IReadOnlyList<Despesa> despesasPagas = await _despesaRepository.ListarQueUsamAsync(transacoesConta, ct);
+        PagamentosFaturas pagamentosFaturas = await _pagamentoFaturaRepository.ListarAsync(ct);
         TransferenciasProprias transferencias = await _transferenciaPropriaRepository.ListarAsync(ct);
 
         Dictionary<IdTransacao, TransacaoConta> transacoesPorId = transacoesConta.ToDictionary(t => t.Id);
 
         ListarMovimentosEmpresaDoMesResponse.Movimento[] movimentosResponse = MovimentosEmpresaService
-            .Listar(empresasUsuario, transacoesConta, despesasPagas, transferencias)
+            .Listar(empresasUsuario, transacoesConta, despesasPagas, pagamentosFaturas, transferencias)
             .Select(m => (Empresa: empresasUsuario[m.IdEmpresa], m.Tipo, Transacao: transacoesPorId[m.IdTransacao]))
             .OrderBy(m => m.Transacao.Data)
             .ThenBy(m => m.Transacao.Id)

@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -61,16 +62,34 @@ public sealed class CenarioTransferencia
     }
 
     public IReadOnlyList<CandidatoTransferenciaPropria> Apontar(params Despesa[] despesasPagas) =>
-        Apontar(despesasPagas, new EmpresasUsuario(_usuario.Id, empresas: []));
+        Apontar(despesasPagas, CriarSemPagamentos(), CriarSemEmpresas());
+
+    public IReadOnlyList<CandidatoTransferenciaPropria> Apontar(PagamentosFaturas pagamentosFaturas) =>
+        Apontar(despesasPagas: [], pagamentosFaturas, CriarSemEmpresas());
 
     public IReadOnlyList<CandidatoTransferenciaPropria> Apontar(EmpresasUsuario empresasUsuario) =>
-        Apontar(despesasPagas: [], empresasUsuario);
+        Apontar(despesasPagas: [], CriarSemPagamentos(), empresasUsuario);
 
     /// <summary>A transação já importada com o id, como uma ponta da transferência.</summary>
     public TransacaoConta ObterTransacao(IdTransacao idTransacao) => _importadas.Single(t => t.Id == idTransacao);
 
-    private IReadOnlyList<CandidatoTransferenciaPropria> Apontar(Despesa[] despesasPagas, EmpresasUsuario empresasUsuario) =>
-        CandidatosTransferenciaPropriaService.Apontar(_usuario, _importadas, despesasPagas, Transferencias, empresasUsuario);
+    private IReadOnlyList<CandidatoTransferenciaPropria> Apontar(
+        Despesa[] despesasPagas,
+        PagamentosFaturas pagamentosFaturas,
+        EmpresasUsuario empresasUsuario)
+    {
+        return CandidatosTransferenciaPropriaService.Apontar(
+            _usuario,
+            _importadas,
+            despesasPagas,
+            pagamentosFaturas,
+            Transferencias,
+            empresasUsuario);
+    }
+
+    private PagamentosFaturas CriarSemPagamentos() => new(_usuario.Id, pagamentos: []);
+
+    private EmpresasUsuario CriarSemEmpresas() => new(_usuario.Id, empresas: []);
 
     private static LancamentoConta MontarSaida(LancamentoConta linha) => linha.SemCategoria().ComoSaida();
 

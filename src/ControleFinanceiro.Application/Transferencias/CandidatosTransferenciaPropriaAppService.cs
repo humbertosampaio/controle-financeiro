@@ -1,6 +1,7 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -20,6 +21,7 @@ public sealed class CandidatosTransferenciaPropriaAppService
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly ITransacaoContaRepository _transacaoContaRepository;
     private readonly IDespesaRepository _despesaRepository;
+    private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
     private readonly IEmpresaRepository _empresaRepository;
 
@@ -28,6 +30,7 @@ public sealed class CandidatosTransferenciaPropriaAppService
         IUsuarioRepository usuarioRepository,
         ITransacaoContaRepository transacaoContaRepository,
         IDespesaRepository despesaRepository,
+        IPagamentoFaturaRepository pagamentoFaturaRepository,
         ITransferenciaPropriaRepository transferenciaPropriaRepository,
         IEmpresaRepository empresaRepository)
     {
@@ -35,6 +38,7 @@ public sealed class CandidatosTransferenciaPropriaAppService
         _usuarioRepository = usuarioRepository;
         _transacaoContaRepository = transacaoContaRepository;
         _despesaRepository = despesaRepository;
+        _pagamentoFaturaRepository = pagamentoFaturaRepository;
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
         _empresaRepository = empresaRepository;
     }
@@ -49,6 +53,7 @@ public sealed class CandidatosTransferenciaPropriaAppService
         IReadOnlyList<TransacaoConta> transacoesConta = await _transacaoContaRepository.ListarAsync(ct);
         IdTransacao[] idsSaidas = transacoesConta.Where(t => t.EhSaida).Select(t => t.Id).ToArray();
         IReadOnlyList<Despesa> despesasPagas = await _despesaRepository.ListarPagasPorAsync(idsSaidas, ct);
+        PagamentosFaturas pagamentosFaturas = await _pagamentoFaturaRepository.ListarAsync(ct);
         TransferenciasProprias transferencias = await _transferenciaPropriaRepository.ListarAsync(ct);
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 
@@ -59,6 +64,7 @@ public sealed class CandidatosTransferenciaPropriaAppService
                 usuario.GetValueOrThrow(new InvalidOperationException("O usuário atual não existe.")),
                 transacoesConta,
                 despesasPagas,
+                pagamentosFaturas,
                 transferencias,
                 empresasUsuario)
             .Select(candidato => new CandidatoTransferenciaPropriaDto(
