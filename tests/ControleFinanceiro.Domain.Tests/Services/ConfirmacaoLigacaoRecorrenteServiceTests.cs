@@ -298,6 +298,118 @@ public sealed class ConfirmacaoLigacaoRecorrenteServiceTests
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
     }
 
+    [Theory, CreditoAutoData]
+    public void ListarComprasCandidatas_Quando_ComprasEmDoisMeses_Deve_OrdenarPorMesEData(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
+        DespesaAdiada compraMesSeguinte = cenario.ComprarNaFaturaSeguinte(100m);
+        DespesaAdiada compraForaMargem = cenario.Comprar(200m);
+        DespesaAdiada compraAnterior = cenario.ComprarAntes(dias: 1, valor: 100m);
+
+        cenario.ListarComprasCandidatas(recorrente, compraMesSeguinte, compraForaMargem, compraAnterior)
+            .Should().Equal(compraAnterior, compraForaMargem, compraMesSeguinte);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ListarComprasCandidatas_Quando_CompraAnteriorAoInicio_Deve_TrazerApenasDesdeOMesDoInicio(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaAdiada compraAnteriorInicio = cenario.Comprar(100m);
+        DespesaAdiada compraMesInicio = cenario.ComprarNaFaturaSeguinte(100m);
+        DespesaRecorrente recorrente = cenario.CriarRecorrente(
+            valor: 100m,
+            margem: 20m,
+            (MesInicioRecorrente)compraMesInicio.MesReferencia);
+
+        cenario.ListarComprasCandidatas(recorrente, compraAnteriorInicio, compraMesInicio).Should().Equal(compraMesInicio);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ListarComprasCandidatas_Quando_MesJaTemCompraLigada_Deve_OmitirOMes(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
+        DespesaAdiada compraLigada = cenario.Comprar(100m);
+        DespesaAdiada outraCompra = cenario.Comprar(110m);
+        DespesaAdiada compraMesSeguinte = cenario.ComprarNaFaturaSeguinte(100m);
+        cenario.Confirmar(compraLigada, recorrente).Should().Succeed();
+
+        cenario.ListarComprasCandidatas(recorrente, compraLigada, outraCompra, compraMesSeguinte).Should().Equal(compraMesSeguinte);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ListarComprasCandidatas_Quando_PrevistaGravadaSemCobrancaNoMes_Deve_OmitirOMes(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
+        DespesaAdiada prevista = cenario.Prever(100m).PrevistaPor(recorrente.Id);
+        DespesaAdiada compra = cenario.Comprar(100m);
+        DespesaAdiada compraMesSeguinte = cenario.ComprarNaFaturaSeguinte(100m);
+
+        cenario.ListarComprasCandidatas(recorrente, prevista, compra, compraMesSeguinte).Should().Equal(compraMesSeguinte);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ListarComprasCandidatas_Quando_LigacaoDesfeita_Deve_OmitirACompra(CenarioLigacaoRecorrente cenario)
+    {
+        DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
+        DespesaAdiada compraDesfeita = cenario.ComprarELigar(100m);
+        compraDesfeita.DesfazerLigacaoRecorrente().Should().Succeed();
+        DespesaAdiada compra = cenario.Comprar(100m);
+
+        cenario.ListarComprasCandidatas(recorrente, compraDesfeita, compra).Should().Equal(compra);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ListarComprasCandidatas_Quando_CompraNaoPodeSerLigada_Deve_OmitirACompra(
+        CenarioLigacaoRecorrente cenario,
+        Cartao cartao,
+        IdBeneficiario idOutroBeneficiario)
+    {
+        DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
+        DespesaAdiada compraEstornada = cenario.ComprarEEstornar(100m);
+        DespesaAdiada compra = cenario.Comprar(100m);
+
+        cenario
+            .ListarComprasCandidatas(
+                recorrente,
+                cenario.Prever(100m),
+                compraEstornada,
+                cenario.Comprar(valor: 100m, idOutroBeneficiario),
+                cenario.ComprarNoCartao(cartao.EmOutroBanco(), valor: 100m),
+                cenario.ComprarELigar(100m),
+                compra)
+            .Should().Equal(compra);
+    }
+
+    [Theory, CreditoAutoData]
+    public void ListarComprasCandidatas_Quando_RecorrenteSemCartao_Deve_DevolverVazio(CenarioLigacaoRecorrente cenario, Fixture fixture)
+    {
+        fixture.Inject(FormaPagamento.Pix);
+        DespesaRecorrente recorrenteSemCartao = fixture.Create<DespesaRecorrente>();
+
+        cenario.ListarComprasCandidatas(recorrenteSemCartao, cenario.Comprar(100m)).Should().BeEmpty();
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarComprasCandidatas_Quando_CartoesDeOutroUsuario_Deve_LancarExcecao(DespesaRecorrente recorrente, Cartao cartaoOutroUsuario)
+    {
+        Action act = () => ConfirmacaoLigacaoRecorrenteService.ListarComprasCandidatas(
+            recorrente, cartaoOutroUsuario.MontarCartoesUsuario(), adiadas: []);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("cartoesUsuario");
+    }
+
+    [Theory, DomainAutoData]
+    public void ListarComprasCandidatas_Quando_DespesaDeOutroUsuarioNaLista_Deve_LancarExcecao(DespesaAdiada despesaOutroUsuario, Fixture fixture)
+    {
+        fixture.Freeze<IdUsuario>();
+        DespesaRecorrente recorrente = fixture.Create<DespesaRecorrente>();
+        Cartao cartao = fixture.Create<Cartao>();
+
+        Action act = () => ConfirmacaoLigacaoRecorrenteService.ListarComprasCandidatas(
+            recorrente, cartao.MontarCartoesUsuario(), [despesaOutroUsuario]);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("adiadas");
+    }
+
     private static void DeveLigar(UnitResult<Erro> result, DespesaAdiada compra, DespesaRecorrente recorrente)
     {
         result.Should().Succeed();

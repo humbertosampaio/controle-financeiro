@@ -118,7 +118,8 @@ public static class LigacaoRecorrenteService
     /// As compras candidatas do beneficiário da recorrente na fatura do cartão dela. Lê a recorrente, os cartões e as despesas, por
     /// isso mora aqui.
     /// </summary>
-    private static IEnumerable<DespesaAdiada> ListarCandidatas(
+    /// <exception cref="ArgumentException">Quando a recorrente não é no crédito ou o cartão dela não está na lista.</exception>
+    internal static IEnumerable<DespesaAdiada> ListarCandidatas(
         DespesaRecorrente recorrente,
         CartoesUsuario cartoesUsuario,
         IEnumerable<DespesaAdiada> adiadasDoMes,

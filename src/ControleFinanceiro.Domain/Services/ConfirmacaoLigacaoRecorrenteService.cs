@@ -6,8 +6,8 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Liga a uma recorrente a compra que o usuário confirmou ser dela, a que o <see cref="LigacaoRecorrenteService"/> deixou em
-/// dúvida. A margem de valor e as outras compras do mês não contam: elas só servem para ligar sem perguntar.
+/// Lista as compras que o <see cref="LigacaoRecorrenteService"/> deixou em dúvida para uma recorrente e liga a ela a que o
+/// usuário confirmou. A margem de valor e as outras compras do mês não contam: elas só servem para ligar sem perguntar.
 /// </summary>
 public static class ConfirmacaoLigacaoRecorrenteService
 {
@@ -47,5 +47,35 @@ public static class ConfirmacaoLigacaoRecorrenteService
 
         compra.ConfirmarLigacaoRecorrente(recorrente.Id, recorrente.IdCategoria);
         return UnitResult.Success<Erro>();
+    }
+
+    /// <summary>
+    /// As compras que podem ser da recorrente, mesmo fora da margem de valor dela, em cada mês em que ela já é vigente e ainda não
+    /// tem despesa gravada, por mês e data. A que teve a ligação desfeita fica de fora, e a recorrente sem cartão não tem nenhuma.
+    /// </summary>
+    /// <param name="cartoesUsuario">Todos os cartões do usuário, entre eles o da recorrente no crédito.</param>
+    /// <param name="adiadas">Todas as despesas adiadas do usuário: sem as da recorrente, o mês que já tem despesa apareceria.</param>
+    /// <exception cref="ArgumentException">
+    /// Quando os cartões ou uma das despesas são de outro usuário ou o cartão da recorrente não está entre os do usuário: é bug
+    /// de quem chama.
+    /// </exception>
+    public static IReadOnlyList<DespesaAdiada> ListarComprasCandidatas(
+        DespesaRecorrente recorrente,
+        CartoesUsuario cartoesUsuario,
+        IReadOnlyCollection<DespesaAdiada> adiadas)
+    {
+        cartoesUsuario.ConferirDono(recorrente.IdUsuario, nameof(cartoesUsuario));
+        adiadas.ConferirDono(recorrente.IdUsuario, nameof(adiadas));
+
+        if (recorrente.IdCartao is null)
+            return [];
+
+        return adiadas
+            .GroupBy(despesa => despesa.MesReferencia)
+            .Where(adiadasMes => ProjecaoDespesasRecorrentesService.ListarVigentesSemDespesa([recorrente], adiadasMes, adiadasMes.Key).Any())
+            .SelectMany(adiadasMes => LigacaoRecorrenteService.ListarCandidatas(recorrente, cartoesUsuario, adiadasMes, adiadasMes.Key))
+            .OrderBy(compra => compra.MesReferencia)
+            .ThenBy(compra => compra.DataOcorrencia)
+            .ToArray();
     }
 }
