@@ -11,7 +11,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// Os textos de beneficiário das saídas já gravadas que ainda não são alias de nenhum beneficiário do usuário e esperam que
 /// ele os resolva.
 /// </summary>
-public static class AliasesBeneficiarioPendentesService
+public static class PendenciasBeneficiarioService
 {
     /// <summary>
     /// A fila dos textos sem alias nas transações já gravadas, das duas origens: um item por texto, com quantas saídas o
@@ -26,7 +26,7 @@ public static class AliasesBeneficiarioPendentesService
     /// <exception cref="ArgumentException">
     /// Quando uma transação, os beneficiários, as transferências ou as empresas são de outro usuário.
     /// </exception>
-    public static IReadOnlyList<PendenciaBeneficiario> ListarPendencias(
+    public static IReadOnlyList<PendenciaBeneficiario> Listar(
         IdUsuario idUsuario,
         BeneficiariosUsuario beneficiariosUsuario,
         IEnumerable<Transacao> transacoes,
