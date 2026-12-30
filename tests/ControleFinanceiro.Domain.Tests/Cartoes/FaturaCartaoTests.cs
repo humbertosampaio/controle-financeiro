@@ -27,7 +27,7 @@ public sealed class FaturaCartaoTests
     {
         Action act = () => FaturaCartao.DoCartao(cartao.Id, cartoesUsuario: new CartoesUsuario(cartao.IdUsuario, cartoes: []), mesVencimento);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("idCartao");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("id");
     }
 
     [Theory, DomainAutoData]

@@ -91,6 +91,7 @@ public sealed class CartoesUsuarioTests
         cartao.Papel.Should().Be(papel);
         cartao.OrigemPapel.Should().Be(OrigemPapelCartao.Usuario);
         sut.Should().Equal(cartao);
+        sut.Criados.Should().Equal(cartao);
     }
 
     [Theory, DomainAutoData]
@@ -366,8 +367,8 @@ public sealed class CartoesUsuarioTests
         Action act = () => _ = sut[idOutroCartao];
 
         act.Should().ThrowExactly<ArgumentException>()
-            .WithParameterName("idCartao")
-            .WithMessage("O cartão não está na coleção.*");
+            .WithParameterName("id")
+            .WithMessage("O agregado não está na coleção.*");
     }
 
     [Theory, DomainAutoData]

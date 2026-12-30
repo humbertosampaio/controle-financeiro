@@ -2,8 +2,6 @@ using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
-using System.Collections;
-using AtribuicaoAlias = (ControleFinanceiro.Domain.Beneficiarios.Beneficiario Destino, ControleFinanceiro.Domain.Shared.ValueObjects.Alias Alias);
 
 namespace ControleFinanceiro.Domain.Beneficiarios;
 
@@ -14,20 +12,8 @@ namespace ControleFinanceiro.Domain.Beneficiarios;
 /// O nome pode repetir, porque a busca casa só com os aliases. Duas pessoas podem ter o mesmo nome no mundo real, e cabe
 /// ao usuário, se quiser, dar a elas nomes diferentes no sistema.
 /// </remarks>
-public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
+public sealed class BeneficiariosUsuario : ColecaoUsuario<Beneficiario, IdBeneficiario>
 {
-    private readonly List<Beneficiario> _beneficiarios;
-
-    /// <summary>O dono de todos os beneficiários.</summary>
-    public IdUsuario IdUsuario { get; }
-
-    public int Count => _beneficiarios.Count;
-
-    /// <summary>O beneficiário com o id de um agregado já gravado. Para o id que pode não ser do usuário, há o <see cref="Obter"/>.</summary>
-    /// <exception cref="ArgumentException">Quando o beneficiário não está na coleção: é bug de quem chama.</exception>
-    public Beneficiario this[IdBeneficiario idBeneficiario] =>
-        Obter(idBeneficiario).GetValueOrThrow(new ArgumentException("O beneficiário não está na coleção.", nameof(idBeneficiario)));
-
     /// <summary>Confere que os beneficiários são do usuário e que nenhum alias está em dois.</summary>
     /// <param name="beneficiarios">Todos os beneficiários do usuário, como o repositório os lista.</param>
     /// <exception cref="ArgumentException">
@@ -36,36 +22,11 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
     /// o passar de um beneficiário a outro entre as leituras. É um risco aceito: ela falha, e a próxima o lê num lugar só.
     /// </exception>
     public BeneficiariosUsuario(IdUsuario idUsuario, IEnumerable<Beneficiario> beneficiarios)
+        : base(idUsuario, beneficiarios, nameof(beneficiarios))
     {
-        List<Beneficiario> beneficiariosUsuario = beneficiarios.ToList();
-        beneficiariosUsuario.ConferirDono(idUsuario, nameof(beneficiarios));
-
-        bool existeAliasRepetido = beneficiariosUsuario
-            .SelectMany(b => b.Aliases.Select(a => a.Alias).Distinct())
-            .CountBy(alias => alias)
-            .Any(quantidadeAlias => quantidadeAlias.Value > 1);
-
-        if (existeAliasRepetido)
+        if (AliasesUnicos.ExisteAliasRepetido(Itens.Select(b => b.Aliases.Select(a => a.Alias))))
             throw new ArgumentException("Um alias está em mais de um beneficiário.", nameof(beneficiarios));
-
-        IdUsuario = idUsuario;
-        _beneficiarios = beneficiariosUsuario;
     }
-
-    /// <summary>
-    /// Confere que a coleção é do usuário. A coleção de outro usuário é bug de quem chama, e não falha prevista.
-    /// </summary>
-    /// <param name="nomeParametro">O nome do parâmetro que recebeu a coleção, para a exceção apontá-lo.</param>
-    /// <exception cref="ArgumentException">Quando a coleção é de outro usuário.</exception>
-    public void ConferirDono(IdUsuario idUsuario, string nomeParametro)
-    {
-        if (IdUsuario != idUsuario)
-            throw new ArgumentException("Os beneficiários são de outro usuário.", nomeParametro);
-    }
-
-    /// <summary>O beneficiário com o id; vazio quando ele não é do usuário.</summary>
-    public Maybe<Beneficiario> Obter(IdBeneficiario idBeneficiario) =>
-        _beneficiarios.TryFirst(b => b.Id == idBeneficiario);
 
     /// <summary>
     /// O beneficiário que tem o <paramref name="alias"/>, o texto de beneficiário de um lançamento ou de uma transação; vazio
@@ -76,7 +37,7 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
         if (alias is null)
             return Maybe<Beneficiario>.None;
 
-        return _beneficiarios.TryFirst(b => b.PossuiAlias(alias));
+        return Itens.TryFirst(b => b.PossuiAlias(alias));
     }
 
     /// <summary>Verdadeiro quando o alias é de um dos beneficiários.</summary>
@@ -110,7 +71,7 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
     public Result<IReadOnlyList<Beneficiario>, Erro> Resolver(IEnumerable<IItemLoteBeneficiarios> itens)
     {
         List<Beneficiario> novos = [];
-        List<AtribuicaoAlias> atribuicoes = [];
+        List<AtribuicaoAlias<Beneficiario>> atribuicoes = [];
 
         foreach (IItemLoteBeneficiarios item in itens)
         {
@@ -120,14 +81,12 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
                     Beneficiario beneficiarioCriado = Beneficiario.Criar(IdUsuario, novo.Nome);
                     novos.Add(beneficiarioCriado);
                     if (novo.Alias is not null)
-                        atribuicoes.Add((beneficiarioCriado, novo.Alias));
+                        atribuicoes.Add(new(beneficiarioCriado, novo.Alias));
                     break;
 
                 case AliasBeneficiarioExistente existente:
-                    if (!_beneficiarios.Contains(existente.Beneficiario))
-                        throw new ArgumentException("O beneficiário não está entre os beneficiários do usuário.", nameof(itens));
-
-                    atribuicoes.Add((existente.Beneficiario, existente.Alias));
+                    ConferirPresenca(existente.Beneficiario, nameof(itens));
+                    atribuicoes.Add(new(existente.Beneficiario, existente.Alias));
                     break;
 
                 default:
@@ -135,37 +94,14 @@ public sealed class BeneficiariosUsuario : IReadOnlyCollection<Beneficiario>
             }
         }
 
-        if (ObterOutroBeneficiarioDoAlias(atribuicoes).TryGetValue(out Beneficiario? outroBeneficiario))
+        if (AliasesUnicos.ObterOutroAgregadoDoAlias(atribuicoes, ObterDoAlias).TryGetValue(out Beneficiario? outroBeneficiario))
             return new ErroAliasBeneficiarioJaAtribuido(outroBeneficiario.Id);
 
         foreach ((Beneficiario destino, Alias alias) in atribuicoes)
             destino.AdicionarAlias(alias);
 
-        _beneficiarios.AddRange(novos);
+        novos.ForEach(Adicionar);
+
         return novos;
-    }
-
-    public IEnumerator<Beneficiario> GetEnumerator() => _beneficiarios.GetEnumerator();
-
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
-    /// <summary>
-    /// O beneficiário que já tem o alias de uma atribuição, ou que o recebe numa atribuição anterior do lote, quando não é
-    /// o destino dela; vazio quando nenhum alias está em disputa.
-    /// </summary>
-    private Maybe<Beneficiario> ObterOutroBeneficiarioDoAlias(List<AtribuicaoAlias> atribuicoes)
-    {
-        Dictionary<Alias, Beneficiario> beneficiariosPorAlias = [];
-
-        foreach ((Beneficiario destino, Alias alias) in atribuicoes)
-        {
-            Beneficiario? beneficiarioAlias = beneficiariosPorAlias.GetValueOrDefault(alias) ?? ObterDoAlias(alias).GetValueOrDefault();
-            if (beneficiarioAlias is not null && beneficiarioAlias != destino)
-                return beneficiarioAlias;
-
-            beneficiariosPorAlias[alias] = destino;
-        }
-
-        return Maybe<Beneficiario>.None;
     }
 }

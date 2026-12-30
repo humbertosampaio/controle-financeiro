@@ -272,7 +272,7 @@ public sealed class VinculoTransacaoServiceTests
     {
         Action act = () => VinculoTransacaoService.Vincular(transacoes.DoCartao(cartao, saida.AVista()), despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("idCartao");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("id");
     }
 
     [Theory, VinculoAutoData]

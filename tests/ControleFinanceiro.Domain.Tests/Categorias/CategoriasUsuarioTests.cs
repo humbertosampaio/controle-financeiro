@@ -62,7 +62,7 @@ public sealed class CategoriasUsuarioTests
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("categoriasUsuario")
-            .WithMessage("As categorias são de outro usuário.*");
+            .WithMessage("A coleção é de outro usuário.*");
     }
 
     [Theory, DomainAutoData]
@@ -276,7 +276,7 @@ public sealed class CategoriasUsuarioTests
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("itens")
-            .WithMessage("A categoria não está entre as categorias do usuário.*");
+            .WithMessage("O agregado não está na coleção.*");
     }
 
     [Theory, DomainAutoData]
@@ -374,7 +374,7 @@ public sealed class CategoriasUsuarioTests
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("categoria")
-            .WithMessage("A categoria não está entre as categorias do usuário.*");
+            .WithMessage("O agregado não está na coleção.*");
     }
 
     [Theory, DomainAutoData]

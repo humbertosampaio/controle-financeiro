@@ -293,7 +293,7 @@ public sealed class ReprojecaoDespesasCartaoServiceTests
 
         Action act = () => Reprojetar(cartaoForaColecao, cartao.MontarCartoesUsuario(), importacoes: []);
 
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("idCartao");
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("id");
     }
 
     [Theory, ReprojecaoAutoData]
