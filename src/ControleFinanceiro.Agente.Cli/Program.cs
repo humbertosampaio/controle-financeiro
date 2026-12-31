@@ -12,9 +12,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-// dotnet run --project src/ControleFinanceiro.Agente.Cli -- [avaliar] <mes> <ano>, a partir da raiz do repositório, de
-// onde parte o caminho do servidor publicado no appsettings.Development.json. Sem o subcomando, concilia; com ele, avalia
-// o agente sobre o mês já conciliado, sem gravar nada.
+// dotnet run --project src/ControleFinanceiro.Agente.Cli -- <mes> <ano> concilia o mês, e
+// dotnet run --project src/ControleFinanceiro.Agente.Cli -- avaliar <mes> <ano> [<mesFinal> <anoFinal>] avalia o agente
+// sobre os meses já conciliados, sem gravar nada. Os dois rodam a partir da raiz do repositório, de onde parte o caminho
+// do servidor publicado no appsettings.Development.json.
 Result<ArgumentosConsole> argumentos = ArgumentosConsole.Ler(args);
 if (argumentos.IsFailure)
 {
@@ -22,7 +23,7 @@ if (argumentos.IsFailure)
     return 2;
 }
 
-// Os argumentos não vão à configuração: são o mês e o ano, e não pares chave=valor.
+// Os argumentos não vão à configuração: são os meses e os anos, e não pares chave=valor.
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 {
     ContentRootPath = AppContext.BaseDirectory,
@@ -77,20 +78,18 @@ try
         return 1;
     }
 
-    Result<IReadOnlyList<string>> linhas = argumentos.Value.EhAvaliacao
-        ? await AvaliarAsync(host.Services, argumentos.Value.Mes, cancelamento.Token)
-        : await ConciliarAsync(host.Services, argumentos.Value.Mes, cancelamento.Token);
+    Periodo periodo = argumentos.Value.Periodo;
+    Result resultado = argumentos.Value.EhAvaliacao
+        ? await AvaliarAsync(host.Services, periodo, cancelamento.Token)
+        : await ConciliarAsync(host.Services, periodo.Inicio, cancelamento.Token);
 
     await host.StopAsync(CancellationToken.None);
 
-    if (linhas.IsFailure)
+    if (resultado.IsFailure)
     {
-        await Console.Error.WriteLineAsync(linhas.Error);
+        await Console.Error.WriteLineAsync(resultado.Error);
         return 1;
     }
-
-    foreach (string linha in linhas.Value)
-        await Console.Out.WriteLineAsync(linha);
 
     return 0;
 }
@@ -115,24 +114,38 @@ static string[] FalhasConfiguracao(Exception excecao)
 }
 
 // As sugestões saem durante a conversa, e os vínculos, quando gravados, pelos destinos do console; aqui, só o relato.
-static async Task<Result<IReadOnlyList<string>>> ConciliarAsync(IServiceProvider servicos, MesReferencia mes, CancellationToken cancellationToken)
+static async Task<Result> ConciliarAsync(IServiceProvider servicos, MesReferencia mes, CancellationToken cancellationToken)
 {
-    Result<ResultadoConciliacao> resultado = await servicos
+    return await servicos
         .GetRequiredService<AgenteConciliacao>()
-        .ConciliarAsync(mes, cancellationToken);
-
-    return resultado.Map(r => (IReadOnlyList<string>)[SaidaConsole.Linha(r)]);
+        .ConciliarAsync(mes, cancellationToken)
+        .Tap(resultado => Console.Out.WriteLineAsync(SaidaConsole.Linha(resultado)));
 }
 
-static async Task<Result<IReadOnlyList<string>>> AvaliarAsync(IServiceProvider servicos, MesReferencia mes, CancellationToken cancellationToken)
+// As linhas de cada mês saem assim que ele termina, para não se perderem se um mês seguinte falhar. A falha para o
+// período, que já não teria o total.
+static async Task<Result> AvaliarAsync(IServiceProvider servicos, Periodo periodo, CancellationToken cancellationToken)
 {
+    AvaliacaoConciliacao avaliacao = servicos.GetRequiredService<AvaliacaoConciliacao>();
     string modelo = servicos.GetRequiredService<IOptions<AgenteOptions>>().Value.Modelo;
-    Result<RelatorioAvaliacao> relatorio = await servicos
-        .GetRequiredService<AvaliacaoConciliacao>()
-        .AvaliarAsync(mes, cancellationToken);
+    IReadOnlyList<MesReferencia> meses = MesReferencia.Entre(periodo);
+    List<RelatorioAvaliacao> relatorios = [];
 
-    return relatorio.Map(r => (IReadOnlyList<string>)r.Transacoes
-        .Select(SaidaConsole.Linha)
-        .Append(SaidaConsole.Linha(r, [mes], modelo))
-        .ToArray());
+    foreach (MesReferencia mes in meses)
+    {
+        Result<RelatorioAvaliacao> relatorio = await avaliacao.AvaliarAsync(mes, cancellationToken);
+        if (relatorio.IsFailure)
+            return Result.Failure($"A avaliação de {mes} falhou: {relatorio.Error}");
+
+        foreach (TransacaoAvaliada transacao in relatorio.Value.Transacoes)
+            await Console.Out.WriteLineAsync(SaidaConsole.Linha(transacao));
+
+        await Console.Out.WriteLineAsync(SaidaConsole.Linha(relatorio.Value, [mes], modelo));
+        relatorios.Add(relatorio.Value);
+    }
+
+    if (meses.Count > 1)
+        await Console.Out.WriteLineAsync(SaidaConsole.Linha(RelatorioAvaliacao.Somar(relatorios), meses, modelo));
+
+    return Result.Success();
 }
