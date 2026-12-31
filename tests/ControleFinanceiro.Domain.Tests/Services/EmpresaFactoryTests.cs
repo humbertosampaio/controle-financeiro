@@ -61,7 +61,7 @@ public sealed class EmpresaFactoryTests
     [InlineDomainAutoData("FULANODASILVAFICTICIO")]
     public void Criar_Quando_AliasSoComONomeDoUsuario_Deve_RetornarFalha(
         string alias,
-        ReaisPositivo rendaBruta,
+        ReaisNaoNegativo rendaBruta,
         Cnpj cnpj,
         TextoObrigatorio razaoSocial)
     {

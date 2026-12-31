@@ -6,75 +6,50 @@ namespace ControleFinanceiro.Domain.Tests.Shared.ValueObjects;
 
 public sealed class ReaisPositivoTests
 {
-    [Theory]
-    [InlineDomainAutoData]
-    [InlineData(0)]
-    public void Criar_Quando_ValorMaiorOuIgualAZero_Deve_RetornarSucesso(decimal valor)
+    /// <summary>O menor valor aceito, um centavo, e o que o arredondamento leva a ele.</summary>
+    public static TheoryData<decimal> MenoresValoresAceitos => new(0.01m, 0.005m);
+
+    /// <summary>O zero, o que o arredondamento para centavos leva a zero e o negativo.</summary>
+    public static TheoryData<decimal> ValoresNaoPositivos => new(0m, 0.004m, -0.01m);
+
+    [Theory, MemberData(nameof(MenoresValoresAceitos))]
+    public void Criar_Quando_MenorValorAceito_Deve_GuardarUmCentavo(decimal valor)
     {
         Result<ReaisPositivo> result = ReaisPositivo.Criar(valor);
 
-        result.Should().Succeed()
-            .And.Subject.Value.AsDecimal().Should().Be(valor);
+        result.Should().Succeed().Which.Value.Should().Be(0.01m);
     }
 
-    [Fact]
-    public void Criar_Quando_NegativoQueArredondaParaZero_Deve_RetornarZero()
+    [Theory, MemberData(nameof(ValoresNaoPositivos))]
+    public void Criar_Quando_NaoMaiorQueZero_Deve_RetornarFalha(decimal valor)
     {
-        Result<ReaisPositivo> result = ReaisPositivo.Criar(-0.004m);
-
-        result.Should().Succeed().Which.Value.Should().Be(0m);
-    }
-
-    [Fact]
-    public void Zero_Deve_SerOValorZero()
-    {
-        ReaisPositivo.Zero.Should().Be((ReaisPositivo)0m);
-    }
-
-    [Theory, DomainAutoData]
-    public void Criar_Quando_ValorMenorQueZero_Deve_RetornarFalha(decimal valor)
-    {
-        valor = -valor;
-
         Result<ReaisPositivo> result = ReaisPositivo.Criar(valor);
 
-        result.Should().FailWith($"O valor deve ser positivo. Encontrado: {valor}");
+        result.Should().Fail();
+        result.Error.Should().StartWith("O valor deve ser maior que zero.");
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_ParametroReais_Deve_RetornarInstanciaEquivalenteADecimal(Reais reais)
+    public void Criar_Quando_ParametroReais_Deve_GuardarOMesmoValor(Reais reais)
     {
-        decimal valorDecimal = reais;
+        Result<ReaisPositivo> result = ReaisPositivo.Criar(reais);
 
-        Result<ReaisPositivo> resultReais = ReaisPositivo.Criar(reais);
-        Result<ReaisPositivo> resultDecimal = ReaisPositivo.Criar(valorDecimal);
-
-        resultReais.Should().Succeed();
-        resultDecimal.Should().Succeed();
-        resultReais.Value.Should().Be(resultDecimal.Value);
+        result.Should().Succeed().Which.Should().Be((ReaisPositivo)reais.Value);
     }
 
-    [Theory, DomainAutoData]
-    public void OperadorExplicitoDecimalParaReaisPositivo_Quando_ValorValido_Deve_RetornarInstancia(decimal valor)
+    [Fact]
+    public void OperadorExplicitoDecimalParaReaisPositivo_Quando_Zero_Deve_LancarExcecao()
     {
-        ReaisPositivo result = (ReaisPositivo)valor;
-
-        result.AsDecimal().Should().Be(valor);
-    }
-
-    [Theory, DomainAutoData]
-    public void OperadorExplicitoDecimalParaReaisPositivo_Quando_ValorInvalido_Deve_LancarExcecao(decimal valor)
-    {
-        Func<ReaisPositivo> result = () => (ReaisPositivo)(-valor);
+        Func<ReaisPositivo> result = () => (ReaisPositivo)0m;
 
         result.Should().ThrowExactly<ResultFailureException>();
     }
-}
 
-internal static class ReaisPositivoExtensions
-{
-    extension(ReaisPositivo reaisPositivo)
+    [Theory, DomainAutoData]
+    public void ConversaoParaReaisNaoNegativo_Deve_ManterOValor(ReaisPositivo reaisPositivo)
     {
-        public decimal AsDecimal() => reaisPositivo;
+        ReaisNaoNegativo reaisNaoNegativo = reaisPositivo;
+
+        reaisNaoNegativo.Should().Be((ReaisNaoNegativo)reaisPositivo.Value);
     }
 }

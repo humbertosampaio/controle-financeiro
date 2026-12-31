@@ -11,20 +11,20 @@ public readonly partial struct IdDescontoSalarial
 public sealed class DescontoSalarial : Entity<IdDescontoSalarial>
 {
     public TextoObrigatorio Descricao { get; private set; } = null!;
-    public ReaisPositivo Valor { get; private set; } = null!;
+    public ReaisNaoNegativo Valor { get; private set; } = null!;
 
     private DescontoSalarial()
     {
     }
 
-    private DescontoSalarial(IdDescontoSalarial id, TextoObrigatorio descricao, ReaisPositivo valor)
+    private DescontoSalarial(IdDescontoSalarial id, TextoObrigatorio descricao, ReaisNaoNegativo valor)
         : base(id)
     {
         Descricao = descricao;
         Valor = valor;
     }
 
-    public static DescontoSalarial Criar(TextoObrigatorio descricao, ReaisPositivo valor)
+    public static DescontoSalarial Criar(TextoObrigatorio descricao, ReaisNaoNegativo valor)
     {
         return new DescontoSalarial(IdDescontoSalarial.FromNewVersion7Guid(), descricao, valor);
     }

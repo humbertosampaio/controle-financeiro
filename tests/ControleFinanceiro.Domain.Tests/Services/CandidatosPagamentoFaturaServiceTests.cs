@@ -28,7 +28,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaSaida)
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m), outraCompra.NoCartaoComValor(-50.25m), estorno.NoCartaoComValor(20m));
-        Transacao saida = cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)130.25m);
+        Transacao saida = cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)130.25m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
@@ -52,7 +52,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
         cenario.ImportarFatura(outroFinal, vencimento, compraOutroFinal.NoCartaoComValor(-30m));
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)130m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)130m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(outroFinal), vencimento.Mes);
 
@@ -72,7 +72,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         Cartao outroFinal = cartao.OutroFinal(outroSufixo);
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
         cenario.ImportarFatura(outroFinal, vencimento, compraOutroFinal.NoCartaoComValor(-30m));
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)130m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)130m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(outroFinal.MontarCartoesUsuario(cartao), vencimento.Mes);
 
@@ -90,7 +90,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     {
         LancamentoCartao parcelaCompraAntiga = parcela.NaFatura(vencimento.Value.AddMonths(-6), (Parcela)(7, 10));
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m), parcelaCompraAntiga.NoCartaoComValor(-40m));
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)140m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)140m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
@@ -108,7 +108,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
         cenario.ImportarFatura(cartao, (VencimentoFatura)vencimento.Value.AddMonths(1), compraMesSeguinte.NoCartaoComValor(-30m));
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
@@ -129,7 +129,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaSaida)
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(valorCompra), estorno.NoCartaoComValor(30m));
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)20m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)20m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
@@ -145,7 +145,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaSaida)
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100.01m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100.01m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
@@ -164,7 +164,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaSaida)
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
-        cenario.Saida(linhaSaida, vencimento.Value.AddDays(diasVencimento), (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, vencimento.Value.AddDays(diasVencimento), (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
@@ -183,7 +183,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaSaida)
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
-        cenario.Saida(linhaSaida, vencimento.Value.AddDays(diasVencimento), (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, vencimento.Value.AddDays(diasVencimento), (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
@@ -219,8 +219,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta outraLinhaSaida)
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
-        cenario.Saida(outraLinhaSaida, vencimento.Value.AddDays(1), (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
+        cenario.Saida(outraLinhaSaida, vencimento.Value.AddDays(1), (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
@@ -239,7 +239,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
         cenario.ImportarFatura(cartaoOutroBanco, vencimento, compraOutroBanco.NoCartaoComValor(-100m));
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(cartaoOutroBanco), vencimento.Mes);
 
@@ -256,7 +256,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         DespesaSimples simples)
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
-        Transacao saida = cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
+        Transacao saida = cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
         VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(simples.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(simples.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, despesasMeses: [], despesasPagasSaidas: [simples]);
@@ -276,9 +276,9 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     {
         Transacao cobranca = cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m)).Single();
         VinculoTransacaoService.Vincular(cobranca, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(adiada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
-        Transacao pagamento = cenario.Saida(linhaPagamento, vencimento.Value.AddDays(-1), (ReaisPositivo)100m);
+        Transacao pagamento = cenario.Saida(linhaPagamento, vencimento.Value.AddDays(-1), (ReaisNaoNegativo)100m);
         PagamentoFaturaService.Pagar(pagamento, cartao, vencimento.Mes, cartao.MontarCartoesUsuario(), [adiada], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: [])).Should().Succeed();
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, despesasMeses: [adiada], despesasPagasSaidas: [adiada]);
 
@@ -346,8 +346,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaPagamento)
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
-        cenario.Saida(empresa.MontarLinhaComCnpj(linhaAporte), vencimento, (ReaisPositivo)100m);
-        TransacaoConta pagamento = cenario.Saida(linhaPagamento, vencimento, (ReaisPositivo)100m);
+        cenario.Saida(empresa.MontarLinhaComCnpj(linhaAporte), vencimento, (ReaisNaoNegativo)100m);
+        TransacaoConta pagamento = cenario.Saida(linhaPagamento, vencimento, (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(
             cartao.MontarCartoesUsuario(),
@@ -378,7 +378,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         Cartao cartaoOutroBanco = cartao.EmOutroBanco();
         cenario.ImportarFatura(cartao, (VencimentoFatura)new DateOnly(2026, 3, 28), compra.NoCartaoComValor(-100m));
         cenario.ImportarFatura(cartaoOutroBanco, (VencimentoFatura)new DateOnly(2026, 4, 2), compraOutroBanco.NoCartaoComValor(-100m));
-        cenario.Saida(linhaSaida, new DateOnly(2026, 3, 30), (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, new DateOnly(2026, 3, 30), (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(cartaoOutroBanco), (MesReferencia)(3, 2026));
 
@@ -393,7 +393,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         LancamentoConta linhaSaida)
     {
         cenario.ImportarFatura(cartao, (VencimentoFatura)new DateOnly(2026, 4, 2), compra.NoCartaoComValor(-100m));
-        cenario.Saida(linhaSaida, new DateOnly(2026, 3, 30), (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, new DateOnly(2026, 3, 30), (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), (MesReferencia)(3, 2026));
 
@@ -407,7 +407,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         CenarioPagamentoFatura cenario,
         LancamentoConta linhaSaida)
     {
-        cenario.Saida(linhaSaida, vencimento, (ReaisPositivo)100m);
+        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 

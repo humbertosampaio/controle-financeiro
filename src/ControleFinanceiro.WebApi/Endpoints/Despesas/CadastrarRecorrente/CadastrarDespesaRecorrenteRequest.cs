@@ -20,6 +20,7 @@ public sealed record class CadastrarDespesaRecorrenteRequest
     /// <summary>Obrigatório no crédito e proibido nas outras formas.</summary>
     public Guid? IdCartao { get; init; }
 
+    /// <summary>Maior que zero, já arredondado para centavos.</summary>
     public decimal Valor { get; init; }
 
     /// <summary>

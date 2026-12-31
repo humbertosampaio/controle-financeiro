@@ -13,7 +13,7 @@ public sealed class CadastrarUsuarioValidator : Validator<CadastrarUsuarioReques
             .MustBeTextoObrigatorio();
 
         RuleFor(x => x.RendaBruta)
-            .MustBeValueObject(ReaisPositivo.Criar);
+            .MustBeDinheiro(ReaisNaoNegativo.Criar);
 
         RuleForEach(x => x.DescontosSalariais)
             .ChildRules(desconto =>
@@ -22,7 +22,7 @@ public sealed class CadastrarUsuarioValidator : Validator<CadastrarUsuarioReques
                     .MustBeTextoObrigatorio();
 
                 desconto.RuleFor(x => x.Valor)
-                    .MustBeValueObject(ReaisPositivo.Criar);
+                    .MustBeDinheiro(ReaisNaoNegativo.Criar);
             });
     }
 }

@@ -31,7 +31,7 @@ public sealed class CenarioLigacaoRecorrente
     private readonly MesInicioRecorrente _mesInicio;
     private readonly LancamentoCartao _linha;
     private readonly TextoObrigatorio _descricaoRecorrente;
-    private readonly ReaisPositivo _valor;
+    private readonly ReaisNaoNegativo _valor;
     private readonly CenarioEstorno _cenarioEstorno;
     private readonly List<Cartao> _outrosCartoes = [];
 
@@ -45,7 +45,7 @@ public sealed class CenarioLigacaoRecorrente
         MesInicioRecorrente mesInicio,
         LancamentoCartao linha,
         TextoObrigatorio descricaoRecorrente,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         CenarioEstorno cenarioEstorno)
     {
         _cartao = cartao;
@@ -247,7 +247,7 @@ public sealed class CenarioLigacaoRecorrente
             _linha.Descricao,
             idCategoria: null,
             dataOcorrencia,
-            (ReaisPositivo)valor,
+            (ReaisNaoNegativo)valor,
             idCartao,
             vencimento);
     }

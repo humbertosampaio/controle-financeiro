@@ -53,7 +53,7 @@ public sealed class CenarioPagamentoFatura
     }
 
     /// <summary>Uma saída da conta na data e no valor do caso, com os textos e a identidade da linha gerada.</summary>
-    public TransacaoConta Saida(Lancamento linha, DateOnly data, ReaisPositivo valor)
+    public TransacaoConta Saida(Lancamento linha, DateOnly data, ReaisNaoNegativo valor)
     {
         LancamentoConta lancamento = linha.NaContaComValor(data, -valor);
         ImportacaoExtrato importacao = ImportacaoFactory.Registrar(_conta, _periodo, lidas: 1, _importadaEm);

@@ -37,10 +37,10 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>, IComparable<Parce
     /// <summary>Verdadeiro quando a parcela não deveria mais ser cobrada, porque uma anterior foi estornada.</summary>
     public bool FoiCancelada => Pagamento.FoiCancelado;
 
-    public ReaisPositivo ValorProjetado => Pagamento.ValorProjetado;
+    public ReaisNaoNegativo ValorProjetado => Pagamento.ValorProjetado;
 
     /// <summary>O efetivo quando paga, o cobrado quando a fatura a cobrou, senão o projetado.</summary>
-    public ReaisPositivo ValorVigente => Pagamento.ValorVigenteCom(Cobranca);
+    public ReaisNaoNegativo ValorVigente => Pagamento.ValorVigenteCom(Cobranca);
 
     private ParcelaDespesa()
     {
@@ -72,14 +72,14 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>, IComparable<Parce
     public override int CompareTo(Entity<IdParcelaDespesa>? other) =>
         other is ParcelaDespesa parcela ? CompareTo(parcela) : base.CompareTo(other);
 
-    internal static ParcelaDespesa CriarPendente(int numeroParcela, VencimentoFatura vencimento, ReaisPositivo valor)
+    internal static ParcelaDespesa CriarPendente(int numeroParcela, VencimentoFatura vencimento, ReaisNaoNegativo valor)
     {
         Pagamento pagamento = Pagamento.Pendente(valor, vencimento);
         return new ParcelaDespesa(IdParcelaDespesa.FromNewVersion7Guid(), numeroParcela, pagamento);
     }
 
     /// <summary>A parcela já paga, com o vencimento projetado como data efetiva, a única data que se conhece dela.</summary>
-    internal static ParcelaDespesa CriarPaga(int numeroParcela, VencimentoFatura vencimento, ReaisPositivo valor)
+    internal static ParcelaDespesa CriarPaga(int numeroParcela, VencimentoFatura vencimento, ReaisNaoNegativo valor)
     {
         DateOnly data = vencimento;
         return new ParcelaDespesa(IdParcelaDespesa.FromNewVersion7Guid(), numeroParcela, Pagamento.Pago(valor, data, data));

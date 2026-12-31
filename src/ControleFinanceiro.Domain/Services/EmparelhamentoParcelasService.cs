@@ -47,7 +47,7 @@ internal static class EmparelhamentoParcelasService
 
     public sealed record Vaga(DespesaParcelada Despesa, ParcelaDespesa Parcela)
     {
-        public ReaisPositivo ValorProjetado => Parcela.ValorProjetado;
+        public ReaisNaoNegativo ValorProjetado => Parcela.ValorProjetado;
 
         public bool TemMesmoValor(TransacaoCartao transacao) => Despesa.ProjetaValorCompra(transacao, Parcela.NumeroParcela);
 

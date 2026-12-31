@@ -73,7 +73,7 @@ public sealed class LancamentoCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void TextoBeneficiario_Quando_Saida_Deve_RetornarADescricao(LancamentoCartao lancamento, ReaisPositivo valor)
+    public void TextoBeneficiario_Quando_Saida_Deve_RetornarADescricao(LancamentoCartao lancamento, ReaisNaoNegativo valor)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor);
 
@@ -91,7 +91,7 @@ public sealed class LancamentoCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void AliasTextoBeneficiario_Quando_Saida_Deve_RetornarOAliasDaDescricao(LancamentoCartao lancamento, ReaisPositivo valor)
+    public void AliasTextoBeneficiario_Quando_Saida_Deve_RetornarOAliasDaDescricao(LancamentoCartao lancamento, ReaisNaoNegativo valor)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor);
 
@@ -109,7 +109,7 @@ public sealed class LancamentoCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void AliasTextoBeneficiario_Quando_DescricaoNormalizaParaVazio_Deve_RetornarNulo(LancamentoCartao lancamento, ReaisPositivo valor)
+    public void AliasTextoBeneficiario_Quando_DescricaoNormalizaParaVazio_Deve_RetornarNulo(LancamentoCartao lancamento, ReaisNaoNegativo valor)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor, descricao: (TextoObrigatorio)TextoQueNormalizaParaVazio);
 
@@ -143,7 +143,7 @@ public sealed class LancamentoCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void GeraDespesaParcelada_Quando_SaidaComParcela_Deve_SerVerdadeiro(LancamentoCartao lancamento, ReaisPositivo valor, Parcela parcela)
+    public void GeraDespesaParcelada_Quando_SaidaComParcela_Deve_SerVerdadeiro(LancamentoCartao lancamento, ReaisNaoNegativo valor, Parcela parcela)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor, parcela: parcela);
 
@@ -151,7 +151,7 @@ public sealed class LancamentoCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void GeraDespesaParcelada_Quando_AVista_Deve_SerFalso(LancamentoCartao lancamento, ReaisPositivo valor)
+    public void GeraDespesaParcelada_Quando_AVista_Deve_SerFalso(LancamentoCartao lancamento, ReaisNaoNegativo valor)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor);
 
@@ -169,7 +169,7 @@ public sealed class LancamentoCartaoTests
     }
 
     [Theory, DomainAutoData]
-    public void GeraDespesaParcelada_Quando_DescricaoNormalizaParaVazio_Deve_SerFalso(LancamentoCartao lancamento, ReaisPositivo valor, Parcela parcela)
+    public void GeraDespesaParcelada_Quando_DescricaoNormalizaParaVazio_Deve_SerFalso(LancamentoCartao lancamento, ReaisNaoNegativo valor, Parcela parcela)
     {
         LancamentoCartao compra = ComValor(lancamento, -valor, descricao: (TextoObrigatorio)TextoQueNormalizaParaVazio, parcela: parcela);
 

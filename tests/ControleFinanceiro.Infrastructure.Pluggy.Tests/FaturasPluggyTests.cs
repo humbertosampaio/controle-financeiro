@@ -204,7 +204,7 @@ public sealed class FaturasPluggyTests
         lida.Lancamentos.Should().ContainSingle();
         PagamentoFaturaAnterior pagamentoLido = lida.PagamentosAnteriores.Should().ContainSingle().Subject;
         pagamentoLido.Data.Should().Be(periodo.Fim);
-        pagamentoLido.Valor.Should().Be((ReaisPositivo)500m);
+        pagamentoLido.Valor.Should().Be((ReaisNaoNegativo)500m);
         pagamentoLido.Descricao.Should().Be((TextoObrigatorio)pagamento.DescriptionRaw);
         pagamentoLido.Sufixo.Should().Be((SufixoCartao)FinalCartao);
     }

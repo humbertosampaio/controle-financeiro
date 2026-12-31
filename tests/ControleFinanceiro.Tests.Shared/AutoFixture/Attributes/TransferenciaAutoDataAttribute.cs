@@ -18,7 +18,7 @@ public class TransferenciaAutoDataAttribute : DomainAutoDataAttribute
     protected TransferenciaAutoDataAttribute(Action<IFixture> config)
         : base(fixture =>
         {
-            Usuario usuario = Usuario.Criar((TextoObrigatorio)"Fulano Fictício", fixture.Create<ReaisPositivo>(), descontosSalariais: []);
+            Usuario usuario = Usuario.Criar((TextoObrigatorio)"Fulano Fictício", fixture.Create<ReaisNaoNegativo>(), descontosSalariais: []);
             fixture.Inject(usuario);
             fixture.Inject(usuario.Id);
             fixture.Freeze<DateOnly>();

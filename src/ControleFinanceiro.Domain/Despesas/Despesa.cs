@@ -124,7 +124,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// O valor que vale para o pagamento do mês: o efetivo quando pago, o cobrado quando a fatura o cobrou, senão o
     /// projetado. Nada quando a despesa não tem pagamento no mês.
     /// </summary>
-    public abstract Maybe<ReaisPositivo> ValorVigenteDoMes(MesReferencia mesReferencia);
+    public abstract Maybe<ReaisNaoNegativo> ValorVigenteDoMes(MesReferencia mesReferencia);
 
     /// <summary>
     /// O pagamento da despesa ou da parcela que a compra do cartão cobrou, ou nada quando ela não cobrou nenhum desta

@@ -7,13 +7,13 @@ namespace ControleFinanceiro.Domain.Despesas;
 
 public sealed class Pagamento : ValueObject
 {
-    public ReaisPositivo ValorProjetado { get; }
+    public ReaisNaoNegativo ValorProjetado { get; }
     public StatusPagamento Status { get; }
     /// <summary>O mês da data projetada, guardado à parte para o banco filtrar e indexar por ele.</summary>
     public MesReferencia MesReferencia { get; }
     public DateOnly DataProjetada { get; }
     public DateOnly? DataEfetiva { get; }
-    public ReaisPositivo? ValorEfetivo { get; }
+    public ReaisNaoNegativo? ValorEfetivo { get; }
 
     /// <summary>
     /// A transação que pagou: a saída na simples, a saída que pagou a fatura na despesa do cartão. Nulo quando o
@@ -47,15 +47,15 @@ public sealed class Pagamento : ValueObject
     /// projetado. No estornado, é o valor cobrado e devolvido, e no cancelado, o que seria pago: nenhum dos dois é gasto.
     /// </summary>
     /// <param name="cobranca">A cobrança da despesa do cartão, ou nulo quando não há.</param>
-    public ReaisPositivo ValorVigenteCom(Cobranca? cobranca) => EstaPago ? ValorEfetivo : cobranca?.Valor ?? ValorProjetado;
+    public ReaisNaoNegativo ValorVigenteCom(Cobranca? cobranca) => EstaPago ? ValorEfetivo : cobranca?.Valor ?? ValorProjetado;
 
     private Pagamento(
-        ReaisPositivo valorProjetado,
+        ReaisNaoNegativo valorProjetado,
         StatusPagamento status,
         MesReferencia mesReferencia,
         DateOnly dataProjetada,
         DateOnly? dataEfetiva,
-        ReaisPositivo? valorEfetivo,
+        ReaisNaoNegativo? valorEfetivo,
         IdTransacao? idTransacao)
     {
         ValorProjetado = valorProjetado;
@@ -67,15 +67,15 @@ public sealed class Pagamento : ValueObject
         IdTransacao = idTransacao;
     }
 
-    public static Pagamento Pendente(ReaisPositivo valorProjetado, DateOnly dataProjetada) =>
+    public static Pagamento Pendente(ReaisNaoNegativo valorProjetado, DateOnly dataProjetada) =>
         new(valorProjetado, StatusPagamento.Pendente, mesReferencia: dataProjetada, dataProjetada, dataEfetiva: null, valorEfetivo: null, idTransacao: null);
 
     /// <summary>O pagamento já pago sem transação conhecida, com o valor projetado como efetivo.</summary>
-    public static Pagamento Pago(ReaisPositivo valorProjetado, DateOnly dataProjetada, DateOnly dataEfetiva) =>
+    public static Pagamento Pago(ReaisNaoNegativo valorProjetado, DateOnly dataProjetada, DateOnly dataEfetiva) =>
         new(valorProjetado, StatusPagamento.Pago, mesReferencia: dataProjetada, dataProjetada, dataEfetiva, valorEfetivo: valorProjetado, idTransacao: null);
 
     /// <summary>O mesmo pagamento, agora pago pela transação. O valor, o mês e a data projetados não mudam.</summary>
-    public Pagamento PagarCom(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisPositivo valorEfetivo) =>
+    public Pagamento PagarCom(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisNaoNegativo valorEfetivo) =>
         new(ValorProjetado, StatusPagamento.Pago, MesReferencia, DataProjetada, dataEfetiva, valorEfetivo, idTransacao);
 
     /// <summary>

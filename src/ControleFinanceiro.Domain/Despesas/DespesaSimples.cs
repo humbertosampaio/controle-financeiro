@@ -45,7 +45,7 @@ public sealed class DespesaSimples : DespesaInteira
         IdCategoriaDespesa? idCategoria,
         DateOnly dataOcorrencia,
         FormaPagamento formaPagamento,
-        ReaisPositivo valor)
+        ReaisNaoNegativo valor)
     {
         if (formaPagamento == Credito)
             return Result.Failure<DespesaSimples>($"{Credito} não é uma forma de pagamento válida para despesa simples");
@@ -74,7 +74,7 @@ public sealed class DespesaSimples : DespesaInteira
         IdCategoriaDespesa? idCategoria,
         DateOnly dataOcorrencia,
         FormaPagamento formaPagamento,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         IdDespesaRecorrente idDespesaRecorrente)
     {
         if (formaPagamento == Credito)
@@ -100,13 +100,13 @@ public sealed class DespesaSimples : DespesaInteira
     internal Result<VinculoTransacao, Erro> PagarCom(
         IdTransacao idTransacao,
         DateOnly dataEfetiva,
-        ReaisPositivo valorEfetivo,
+        ReaisNaoNegativo valorEfetivo,
         bool refazerVinculoDesfeito)
     {
         return Vincular(idTransacao, refazerVinculoDesfeito, () => PagarComCore(idTransacao, dataEfetiva, valorEfetivo));
     }
 
-    private UnitResult<Erro> PagarComCore(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisPositivo valorEfetivo)
+    private UnitResult<Erro> PagarComCore(IdTransacao idTransacao, DateOnly dataEfetiva, ReaisNaoNegativo valorEfetivo)
     {
         if (Pagamento.FoiPagoPorTransacao)
             return ErroDespesaJaPaga.Instancia;

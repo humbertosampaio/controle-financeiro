@@ -50,14 +50,14 @@ public sealed class DespesaRecorrenteTests
     [Theory, Valor100Margem20AutoData]
     public void ValorEstaProximoDe_Quando_NoLimiteDaMargem_Deve_SerVerdadeiro(DespesaRecorrente sut)
     {
-        sut.ValorEstaProximoDe((ReaisPositivo)120m).Should().BeTrue();
+        sut.ValorEstaProximoDe((ReaisNaoNegativo)120m).Should().BeTrue();
     }
 
     /// <remarks>O limite é da recorrente, e não da compra: 100 está a 20% de 125, mas 125 a mais de 20% de 100.</remarks>
     [Theory, Valor100Margem20AutoData]
     public void ValorEstaProximoDe_Quando_ForaDaMargemDaRecorrente_Deve_SerFalso(DespesaRecorrente sut)
     {
-        sut.ValorEstaProximoDe((ReaisPositivo)125m).Should().BeFalse();
+        sut.ValorEstaProximoDe((ReaisNaoNegativo)125m).Should().BeFalse();
     }
 
     [Theory]

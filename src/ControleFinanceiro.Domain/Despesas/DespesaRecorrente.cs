@@ -155,5 +155,5 @@ public sealed class DespesaRecorrente : AggregateRoot<IdDespesaRecorrente>, IPer
     }
 
     /// <summary>Se o valor de uma compra está dentro da margem em torno do valor da recorrente.</summary>
-    public bool ValorEstaProximoDe(ReaisPositivo valorCompra) => MargemValor.Aceita(referencia: Valor, valorCompra);
+    public bool ValorEstaProximoDe(ReaisNaoNegativo valorCompra) => MargemValor.Aceita(referencia: Valor, valorCompra);
 }

@@ -10,7 +10,7 @@ public interface ICompraCartao
 {
     DateOnly Data { get; }
     TextoObrigatorio Descricao { get; }
-    ReaisPositivo ValorAbsoluto { get; }
+    ReaisNaoNegativo ValorAbsoluto { get; }
 
     /// <summary>Nula na compra à vista.</summary>
     Parcela? Parcela { get; }

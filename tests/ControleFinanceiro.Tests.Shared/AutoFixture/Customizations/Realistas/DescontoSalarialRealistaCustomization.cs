@@ -31,7 +31,7 @@ public sealed class DescontoSalarialRealistaCustomization : ICustomization
 
     public void Customize(IFixture fixture)
     {
-        fixture.Register((ReaisPositivo valor) => DescontoSalarial.Criar(
+        fixture.Register((ReaisNaoNegativo valor) => DescontoSalarial.Criar(
             (TextoObrigatorio)_descricoes[_random.Next(_descricoes.Length)],
             valor));
     }

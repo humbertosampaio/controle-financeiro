@@ -1,5 +1,6 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Categorias;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
@@ -53,6 +54,23 @@ public sealed class CadastrarUsuarioEndpointTests : IAsyncLifetime
         outros.IdUsuario.Should().Be(IdUsuario.From(idUsuario));
         outros.Nome.Should().Be(CategoriaDespesa.NomeOutros);
         outros.Aliases.Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_RendaEDescontoZero_Deve_GravarOZero(CadastrarUsuarioRequest requisicao)
+    {
+        CadastrarUsuarioRequest requisicaoValoresZero = requisicao with
+        {
+            RendaBruta = 0m,
+            DescontosSalariais = [requisicao.DescontosSalariais.First() with { Valor = 0m }],
+        };
+
+        using HttpResponseMessage resposta = await _api.Client.PostAsJsonAsync(_rota, requisicaoValoresZero);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        Usuario gravado = await LerUnicoUsuarioAsync();
+        gravado.RendaBruta.Should().Be(ReaisNaoNegativo.Zero);
+        gravado.DescontosSalariais.Should().ContainSingle().Which.Valor.Should().Be(ReaisNaoNegativo.Zero);
     }
 
     [Theory, ApiAutoData]

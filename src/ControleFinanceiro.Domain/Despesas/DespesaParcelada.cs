@@ -72,7 +72,7 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
         TextoObrigatorio descricao,
         IdCategoriaDespesa? idCategoria,
         DateOnly dataOcorrencia,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         IdCartao idCartao,
         VencimentoFatura vencimentoParcelaInformada,
         DiaVencimentoCartao diaVencimento,
@@ -106,7 +106,7 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
 
     public override Maybe<Pagamento> PagamentoDoMes(MesReferencia mesReferencia) => ParcelaDoMes(mesReferencia).Map(p => p.Pagamento);
 
-    public override Maybe<ReaisPositivo> ValorVigenteDoMes(MesReferencia mesReferencia) => ParcelaDoMes(mesReferencia).Map(p => p.ValorVigente);
+    public override Maybe<ReaisNaoNegativo> ValorVigenteDoMes(MesReferencia mesReferencia) => ParcelaDoMes(mesReferencia).Map(p => p.ValorVigente);
 
     /// <summary>A parcela que a compra da fatura cobrou, ou nada quando ela não cobrou nenhuma.</summary>
     public Maybe<ParcelaDespesa> ParcelaCobradaPor(IdTransacao idTransacao) => _parcelas.TryFirst(p => p.Cobranca?.IdTransacao == idTransacao);

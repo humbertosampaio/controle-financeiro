@@ -7,12 +7,18 @@ namespace ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
 
 /// <summary>
 /// Testes de unidade, sem API nem banco: as regras que o validator acrescenta ao domínio, o cartão no crédito e só
-/// nele, e o início obrigatório. Os demais campos só delegam aos value objects e aos ids, já testados no domínio; que cada regra está ligada ao
+/// nele, o teto do valor e o início obrigatório. Os demais campos só delegam aos value objects e aos ids, já testados no domínio; que cada regra está ligada ao
 /// campo certo, o teste de integração do endpoint confere.
 /// </summary>
 public sealed class CadastrarDespesaRecorrenteValidatorTests
 {
     private readonly CadastrarDespesaRecorrenteValidator _sut = new();
+
+    /// <summary>O maior valor que a coluna guarda e o que o arredondamento leva a ele.</summary>
+    public static TheoryData<decimal> MaioresValoresAceitos => new(999_999_999_999.99m, 999_999_999_999.994m);
+
+    /// <summary>O primeiro valor que a coluna não guarda e o que o arredondamento leva a ele.</summary>
+    public static TheoryData<decimal> ValoresAcimaTeto => new(1_000_000_000_000m, 999_999_999_999.995m);
 
     [Theory, ApiAutoData]
     public void Validate_Quando_CreditoComCartao_Deve_Passar(
@@ -88,6 +94,25 @@ public sealed class CadastrarDespesaRecorrenteValidatorTests
             requisicao with { FormaPagamento = formaPagamento });
 
         resultado.ShouldHaveValidationErrorFor(r => r.FormaPagamento);
+    }
+
+    [Theory, MemberData(nameof(MaioresValoresAceitos))]
+    public void Validate_Quando_MaiorValorAceito_Deve_NaoRetornarErroNoValor(decimal valor)
+    {
+        TestValidationResult<CadastrarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
+            new CadastrarDespesaRecorrenteRequest { Valor = valor });
+
+        resultado.ShouldNotHaveValidationErrorFor(r => r.Valor);
+    }
+
+    [Theory, MemberData(nameof(ValoresAcimaTeto))]
+    public void Validate_Quando_ValorAcimaTeto_Deve_RetornarErroNoValor(decimal valor)
+    {
+        TestValidationResult<CadastrarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
+            new CadastrarDespesaRecorrenteRequest { Valor = valor });
+
+        resultado.ShouldHaveValidationErrorFor(r => r.Valor)
+            .WithErrorMessage("O valor deve ser de até R$ 999.999.999.999,99");
     }
 
     [Theory, ApiAutoData]

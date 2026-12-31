@@ -16,7 +16,7 @@ public sealed class FaturaCartaoAbertaTests
     {
         DateOnly ultimoDiaJanela = vencimento.Value.AddDays(VencimentoFatura.DiasDepoisVencimento);
 
-        bool result = sut.AceitaPagamento((ReaisPositivo)100m, ultimoDiaJanela);
+        bool result = sut.AceitaPagamento((ReaisNaoNegativo)100m, ultimoDiaJanela);
 
         result.Should().BeTrue();
     }
@@ -24,7 +24,7 @@ public sealed class FaturaCartaoAbertaTests
     [Theory, DomainAutoData]
     public void AceitaPagamento_Quando_OutroValor_Deve_SerFalso([Frozen] VencimentoFatura vencimento, FaturaCartaoAberta sut)
     {
-        bool result = sut.AceitaPagamento((ReaisPositivo)99.99m, vencimento);
+        bool result = sut.AceitaPagamento((ReaisNaoNegativo)99.99m, vencimento);
 
         result.Should().BeFalse();
     }
@@ -34,7 +34,7 @@ public sealed class FaturaCartaoAbertaTests
     {
         DateOnly diaSeguinteJanela = vencimento.Value.AddDays(VencimentoFatura.DiasDepoisVencimento + 1);
 
-        bool result = sut.AceitaPagamento((ReaisPositivo)100m, diaSeguinteJanela);
+        bool result = sut.AceitaPagamento((ReaisNaoNegativo)100m, diaSeguinteJanela);
 
         result.Should().BeFalse();
     }

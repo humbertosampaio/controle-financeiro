@@ -7,13 +7,14 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Conventions;
 
 /// <summary>
 /// Toda coluna de dinheiro vira <c>numeric(14,2)</c>: as propriedades <see cref="Reais"/>,
-/// <see cref="ReaisPositivo"/> e <see cref="decimal"/>, sem configuração por propriedade.
+/// <see cref="ReaisNaoNegativo"/>, <see cref="ReaisPositivo"/> e <see cref="decimal"/>, sem configuração por propriedade.
 /// </summary>
 internal static class DinheiroConventions
 {
     /// <summary>
     /// Quantos dígitos, com os centavos, uma coluna de dinheiro guarda: até R$ 999.999.999.999,99. É limite de
-    /// armazenamento, e não regra do domínio, que só fixa as casas decimais.
+    /// armazenamento, e não regra do domínio, que só fixa as casas decimais: quem recusa o valor acima dele é o
+    /// <c>MustBeDinheiro</c>, nos validators da API, e mudar a precisão pede mudar o teto de lá.
     /// </summary>
     internal const int Precisao = 14;
 
@@ -22,6 +23,7 @@ internal static class DinheiroConventions
         public void ConfigurarDinheiro()
         {
             configurationBuilder.Dinheiro<Reais, ReaisConverter>();
+            configurationBuilder.Dinheiro<ReaisNaoNegativo, ReaisNaoNegativoConverter>();
             configurationBuilder.Dinheiro<ReaisPositivo, ReaisPositivoConverter>();
 
             configurationBuilder

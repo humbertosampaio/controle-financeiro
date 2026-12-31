@@ -44,7 +44,7 @@ public sealed class MargemValorTests
     {
         MargemValor sut = (MargemValor)20m;
 
-        sut.Aceita(referencia: (ReaisPositivo)100m, (ReaisPositivo)valor).Should().BeTrue();
+        sut.Aceita(referencia: (ReaisNaoNegativo)100m, (ReaisNaoNegativo)valor).Should().BeTrue();
     }
 
     [Theory]
@@ -53,7 +53,7 @@ public sealed class MargemValorTests
     {
         MargemValor sut = (MargemValor)20m;
 
-        sut.Aceita(referencia: (ReaisPositivo)100m, (ReaisPositivo)valor).Should().BeFalse();
+        sut.Aceita(referencia: (ReaisNaoNegativo)100m, (ReaisNaoNegativo)valor).Should().BeFalse();
     }
 
     /// <remarks>10% de 0,99 é 0,099: arredondado para centavos, o limite seria 1,09, e a compra de 1,09 passaria.</remarks>
@@ -62,11 +62,11 @@ public sealed class MargemValorTests
     {
         MargemValor sut = (MargemValor)10m;
 
-        sut.Aceita(referencia: (ReaisPositivo)0.99m, (ReaisPositivo)1.09m).Should().BeFalse();
+        sut.Aceita(referencia: (ReaisNaoNegativo)0.99m, (ReaisNaoNegativo)1.09m).Should().BeFalse();
     }
 
     [Theory, DomainAutoData]
-    public void Aceita_Quando_MargemZeroEValorIgual_Deve_SerVerdadeiro(ReaisPositivo valor)
+    public void Aceita_Quando_MargemZeroEValorIgual_Deve_SerVerdadeiro(ReaisNaoNegativo valor)
     {
         MargemValor sut = (MargemValor)0m;
 
@@ -74,10 +74,10 @@ public sealed class MargemValorTests
     }
 
     [Theory, DomainAutoData]
-    public void Aceita_Quando_MargemZeroEUmCentavoDeDiferenca_Deve_SerFalso(ReaisPositivo referencia)
+    public void Aceita_Quando_MargemZeroEUmCentavoDeDiferenca_Deve_SerFalso(ReaisNaoNegativo referencia)
     {
         MargemValor sut = (MargemValor)0m;
-        ReaisPositivo umCentavoAMais = (ReaisPositivo)(referencia.Value + 0.01m);
+        ReaisNaoNegativo umCentavoAMais = (ReaisNaoNegativo)(referencia.Value + 0.01m);
 
         sut.Aceita(referencia, umCentavoAMais).Should().BeFalse();
     }

@@ -56,7 +56,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         TextoObrigatorio descricao,
         IdCategoriaDespesa? idCategoria,
         DateOnly dataOcorrencia,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         IdCartao idCartao,
         VencimentoFatura vencimento)
     {
@@ -82,7 +82,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         TextoObrigatorio descricao,
         IdCategoriaDespesa? idCategoria,
         DateOnly dataOcorrencia,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         IdCartao idCartao,
         VencimentoFatura vencimento,
         IdDespesaRecorrente idDespesaRecorrente)
@@ -100,7 +100,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
             CriarPagamentoPendente(valor, dataOcorrencia, vencimento));
     }
 
-    private static Pagamento CriarPagamentoPendente(ReaisPositivo valor, DateOnly dataOcorrencia, VencimentoFatura vencimento)
+    private static Pagamento CriarPagamentoPendente(ReaisNaoNegativo valor, DateOnly dataOcorrencia, VencimentoFatura vencimento)
     {
         MesReferencia mesOcorrencia = dataOcorrencia;
         if (vencimento.Mes < mesOcorrencia)
@@ -296,7 +296,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     }
 
     /// <summary>O efetivo quando paga, o cobrado quando a fatura a cobrou, senão o projetado.</summary>
-    public override ReaisPositivo ValorVigente => Pagamento.ValorVigenteCom(Cobranca);
+    public override ReaisNaoNegativo ValorVigente => Pagamento.ValorVigenteCom(Cobranca);
 
     /// <summary>
     /// Interno porque só o <see cref="Services.VinculoTransacaoService"/> confere a transação. Cobrar não paga: o

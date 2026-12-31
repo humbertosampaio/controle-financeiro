@@ -5,7 +5,7 @@ namespace ControleFinanceiro.Domain.Cartoes;
 
 /// <summary>
 /// A fatura que alguma importação trouxe e que ainda espera a saída que a paga: a fatura, o vencimento real, que a
-/// importação gravou, e o total que ela cobra, sempre positivo.
+/// importação gravou, e o total que ela cobra, sempre maior que zero.
 /// </summary>
 public sealed class FaturaCartaoAberta : ValueObject
 {
@@ -36,16 +36,13 @@ public sealed class FaturaCartaoAberta : ValueObject
     /// <param name="vencimento">O vencimento real, de uma importação da fatura.</param>
     internal static Maybe<FaturaCartaoAberta> Abrir(FaturaCartao fatura, VencimentoFatura vencimento, IEnumerable<TransacaoCartao> transacoes)
     {
-        Reais total = fatura.CalcularTotal(transacoes);
-
-        if (total <= 0)
-            return Maybe<FaturaCartaoAberta>.None;
-
-        return new FaturaCartaoAberta(fatura, vencimento, total.ComoPositivo());
+        return ReaisPositivo.Criar(fatura.CalcularTotal(transacoes))
+            .Map(total => new FaturaCartaoAberta(fatura, vencimento, total))
+            .AsMaybe();
     }
 
     /// <summary>Se o pagamento pode ser o desta fatura: o valor é exatamente o total e a data cai na janela do vencimento.</summary>
-    public bool AceitaPagamento(ReaisPositivo valor, DateOnly data) => valor == Total && Vencimento.AceitaPagamentoEm(data);
+    public bool AceitaPagamento(ReaisNaoNegativo valor, DateOnly data) => valor == (ReaisNaoNegativo)Total && Vencimento.AceitaPagamentoEm(data);
 
     protected override IEnumerable<object> GetEqualityComponents()
     {

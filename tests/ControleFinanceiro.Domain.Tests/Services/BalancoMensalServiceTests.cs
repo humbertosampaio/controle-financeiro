@@ -25,8 +25,8 @@ public sealed class BalancoMensalServiceTests
 
         result.Mes.Should().Be(mesReferencia);
         result.RendaLiquida.Should().Be(usuario.RendaLiquida);
-        result.TotalPago.Should().Be(ReaisPositivo.Zero);
-        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
+        result.TotalPago.Should().Be(ReaisNaoNegativo.Zero);
+        result.TotalPendente.Should().Be(ReaisNaoNegativo.Zero);
         result.SaldoPrevisto.Should().Be(usuario.RendaLiquida);
     }
 
@@ -40,7 +40,7 @@ public sealed class BalancoMensalServiceTests
         BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(primeira.MesReferencia, despesas));
 
         result.TotalPago.Should().Be(despesas.Sum(d => d.Parcelas[0].ValorVigente));
-        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
+        result.TotalPendente.Should().Be(ReaisNaoNegativo.Zero);
     }
 
     [Theory, DespesasDoUsuarioAutoData]
@@ -48,7 +48,7 @@ public sealed class BalancoMensalServiceTests
     {
         BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(despesas[0].MesReferencia, despesas));
 
-        result.TotalPago.Should().Be(ReaisPositivo.Zero);
+        result.TotalPago.Should().Be(ReaisNaoNegativo.Zero);
         result.TotalPendente.Should().Be(despesas.Sum(d => d.Pagamento.ValorProjetado));
     }
 
@@ -82,7 +82,7 @@ public sealed class BalancoMensalServiceTests
 
         BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(despesa.MesReferencia, despesa));
 
-        result.TotalPago.Should().Be(ReaisPositivo.Zero);
+        result.TotalPago.Should().Be(ReaisNaoNegativo.Zero);
         result.TotalPendente.Should().Be(saida.ValorPago);
     }
 
@@ -102,7 +102,7 @@ public sealed class BalancoMensalServiceTests
             usuario, usuario.Id.MontarDespesasMes(despesa.MesReferencia, pagamentosFaturas, despesa));
 
         result.TotalPago.Should().Be(compra.ValorPago);
-        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
+        result.TotalPendente.Should().Be(ReaisNaoNegativo.Zero);
     }
 
     [Theory, DespesasDoUsuarioAutoData]
@@ -116,8 +116,8 @@ public sealed class BalancoMensalServiceTests
 
         BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(despesa.MesReferencia, despesa));
 
-        result.TotalPago.Should().Be(ReaisPositivo.Zero);
-        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
+        result.TotalPago.Should().Be(ReaisNaoNegativo.Zero);
+        result.TotalPendente.Should().Be(ReaisNaoNegativo.Zero);
     }
 
     [Theory, DespesasDoUsuarioAutoData]
@@ -134,15 +134,15 @@ public sealed class BalancoMensalServiceTests
 
         BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(mesParcelaCancelada, despesa));
 
-        result.TotalPago.Should().Be(ReaisPositivo.Zero);
-        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
+        result.TotalPago.Should().Be(ReaisNaoNegativo.Zero);
+        result.TotalPendente.Should().Be(ReaisNaoNegativo.Zero);
     }
 
     // A despesa vale um real a mais que a renda líquida, em módulo: o saldo fica negativo qualquer que seja a renda gerada.
     [Theory, DespesasDoUsuarioAutoData]
     public void Calcular_Quando_DespesasPassamDaRendaLiquida_Deve_TerSaldoNegativo(Usuario usuario, Fixture fixture)
     {
-        fixture.Inject((ReaisPositivo)(decimal.Abs(usuario.RendaLiquida) + 1m));
+        fixture.Inject((ReaisNaoNegativo)(decimal.Abs(usuario.RendaLiquida) + 1m));
         DespesaSimples despesa = fixture.Create<DespesaSimples>();
 
         BalancoMensal result = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(despesa.MesReferencia, despesa));
@@ -180,8 +180,8 @@ public sealed class BalancoMensalServiceTests
 
         BalancoMensal result = BalancoMensalService.Calcular(usuario, despesasMes);
 
-        result.TotalPago.Should().Be(ReaisPositivo.Zero);
-        result.TotalPendente.Should().Be(ReaisPositivo.Zero);
+        result.TotalPago.Should().Be(ReaisNaoNegativo.Zero);
+        result.TotalPendente.Should().Be(ReaisNaoNegativo.Zero);
     }
 
     /// <summary>

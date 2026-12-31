@@ -211,7 +211,7 @@ internal sealed class PagamentoFaturaDeTeste
             descricao,
             idCategoria: null,
             compra.Data,
-            fixture.Create<ReaisPositivo>(),
+            fixture.Create<ReaisNaoNegativo>(),
             cartao.Id,
             vencimento);
 

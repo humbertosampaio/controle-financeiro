@@ -139,7 +139,7 @@ public sealed class ReaisTests
     }
 
     [Theory, DomainAutoData]
-    public void Absoluto_Quando_ValorPositivo_Deve_SerOMesmoValor(ReaisPositivo valor)
+    public void Absoluto_Quando_ValorPositivo_Deve_SerOMesmoValor(ReaisNaoNegativo valor)
     {
         Reais reais = valor.Value;
 
@@ -147,28 +147,10 @@ public sealed class ReaisTests
     }
 
     [Theory, DomainAutoData]
-    public void Absoluto_Quando_ValorNegativo_Deve_TirarOSinal(ReaisPositivo valor)
+    public void Absoluto_Quando_ValorNegativo_Deve_TirarOSinal(ReaisNaoNegativo valor)
     {
         Reais negativo = -valor;
 
         negativo.Absoluto.Should().Be(valor);
-    }
-
-    [Theory, DomainAutoData]
-    public void ComoPositivo_Quando_ValorNaoNegativo_Deve_TerOMesmoValor(ReaisPositivo valor)
-    {
-        Reais reais = valor.Value;
-
-        reais.ComoPositivo().Should().Be(valor);
-    }
-
-    [Theory, DomainAutoData]
-    public void ComoPositivo_Quando_ValorNegativo_Deve_LancarExcecao(ReaisPositivo valor)
-    {
-        Reais negativo = (valor.Value + 0.01m) * -1;
-
-        Action act = () => negativo.ComoPositivo();
-
-        act.Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 }

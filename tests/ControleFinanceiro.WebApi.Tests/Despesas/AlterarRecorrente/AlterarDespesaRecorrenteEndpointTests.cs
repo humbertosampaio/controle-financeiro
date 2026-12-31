@@ -219,7 +219,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
             Guid.Empty,
             requisicao with
             {
-                Valor = -0.01m,
+                Valor = 0m,
                 MargemValor = 100.01m,
                 IdCategoria = Guid.Empty,
                 Inicio = new InicioRecorrenteDto { Ano = 1969, Mes = 13 },

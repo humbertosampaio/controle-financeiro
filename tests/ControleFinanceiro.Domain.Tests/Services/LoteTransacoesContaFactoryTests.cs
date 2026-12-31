@@ -125,7 +125,7 @@ public sealed class LoteTransacoesContaFactoryTests
         ImportacaoExtrato importacao,
         IdentidadeLancamento identidade,
         DateOnly data,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         TextoObrigatorio descricao,
         string contraparte)
     {
@@ -145,7 +145,7 @@ public sealed class LoteTransacoesContaFactoryTests
         ImportacaoExtrato importacao,
         IdentidadeLancamento identidade,
         DateOnly data,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         TextoObrigatorio descricao)
     {
         LancamentoConta boleto = LancamentoConta.Criar(data, hora: null, -valor, descricao, contraparte: null, categoriaBanco: null, identidade);
@@ -164,7 +164,7 @@ public sealed class LoteTransacoesContaFactoryTests
         ImportacaoExtrato importacao,
         IdentidadeLancamento identidade,
         DateOnly data,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         TextoObrigatorio descricao,
         string contraparte)
     {
@@ -249,7 +249,7 @@ public sealed class LoteTransacoesContaFactoryTests
         ImportacaoExtrato importacao,
         IdentidadeLancamento identidade,
         DateOnly data,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         TextoObrigatorio descricao,
         string semAlias)
     {
@@ -289,7 +289,7 @@ public sealed class LoteTransacoesContaFactoryTests
         ImportacaoExtrato importacao,
         IdentidadeLancamento identidade,
         DateOnly data,
-        ReaisPositivo valor,
+        ReaisNaoNegativo valor,
         TextoObrigatorio descricao,
         string semAlias,
         string categoriaBanco)
