@@ -106,8 +106,8 @@ public static class CandidatosPagamentoFaturaService
     }
 
     /// <summary>
-    /// As saídas da conta que ainda não pagaram nenhuma despesa nem fatura e podem pagar uma despesa, pela
-    /// <see cref="ConferenciaSaidaService.PodePagarOuCobrarDespesa"/>.
+    /// As saídas da conta que podem pagar uma despesa, pela <see cref="ConferenciaSaidaService.PodePagarOuCobrarDespesa"/>, e
+    /// ainda não pagaram nenhuma.
     /// </summary>
     private static TransacaoConta[] SaidasLivres(
         IReadOnlyCollection<TransacaoConta> saidasConta,
@@ -117,8 +117,7 @@ public static class CandidatosPagamentoFaturaService
         EmpresasUsuario empresasUsuario)
     {
         return saidasConta
-            .Where(transacao => ConferenciaSaidaService.PodePagarOuCobrarDespesa(transacao, transferenciasProprias, empresasUsuario))
-            .Where(saida => !pagamentosFaturas.UsaTransacao(saida.Id))
+            .Where(transacao => ConferenciaSaidaService.PodePagarOuCobrarDespesa(transacao, pagamentosFaturas, transferenciasProprias, empresasUsuario))
             .Where(saida => !despesasPagasSaidas.Any(despesa => despesa.UsaTransacao(saida.Id)))
             .DistinctBy(saida => saida.Id)
             .ToArray();
