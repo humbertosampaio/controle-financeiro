@@ -242,13 +242,15 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         corpo.Candidatos.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty, mes: 13, ano: 0);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mes: 13, ano: 0);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "mes", "ano");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("mes", "ano");
     }
 
     private static ListarTransferenciasPropriasDoMesResponse.Transacao MontarEsperada(TransacaoConta transacao) =>
@@ -263,5 +265,5 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario, int mes, int ano) =>
-        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/transferencias-proprias?ano={ano}&mes={mes}", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/transferencias-proprias?ano={ano}&mes={mes}", UriKind.Relative));
 }

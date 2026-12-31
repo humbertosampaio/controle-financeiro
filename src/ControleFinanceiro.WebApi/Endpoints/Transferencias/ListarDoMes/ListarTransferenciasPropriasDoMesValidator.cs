@@ -1,5 +1,4 @@
 using ControleFinanceiro.Application.Validation;
-using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Transferencias.ListarDoMes;
@@ -8,9 +7,6 @@ public sealed class ListarTransferenciasPropriasDoMesValidator : Validator<Lista
 {
     public ListarTransferenciasPropriasDoMesValidator()
     {
-        RuleFor(x => x.IdUsuario)
-            .MustBeId(IdUsuario.TryFrom);
-
         RuleFor(x => x.Mes)
             .MustBeMes();
 

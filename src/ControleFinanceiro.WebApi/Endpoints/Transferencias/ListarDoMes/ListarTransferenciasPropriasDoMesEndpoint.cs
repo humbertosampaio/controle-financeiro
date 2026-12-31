@@ -29,8 +29,7 @@ public sealed class ListarTransferenciasPropriasDoMesEndpoint
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/transferencias-proprias");
-        AllowAnonymous();
+        Get("transferencias-proprias");
     }
 
     public override async Task HandleAsync(ListarTransferenciasPropriasDoMesRequest req, CancellationToken ct)

@@ -273,7 +273,7 @@ internal static class SincronizacaoExtensions
         /// <summary>Como o outro, com o período escolhido no corpo; o campo nulo vai nulo.</summary>
         public Task<HttpResponseMessage> SincronizarAsync(Guid idUsuario, DateOnly? inicio, DateOnly? fim)
         {
-            return api.CriarCliente(idUsuario).PostAsJsonAsync(new Uri($"/api/usuarios/{idUsuario}/sincronizacoes", UriKind.Relative), new { inicio, fim });
+            return api.CriarCliente(idUsuario).PostAsJsonAsync(new Uri("/api/sincronizacoes", UriKind.Relative), new { inicio, fim });
         }
 
         public async Task<SincronizarResponse> SincronizarComSucessoAsync(Guid idUsuario, Periodo periodoEscolhido)

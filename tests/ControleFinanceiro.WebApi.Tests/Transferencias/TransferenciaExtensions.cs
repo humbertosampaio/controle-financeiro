@@ -50,7 +50,7 @@ internal static class TransferenciaExtensions
         }
 
         public Task<HttpResponseMessage> DesfazerTransferenciaAsync(Guid idUsuario, Guid idTransferenciaPropria) =>
-            api.CriarCliente(idUsuario).DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/transferencias-proprias/{idTransferenciaPropria}", UriKind.Relative));
+            api.CriarCliente(idUsuario).DeleteAsync(new Uri($"/api/transferencias-proprias/{idTransferenciaPropria}", UriKind.Relative));
 
         public async Task DesfazerTransferenciaComSucessoAsync(TransferenciaPropria transferencia)
         {

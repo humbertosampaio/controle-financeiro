@@ -106,7 +106,7 @@ public sealed class LogSeqTests : IAsyncLifetime
         await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, fatura.CompletaComTotal(fatura.TotalLancamentos + valorFaltante));
 
         using HttpResponseMessage resposta = await _factory.CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/sincronizacoes", UriKind.Relative),
+            new Uri("/api/sincronizacoes", UriKind.Relative),
             new { });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);

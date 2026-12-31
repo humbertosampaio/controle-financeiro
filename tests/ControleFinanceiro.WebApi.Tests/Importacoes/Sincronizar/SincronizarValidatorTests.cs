@@ -7,24 +7,24 @@ namespace ControleFinanceiro.WebApi.Tests.Importacoes.Sincronizar;
 
 /// <summary>
 /// Testes de unidade, sem API nem banco: as regras do período escolhido, os dois campos ou nenhum e o início até o fim.
-/// O id só delega ao Vogen; que cada regra está ligada ao campo certo, o teste de integração do endpoint confere.
+/// Que cada regra está ligada ao campo certo, o teste de integração do endpoint confere.
 /// </summary>
 public sealed class SincronizarValidatorTests
 {
     private readonly SincronizarValidator _sut = new();
 
-    [Theory, ApiAutoData]
-    public void Validate_Quando_SemPeriodo_Deve_Passar(Guid idUsuario)
+    [Fact]
+    public void Validate_Quando_SemPeriodo_Deve_Passar()
     {
-        TestValidationResult<SincronizarRequest> resultado = _sut.TestValidate(new SincronizarRequest { IdUsuario = idUsuario });
+        TestValidationResult<SincronizarRequest> resultado = _sut.TestValidate(new SincronizarRequest());
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_PeriodoCompleto_Deve_Passar(Guid idUsuario, Periodo periodo)
+    public void Validate_Quando_PeriodoCompleto_Deve_Passar(Periodo periodo)
     {
-        SincronizarRequest requisicao = new() { IdUsuario = idUsuario, Inicio = periodo.Inicio, Fim = periodo.Fim };
+        SincronizarRequest requisicao = new() { Inicio = periodo.Inicio, Fim = periodo.Fim };
 
         TestValidationResult<SincronizarRequest> resultado = _sut.TestValidate(requisicao);
 
@@ -32,9 +32,9 @@ public sealed class SincronizarValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_ApenasInicio_Deve_RetornarErroNoFim(Guid idUsuario, DateOnly inicio)
+    public void Validate_Quando_ApenasInicio_Deve_RetornarErroNoFim(DateOnly inicio)
     {
-        SincronizarRequest requisicao = new() { IdUsuario = idUsuario, Inicio = inicio };
+        SincronizarRequest requisicao = new() { Inicio = inicio };
 
         TestValidationResult<SincronizarRequest> resultado = _sut.TestValidate(requisicao);
 
@@ -43,9 +43,9 @@ public sealed class SincronizarValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_ApenasFim_Deve_RetornarErroNoInicio(Guid idUsuario, DateOnly fim)
+    public void Validate_Quando_ApenasFim_Deve_RetornarErroNoInicio(DateOnly fim)
     {
-        SincronizarRequest requisicao = new() { IdUsuario = idUsuario, Fim = fim };
+        SincronizarRequest requisicao = new() { Fim = fim };
 
         TestValidationResult<SincronizarRequest> resultado = _sut.TestValidate(requisicao);
 
@@ -54,9 +54,9 @@ public sealed class SincronizarValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_InicioDepoisDoFim_Deve_RetornarErroNoInicio(Guid idUsuario, DateOnly fim)
+    public void Validate_Quando_InicioDepoisDoFim_Deve_RetornarErroNoInicio(DateOnly fim)
     {
-        SincronizarRequest requisicao = new() { IdUsuario = idUsuario, Inicio = fim.AddDays(1), Fim = fim };
+        SincronizarRequest requisicao = new() { Inicio = fim.AddDays(1), Fim = fim };
 
         TestValidationResult<SincronizarRequest> resultado = _sut.TestValidate(requisicao);
 

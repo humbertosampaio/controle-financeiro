@@ -92,13 +92,15 @@ public sealed class DesfazerTransferenciaPropriaEndpointTests : IAsyncLifetime
         (await _api.ObterTransferenciasAsync()).Should().ContainSingle().Which.EhVigente.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await _api.DesfazerTransferenciaAsync(Guid.Empty, Guid.Empty);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await _api.DesfazerTransferenciaAsync(idUsuario, Guid.Empty);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idTransferenciaPropria");
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransferenciaPropria");
     }
 
     private async Task ConferirUnicaDesfeitaAsync(TransferenciaPropria transferencia)

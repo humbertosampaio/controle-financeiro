@@ -1,6 +1,6 @@
+using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
@@ -16,23 +16,24 @@ namespace ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 /// </summary>
 public sealed class SincronizarEndpoint : Endpoint<SincronizarRequest, SincronizarResponse>
 {
+    private readonly IUsuarioAtual _usuarioAtual;
     private readonly SincronizacaoOpenFinanceAppService _sincronizacaoOpenFinanceAppService;
 
-    public SincronizarEndpoint(SincronizacaoOpenFinanceAppService sincronizacaoOpenFinanceAppService)
+    public SincronizarEndpoint(IUsuarioAtual usuarioAtual, SincronizacaoOpenFinanceAppService sincronizacaoOpenFinanceAppService)
     {
+        _usuarioAtual = usuarioAtual;
         _sincronizacaoOpenFinanceAppService = sincronizacaoOpenFinanceAppService;
     }
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/sincronizacoes");
-        AllowAnonymous();
+        Post("sincronizacoes");
     }
 
     public override async Task HandleAsync(SincronizarRequest req, CancellationToken ct)
     {
         await _sincronizacaoOpenFinanceAppService
-            .SincronizarAsync(IdUsuario.From(req.IdUsuario), LerPeriodoEscolhido(req), ct)
+            .SincronizarAsync(_usuarioAtual.Id, LerPeriodoEscolhido(req), ct)
             .Match(
                 sincronizada => Send.OkAsync(SincronizarResponse.Ler(sincronizada), ct),
                 falha => EnviarFalhaAsync(falha, ct));

@@ -453,13 +453,15 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
         await _api.DeveEstarSemImportacaoAsync();
     }
 
-    [Fact]
-    public async Task Post_Quando_IdUsuarioVazioEApenasInicio_Deve_RetornarErroNoIdUsuarioENoFim()
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ApenasInicio_Deve_RetornarErroNoFim(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await _api.SincronizarAsync(Guid.Empty, Hoje(), fim: null);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await _api.SincronizarAsync(idUsuario, Hoje(), fim: null);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "fim");
+        (await resposta.CamposComErroAsync()).Should().Equal("fim");
     }
 
     /// <summary>A resposta da Pluggy simulada que faz a listagem das conexões falhar.</summary>
