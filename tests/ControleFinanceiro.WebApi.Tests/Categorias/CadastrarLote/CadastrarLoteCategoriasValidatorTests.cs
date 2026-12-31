@@ -1,3 +1,4 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
@@ -56,7 +57,7 @@ public sealed class CadastrarLoteCategoriasValidatorTests
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
+    [Theory, AutoData]
     public void Validate_Quando_CategoriaExistenteSemAlias_Deve_RetornarErroNoAlias(Guid idCategoria)
     {
         CadastrarLoteCategoriasRequest requisicao = new()

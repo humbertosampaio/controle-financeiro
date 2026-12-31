@@ -1,3 +1,4 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
@@ -39,7 +40,7 @@ public sealed class AlterarDespesaRecorrenteValidatorTests
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
+    [Theory, AutoData]
     public void Validate_Quando_ApenasCategoria_Deve_Passar(Guid idRecorrente, Guid idCategoria)
     {
         TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
@@ -57,7 +58,7 @@ public sealed class AlterarDespesaRecorrenteValidatorTests
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
+    [Theory, AutoData]
     public void Validate_Quando_SemNenhumCampo_Deve_RetornarErroGeral(Guid idRecorrente)
     {
         TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(

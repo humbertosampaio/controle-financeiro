@@ -1,5 +1,6 @@
 extern alias webapi;
 
+using AutoFixture.Xunit2;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
@@ -62,7 +63,7 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
         _seq.Dispose();
     }
 
-    [Theory, ApiAutoData]
+    [Theory, AutoData]
     public async Task Requisicao_Deve_MandarOTraceAoSeqComServicoERota(Guid idUsuario)
     {
         using HttpResponseMessage _ = await _factory.CriarCliente(idUsuario).GetAsync(new Uri(RotaBeneficiarios, UriKind.Relative));
@@ -76,7 +77,7 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
         _seq.RecebeuAtributo("http.route", RotaBeneficiarios).Should().BeTrue();
     }
 
-    [Theory, ApiAutoData]
+    [Theory, AutoData]
     public async Task Requisicao_Quando_QueryString_Deve_MandarOTraceSemOValor(Guid idUsuario, string marcador)
     {
         using HttpResponseMessage _ = await _factory.CriarCliente(idUsuario).GetAsync(new Uri($"{RotaBeneficiarios}?filtro={marcador}", UriKind.Relative));

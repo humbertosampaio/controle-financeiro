@@ -1,3 +1,4 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
@@ -56,7 +57,7 @@ public sealed class CadastrarLoteBeneficiariosValidatorTests
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
+    [Theory, AutoData]
     public void Validate_Quando_BeneficiarioExistenteSemAlias_Deve_RetornarErroNoAlias(Guid idBeneficiario)
     {
         CadastrarLoteBeneficiariosRequest requisicao = new()

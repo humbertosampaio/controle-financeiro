@@ -1,6 +1,6 @@
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
 
 namespace ControleFinanceiro.WebApi.Tests.Importacoes.Sincronizar;
@@ -21,7 +21,7 @@ public sealed class SincronizarValidatorTests
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
+    [Theory, DomainAutoData]
     public void Validate_Quando_PeriodoCompleto_Deve_Passar(Periodo periodo)
     {
         SincronizarRequest requisicao = new() { Inicio = periodo.Inicio, Fim = periodo.Fim };
@@ -31,7 +31,7 @@ public sealed class SincronizarValidatorTests
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
+    [Theory, DomainAutoData]
     public void Validate_Quando_ApenasInicio_Deve_RetornarErroNoFim(DateOnly inicio)
     {
         SincronizarRequest requisicao = new() { Inicio = inicio };
@@ -42,7 +42,7 @@ public sealed class SincronizarValidatorTests
         resultado.ShouldNotHaveValidationErrorFor(r => r.Inicio);
     }
 
-    [Theory, ApiAutoData]
+    [Theory, DomainAutoData]
     public void Validate_Quando_ApenasFim_Deve_RetornarErroNoInicio(DateOnly fim)
     {
         SincronizarRequest requisicao = new() { Fim = fim };
@@ -53,7 +53,7 @@ public sealed class SincronizarValidatorTests
         resultado.ShouldNotHaveValidationErrorFor(r => r.Fim);
     }
 
-    [Theory, ApiAutoData]
+    [Theory, DomainAutoData]
     public void Validate_Quando_InicioDepoisDoFim_Deve_RetornarErroNoInicio(DateOnly fim)
     {
         SincronizarRequest requisicao = new() { Inicio = fim.AddDays(1), Fim = fim };
