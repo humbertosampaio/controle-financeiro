@@ -18,9 +18,9 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 /// Vincula uma saída a uma despesa do usuário no mês informado. A prevista, que ainda não está gravada, é gravada com o vínculo e
 /// mantém o id da listagem.
 /// A saída da conta paga a despesa simples, e a compra do cartão cobra a despesa adiada, também de outro cartão da mesma fatura,
-/// ou uma parcela, sem pagá-la. Na parcelada, a parcela vem do número informado na transação, e não da requisição. A compra que
-/// a fatura já estornou deixa a despesa estornada. A compra à vista só cobra a despesa que vence na mesma fatura que a trouxe, e a
-/// de outro mês responde 422.
+/// ou uma parcela, sem pagá-la: se a fatura dela já foi paga, a resposta traz a despesa paga por esse pagamento. Na parcelada, a
+/// parcela vem do número informado na transação, e não da requisição. A compra que a fatura já estornou deixa a despesa estornada.
+/// A compra à vista só cobra a despesa que vence na mesma fatura que a trouxe, e a de outro mês responde 422.
 /// A saída que pagou uma fatura, a que está numa transferência própria vigente e o aporte numa empresa do usuário respondem 409.
 /// A despesa que não está entre as do mês responde 404, inclusive a prevista cujo lugar foi ocupado por uma compra ligada à recorrente.
 /// </summary>
@@ -101,24 +101,31 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
         IReadOnlyList<Despesa> despesasNovas = await _despesasMesAppService.AdicionarProjetadaAsync(despesaMes.Value, ct);
         await _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao.Value, despesasNovas, ct);
         await _unitOfWork.CommitAsync(ct);
-        await Send.OkAsync(Ler(despesa, idTransacao), ct);
+        await Send.OkAsync(Ler(despesa, idTransacao, pagamentosFaturas), ct);
     }
 
     /// <exception cref="InvalidOperationException">Quando o tipo da despesa não tem resposta mapeada.</exception>
-    private static VincularTransacaoResponse Ler(Despesa despesa, IdTransacao idTransacao)
+    private static VincularTransacaoResponse Ler(Despesa despesa, IdTransacao idTransacao, PagamentosFaturas pagamentosFaturas)
     {
         return despesa switch
         {
             DespesaSimples simples => Ler(simples.Id, parcela: null, simples.Pagamento, cobranca: null),
-            DespesaAdiada adiada => Ler(adiada.Id, parcela: null, adiada.Pagamento, adiada.Cobranca),
+            DespesaAdiada adiada => Ler(adiada.Id, parcela: null, ObterPagamento(adiada, adiada.MesReferencia, pagamentosFaturas), adiada.Cobranca),
             // O Value é seguro: a transação acabou de cobrar uma parcela da despesa.
-            DespesaParcelada parcelada => Ler(parcelada.Id, parcelada.ParcelaCobradaPor(idTransacao).Value),
+            DespesaParcelada parcelada => Ler(parcelada, parcelada.ParcelaCobradaPor(idTransacao).Value, pagamentosFaturas),
             _ => throw new InvalidOperationException($"Despesa sem resposta mapeada: {despesa.GetType().Name}"),
         };
     }
 
-    private static VincularTransacaoResponse Ler(IdDespesa idDespesa, ParcelaDespesa parcela) =>
-        Ler(idDespesa, parcela, parcela.Pagamento, parcela.Cobranca);
+    private static VincularTransacaoResponse Ler(DespesaParcelada parcelada, ParcelaDespesa parcela, PagamentosFaturas pagamentosFaturas) =>
+        Ler(parcelada.Id, parcela, ObterPagamento(parcelada, parcela.MesReferencia, pagamentosFaturas), parcela.Cobranca);
+
+    /// <summary>O pagamento da despesa do cartão, já pago quando a fatura que a cobrou foi paga.</summary>
+    private static Pagamento ObterPagamento(Despesa despesa, MesReferencia mesReferencia, PagamentosFaturas pagamentosFaturas)
+    {
+        // O Value é seguro: o mês é o de um pagamento da despesa.
+        return PagamentoDespesaMesService.Obter(despesa, mesReferencia, pagamentosFaturas).Value;
+    }
 
     private static VincularTransacaoResponse Ler(IdDespesa idDespesa, ParcelaDespesa? parcela, Pagamento pagamento, Cobranca? cobranca)
     {

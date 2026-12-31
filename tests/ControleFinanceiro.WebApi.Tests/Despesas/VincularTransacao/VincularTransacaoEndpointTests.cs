@@ -199,6 +199,50 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Post_Quando_AdiadaEmFaturaPaga_Deve_ResponderComADespesaPaga(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        CadastrarDespesaRecorrenteRequest recorrente)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        DespesaAdiada despesa = await _api.ImportarFaturaComPrevisaoAsync(idUsuario, fatura, fatura.CompraAVista, recorrente);
+        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        await _api.RegistrarPagamentoFaturaAsync(saida, despesa.IdCartao, despesa.MesReferencia);
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa, compra.Id);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        VincularTransacaoResponse? corpo = await resposta.Content.ReadFromJsonAsync<VincularTransacaoResponse>();
+        corpo!.ValorEfetivo.Should().Be(compra.ValorAbsoluto);
+        corpo.DataEfetiva.Should().Be(saida.Data);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ParcelaEmFaturaPaga_Deve_ResponderComAParcelaPaga(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
+        Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        MesReferencia mesParcela = despesa.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).MesReferencia;
+        await _api.RegistrarPagamentoFaturaAsync(saida, despesa.IdCartao, mesParcela);
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa, compra.Id);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        VincularTransacaoResponse? corpo = await resposta.Content.ReadFromJsonAsync<VincularTransacaoResponse>();
+        corpo!.ValorEfetivo.Should().Be(compra.ValorAbsoluto);
+        corpo.DataEfetiva.Should().Be(saida.Data);
+    }
+
+    [Theory, ApiAutoData]
     public async Task Post_Quando_VinculoFoiDesfeito_Deve_RefazerEApagarORegistro(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
