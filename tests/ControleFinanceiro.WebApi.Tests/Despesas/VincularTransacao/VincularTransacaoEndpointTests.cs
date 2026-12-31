@@ -687,13 +687,15 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         gravada.Pagamento.IdTransacao.Should().Be(idTransacaoVinculada);
     }
 
-    [Fact]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await _api.VincularAsync(Guid.Empty, Guid.Empty, new VincularTransacaoRequest());
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, Guid.Empty, new VincularTransacaoRequest());
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa", "idTransacao", "mesDespesa.ano", "mesDespesa.mes");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idDespesa", "idTransacao", "mesDespesa.ano", "mesDespesa.mes");
     }
 
     /// <summary>

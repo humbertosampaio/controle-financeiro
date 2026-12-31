@@ -24,8 +24,7 @@ public sealed class DesfazerPagamentoFaturaEndpoint : Endpoint<DesfazerPagamento
 
     public override void Configure()
     {
-        Delete("usuarios/{idUsuario}/despesas/pagamentos-fatura/{idTransacao}");
-        AllowAnonymous();
+        Delete("despesas/pagamentos-fatura/{idTransacao}");
     }
 
     public override async Task HandleAsync(DesfazerPagamentoFaturaRequest req, CancellationToken ct)

@@ -60,8 +60,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/despesas/{idDespesa}/vinculos");
-        AllowAnonymous();
+        Post("despesas/{idDespesa}/vinculos");
     }
 
     public override async Task HandleAsync(VincularTransacaoRequest req, CancellationToken ct)

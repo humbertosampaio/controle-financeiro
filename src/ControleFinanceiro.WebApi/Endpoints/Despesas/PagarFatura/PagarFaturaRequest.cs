@@ -2,9 +2,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 
 public sealed record class PagarFaturaRequest
 {
-    /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
     /// <summary>A saída da conta que pagou a fatura.</summary>
     public Guid IdTransacao { get; init; }
 

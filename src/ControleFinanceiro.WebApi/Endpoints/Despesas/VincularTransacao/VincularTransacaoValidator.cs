@@ -1,7 +1,6 @@
 using ControleFinanceiro.Application.Validation;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 using FluentValidation;
 
@@ -11,9 +10,6 @@ public sealed class VincularTransacaoValidator : Validator<VincularTransacaoRequ
 {
     public VincularTransacaoValidator()
     {
-        RuleFor(x => x.IdUsuario)
-            .MustBeId(IdUsuario.TryFrom);
-
         RuleFor(x => x.IdDespesa)
             .MustBeId(IdDespesa.TryFrom);
 

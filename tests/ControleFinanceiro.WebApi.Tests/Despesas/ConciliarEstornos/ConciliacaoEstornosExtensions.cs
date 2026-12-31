@@ -12,7 +12,7 @@ internal static class ConciliacaoEstornosExtensions
         public Task<HttpResponseMessage> ConciliarEstornosAsync(Guid idUsuario)
         {
             return api.CriarCliente(idUsuario).PostAsync(
-                new Uri($"/api/usuarios/{idUsuario}/despesas/conciliacoes-estornos", UriKind.Relative),
+                new Uri("/api/despesas/conciliacoes-estornos", UriKind.Relative),
                 content: null);
         }
 

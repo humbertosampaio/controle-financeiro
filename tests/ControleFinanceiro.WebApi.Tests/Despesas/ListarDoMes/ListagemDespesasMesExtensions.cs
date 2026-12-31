@@ -14,7 +14,7 @@ internal static class ListagemDespesasMesExtensions
         public async Task<IReadOnlyList<ListarDespesasDoMesResponse.Despesa>> ListarDespesasMesAsync(Guid idUsuario, MesReferencia mes)
         {
             ListarDespesasDoMesResponse? listagem = await api.CriarCliente(idUsuario).GetFromJsonAsync<ListarDespesasDoMesResponse>(
-                new Uri($"/api/usuarios/{idUsuario}/despesas?ano={mes.Ano}&mes={mes.Mes}", UriKind.Relative));
+                new Uri($"/api/despesas?ano={mes.Ano}&mes={mes.Mes}", UriKind.Relative));
 
             return listagem!.Despesas;
         }

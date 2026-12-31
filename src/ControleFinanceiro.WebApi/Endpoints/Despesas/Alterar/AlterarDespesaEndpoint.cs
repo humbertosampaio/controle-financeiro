@@ -31,8 +31,7 @@ public sealed class AlterarDespesaEndpoint : Endpoint<AlterarDespesaRequest>
 
     public override void Configure()
     {
-        Patch("usuarios/{idUsuario}/despesas/{idDespesa}");
-        AllowAnonymous();
+        Patch("despesas/{idDespesa}");
     }
 
     public override async Task HandleAsync(AlterarDespesaRequest req, CancellationToken ct)

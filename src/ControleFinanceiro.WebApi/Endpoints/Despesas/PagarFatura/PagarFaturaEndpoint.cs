@@ -56,8 +56,7 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/despesas/pagamentos-fatura");
-        AllowAnonymous();
+        Post("despesas/pagamentos-fatura");
     }
 
     public override async Task HandleAsync(PagarFaturaRequest req, CancellationToken ct)

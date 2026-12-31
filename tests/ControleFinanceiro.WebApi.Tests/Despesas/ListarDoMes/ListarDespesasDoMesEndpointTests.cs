@@ -434,13 +434,15 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         despesaCancelada.IdTransacaoEstorno.Should().BeNull();
     }
 
-    [Fact]
-    public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty, mes: 13, ano: 0);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, mes: 13, ano: 0);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "ano", "mes");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("ano", "mes");
     }
 
     /// <summary>A única despesa da resposta, conferida com a parcela do mês, no cartão e no dia de vencimento da fatura.</summary>
@@ -535,5 +537,5 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario, int mes, int ano) =>
-        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/despesas?ano={ano}&mes={mes}", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/despesas?ano={ano}&mes={mes}", UriKind.Relative));
 }

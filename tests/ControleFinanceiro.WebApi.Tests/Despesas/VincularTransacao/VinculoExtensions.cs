@@ -32,7 +32,7 @@ internal static class VinculoExtensions
         public Task<HttpResponseMessage> VincularAsync(Guid idUsuario, Guid idDespesa, VincularTransacaoRequest requisicao)
         {
             return api.CriarCliente(idUsuario).PostAsJsonAsync(
-                new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/vinculos", UriKind.Relative),
+                new Uri($"/api/despesas/{idDespesa}/vinculos", UriKind.Relative),
                 requisicao);
         }
 
@@ -63,7 +63,7 @@ internal static class VinculoExtensions
 
         public Task<HttpResponseMessage> DesfazerVinculoAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)
         {
-            return api.CriarCliente(idUsuario).DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/vinculos/{idTransacao}", UriKind.Relative));
+            return api.CriarCliente(idUsuario).DeleteAsync(new Uri($"/api/despesas/{idDespesa}/vinculos/{idTransacao}", UriKind.Relative));
         }
 
         public async Task DesfazerVinculoComSucessoAsync(Guid idUsuario, Guid idDespesa, Guid idTransacao)

@@ -1,7 +1,6 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarParcelas;
@@ -11,26 +10,30 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarParcelas;
 /// <see cref="ConciliacaoParcelasAppService"/>. Chamar de novo não muda o que já foi vinculado nem refaz o
 /// vínculo desfeito.
 /// </summary>
-public sealed class ConciliarParcelasEndpoint : Endpoint<ConciliarParcelasRequest, ConciliarParcelasResponse>
+public sealed class ConciliarParcelasEndpoint : EndpointWithoutRequest<ConciliarParcelasResponse>
 {
+    private readonly IUsuarioAtual _usuarioAtual;
     private readonly ConciliacaoParcelasAppService _conciliacaoParcelasAppService;
     private readonly IUnitOfWork _unitOfWork;
 
-    public ConciliarParcelasEndpoint(ConciliacaoParcelasAppService conciliacaoParcelasAppService, IUnitOfWork unitOfWork)
+    public ConciliarParcelasEndpoint(
+        IUsuarioAtual usuarioAtual,
+        ConciliacaoParcelasAppService conciliacaoParcelasAppService,
+        IUnitOfWork unitOfWork)
     {
+        _usuarioAtual = usuarioAtual;
         _conciliacaoParcelasAppService = conciliacaoParcelasAppService;
         _unitOfWork = unitOfWork;
     }
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/despesas/conciliacoes");
-        AllowAnonymous();
+        Post("despesas/conciliacoes");
     }
 
-    public override async Task HandleAsync(ConciliarParcelasRequest req, CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct)
     {
-        ConciliacaoParcelas conciliacao = await _conciliacaoParcelasAppService.ConciliarAsync(IdUsuario.From(req.IdUsuario), ct);
+        ConciliacaoParcelas conciliacao = await _conciliacaoParcelasAppService.ConciliarAsync(_usuarioAtual.Id, ct);
 
         await _unitOfWork.CommitAsync(ct);
         await Send.OkAsync(new ConciliarParcelasResponse(conciliacao.Vinculadas.Count, conciliacao.SemParcela.Count), ct);
