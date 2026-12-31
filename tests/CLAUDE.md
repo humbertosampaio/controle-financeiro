@@ -8,7 +8,7 @@ As convenções de C# de `src/CLAUDE.md`, importado acima, valem também aqui, m
 
 | Alvo | Projeto | Padrão |
 |---|---|---|
-| Agregado, value object, serviço de domínio | `tests/ControleFinanceiro.Domain.Tests/<Area>/` | `[Theory, DomainAutoData]`, ou `[AutoData]` quando nenhuma customização do domínio é necessária |
+| Agregado, value object, serviço de domínio | `tests/ControleFinanceiro.Domain.Tests/<Area>/` | `[Theory, DomainAutoData]` |
 | Endpoint da API | `tests/ControleFinanceiro.WebApi.Tests/<Area>/<Acao>/`, espelhando `src/ControleFinanceiro.WebApi/Endpoints/<Area>/<Acao>/` | `[Collection(ApiCollection.Nome)]`, `ResetarBancoAsync()` no `InitializeAsync`, `[Theory, ApiAutoData]`, leitura de volta com `ConsultarAsync` |
 | Validator do endpoint (regra que não é de value object) | mesma pasta do teste do endpoint, `<Acao>ValidatorTests` | sem `ApiCollection`, `[Theory, ApiAutoData]`, `TestValidate` |
 | Processamento do outbox | `tests/ControleFinanceiro.WebApi.Tests/Eventos/` | `[Collection(ApiCollection.Nome)]`, importa pela sincronização da `ImportacaoExtensions` e chama o `ProcessadorOutbox` de um escopo do `ServicosWorker` da fixture, sem dublê |
@@ -19,7 +19,7 @@ As convenções de C# de `src/CLAUDE.md`, importado acima, valem também aqui, m
 | Customização de request | na pasta do teste do endpoint, registrada no `ApiFixture` | `fixture.Register((Entidade e) => new XRequest { ... })` |
 | Tradução da Pluggy | `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests/` | objetos do SDK montados em memória, sem Docker |
 
-Leia dois testes vizinhos antes do primeiro. `Result` se verifica com `result.Should().Succeed()` / `.Fail()` (CSharpFunctionalExtensions.FluentAssertions).
+O atributo da tabela é o mais completo do alvo: use [o mais simples que dê conta](../docs/testes-com-autofixture.md#use-o-atributo-mais-simples-que-dê-conta). Leia dois testes vizinhos antes do primeiro. `Result` se verifica com `result.Should().Succeed()` / `.Fail()` (CSharpFunctionalExtensions.FluentAssertions).
 
 **Orquestração e chamada externa só na integração**, ponderada pelo custo-benefício ([guia](../docs/testes-com-autofixture.md#orquestração-e-chamada-externa)): a unidade fica com a regra de domínio e a tradução pura.
 

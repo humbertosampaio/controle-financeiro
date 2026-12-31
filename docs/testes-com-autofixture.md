@@ -91,7 +91,7 @@ Já decidido que o teste tem valor, o critério é a legibilidade: deve ser fác
 
 ### Use o atributo mais simples que dê conta
 
-`[DomainAutoData]` instancia e aplica todas as customizações do domínio a cada caso. Quando o teste não precisa de nenhuma delas, use o `[AutoData]` ou o `[InlineAutoData]` do `AutoFixture.Xunit2`, e o `[InlineData]` do xUnit quando nada for gerado.
+`[DomainAutoData]` instancia e aplica todas as customizações do domínio a cada caso, e o `[ApiAutoData]` soma a elas os valores realistas, o `ExtratoDeTeste` e os requests. O teste da API que não pede nada disso desce para o `[DomainAutoData]`. Quando o teste não precisa de nenhuma customização, use o `[AutoData]` ou o `[InlineAutoData]` do `AutoFixture.Xunit2`, e o `[InlineData]` do xUnit quando nada for gerado.
 
 Caso com `decimal` fracionário não vai no `[InlineData]`: o atributo só aceita `double`, e desde o .NET 11 a conversão para `decimal` é exata (15.345 chega como 15,34500000000000063...). Use `TheoryData` com literais `m` e `[MemberData]`, como em `ReaisTests`.
 
