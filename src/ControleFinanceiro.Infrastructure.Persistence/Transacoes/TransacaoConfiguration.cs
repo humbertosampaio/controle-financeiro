@@ -15,6 +15,9 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
     internal const string TipoConta = "conta";
     internal const string TipoCartao = "cartao";
 
+    private const string ColunaContraparteTitularidade = "contraparte_titularidade";
+    private const string ColunaContraparteIspb = "contraparte_ispb";
+
     public void Configure(EntityTypeBuilder<Transacao> entity)
     {
         // Os CHECK repetem no esquema o que o domínio já garante; a API é a única porta de entrada dos dados.
@@ -30,6 +33,13 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
                 "CK_transacoes_parcela",
                 $"num_nulls(parcela_numero, parcela_total) = 2 OR (num_nulls(parcela_numero, parcela_total) = 0 AND parcela_total >= 2 AND parcela_numero BETWEEN 1 AND parcela_total AND tipo = '{TipoCartao}')");
             tabela.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", $"(tipo = '{TipoCartao}') = (mes_vencimento_fatura IS NOT NULL)");
+            // Só a conta informa a titularidade da contraparte, e o banco dela só vem com a mesma titularidade.
+            tabela.HasCheckConstraint(
+                "CK_transacoes_contraparte_titularidade",
+                $"tipo = '{TipoConta}' OR {ColunaContraparteTitularidade} = {Titularidade.NaoInformada.Value}");
+            tabela.HasCheckConstraint(
+                "CK_transacoes_contraparte_ispb",
+                $"{ColunaContraparteIspb} IS NULL OR ({ColunaContraparteTitularidade} = {Titularidade.Mesma.Value} AND {ColunaContraparteIspb} ~ '^[0-9]{{{Ispb.QuantidadeDigitos}}}$')");
             tabela.HasCheckConstraint("CK_transacoes_alias_texto_beneficiario", "btrim(alias_texto_beneficiario) <> ''");
             // Só a saída tem alias, e a saída cujo texto tem letra ou dígito o tem preenchido. O texto feito só de símbolos
             // fica de fora: repetir aqui a normalização inteira do TextoNormalizado não compensa.
@@ -77,8 +87,20 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
         entity.Property(t => t.Descricao)
             .HasColumnName("descricao");
 
-        entity.Property(t => t.Contraparte)
-            .HasColumnName("contraparte");
+        entity.ComplexProperty(t => t.Contraparte, contraparte =>
+        {
+            contraparte.Property(c => c.Texto)
+                .HasColumnName("contraparte");
+
+            contraparte.Property(c => c.Titularidade)
+                .HasColumnName(ColunaContraparteTitularidade);
+
+            contraparte.Property(c => c.Ispb)
+                .HasColumnName(ColunaContraparteIspb)
+                .HasConversion(ispb => ispb!.Value, valor => (Ispb)valor)
+                .HasMaxLength(Ispb.QuantidadeDigitos)
+                .IsFixedLength();
+        });
 
         entity.Property(t => t.CategoriaBanco)
             .HasColumnName("categoria_banco");

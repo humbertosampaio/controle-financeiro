@@ -1,6 +1,6 @@
 # Consumo e cotas da Pluggy
 
-Consulta rápida do que a sincronização pede à Pluggy, de quais limites valem para esses pedidos e do que ela confere no total das faturas. As regras do adaptador ficam no `CLAUDE.md` de `src/ControleFinanceiro.Infrastructure.Pluggy`; este documento é a referência que elas apontam.
+Consulta rápida do que a sincronização pede à Pluggy, de quais limites valem para esses pedidos, do que ela lê da contraparte e do que confere no total das faturas. As regras do adaptador ficam no `CLAUDE.md` de `src/ControleFinanceiro.Infrastructure.Pluggy`; este documento é a referência que elas apontam.
 
 Fontes:
 
@@ -24,6 +24,19 @@ Tiradas do `FontePluggy`, pelo `PluggyClient`:
 O período padrão alcança 12 meses, mas o escolhido pode começar antes: a Pluggy colhe até 12 meses ao criar a conexão, acumula o que vem depois e devolve o que tiver do período pedido. A fatura que começa antes do período ou fecha depois dele fica de fora, para não ser gravada cortada: ela entra num período que a cubra inteira. Da mais antiga da lista da Pluggy não se sabe o começo, e da sem fechamento, nenhuma das pontas: elas entram, e podem vir só com parte das transações.
 
 Quem dispara a sincronização: o `POST sincronizacoes` da API, o worker e a ferramenta `sincronizar_open_finance` do servidor MCP.
+
+## A contraparte da transação da conta
+
+O `paymentData` da transação da conta diz se a contraparte é o próprio titular e, nesse caso, em que banco ela está. Ele pode faltar ou vir incompleto, e isso nunca impede a importação.
+
+| Campo | Uso |
+|---|---|
+| `payer` e `receiver` | Na saída, o titular da conta é o `payer`, e a contraparte, o `receiver`; na entrada, o contrário. A transação de valor zero não tem contraparte a ler |
+| `documentNumber.value`, dos dois | Os dois são comparados, com ou sem máscara: iguais, a mesma titularidade; diferentes, outra. Ausente, mascarado ou inválido em qualquer dos lados, a titularidade fica não informada. O documento não é gravado, nem vai para o log ou para uma mensagem de falha |
+| `routingNumberISPB`, da contraparte | O banco dela, lido só na mesma titularidade. Ausente ou malformado, o banco fica não informado |
+| `name`, `accountNumber`, `branchNumber`, `routingNumber` e o resto do `paymentData` | Descartados |
+
+O texto da contraparte continua vindo do `descriptionRaw`. As invariantes estão no [modelo de domínio](modelo-de-dominio.md#importação-de-um-extrato-ou-de-uma-fatura).
 
 ## O total da fatura
 

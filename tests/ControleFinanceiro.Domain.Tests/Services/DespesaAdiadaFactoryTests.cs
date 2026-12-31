@@ -581,7 +581,7 @@ public sealed class DespesaAdiadaFactoryTests
             hora: null,
             valor,
             (TextoObrigatorio)descricao,
-            contraparte: null,
+            textoContraparte: null,
             parcela,
             categoria,
             identidade);

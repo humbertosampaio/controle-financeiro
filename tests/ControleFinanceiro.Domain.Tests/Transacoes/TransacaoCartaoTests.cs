@@ -24,7 +24,7 @@ public sealed class TransacaoCartaoTests
             lancamento.Hora,
             (decimal.Abs(lancamento.Valor) + 1m) * -1,
             lancamento.Descricao,
-            lancamento.Contraparte,
+            lancamento.Contraparte.Texto,
             parcela,
             categoriaBanco: null,
             lancamento.Identidade);
@@ -42,7 +42,7 @@ public sealed class TransacaoCartaoTests
             lancamento.Hora,
             decimal.Abs(lancamento.Valor) + 1m,
             lancamento.Descricao,
-            lancamento.Contraparte,
+            lancamento.Contraparte.Texto,
             parcela: null,
             categoriaBanco: null,
             lancamento.Identidade);

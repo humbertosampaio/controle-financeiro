@@ -70,5 +70,5 @@ public sealed class ListarMovimentosEmpresaDoMesEndpoint
     }
 
     private static ListarMovimentosEmpresaDoMesResponse.Transacao Ler(TransacaoConta transacao) =>
-        new(transacao.Id, transacao.IdConta, transacao.Data, transacao.Valor, transacao.Descricao, transacao.Contraparte);
+        new(transacao.Id, transacao.IdConta, transacao.Data, transacao.Valor, transacao.Descricao, transacao.Contraparte.Texto);
 }

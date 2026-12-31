@@ -46,6 +46,6 @@ public sealed record TransacaoParaModelo : ISaidaModelo
             transacao.Data,
             transacao.Valor,
             (DocumentoMascarado)transacao.Descricao,
-            (DocumentoMascarado)transacao.Contraparte);
+            (DocumentoMascarado)transacao.Contraparte.Texto);
     }
 }

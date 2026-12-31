@@ -33,7 +33,7 @@ public sealed class CenarioTransferencia
 
     /// <summary>A mesma linha com o nome do usuário no texto.</summary>
     public LancamentoConta Nomear(LancamentoConta linha) =>
-        linha.ComTextos((TextoObrigatorio)$"PIX {_usuario.Nome}", linha.Contraparte);
+        linha.ComTextos((TextoObrigatorio)$"PIX {_usuario.Nome}", linha.Contraparte.Texto);
 
     /// <summary>A mesma linha com o nome do usuário apenas na contraparte.</summary>
     public LancamentoConta NomearContraparte(LancamentoConta linha) => linha.ComTextos(linha.Descricao, _usuario.Nome);

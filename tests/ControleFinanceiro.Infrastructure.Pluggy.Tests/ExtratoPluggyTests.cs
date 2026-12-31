@@ -11,6 +11,8 @@ namespace ControleFinanceiro.Infrastructure.Pluggy.Tests;
 
 public sealed class ExtratoPluggyTests
 {
+    private const string CpfMascarado = "***.456.789-**";
+
     [Theory, DomainAutoData]
     public void Criar_Deve_CriarOExtratoDaContaNoPeriodo(ContaOpenFinance conta, Periodo periodo)
     {
@@ -32,7 +34,7 @@ public sealed class ExtratoPluggyTests
 
         lancamento.Valor.Should().Be((Reais)(-123.45m));
         lancamento.Descricao.Should().Be((TextoObrigatorio)descricao);
-        lancamento.Contraparte.Should().Be(descricao);
+        lancamento.Contraparte.Should().Be(Contraparte.DoTexto((TextoObrigatorio)descricao));
         lancamento.Hora.Should().BeNull();
         lancamento.CategoriaBanco.Should().BeNull();
     }
@@ -108,6 +110,258 @@ public sealed class ExtratoPluggyTests
 
         result.Should().FailWith(new FalhaOpenFinance(TipoFalhaOpenFinance.RespostaInvalida, "Uma transação da Pluggy não tem descrição."));
     }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_SaidaParaOMesmoDocumento_Deve_LerAMesmaTitularidadeEOBancoDoRecebedor(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular,
+        Ispb ispbPagador,
+        Ispb ispbRecebedor)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(cpfTitular, ispbPagador),
+            CriarParticipante(cpfTitular, ispbRecebedor));
+
+        Contraparte contraparte = LerContraparte(conta, periodo, transacao);
+
+        contraparte.Should().Be(Contraparte.DeMesmaTitularidade((TextoObrigatorio)transacao.DescriptionRaw, ispbRecebedor));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_EntradaDoMesmoDocumento_Deve_LerAMesmaTitularidadeEOBancoDoPagador(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cnpj cnpjTitular,
+        Ispb ispbPagador,
+        Ispb ispbRecebedor)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: 10,
+            CriarParticipante(cnpjTitular, ispbPagador),
+            CriarParticipante(cnpjTitular, ispbRecebedor));
+
+        Contraparte contraparte = LerContraparte(conta, periodo, transacao);
+
+        contraparte.Should().Be(Contraparte.DeMesmaTitularidade((TextoObrigatorio)transacao.DescriptionRaw, ispbPagador));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_ApenasUmDocumentoVemComMascara_Deve_LerAMesmaTitularidade(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular,
+        Ispb ispb)
+    {
+        string digitos = cpfTitular;
+        string documentoComMascara = $"{digitos[..3]}.{digitos[3..6]}.{digitos[6..9]}-{digitos[9..]}";
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(cpfTitular, ispb),
+            CriarParticipante(documentoComMascara, ispb));
+
+        LerContraparte(conta, periodo, transacao).Titularidade.Should().Be(Titularidade.Mesma);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_DocumentosDiferentes_Deve_LerOutraTitularidadeSemOBanco(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular,
+        Cpf cpfTerceiro,
+        Ispb ispb)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(cpfTitular, ispb),
+            CriarParticipante(cpfTerceiro, ispb));
+
+        Contraparte contraparte = LerContraparte(conta, periodo, transacao);
+
+        contraparte.Should().Be(Contraparte.DeOutraTitularidade((TextoObrigatorio)transacao.DescriptionRaw));
+    }
+
+    [Theory]
+    [InlineDomainAutoData(null)]
+    [InlineDomainAutoData("")]
+    [InlineDomainAutoData(CpfMascarado)]
+    [InlineDomainAutoData("11111111111")]
+    public void Criar_Quando_DocumentoContraparteIlegivel_Deve_DeixarATitularidadeNaoInformada(
+        string? documentoIlegivel,
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular,
+        Ispb ispb)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(cpfTitular, ispb),
+            CriarParticipante(documentoIlegivel, ispb));
+
+        LerContraparte(conta, periodo, transacao).Should().Be(Contraparte.DoTexto((TextoObrigatorio)transacao.DescriptionRaw));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_DocumentoTitularIlegivel_Deve_DeixarATitularidadeNaoInformada(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf documento,
+        Ispb ispb)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(CpfMascarado, ispb),
+            CriarParticipante(documento, ispb));
+
+        LerContraparte(conta, periodo, transacao).Should().Be(Contraparte.DoTexto((TextoObrigatorio)transacao.DescriptionRaw));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_OsDoisDocumentosComAMesmaMascara_Deve_DeixarATitularidadeNaoInformada(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Ispb ispb)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(CpfMascarado, ispb),
+            CriarParticipante(CpfMascarado, ispb));
+
+        LerContraparte(conta, periodo, transacao).Should().Be(Contraparte.DoTexto((TextoObrigatorio)transacao.DescriptionRaw));
+    }
+
+    /// <summary>O CNPJ sem os três dígitos mascarados tem a quantidade de dígitos de um CPF, e aqui também os verificadores.</summary>
+    [Theory, DomainAutoData]
+    public void Criar_Quando_CnpjMascaradoPassariaPorCpf_Deve_DeixarATitularidadeNaoInformada(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular,
+        Cpf cpfAparente,
+        Ispb ispb)
+    {
+        string digitos = cpfAparente;
+        string cnpjMascarado = $"{digitos[..2]}.***.{digitos[2..5]}/{digitos[5..9]}-{digitos[9..]}";
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(cpfTitular, ispb),
+            CriarParticipante(cnpjMascarado, ispb));
+
+        LerContraparte(conta, periodo, transacao).Should().Be(Contraparte.DoTexto((TextoObrigatorio)transacao.DescriptionRaw));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_ParticipanteSemDocumento_Deve_DeixarATitularidadeNaoInformada(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular,
+        Ispb ispb)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(cpfTitular, ispb),
+            new TransactionPaymentParticipant { RoutingNumberISPB = ispb });
+
+        LerContraparte(conta, periodo, transacao).Should().Be(Contraparte.DoTexto((TextoObrigatorio)transacao.DescriptionRaw));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_SemUmDosParticipantes_Deve_DeixarATitularidadeNaoInformada(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular,
+        Ispb ispb)
+    {
+        Transaction transacao = CriarComParticipantes(periodo, valor: -10, CriarParticipante(cpfTitular, ispb), recebedor: null);
+
+        LerContraparte(conta, periodo, transacao).Should().Be(Contraparte.DoTexto((TextoObrigatorio)transacao.DescriptionRaw));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_ValorZero_Deve_DeixarATitularidadeNaoInformada(
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular,
+        Ispb ispb)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: 0,
+            CriarParticipante(cpfTitular, ispb),
+            CriarParticipante(cpfTitular, ispb));
+
+        LerContraparte(conta, periodo, transacao).Should().Be(Contraparte.DoTexto((TextoObrigatorio)transacao.DescriptionRaw));
+    }
+
+    [Theory]
+    [InlineDomainAutoData(null)]
+    [InlineDomainAutoData("")]
+    [InlineDomainAutoData("1234567")]
+    [InlineDomainAutoData("1234567A")]
+    public void Criar_Quando_IspbAusenteOuMalformado_Deve_LerAMesmaTitularidadeSemOBanco(
+        string? ispb,
+        ContaOpenFinance conta,
+        Periodo periodo,
+        Cpf cpfTitular)
+    {
+        Transaction transacao = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(cpfTitular, ispb),
+            CriarParticipante(cpfTitular, ispb));
+
+        Contraparte contraparte = LerContraparte(conta, periodo, transacao);
+
+        contraparte.Should().Be(Contraparte.DeMesmaTitularidade((TextoObrigatorio)transacao.DescriptionRaw, ispb: null));
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_ReleituraInformaATitularidade_Deve_ManterAIdentidade(ContaOpenFinance conta, Periodo periodo, Cpf cpfTitular, Ispb ispb)
+    {
+        Transaction transacaoComPaymentData = CriarComParticipantes(
+            periodo,
+            valor: -10,
+            CriarParticipante(cpfTitular, ispb),
+            CriarParticipante(cpfTitular, ispb));
+        Transaction transacaoSemPaymentData = CriarEfetivada(transacaoComPaymentData.Date, transacaoComPaymentData.DescriptionRaw);
+
+        LancamentoConta lancamento = LerLancamento(conta, periodo, transacaoSemPaymentData);
+        LancamentoConta lancamentoRelido = LerLancamento(conta, periodo, transacaoComPaymentData);
+
+        lancamentoRelido.Contraparte.Should().NotBe(lancamento.Contraparte);
+        lancamentoRelido.Identidade.Should().Be(lancamento.Identidade);
+    }
+
+    private static Contraparte LerContraparte(ContaOpenFinance conta, Periodo periodo, Transaction transacao) =>
+        LerLancamento(conta, periodo, transacao).Contraparte;
+
+    private static LancamentoConta LerLancamento(ContaOpenFinance conta, Periodo periodo, Transaction transacao) =>
+        ExtratoPluggy.Criar(conta, periodo, [transacao]).Value.Lancamentos.Single();
+
+    private static Transaction CriarComParticipantes(
+        Periodo periodo,
+        double valor,
+        TransactionPaymentParticipant? pagador,
+        TransactionPaymentParticipant? recebedor)
+    {
+        Transaction transacao = CriarEfetivada(InstantesPluggy.ObterEmBrasilia(periodo.Inicio, hora: 12, minuto: 0), descricao: "Pix");
+        transacao.Amount = valor;
+        transacao.PaymentData = new TransactionPaymentData { Payer = pagador, Receiver = recebedor };
+
+        return transacao;
+    }
+
+    private static TransactionPaymentParticipant CriarParticipante(string? documento, string? ispb) =>
+        new() { DocumentNumber = new Document { Value = documento }, RoutingNumberISPB = ispb };
 
     private static Transaction CriarEfetivada(DateTime data, string descricao) =>
         new() { Id = Guid.NewGuid(), Status = TransactionStatus.POSTED, Date = data, Amount = -10, DescriptionRaw = descricao };

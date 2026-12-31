@@ -903,7 +903,7 @@ public sealed class DespesaParceladaFactoryTests
             hora: null,
             valor,
             (TextoObrigatorio)descricao,
-            contraparte: null,
+            textoContraparte: null,
             numero is int n ? (Parcela)(n, total) : null,
             categoria,
             identidade);

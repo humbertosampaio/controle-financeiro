@@ -254,7 +254,7 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
     }
 
     private static ListarTransferenciasPropriasDoMesResponse.Transacao MontarEsperada(TransacaoConta transacao) =>
-        new(transacao.Id.Value, transacao.IdConta.Value, transacao.Data, transacao.Descricao, transacao.Contraparte);
+        new(transacao.Id.Value, transacao.IdConta.Value, transacao.Data, transacao.Descricao, transacao.Contraparte.Texto);
 
     private async Task<ListarTransferenciasPropriasDoMesResponse> ListarComSucessoAsync(Guid idUsuario, MesReferencia mesReferencia)
     {

@@ -50,6 +50,10 @@ public sealed class ExtratoDeTeste
     /// <summary>O extrato completo com outra linha no lugar da <see cref="Saida"/>.</summary>
     public Extrato ComSaida(LancamentoConta saida) => Montar(Lancamentos().Select(l => l == Saida ? saida : l));
 
+    /// <summary>O extrato completo com outras linhas no lugar da <see cref="Saida"/> e da <see cref="OutraSaida"/>.</summary>
+    public Extrato ComSaidas(LancamentoConta saida, LancamentoConta outraSaida) =>
+        Montar(Lancamentos().Select(l => l == Saida ? saida : l == OutraSaida ? outraSaida : l));
+
     /// <summary>O extrato completo com outra linha no lugar da <see cref="Entrada"/>.</summary>
     public Extrato ComEntrada(LancamentoConta entrada) => ComEntradas(entrada);
 
@@ -107,7 +111,7 @@ public sealed class ExtratoDeTeste
             .ComHora(lancamento.Hora)
             .ComValor(lancamento.Valor)
             .ComTexto(lancamento.Descricao)
-            .ComTexto(lancamento.Contraparte);
+            .ComTexto(lancamento.Contraparte.Texto);
 
         return LancamentoConta.Criar(
             data,

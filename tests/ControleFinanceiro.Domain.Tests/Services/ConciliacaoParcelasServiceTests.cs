@@ -484,7 +484,7 @@ public sealed class ConciliacaoParcelasServiceTests
                 hora: null,
                 valor,
                 descricao ?? _descricao,
-                contraparte: null,
+                textoContraparte: null,
                 (Parcela)(numero, total),
                 categoriaBanco: null,
                 _identidade);

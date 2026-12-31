@@ -10,18 +10,29 @@ public sealed class LancamentoCartaoTests
     private const string TextoQueNormalizaParaVazio = "́";
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_ContraparteECategoriaComEspacosNasPontas_Deve_Aparar(
+    public void Criar_Quando_CategoriaBancoComEspacosNasPontas_Deve_Aparar(
         DateOnly data,
         Reais valor,
         TextoObrigatorio descricao,
-        string contraparte,
         string categoriaBanco,
         IdentidadeLancamento identidade)
     {
-        LancamentoCartao result = LancamentoCartao.Criar(data, hora: null, valor, descricao, $" {contraparte} ", parcela: null, $" {categoriaBanco} ", identidade);
+        LancamentoCartao result = LancamentoCartao.Criar(data, hora: null, valor, descricao, textoContraparte: null, parcela: null, $" {categoriaBanco} ", identidade);
 
-        result.Contraparte.Should().Be(contraparte);
         result.CategoriaBanco.Should().Be(categoriaBanco);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Deve_GuardarApenasOTextoDaContraparte(
+        DateOnly data,
+        Reais valor,
+        TextoObrigatorio descricao,
+        TextoObrigatorio textoContraparte,
+        IdentidadeLancamento identidade)
+    {
+        LancamentoCartao result = LancamentoCartao.Criar(data, hora: null, valor, descricao, textoContraparte, parcela: null, categoriaBanco: null, identidade);
+
+        result.Contraparte.Should().Be(Contraparte.DoTexto(textoContraparte));
     }
 
     [Theory, DomainAutoData]
@@ -32,7 +43,7 @@ public sealed class LancamentoCartaoTests
         Parcela parcela,
         IdentidadeLancamento identidade)
     {
-        LancamentoCartao result = LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela, categoriaBanco: null, identidade);
+        LancamentoCartao result = LancamentoCartao.Criar(data, hora: null, valor, descricao, textoContraparte: null, parcela, categoriaBanco: null, identidade);
 
         result.Parcela.Should().Be(parcela);
     }
@@ -43,14 +54,14 @@ public sealed class LancamentoCartaoTests
         TimeOnly hora,
         Reais valor,
         TextoObrigatorio descricao,
-        string contraparte,
+        TextoObrigatorio textoContraparte,
         Parcela parcela,
         string categoriaBanco,
         IdentidadeLancamento identidade)
     {
-        LancamentoCartao lancamento = LancamentoCartao.Criar(data, hora, valor, descricao, contraparte, parcela, categoriaBanco, identidade);
+        LancamentoCartao lancamento = LancamentoCartao.Criar(data, hora, valor, descricao, textoContraparte, parcela, categoriaBanco, identidade);
 
-        LancamentoCartao outro = LancamentoCartao.Criar(data, hora, valor, descricao, contraparte, parcela, categoriaBanco, identidade);
+        LancamentoCartao outro = LancamentoCartao.Criar(data, hora, valor, descricao, textoContraparte, parcela, categoriaBanco, identidade);
 
         outro.Should().Be(lancamento);
     }
@@ -61,13 +72,13 @@ public sealed class LancamentoCartaoTests
         TimeOnly hora,
         Reais valor,
         TextoObrigatorio descricao,
-        string contraparte,
+        TextoObrigatorio textoContraparte,
         string categoriaBanco,
         IdentidadeLancamento identidade)
     {
-        LancamentoCartao lancamento = LancamentoCartao.Criar(data, hora, valor, descricao, contraparte, parcela: null, categoriaBanco, identidade);
+        LancamentoCartao lancamento = LancamentoCartao.Criar(data, hora, valor, descricao, textoContraparte, parcela: null, categoriaBanco, identidade);
 
-        LancamentoConta daConta = LancamentoConta.Criar(data, hora, valor, descricao, contraparte, categoriaBanco, identidade);
+        LancamentoConta daConta = LancamentoConta.Criar(data, hora, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco, identidade);
 
         daConta.Should().NotBe(lancamento);
     }
@@ -212,6 +223,6 @@ public sealed class LancamentoCartaoTests
         Parcela? parcela = null,
         string? categoriaBanco = null)
     {
-        return LancamentoCartao.Criar(lancamento.Data, lancamento.Hora, valor, descricao ?? lancamento.Descricao, contraparte: null, parcela, categoriaBanco, lancamento.Identidade);
+        return LancamentoCartao.Criar(lancamento.Data, lancamento.Hora, valor, descricao ?? lancamento.Descricao, textoContraparte: null, parcela, categoriaBanco, lancamento.Identidade);
     }
 }

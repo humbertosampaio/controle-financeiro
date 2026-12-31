@@ -1,6 +1,7 @@
 using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 using Pluggy.SDK.Model;
 
 namespace ControleFinanceiro.Infrastructure.Pluggy.Extensions;
@@ -9,6 +10,8 @@ namespace ControleFinanceiro.Infrastructure.Pluggy.Extensions;
 internal static class TransactionExtensions
 {
     private const string OperacaoPagamentoFatura = "PAGAMENTO_FATURA";
+
+    private const char Mascara = '*';
 
     extension(Transaction transacao)
     {
@@ -87,5 +90,61 @@ internal static class TransactionExtensions
                 .Criar(transacao.DescriptionRaw, "A descrição da transação")
                 .MapError(_ => FalhasPluggy.RespostaInvalida("Uma transação da Pluggy não tem descrição."));
         }
+
+        /// <summary>
+        /// A contraparte com o <paramref name="texto"/> e o que o <c>paymentData</c> informa dela. O documento que não dá para ler
+        /// é como o que não vem, e nada falha. Nenhum documento sai daqui.
+        /// </summary>
+        public Contraparte ObterContraparte(TextoObrigatorio texto)
+        {
+            TransactionPaymentParticipant? participanteContraparte = transacao.ParticipanteContraparte;
+
+            return Contraparte.IdentificarPelosDocumentos(
+                texto,
+                ObterDocumento(transacao.ParticipanteTitular),
+                ObterDocumento(participanteContraparte),
+                ObterIspb(participanteContraparte));
+        }
+
+        /// <summary>Do lado da conta: o pagador na saída e o recebedor na entrada. O valor zero não tem nenhum dos dois.</summary>
+        private TransactionPaymentParticipant? ParticipanteTitular =>
+            transacao.ObterParticipante(naSaida: transacao.PaymentData?.Payer, naEntrada: transacao.PaymentData?.Receiver);
+
+        /// <summary>Do outro lado: o recebedor na saída e o pagador na entrada. O valor zero não tem nenhum dos dois.</summary>
+        private TransactionPaymentParticipant? ParticipanteContraparte =>
+            transacao.ObterParticipante(naSaida: transacao.PaymentData?.Receiver, naEntrada: transacao.PaymentData?.Payer);
+
+        private TransactionPaymentParticipant? ObterParticipante(TransactionPaymentParticipant? naSaida, TransactionPaymentParticipant? naEntrada)
+        {
+            Reais valor = transacao.ValorConta;
+
+            if (valor < 0)
+                return naSaida;
+
+            return valor > 0 ? naEntrada : null;
+        }
+    }
+
+    /// <summary>
+    /// O documento do participante; nulo quando ele não vem, vem mascarado ou é inválido. A máscara é conferida antes porque o
+    /// <see cref="Documento"/> a descarta, e o CNPJ sem três dígitos poderia passar por um CPF.
+    /// </summary>
+    private static Documento? ObterDocumento(TransactionPaymentParticipant? participante)
+    {
+        string? numero = participante?.DocumentNumber?.Value;
+        if (numero is null || numero.Contains(Mascara))
+            return null;
+
+        Result<Documento> documento = Documento.Criar(numero);
+
+        return documento.IsSuccess ? documento.Value : null;
+    }
+
+    /// <summary>O ISPB do banco do participante; nulo quando ele não vem ou vem malformado.</summary>
+    private static Ispb? ObterIspb(TransactionPaymentParticipant? participante)
+    {
+        Result<Ispb> ispb = Ispb.Criar(participante?.RoutingNumberISPB);
+
+        return ispb.IsSuccess ? ispb.Value : null;
     }
 }

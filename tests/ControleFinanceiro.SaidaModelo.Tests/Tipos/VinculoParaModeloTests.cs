@@ -90,6 +90,7 @@ public sealed class VinculoParaModeloTests
         resumo.Should()
             .Contain(ComEspacosComuns(transacao.ValorAbsoluto.ToString()))
             .And.Contain(transacao.Descricao)
+            .And.Contain($"({transacao.Contraparte.Texto})")
             .And.Contain(despesa.Descricao)
             .And.Contain(despesa.MesReferencia.ToString())
             .And.Contain(ComEspacosComuns(despesa.Pagamento.ValorProjetado.ToString()))
@@ -314,7 +315,7 @@ public sealed class VinculoParaModeloTests
             hora: null,
             (decimal.Abs(lancamento.Valor) + 1m) * -1,
             despesa.Descricao,
-            contraparte: null,
+            textoContraparte: null,
             (Parcela)(numeroParcela, despesa.Parcelas.Count),
             categoriaBanco: null,
             lancamento.Identidade);
@@ -331,7 +332,7 @@ public sealed class VinculoParaModeloTests
             hora: null,
             compra.ValorAbsoluto,
             compra.Descricao,
-            contraparte: null,
+            textoContraparte: null,
             parcela: null,
             categoriaBanco: null,
             lancamento.Identidade);

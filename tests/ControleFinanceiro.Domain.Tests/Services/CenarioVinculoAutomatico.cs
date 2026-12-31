@@ -50,7 +50,7 @@ public sealed class CenarioVinculoAutomatico
         _modelo = modelo;
         Saida = transacoes.SaidaDaConta(linha, linha.Descricao, TextoAlias);
         OutraSaida = transacoes.SaidaDaConta(outraLinha, outraLinha.Descricao, TextoAlias);
-        SaidaNaoIdentificada = transacoes.SaidaDaConta(outraLinha, outraLinha.Descricao, outraLinha.Contraparte);
+        SaidaNaoIdentificada = transacoes.SaidaDaConta(outraLinha, outraLinha.Descricao, outraLinha.Contraparte.Texto);
     }
 
     /// <summary>Uma compra à vista do cartão com o alias do beneficiário, na fatura que vence no mês das despesas.</summary>

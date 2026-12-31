@@ -207,7 +207,7 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     {
         (Empresa empresa, LancamentoConta linhaAporte) = _vinculo.MontarAporte(fixture);
         LancamentoConta linha = linhaAporte
-            .ComTextos(fixture.Create<TextoObrigatorio>(), linhaAporte.Contraparte)
+            .ComTextos(fixture.Create<TextoObrigatorio>(), linhaAporte.Contraparte.Texto)
             .ComIdentidade(fixture.Create<IdentidadeLancamento>());
         (Transacao saida, _, Despesa despesa) = await GravarDuasSaidasEDespesaAsync(fixture, linha, linhaAporte);
         await _vinculo.GravarEmpresaAsync(empresa);

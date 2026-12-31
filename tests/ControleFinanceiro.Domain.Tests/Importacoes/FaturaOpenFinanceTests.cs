@@ -537,7 +537,7 @@ public sealed class FaturaOpenFinanceTests
             lancamento.Hora,
             lancamento.Valor,
             lancamento.Descricao,
-            lancamento.Contraparte,
+            lancamento.Contraparte.Texto,
             lancamento.Parcela,
             lancamento.CategoriaBanco,
             lancamento.Identidade);

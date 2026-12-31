@@ -143,7 +143,7 @@ public sealed class FaturaDeTeste
     /// </summary>
     public FaturaOpenFinance NaFaturaSeguinte(TextoObrigatorio outroTexto)
     {
-        LancamentoCartao comOutroTexto = CompraParcelada.ComTextos(outroTexto, CompraParcelada.Contraparte);
+        LancamentoCartao comOutroTexto = CompraParcelada.ComTextos(outroTexto, CompraParcelada.Contraparte.Texto);
 
         return MontarSeguinte(Lancamentos(NaParcelaSeguinte(comOutroTexto)));
     }
@@ -175,7 +175,7 @@ public sealed class FaturaDeTeste
     {
         LancamentoCartao gemea = CompraParcelada
             .NoCartaoComValor(CompraParcelada.Valor * 2)
-            .ComTextos(outroTexto, CompraParcelada.Contraparte);
+            .ComTextos(outroTexto, CompraParcelada.Contraparte.Texto);
 
         return Montar([.. Lancamentos(CompraParcelada), LancamentoFatura.Criar(Remontar(gemea), SufixoFisico)]);
     }
@@ -205,13 +205,13 @@ public sealed class FaturaDeTeste
 
     /// <summary>Uma compra como a <see cref="CompraAVista"/>, com o <paramref name="outroTexto"/>.</summary>
     public LancamentoCartao MontarCompraAVista(TextoObrigatorio outroTexto) =>
-        Remontar(CompraAVista.ComTextos(outroTexto, CompraAVista.Contraparte));
+        Remontar(CompraAVista.ComTextos(outroTexto, CompraAVista.Contraparte.Texto));
 
     /// <summary>
     /// O estorno integral da <paramref name="compra"/>, com o prefixo no texto: a descrição distingue as duas transações.
     /// </summary>
     public static LancamentoCartao MontarEstornoIntegral(LancamentoCartao compra) =>
-        Remontar(compra.MontarEstorno().ComTextos((TextoObrigatorio)$"ESTORNO {compra.Descricao}", compra.Contraparte));
+        Remontar(compra.MontarEstorno().ComTextos((TextoObrigatorio)$"ESTORNO {compra.Descricao}", compra.Contraparte.Texto));
 
     private LancamentoFatura[] Lancamentos(LancamentoCartao parcelada)
     {

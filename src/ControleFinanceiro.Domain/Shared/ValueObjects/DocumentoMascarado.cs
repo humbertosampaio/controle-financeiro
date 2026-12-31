@@ -62,7 +62,7 @@ public sealed partial class DocumentoMascarado : SimpleValueObject<string>
 
     public static explicit operator DocumentoMascarado(string? texto) => Criar(texto);
 
-    public static explicit operator DocumentoMascarado(TextoObrigatorio texto) => Criar(texto);
+    public static explicit operator DocumentoMascarado(TextoObrigatorio? texto) => Criar(texto);
 
     private static string MascaraCnpjSeValido(Match candidato) => Cnpj.Criar(candidato.Value).Map(MascaraCnpj).GetValueOrDefault(candidato.Value);
 
