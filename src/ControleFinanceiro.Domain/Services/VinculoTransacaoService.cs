@@ -195,9 +195,8 @@ public static class VinculoTransacaoService
     /// <remarks>Lê a despesa e os pagamentos de fatura, por isso mora aqui.</remarks>
     private static bool FaturaPagouCobranca(IdTransacao idCompra, Despesa despesa, PagamentosFaturas pagamentosFaturas)
     {
-        return despesa
-            .PagamentoCobradoPor(idCompra)
-            .Bind(cobrado => PagamentoDespesaMesService.Obter(despesa, cobrado.MesReferencia, pagamentosFaturas))
+        return PagamentoDespesaMesService
+            .ObterDaTransacao(despesa, idCompra, pagamentosFaturas)
             .Where(pagamento => pagamento.FoiPagoPorTransacao)
             .HasValue;
     }

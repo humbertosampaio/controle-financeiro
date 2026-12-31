@@ -107,25 +107,20 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     /// <exception cref="InvalidOperationException">Quando o tipo da despesa não tem resposta mapeada.</exception>
     private static VincularTransacaoResponse Ler(Despesa despesa, IdTransacao idTransacao, PagamentosFaturas pagamentosFaturas)
     {
+        // Os dois Value são seguros: a transação acabou de pagar a despesa, ou de cobrar ela ou uma parcela dela.
+        Pagamento pagamento = PagamentoDespesaMesService.ObterDaTransacao(despesa, idTransacao, pagamentosFaturas).Value;
+
         return despesa switch
         {
-            DespesaSimples simples => Ler(simples.Id, parcela: null, ObterPagamento(simples, simples.MesReferencia, pagamentosFaturas), cobranca: null),
-            DespesaAdiada adiada => Ler(adiada.Id, parcela: null, ObterPagamento(adiada, adiada.MesReferencia, pagamentosFaturas), adiada.Cobranca),
-            // O Value é seguro: a transação acabou de cobrar uma parcela da despesa.
-            DespesaParcelada parcelada => Ler(parcelada, parcelada.ParcelaCobradaPor(idTransacao).Value, pagamentosFaturas),
+            DespesaSimples simples => Ler(simples.Id, parcela: null, pagamento, cobranca: null),
+            DespesaAdiada adiada => Ler(adiada.Id, parcela: null, pagamento, adiada.Cobranca),
+            DespesaParcelada parcelada => Ler(parcelada.Id, parcelada.ParcelaCobradaPor(idTransacao).Value, pagamento),
             _ => throw new InvalidOperationException($"Despesa sem resposta mapeada: {despesa.GetType().Name}"),
         };
     }
 
-    private static VincularTransacaoResponse Ler(DespesaParcelada parcelada, ParcelaDespesa parcela, PagamentosFaturas pagamentosFaturas) =>
-        Ler(parcelada.Id, parcela, ObterPagamento(parcelada, parcela.MesReferencia, pagamentosFaturas), parcela.Cobranca);
-
-    /// <summary>O pagamento da despesa no mês. O da despesa do cartão já sai pago quando a fatura que a cobrou foi paga.</summary>
-    private static Pagamento ObterPagamento(Despesa despesa, MesReferencia mesReferencia, PagamentosFaturas pagamentosFaturas)
-    {
-        // O Value é seguro: o mês é o de um pagamento da despesa.
-        return PagamentoDespesaMesService.Obter(despesa, mesReferencia, pagamentosFaturas).Value;
-    }
+    private static VincularTransacaoResponse Ler(IdDespesa idDespesa, ParcelaDespesa parcela, Pagamento pagamento) =>
+        Ler(idDespesa, parcela, pagamento, parcela.Cobranca);
 
     private static VincularTransacaoResponse Ler(IdDespesa idDespesa, ParcelaDespesa? parcela, Pagamento pagamento, Cobranca? cobranca)
     {

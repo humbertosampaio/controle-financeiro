@@ -1,9 +1,11 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
@@ -196,6 +198,69 @@ public sealed class PagamentoDespesaMesServiceTests
         PagamentosFaturas pagamentosOutroUsuario = new(idOutroUsuario, pagamentos: []);
 
         Action act = () => PagamentoDespesaMesService.Obter(despesa, despesa.MesReferencia, pagamentosOutroUsuario);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("pagamentosFaturas");
+    }
+
+    [Theory, FaturaCobertaAutoData]
+    public void ObterDaTransacao_Quando_SaidaPagouASimples_Deve_RetornarOPagamentoDela(DespesaSimples despesa, TransacoesDeTeste transacoes, SaidaDeTeste pagamento)
+    {
+        PagamentosFaturas pagamentosFaturas = new(despesa.IdUsuario, pagamentos: []);
+        Transacao saida = transacoes.DaConta(pagamento.AVista());
+        VinculoTransacaoService
+            .Vincular(
+                saida,
+                despesa,
+                despesaQueUsaATransacao: Maybe<Despesa>.None,
+                pagamentosFaturas,
+                new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+                new EmpresasUsuario(despesa.IdUsuario, empresas: []),
+                new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+                refazerVinculoDesfeito: false)
+            .Should().Succeed();
+
+        Maybe<Pagamento> result = PagamentoDespesaMesService.ObterDaTransacao(despesa, saida.Id, pagamentosFaturas);
+
+        result.Should().HaveValue(despesa.Pagamento);
+        result.Value.IdTransacao.Should().Be(saida.Id);
+    }
+
+    [Theory, FaturaCobertaAutoData]
+    public void ObterDaTransacao_Quando_CompraCobrouParcelaEmCartaoCoberto_Deve_SairPagaPelaSaidaDaFatura(
+        Cartao cartao,
+        DespesaParcelada despesa,
+        CenarioEstorno cenario,
+        SaidaDeTeste linhaCompra,
+        SaidaConta saida)
+    {
+        TransacaoCartao compra = cenario.Importar(linhaCompra.DaCompra(despesa, NumeroPrimeiraParcelaPendente));
+        cenario.Cobrar(despesa, compra);
+        ParcelaDespesa parcela = ObterParcela(despesa, NumeroPrimeiraParcelaPendente);
+
+        Maybe<Pagamento> result = PagamentoDespesaMesService.ObterDaTransacao(despesa, compra.Id, Cobrir(cartao, parcela.MesReferencia, saida));
+
+        result.Should().HaveValue(parcela.Pagamento.PagarCom(saida.Id, saida.Data, linhaCompra.ValorPago));
+    }
+
+    [Theory, FaturaCobertaAutoData]
+    public void ObterDaTransacao_Quando_SaidaPagouAFaturaDaDespesa_Deve_RetornarVazio(
+        Cartao cartao,
+        DespesaAdiada despesa,
+        CenarioEstorno cenario,
+        SaidaDeTeste compra,
+        SaidaConta saida)
+    {
+        cenario.Cobrar(despesa, cenario.Importar(compra.AVista()));
+
+        PagamentoDespesaMesService.ObterDaTransacao(despesa, saida.Id, Cobrir(cartao, despesa.MesReferencia, saida)).Should().HaveNoValue();
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterDaTransacao_Quando_PagamentosDeOutroUsuario_Deve_LancarExcecao(DespesaAdiada despesa, IdTransacao idTransacao, IdUsuario idOutroUsuario)
+    {
+        PagamentosFaturas pagamentosOutroUsuario = new(idOutroUsuario, pagamentos: []);
+
+        Action act = () => PagamentoDespesaMesService.ObterDaTransacao(despesa, idTransacao, pagamentosOutroUsuario);
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("pagamentosFaturas");
     }

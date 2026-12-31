@@ -79,16 +79,12 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
     /// </exception>
     public static VinculoParaModelo De(Transacao transacao, Despesa despesa, PagamentosFaturas pagamentosFaturas, bool refazVinculoDesfeito)
     {
-        Maybe<Pagamento> cobrado = despesa.PagamentoCobradoPor(transacao.Id);
-        MesReferencia mes = (cobrado.HasValue ? cobrado : despesa.PagamentoRealizadoPor(transacao.Id))
-            .GetValueOrThrow(new ArgumentException("A transação não cobrou nem pagou nenhum pagamento da despesa.", nameof(despesa)))
-            .MesReferencia;
-
-        // O Value é seguro: o mês é o de um pagamento da despesa.
-        Pagamento pagamento = PagamentoDespesaMesService.Obter(despesa, mes, pagamentosFaturas).Value;
+        Pagamento pagamento = PagamentoDespesaMesService
+            .ObterDaTransacao(despesa, transacao.Id, pagamentosFaturas)
+            .GetValueOrThrow(new ArgumentException("A transação não cobrou nem pagou nenhum pagamento da despesa.", nameof(despesa)));
 
         // Texto fixo, como o do ErroParaModelo: passa pela máscara como qualquer texto.
-        (DocumentoMascarado sujeito, DocumentoMascarado efeito) = cobrado.HasValue
+        (DocumentoMascarado sujeito, DocumentoMascarado efeito) = transacao is TransacaoCartao
             ? ((DocumentoMascarado)"A compra", (DocumentoMascarado)"cobra")
             : ((DocumentoMascarado)"A saída", (DocumentoMascarado)"paga");
 
@@ -101,7 +97,7 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
             (DocumentoMascarado)transacao.Descricao,
             (DocumentoMascarado)transacao.Contraparte,
             (DocumentoMascarado)despesa.Descricao,
-            mes,
+            pagamento.MesReferencia,
             sujeito,
             efeito,
             compraFoiEstornada: pagamento.FoiEstornado,

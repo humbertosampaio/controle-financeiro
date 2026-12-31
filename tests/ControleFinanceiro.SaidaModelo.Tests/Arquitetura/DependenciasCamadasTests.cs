@@ -2,12 +2,12 @@ using ArchUnitNET.xUnit;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Despesas;
-using ControleFinanceiro.Application.IA.Escritas;
 using ControleFinanceiro.Application.IA.Leituras;
 using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Mcp;
@@ -27,7 +27,7 @@ namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
 /// projetos da solução usa só o Domain. O adaptador da Pluggy usa só a Application e o Domain, e o SDK da Pluggy não sai
 /// dele. Conta o uso no código: uma referência declarada no <c>.csproj</c> e sem uso não é conferida. Só uma lista fechada
 /// de tipos da Application, da WebApi e do servidor MCP consulta as despesas gravadas do mês sem as projetadas, e fora do
-/// domínio ninguém lê o pagamento que a própria despesa guarda.
+/// domínio ninguém lê o pagamento que a própria despesa guarda nem registra o pagamento de uma fatura direto na coleção.
 /// </summary>
 public sealed class DependenciasCamadasTests
 {
@@ -137,7 +137,22 @@ public sealed class DependenciasCamadasTests
         Types().That().ResideInAssembly(_application, _entrypoints)
             .Should().NotCallAny(MethodMembers()
                 .That().AreDeclaredIn(typeof(DespesaInteira), typeof(ParcelaDespesa)).And().HaveNameStartingWith(leituraPagamento)
-                .Or().HaveNameStartingWith($"{nameof(Despesa.PagamentoDoMes)}("))
+                .Or().HaveNameStartingWith($"{nameof(Despesa.PagamentoDoMes)}(")
+                .Or().HaveNameStartingWith($"{nameof(Despesa.PagamentoCobradoPor)}(")
+                .Or().HaveNameStartingWith($"{nameof(Despesa.PagamentoRealizadoPor)}("))
+            .Check(_arquitetura);
+    }
+
+    /// <summary>
+    /// O <see cref="PagamentosFaturas.Registrar"/> confere só as regras entre os pagamentos: quem paga uma fatura passa pelo
+    /// <see cref="PagamentoFaturaService.Pagar"/>, que confere também a saída e a importação da fatura.
+    /// </summary>
+    [Fact]
+    public void PagamentoFatura_Deve_SerRegistradoApenasPeloDominio()
+    {
+        Types().That().ResideInAssembly(_application, _entrypoints)
+            .Should().NotCallAny(MethodMembers()
+                .That().AreDeclaredIn(typeof(PagamentosFaturas)).And().HaveNameStartingWith($"{nameof(PagamentosFaturas.Registrar)}("))
             .Check(_arquitetura);
     }
 

@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transacoes;
 
 namespace ControleFinanceiro.Domain.Services;
 
@@ -22,6 +23,22 @@ public static class PagamentoDespesaMesService
         pagamentosFaturas.ConferirDono(despesa.IdUsuario, nameof(pagamentosFaturas));
 
         return ObterPelaFatura(despesa, mesReferencia, pagamentosFaturas).Or(() => despesa.PagamentoDoMes(mesReferencia));
+    }
+
+    /// <summary>
+    /// O pagamento que a transação pagou ou, sendo compra do cartão, cobrou, como o <see cref="Obter"/> o dá no mês dele;
+    /// vazio quando a despesa não usa a transação.
+    /// </summary>
+    /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do dono da despesa.</param>
+    /// <exception cref="ArgumentException">Quando os pagamentos são de outro usuário: é bug de quem chama.</exception>
+    public static Maybe<Pagamento> ObterDaTransacao(Despesa despesa, IdTransacao idTransacao, PagamentosFaturas pagamentosFaturas)
+    {
+        pagamentosFaturas.ConferirDono(despesa.IdUsuario, nameof(pagamentosFaturas));
+
+        return despesa
+            .PagamentoCobradoPor(idTransacao)
+            .Or(() => despesa.PagamentoRealizadoPor(idTransacao))
+            .Bind(pagamento => Obter(despesa, pagamento.MesReferencia, pagamentosFaturas));
     }
 
     /// <summary>Lê a despesa e os pagamentos de fatura, por isso mora aqui.</summary>
