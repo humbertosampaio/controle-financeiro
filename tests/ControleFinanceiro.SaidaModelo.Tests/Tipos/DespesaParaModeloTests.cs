@@ -62,9 +62,7 @@ public sealed class DespesaParaModeloTests
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
         TransacoesDeTeste transacoes,
-        LancamentoConta linha,
-        IdTransacao idSaida,
-        DateOnly dataPagamento)
+        LancamentoConta linha)
     {
         Transacao compra = transacoes.DoCartao(cartao, linha.SemCategoria().ComoSaida());
         VinculoTransacaoService
@@ -79,7 +77,7 @@ public sealed class DespesaParaModeloTests
                 refazerVinculoDesfeito: false)
             .Should()
             .Succeed();
-        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(despesa.MesReferencia, idSaida, dataPagamento);
+        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(despesa.MesReferencia);
 
         JsonObject json = despesa.ObterNoMes(despesa.MesReferencia, pagamentosFaturas).ParaModelo().Serializar();
 

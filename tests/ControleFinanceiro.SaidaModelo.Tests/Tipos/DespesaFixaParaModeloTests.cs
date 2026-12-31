@@ -78,8 +78,6 @@ public sealed class DespesaFixaParaModeloTests
         VencimentoFatura vencimento,
         TransacoesDeTeste transacoes,
         LancamentoConta linha,
-        IdTransacao idSaida,
-        DateOnly dataPagamento,
         Fixture fixture)
     {
         fixture.Inject(FormaPagamento.Credito);
@@ -98,7 +96,7 @@ public sealed class DespesaFixaParaModeloTests
                 refazerVinculoDesfeito: false)
             .Should()
             .Succeed();
-        DespesaMes despesaMes = despesa.ObterNoMes(vencimento.Mes, cartao.MontarPagamentosFaturas(vencimento.Mes, idSaida, dataPagamento));
+        DespesaMes despesaMes = despesa.ObterNoMes(vencimento.Mes, cartao.MontarPagamentosFaturas(vencimento.Mes));
 
         JsonObject json = recorrente.ParaModelo(despesaMes).Serializar();
 
