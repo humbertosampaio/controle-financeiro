@@ -3,9 +3,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.RemoverAlias;
 public sealed record class RemoverAliasBeneficiarioRequest
 {
     /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
-    /// <summary>Vem da rota, que vence o corpo.</summary>
     public Guid IdBeneficiario { get; init; }
 
     /// <summary>

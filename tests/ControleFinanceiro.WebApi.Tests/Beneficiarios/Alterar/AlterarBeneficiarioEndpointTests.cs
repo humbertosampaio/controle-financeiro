@@ -60,18 +60,22 @@ public sealed class AlterarBeneficiarioEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AlterarBeneficiarioRequest requisicao)
+    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
+        AlterarBeneficiarioRequest requisicao)
     {
-        using HttpResponseMessage resposta = await AlterarAsync(Guid.Empty, Guid.Empty, requisicao with { Nome = " " });
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, Guid.Empty, requisicao with { Nome = " " });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idBeneficiario", "nome");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idBeneficiario", "nome");
     }
 
     private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idBeneficiario, AlterarBeneficiarioRequest requisicao)
     {
         return _api.CriarCliente(idUsuario).PatchAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/beneficiarios/{idBeneficiario}", UriKind.Relative),
+            new Uri($"/api/beneficiarios/{idBeneficiario}", UriKind.Relative),
             requisicao);
     }
 

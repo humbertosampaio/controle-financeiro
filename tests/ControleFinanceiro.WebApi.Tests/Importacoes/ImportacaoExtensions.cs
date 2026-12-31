@@ -203,7 +203,7 @@ internal static class ImportacaoExtensions
         /// <summary>A fila dos textos de beneficiário sem alias do usuário, pela API, conferindo o 200.</summary>
         public async Task<ListarPendenciasBeneficiarioResponse> ListarPendenciasBeneficiarioAsync(Guid idUsuario)
         {
-            using HttpResponseMessage resposta = await api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios/pendencias", UriKind.Relative));
+            using HttpResponseMessage resposta = await api.CriarCliente(idUsuario).GetAsync(new Uri("/api/beneficiarios/pendencias", UriKind.Relative));
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
 
             return (await resposta.Content.ReadFromJsonAsync<ListarPendenciasBeneficiarioResponse>())!;

@@ -23,8 +23,7 @@ public sealed class AlterarBeneficiarioEndpoint : Endpoint<AlterarBeneficiarioRe
 
     public override void Configure()
     {
-        Patch("usuarios/{idUsuario}/beneficiarios/{idBeneficiario}");
-        AllowAnonymous();
+        Patch("beneficiarios/{idBeneficiario}");
     }
 
     public override async Task HandleAsync(AlterarBeneficiarioRequest req, CancellationToken ct)

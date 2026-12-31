@@ -1,9 +1,9 @@
+using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
-using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
@@ -13,19 +13,22 @@ namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
 /// pelo lote de beneficiários. Cadastrado o alias, o texto sai da fila, e as compras do cartão dele ganham despesa. A saída
 /// numa transferência própria e o aporte numa empresa do usuário não entram na fila.
 /// </summary>
-public sealed class ListarPendenciasBeneficiarioEndpoint : Endpoint<ListarPendenciasBeneficiarioRequest, ListarPendenciasBeneficiarioResponse>
+public sealed class ListarPendenciasBeneficiarioEndpoint : EndpointWithoutRequest<ListarPendenciasBeneficiarioResponse>
 {
+    private readonly IUsuarioAtual _usuarioAtual;
     private readonly IBeneficiarioRepository _beneficiarioRepository;
     private readonly ITransacaoRepository _transacaoRepository;
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
     private readonly IEmpresaRepository _empresaRepository;
 
     public ListarPendenciasBeneficiarioEndpoint(
+        IUsuarioAtual usuarioAtual,
         IBeneficiarioRepository beneficiarioRepository,
         ITransacaoRepository transacaoRepository,
         ITransferenciaPropriaRepository transferenciaPropriaRepository,
         IEmpresaRepository empresaRepository)
     {
+        _usuarioAtual = usuarioAtual;
         _beneficiarioRepository = beneficiarioRepository;
         _transacaoRepository = transacaoRepository;
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
@@ -34,11 +37,10 @@ public sealed class ListarPendenciasBeneficiarioEndpoint : Endpoint<ListarPenden
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/beneficiarios/pendencias");
-        AllowAnonymous();
+        Get("beneficiarios/pendencias");
     }
 
-    public override async Task HandleAsync(ListarPendenciasBeneficiarioRequest req, CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct)
     {
         BeneficiariosUsuario beneficiarios = await _beneficiarioRepository.ListarAsync(ct);
         IReadOnlyList<Transacao> saidas = await _transacaoRepository.ListarSaidasSemBeneficiarioAsync(ct);
@@ -46,7 +48,7 @@ public sealed class ListarPendenciasBeneficiarioEndpoint : Endpoint<ListarPenden
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 
         ListarPendenciasBeneficiarioResponse.Pendencia[] pendencias = PendenciasBeneficiarioService
-            .Listar(IdUsuario.From(req.IdUsuario), beneficiarios, saidas, transferenciasProprias, empresasUsuario)
+            .Listar(_usuarioAtual.Id, beneficiarios, saidas, transferenciasProprias, empresasUsuario)
             .Select(ListarPendenciasBeneficiarioResponse.Pendencia.De)
             .ToArray();
 

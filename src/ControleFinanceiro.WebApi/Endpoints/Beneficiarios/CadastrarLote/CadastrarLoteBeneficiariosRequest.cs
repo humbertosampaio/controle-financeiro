@@ -2,9 +2,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 
 public sealed record class CadastrarLoteBeneficiariosRequest
 {
-    /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
     /// <summary>Aplicados todos ou nenhum.</summary>
     public IReadOnlyList<ItemBeneficiarioDto> Itens { get; init; } = [];
 }

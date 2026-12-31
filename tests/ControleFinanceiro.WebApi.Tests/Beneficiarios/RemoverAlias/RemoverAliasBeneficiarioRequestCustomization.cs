@@ -5,7 +5,7 @@ namespace ControleFinanceiro.WebApi.Tests.Beneficiarios.RemoverAlias;
 
 /// <summary>
 /// Monta o <see cref="RemoverAliasBeneficiarioRequest"/> com um <see cref="Alias"/> do fixture, que nenhum beneficiário
-/// tem. Os ids ficam de fora: vêm da rota, que vence o corpo.
+/// tem. O id dele fica de fora: vem da rota, que vence o corpo.
 /// </summary>
 internal sealed class RemoverAliasBeneficiarioRequestCustomization : ICustomization
 {

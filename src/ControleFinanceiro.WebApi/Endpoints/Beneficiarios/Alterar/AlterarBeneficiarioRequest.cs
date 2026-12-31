@@ -3,9 +3,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.Alterar;
 public sealed record class AlterarBeneficiarioRequest
 {
     /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
-    /// <summary>Vem da rota, que vence o corpo.</summary>
     public Guid IdBeneficiario { get; init; }
 
     /// <summary>

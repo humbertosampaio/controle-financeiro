@@ -130,15 +130,6 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
         corpo.Pendencias.Should().ContainSingle(p => p.Texto == saida.AliasTextoBeneficiario!.TextoNormalizado);
     }
 
-    [Fact]
-    public async Task Get_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
-    {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
-    }
-
     private static ListarPendenciasBeneficiarioResponse.Pendencia Pendencia(LancamentoCartao compra, int quantidadeTransacoes) =>
         new(compra.AliasTextoBeneficiario!.TextoNormalizado, quantidadeTransacoes, compra.Data);
 
@@ -150,5 +141,5 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario) =>
-        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios/pendencias", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri("/api/beneficiarios/pendencias", UriKind.Relative));
 }

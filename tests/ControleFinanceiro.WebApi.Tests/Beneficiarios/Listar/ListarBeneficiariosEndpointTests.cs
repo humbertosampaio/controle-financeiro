@@ -39,23 +39,6 @@ public sealed class ListarBeneficiariosEndpointTests : IAsyncLifetime
             beneficiarios.Itens.Select((item, i) => new ListarBeneficiariosResponse.Beneficiario(ids[i], item.Nome!, [item.Alias!])));
     }
 
-    [Theory, ApiAutoData]
-    public async Task Get_Quando_UsuarioNaoExiste_Deve_RetornarNaoEncontrado(Guid idUsuario)
-    {
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task Get_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
-    {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
-    }
-
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario) =>
-        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri("/api/beneficiarios", UriKind.Relative));
 }

@@ -4,8 +4,8 @@ using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.Alterar;
 namespace ControleFinanceiro.WebApi.Tests.Beneficiarios.Alterar;
 
 /// <summary>
-/// Monta o <see cref="AlterarBeneficiarioRequest"/> com um <see cref="TextoObrigatorio"/> do fixture. Os ids ficam de
-/// fora: vêm da rota, que vence o corpo.
+/// Monta o <see cref="AlterarBeneficiarioRequest"/> com um <see cref="TextoObrigatorio"/> do fixture. O id do
+/// beneficiário fica de fora: vem da rota, que vence o corpo.
 /// </summary>
 internal sealed class AlterarBeneficiarioRequestCustomization : ICustomization
 {
