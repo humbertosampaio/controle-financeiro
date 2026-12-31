@@ -23,8 +23,7 @@ public sealed class RemoverAliasCategoriaEndpoint : Endpoint<RemoverAliasCategor
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/categorias/{idCategoria}/aliases/remocao");
-        AllowAnonymous();
+        Post("categorias/{idCategoria}/aliases/remocao");
     }
 
     public override async Task HandleAsync(RemoverAliasCategoriaRequest req, CancellationToken ct)

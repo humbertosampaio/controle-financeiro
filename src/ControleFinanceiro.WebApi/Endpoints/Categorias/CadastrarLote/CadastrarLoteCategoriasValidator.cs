@@ -1,7 +1,6 @@
 using ControleFinanceiro.Application.Validation;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 using FluentValidation;
 
@@ -17,9 +16,6 @@ public sealed class CadastrarLoteCategoriasValidator : Validator<CadastrarLoteCa
 
     public CadastrarLoteCategoriasValidator()
     {
-        RuleFor(x => x.IdUsuario)
-            .MustBeId(IdUsuario.TryFrom);
-
         RuleFor(x => x.Itens)
             .NotEmpty();
 

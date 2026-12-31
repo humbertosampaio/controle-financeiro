@@ -241,7 +241,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     public async Task<IReadOnlyList<Guid>> CadastrarCategoriasAsync(Guid idUsuario, CadastrarLoteCategoriasRequest categorias)
     {
         using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/categorias/lote", UriKind.Relative),
+            new Uri("/api/categorias/lote", UriKind.Relative),
             categorias);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         CadastrarLoteCategoriasResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarLoteCategoriasResponse>();

@@ -23,8 +23,7 @@ public sealed class AlterarCategoriaEndpoint : Endpoint<AlterarCategoriaRequest>
 
     public override void Configure()
     {
-        Patch("usuarios/{idUsuario}/categorias/{idCategoria}");
-        AllowAnonymous();
+        Patch("categorias/{idCategoria}");
     }
 
     public override async Task HandleAsync(AlterarCategoriaRequest req, CancellationToken ct)

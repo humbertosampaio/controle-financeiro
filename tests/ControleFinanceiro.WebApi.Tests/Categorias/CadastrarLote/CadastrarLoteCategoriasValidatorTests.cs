@@ -14,28 +14,27 @@ public sealed class CadastrarLoteCategoriasValidatorTests
     private readonly CadastrarLoteCategoriasValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_RequisicaoValida_Deve_Passar(Guid idUsuario, CadastrarLoteCategoriasRequest requisicao)
+    public void Validate_Quando_RequisicaoValida_Deve_Passar(CadastrarLoteCategoriasRequest requisicao)
     {
-        TestValidationResult<CadastrarLoteCategoriasRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = idUsuario });
+        TestValidationResult<CadastrarLoteCategoriasRequest> resultado = _sut.TestValidate(requisicao);
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
-    public void Validate_Quando_SemItens_Deve_RetornarErroNosItens(Guid idUsuario)
+    [Fact]
+    public void Validate_Quando_SemItens_Deve_RetornarErroNosItens()
     {
         TestValidationResult<CadastrarLoteCategoriasRequest> resultado =
-            _sut.TestValidate(new CadastrarLoteCategoriasRequest { IdUsuario = idUsuario, Itens = [] });
+            _sut.TestValidate(new CadastrarLoteCategoriasRequest { Itens = [] });
 
         resultado.ShouldHaveValidationErrorFor(r => r.Itens);
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_ItensAcimaDoLimite_Deve_RetornarErroNosItens(Guid idUsuario, ItemCategoriaDto item)
+    public void Validate_Quando_ItensAcimaDoLimite_Deve_RetornarErroNosItens(ItemCategoriaDto item)
     {
         CadastrarLoteCategoriasRequest requisicao = new()
         {
-            IdUsuario = idUsuario,
             Itens = Enumerable.Repeat(item, CadastrarLoteCategoriasValidator.TamanhoMaximoLote + 1).ToArray(),
         };
 
@@ -45,11 +44,10 @@ public sealed class CadastrarLoteCategoriasValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LoteNoLimite_Deve_Passar(Guid idUsuario, ItemCategoriaDto item)
+    public void Validate_Quando_LoteNoLimite_Deve_Passar(ItemCategoriaDto item)
     {
         CadastrarLoteCategoriasRequest requisicao = new()
         {
-            IdUsuario = idUsuario,
             Itens = Enumerable.Repeat(item, CadastrarLoteCategoriasValidator.TamanhoMaximoLote).ToArray(),
         };
 
@@ -59,11 +57,10 @@ public sealed class CadastrarLoteCategoriasValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_CategoriaExistenteSemAlias_Deve_RetornarErroNoAlias(Guid idUsuario, Guid idCategoria)
+    public void Validate_Quando_CategoriaExistenteSemAlias_Deve_RetornarErroNoAlias(Guid idCategoria)
     {
         CadastrarLoteCategoriasRequest requisicao = new()
         {
-            IdUsuario = idUsuario,
             Itens = [new ItemCategoriaDto { IdCategoria = idCategoria }],
         };
 
@@ -73,11 +70,10 @@ public sealed class CadastrarLoteCategoriasValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_CategoriaNovaSemAlias_Deve_Passar(Guid idUsuario, CadastrarLoteCategoriasRequest requisicao)
+    public void Validate_Quando_CategoriaNovaSemAlias_Deve_Passar(CadastrarLoteCategoriasRequest requisicao)
     {
         CadastrarLoteCategoriasRequest semAlias = requisicao with
         {
-            IdUsuario = idUsuario,
             Itens = [requisicao.Itens[0] with { Alias = null }],
         };
 

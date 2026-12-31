@@ -129,19 +129,11 @@ public sealed class CadastrarLoteCategoriasEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_UsuarioNaoExiste_Deve_RetornarNaoEncontrado(
-        Guid idUsuario,
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
         CadastrarLoteCategoriasRequest requisicao)
     {
-        using HttpResponseMessage resposta = await CadastrarAsync(idUsuario, requisicao);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await LerCategoriasAsync()).Should().BeEmpty();
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarLoteCategoriasRequest requisicao)
-    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         CadastrarLoteCategoriasRequest invalida = requisicao with
         {
             Itens =
@@ -151,11 +143,10 @@ public sealed class CadastrarLoteCategoriasEndpointTests : IAsyncLifetime
             ],
         };
 
-        using HttpResponseMessage resposta = await CadastrarAsync(Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await CadastrarAsync(idUsuario, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo(
-            "idUsuario",
             "itens[0].nome",
             "itens[1].idCategoria",
             "itens[1].nome",
@@ -165,7 +156,7 @@ public sealed class CadastrarLoteCategoriasEndpointTests : IAsyncLifetime
     private Task<HttpResponseMessage> CadastrarAsync(Guid idUsuario, CadastrarLoteCategoriasRequest requisicao)
     {
         return _api.CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/categorias/lote", UriKind.Relative),
+            new Uri("/api/categorias/lote", UriKind.Relative),
             requisicao);
     }
 
