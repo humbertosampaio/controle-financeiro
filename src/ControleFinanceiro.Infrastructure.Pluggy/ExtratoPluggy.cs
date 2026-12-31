@@ -16,8 +16,12 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// não é lida: ela fica nula.</item>
 /// <item>A transação <c>PENDING</c> pode sumir ou mudar, e sem webhook a mudança nunca chegaria: só a <c>POSTED</c>
 /// entra.</item>
-/// <item>O <c>descriptionRaw</c> é o texto do banco, e entra inteiro como descrição e como contraparte, sem regra por
-/// banco. O <c>paymentData</c> não é lido.</item>
+/// <item>O <c>descriptionRaw</c> é o texto do banco, e entra inteiro como descrição e como texto da contraparte, sem
+/// regra por banco.</item>
+/// <item>O <c>paymentData</c> só diz a titularidade e o banco da contraparte, e pode faltar ou vir incompleto. O
+/// <c>payer</c> é o titular da conta na saída, e o <c>receiver</c>, na entrada. O documento
+/// (<c>documentNumber.value</c>) é aceito com ou sem máscara, e o que não dá para ler deixa a titularidade não informada. O
+/// banco é o <c>routingNumberISPB</c>. Os documentos são só comparados, e nome, conta e agência não são lidos.</item>
 /// <item>A identidade é composta, pela data, o valor e o <c>descriptionRaw</c>, e não pelo id da Pluggy, que muda
 /// quando a transação é recriada ou o banco é reconectado.</item>
 /// </list>
@@ -62,7 +66,7 @@ public static class ExtratoPluggy
                 hora: null,
                 valor,
                 descricao,
-                Contraparte.DoTexto(descricao),
+                transacao.ObterContraparte(descricao),
                 categoriaBanco: null,
                 IdentidadeLancamento.Composta(data).ComValor(valor).ComTexto(transacao.DescriptionRaw)));
     }
