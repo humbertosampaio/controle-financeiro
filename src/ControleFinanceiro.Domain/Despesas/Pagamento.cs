@@ -64,6 +64,18 @@ public sealed class Pagamento : ValueObject
         IdTransacao = idTransacao;
     }
 
+    /// <summary>O construtor de quando o pagamento é lido sem a transação, que a parcela não guarda.</summary>
+    private Pagamento(
+        ReaisNaoNegativo valorProjetado,
+        StatusPagamento status,
+        MesReferencia mesReferencia,
+        DateOnly dataProjetada,
+        DateOnly? dataEfetiva,
+        ReaisNaoNegativo? valorEfetivo)
+        : this(valorProjetado, status, mesReferencia, dataProjetada, dataEfetiva, valorEfetivo, idTransacao: null)
+    {
+    }
+
     public static Pagamento Pendente(ReaisNaoNegativo valorProjetado, DateOnly dataProjetada) =>
         new(valorProjetado, StatusPagamento.Pendente, mesReferencia: dataProjetada, dataProjetada, dataEfetiva: null, valorEfetivo: null, idTransacao: null);
 
