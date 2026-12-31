@@ -61,11 +61,11 @@ public static class VinculoTransacaoService
         if (despesaQueUsaATransacao.HasValue)
             return new ErroTransacaoJaVinculada(despesaQueUsaATransacao.Value.Id);
 
-        Maybe<PagamentoFatura> pagamentoFatura = pagamentosFaturas.ObterDaSaida(transacao.Id);
-        if (pagamentoFatura.HasValue)
-            return new ErroTransacaoPagouFatura(pagamentoFatura.Value.Id);
-
-        UnitResult<Erro> conferencia = ConferenciaSaidaService.ConferirPodePagarOuCobrarDespesa(transacao, transferenciasProprias, empresasUsuario);
+        UnitResult<Erro> conferencia = ConferenciaSaidaService.ConferirPodePagarOuCobrarDespesa(
+            transacao,
+            pagamentosFaturas,
+            transferenciasProprias,
+            empresasUsuario);
         if (conferencia.IsFailure)
             return conferencia.Error;
 

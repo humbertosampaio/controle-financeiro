@@ -67,7 +67,7 @@ public static class PagamentoFaturaService
         if (conferenciaOutraFatura.IsFailure)
             return conferenciaOutraFatura.Error;
 
-        UnitResult<Erro> conferenciaSaida = ConferenciaSaidaService.ConferirPodePagarOuCobrarDespesa(saida, transferenciasProprias, empresasUsuario);
+        UnitResult<Erro> conferenciaSaida = ConferenciaSaidaService.ConferirSaidaParaTerceiro(saida, transferenciasProprias, empresasUsuario);
         if (conferenciaSaida.IsFailure)
             return conferenciaSaida.Error;
 

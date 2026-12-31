@@ -68,8 +68,7 @@ public sealed class ConciliacaoParaModeloService
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
         EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
         Transacao[] saidas = transacoes
-            .Where(transacao => ConferenciaSaidaService.PodePagarOuCobrarDespesa(transacao, transferenciasProprias, empresasUsuario))
-            .Where(transacao => !pagamentosFaturas.UsaTransacao(transacao.Id))
+            .Where(transacao => ConferenciaSaidaService.PodePagarOuCobrarDespesa(transacao, pagamentosFaturas, transferenciasProprias, empresasUsuario))
             .ToArray();
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidas, cancellationToken);
 
