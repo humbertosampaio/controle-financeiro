@@ -12,7 +12,7 @@ namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 /// </summary>
 public sealed class VinculoAutomaticoGenerator : ISpecimenBuilder
 {
-    private static readonly NivelConfianca[] _confiancas = NivelConfianca.List.Where(nivel => nivel.PermiteVinculoAutomatico).ToArray();
+    private static readonly NivelConfianca[] _confiancas = NivelConfianca.LimiaresVinculoAutomatico.ToArray();
 
     public object Create(object request, ISpecimenContext context)
     {
