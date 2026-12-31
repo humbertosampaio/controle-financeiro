@@ -25,6 +25,7 @@ public class DomainFixture : Fixture
             .Customize(new DiaFechamentoCartaoCustomization())
             .Customize(new SufixoCartaoCustomization())
             .Customize(new SufixoContaCustomization())
+            .Customize(new IspbCustomization())
             .Customize(new CartaoCustomization())
             .Customize(new BeneficiarioCustomization())
             .Customize(new EmpresaCustomization())

@@ -12,10 +12,14 @@ public sealed class Banco : SmartEnum<Banco, string>
 {
     public const int QuantidadeDigitosCodigoCompe = 3;
 
-    public static readonly Banco MercadoPago = new("323", "Mercado Pago");
-    public static readonly Banco C6 = new("336", "C6 Bank");
+    public static readonly Banco MercadoPago = new("323", (Ispb)"10573521", "Mercado Pago");
+    public static readonly Banco C6 = new("336", (Ispb)"31872495", "C6 Bank");
 
-    private Banco(string codigoCompe, string name) : base(name, codigoCompe)
+    /// <summary>O código do banco no Banco Central, que identifica também o banco da contraparte de um lançamento.</summary>
+    public Ispb Ispb { get; }
+
+    private Banco(string codigoCompe, Ispb ispb, string name) : base(name, codigoCompe)
     {
+        Ispb = ispb;
     }
 }
