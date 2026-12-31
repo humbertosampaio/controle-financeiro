@@ -103,10 +103,10 @@ public sealed class ModoAvaliacaoToolsTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
-    public async Task ListarTransacoesSemVinculo_Quando_SaidaPagouFaturaSemDespesaPaga_Deve_OmitirASaida(Fixture fixture)
+    public async Task ListarTransacoesSemVinculo_Quando_SaidaPagouFatura_Deve_OmitirASaida(Fixture fixture)
     {
         FaturaDeTeste fatura = await _fatura.GravarAsync(fixture);
-        await _fatura.RegistrarPagamentoAsync(fatura.Saida, fatura.Cartao, fatura.Adiada.MesReferencia);
+        await _fatura.PagarAsync(fatura.Saida, fatura.Cartao, fatura.Adiada.MesReferencia);
         MesReferencia mesSaida = fatura.Saida.MesDespesa;
 
         CallToolResult resultado = await _clienteAvaliacao.ChamarDoMesAsync(Tools.ListarTransacoesSemVinculo, mesSaida.Mes, mesSaida.Ano);

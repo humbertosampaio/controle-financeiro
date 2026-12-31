@@ -150,7 +150,7 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
     {
         (Cartao cartao, TransacaoCartao compra, DespesaAdiada prevista) = await _fatura.GravarCompraERecorrenteAsync(fixture);
         Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
-        await _fatura.RegistrarPagamentoAsync(saida, cartao, prevista.MesReferencia);
+        await _fatura.PagarAsync(saida, cartao, prevista.MesReferencia);
 
         CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(compra, prevista);
 

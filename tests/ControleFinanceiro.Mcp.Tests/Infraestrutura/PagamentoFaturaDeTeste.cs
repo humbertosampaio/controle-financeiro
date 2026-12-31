@@ -313,17 +313,6 @@ internal sealed class PagamentoFaturaDeTeste
         resultado.Json.Should().NotContainKey("erro");
     }
 
-    /// <summary>Grava só o <see cref="PagamentoFatura"/>: nenhuma despesa fica paga pela saída.</summary>
-    /// <param name="cartao">Um cartão já gravado.</param>
-    public async Task RegistrarPagamentoAsync(Transacao saida, Cartao cartao, MesReferencia mesVencimento)
-    {
-        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(mesVencimento, saida.Id, saida.Data);
-
-        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(saida.IdUsuario);
-        await dbContext.PagamentosFaturas.AddRangeAsync(pagamentosFaturas.Criados);
-        await dbContext.SaveChangesAsync();
-    }
-
     public async Task DeveEstarPendenteAsync(DespesaAdiada despesa)
     {
         Pagamento pagamento = await LerPagamentoAsync(despesa);

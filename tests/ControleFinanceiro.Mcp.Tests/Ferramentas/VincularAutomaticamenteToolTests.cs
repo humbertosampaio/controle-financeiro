@@ -123,6 +123,20 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
         gravada.Cobranca.IdTransacaoEstorno.Should().Be(estorno.Id);
     }
 
+    [Theory, DomainAutoData]
+    public async Task Vincular_Quando_CompraEmFaturaPaga_Deve_GravarOVinculoEDevolverADespesaPaga(Fixture fixture)
+    {
+        (Cartao cartao, TransacaoCartao compra, DespesaAdiada prevista) = await _fatura.GravarCompraERecorrenteAsync(fixture);
+        await _vinculo.AtribuirAliasAoBeneficiarioAsync(compra, prevista);
+        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+        await _fatura.PagarAsync(saida, cartao, prevista.MesReferencia);
+
+        CallToolResult resultado = await VincularAsync(compra, prevista);
+
+        await DeveTerGravadoAsync(resultado, compra, prevista);
+        new VinculoLido(resultado.Json).Despesa.Status.Should().Be(StatusPagamento.Pago.Name);
+    }
+
     // As duas compras são do mês anterior ao da fatura: quem disputa é a fatura, e não o mês da data.
     [Theory, DomainAutoData]
     public async Task Vincular_Quando_OutraCompraDaMesmaFatura_Deve_DevolverVinculoAmbiguoSemGravar(Fixture fixture)
@@ -164,8 +178,8 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
     {
         (Transacao saida, Transacao outraSaida, Despesa despesa) = await GravarDuasSaidasEDespesaAsync(fixture);
         Cartao cartao = fixture.Create<Cartao>();
-        await _banco.GravarCartaoAsync(cartao);
-        await _fatura.RegistrarPagamentoAsync(outraSaida, cartao, outraSaida.MesDespesa);
+        await _fatura.GravarFaturaImportadaAsync(fixture, cartao, cartao.ObterVencimentoNoMes(outraSaida.MesDespesa), valorCompra: outraSaida.Valor);
+        await _fatura.PagarAsync(outraSaida, cartao, outraSaida.MesDespesa);
 
         CallToolResult resultado = await VincularAsync(saida, despesa);
 
