@@ -29,7 +29,7 @@ internal sealed class UsuarioAtualConfigurado : IUsuarioAtual
         {
             string? valor = _configuration[Chave];
 
-            if (!Guid.TryParse(valor, out Guid guid) || !IdUsuario.TryFrom(guid, out IdUsuario idUsuario))
+            if (!IdUsuario.TryParse(valor, provider: null, out IdUsuario idUsuario))
                 throw new InvalidOperationException($"A configuração '{Chave}' não traz um id de usuário válido.");
 
             return idUsuario;
