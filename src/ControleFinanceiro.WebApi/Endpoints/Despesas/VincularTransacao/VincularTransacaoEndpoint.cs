@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -20,13 +21,14 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 /// ou uma parcela, sem pagá-la. Na parcelada, a parcela vem do número informado na transação, e não da requisição. A compra que
 /// a fatura já estornou deixa a despesa estornada. A compra à vista só cobra a despesa que vence na mesma fatura que a trouxe, e a
 /// de outro mês responde 422.
-/// A saída numa transferência própria vigente e o aporte numa empresa do usuário respondem 409. A despesa que não está entre as
-/// do mês responde 404, inclusive a prevista cujo lugar foi ocupado por uma compra ligada à recorrente.
+/// A saída que pagou uma fatura, a que está numa transferência própria vigente e o aporte numa empresa do usuário respondem 409.
+/// A despesa que não está entre as do mês responde 404, inclusive a prevista cujo lugar foi ocupado por uma compra ligada à recorrente.
 /// </summary>
 public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoRequest, VincularTransacaoResponse>
 {
     private readonly IDespesaRepository _despesaRepository;
     private readonly ITransacaoRepository _transacaoRepository;
+    private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
     private readonly IEmpresaRepository _empresaRepository;
     private readonly ICartaoRepository _cartaoRepository;
@@ -37,6 +39,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     public VincularTransacaoEndpoint(
         IDespesaRepository despesaRepository,
         ITransacaoRepository transacaoRepository,
+        IPagamentoFaturaRepository pagamentoFaturaRepository,
         ITransferenciaPropriaRepository transferenciaPropriaRepository,
         IEmpresaRepository empresaRepository,
         ICartaoRepository cartaoRepository,
@@ -46,6 +49,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     {
         _despesaRepository = despesaRepository;
         _transacaoRepository = transacaoRepository;
+        _pagamentoFaturaRepository = pagamentoFaturaRepository;
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
         _empresaRepository = empresaRepository;
         _cartaoRepository = cartaoRepository;
@@ -74,6 +78,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
 
         Despesa despesa = despesaMes.Value.Despesa;
         Maybe<Despesa> despesaQueUsaATransacao = await _despesaRepository.ObterQueUsaAsync(transacao.Value, ct);
+        PagamentosFaturas pagamentosFaturas = await _pagamentoFaturaRepository.ListarAsync(ct);
         TransferenciasProprias transferenciasProprias = await _transferenciaPropriaRepository.ListarAsync(ct);
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
         CartoesUsuario cartoesDoUsuario = await _cartaoRepository.ListarAsync(ct);
@@ -82,6 +87,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
             transacao.Value,
             despesa,
             despesaQueUsaATransacao,
+            pagamentosFaturas,
             transferenciasProprias,
             empresasUsuario,
             cartoesDoUsuario,
@@ -134,6 +140,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
         switch (erro)
         {
             case ErroTransacaoJaVinculada
+                or ErroTransacaoPagouFatura
                 or ErroTransacaoEmTransferenciaPropria
                 or ErroTransacaoEhAporte
                 or ErroDespesaJaPaga

@@ -4,6 +4,7 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -100,6 +101,7 @@ public sealed class VinculoParaModeloService
         (Transacao transacao,
             DespesaMes despesaMes,
             Maybe<Despesa> despesaQueUsaGravada,
+            PagamentosFaturas pagamentosFaturas,
             TransferenciasProprias transferenciasProprias,
             EmpresasUsuario empresasUsuario,
             CartoesUsuario cartoesUsuario) = agregados;
@@ -111,6 +113,7 @@ public sealed class VinculoParaModeloService
                 transacao,
                 despesa,
                 despesaQueUsaATransacao,
+                pagamentosFaturas,
                 transferenciasProprias,
                 empresasUsuario,
                 cartoesUsuario,

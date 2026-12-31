@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -149,6 +150,7 @@ internal static class VinculoExtensions
                         saidasLivresMes: [saida],
                         despesasPendentesMes: [pendente],
                         despesaQueUsaATransacao: Maybe<Despesa>.None,
+                        new PagamentosFaturas(pendente.IdUsuario, pagamentos: []),
                         transferenciasProprias: new TransferenciasProprias(pendente.IdUsuario, transferencias: []),
                         empresasUsuario: new EmpresasUsuario(pendente.IdUsuario, empresas: []),
                         cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),

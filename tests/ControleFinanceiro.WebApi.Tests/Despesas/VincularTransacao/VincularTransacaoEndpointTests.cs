@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -8,6 +9,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Empresas;
 using ControleFinanceiro.WebApi.Tests.Eventos;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
@@ -325,6 +327,31 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         DespesaSimples despesa = await _api.GravarPrevistaSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
 
         using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa, transferencia.IdSaida);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
+        (await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaSimples>()))
+            .Single()
+            .Pagamento.Should().Be(despesa.Pagamento);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_SaidaPagouFatura_Deve_RetornarConflitoNaTransacaoSemPagar(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        CadastrarDespesaRecorrenteRequest recorrente,
+        MesReferencia mes)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
+        DespesaSimples despesa = await _api.GravarPrevistaSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        IdCartao idCartao = (await _api.ObterParceladasAsync()).Single().IdCartao;
+        await _api.RegistrarPagamentoFaturaAsync(saida, idCartao, fatura.Vencimento.Mes);
+
+        using HttpResponseMessage resposta = await _api.VincularAsync(idUsuario, despesa, saida.Id);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");

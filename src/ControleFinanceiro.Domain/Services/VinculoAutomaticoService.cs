@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -31,6 +32,7 @@ public static class VinculoAutomaticoService
     /// As despesas que aguardam vínculo no <see cref="Transacao.MesDespesa"/> da transação, com ou sem a própria despesa.
     /// </param>
     /// <param name="despesaQueUsaATransacao">A despesa que já usa a transação, se houver.</param>
+    /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
     /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
     /// <param name="empresasUsuario">Todas as empresas do usuário.</param>
     /// <param name="cartoesDoUsuario">Todos os cartões do usuário.</param>
@@ -46,6 +48,7 @@ public static class VinculoAutomaticoService
         IReadOnlyCollection<Transacao> saidasLivresMes,
         IReadOnlyCollection<Despesa> despesasPendentesMes,
         Maybe<Despesa> despesaQueUsaATransacao,
+        PagamentosFaturas pagamentosFaturas,
         TransferenciasProprias transferenciasProprias,
         EmpresasUsuario empresasUsuario,
         CartoesUsuario cartoesDoUsuario,
@@ -77,6 +80,7 @@ public static class VinculoAutomaticoService
                 transacao,
                 despesa,
                 despesaQueUsaATransacao,
+                pagamentosFaturas,
                 transferenciasProprias,
                 empresasUsuario,
                 cartoesDoUsuario,

@@ -3,6 +3,7 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -19,6 +20,7 @@ public sealed class CargaVinculoParaModeloService
 {
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRepository _despesas;
+    private readonly IPagamentoFaturaRepository _pagamentosFaturas;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
     private readonly IEmpresaRepository _empresas;
     private readonly ICartaoRepository _cartoes;
@@ -27,6 +29,7 @@ public sealed class CargaVinculoParaModeloService
     public CargaVinculoParaModeloService(
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
+        IPagamentoFaturaRepository pagamentosFaturas,
         ITransferenciaPropriaRepository transferenciasProprias,
         IEmpresaRepository empresas,
         ICartaoRepository cartoes,
@@ -34,6 +37,7 @@ public sealed class CargaVinculoParaModeloService
     {
         _transacoes = transacoes;
         _despesas = despesas;
+        _pagamentosFaturas = pagamentosFaturas;
         _transferenciasProprias = transferenciasProprias;
         _empresas = empresas;
         _cartoes = cartoes;
@@ -64,6 +68,7 @@ public sealed class CargaVinculoParaModeloService
             return ErrosParaModelo.Consulta.DespesaNaoEncontrada;
 
         Maybe<Despesa> despesaQueUsaATransacao = await _despesas.ObterQueUsaAsync(transacao.Value, cancellationToken);
+        PagamentosFaturas pagamentosFaturas = await _pagamentosFaturas.ListarAsync(cancellationToken);
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
         EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
         CartoesUsuario cartoesUsuario = await _cartoes.ListarAsync(cancellationToken);
@@ -72,6 +77,7 @@ public sealed class CargaVinculoParaModeloService
             transacao.Value,
             despesaMes.Value,
             despesaQueUsaATransacao,
+            pagamentosFaturas,
             transferenciasProprias,
             empresasUsuario,
             cartoesUsuario);

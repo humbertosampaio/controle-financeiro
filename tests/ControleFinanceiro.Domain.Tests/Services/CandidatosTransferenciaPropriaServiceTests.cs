@@ -377,6 +377,7 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
                 transacao,
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesUsuario,

@@ -310,6 +310,7 @@ internal sealed class VinculoDeTeste
                 saidasLivresMes: [transacao],
                 despesasPendentesMes: [pendente],
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(pendente.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(pendente.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(pendente.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),

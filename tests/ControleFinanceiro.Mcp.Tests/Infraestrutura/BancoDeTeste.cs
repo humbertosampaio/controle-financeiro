@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -117,7 +118,7 @@ internal sealed class BancoDeTeste
         DespesaParcelada parcelada = DespesaParceladaFactory
             .CriarDaFatura(cartao.IdUsuario, beneficiarios, new CategoriasUsuario(cartao.IdUsuario, categorias: []), cartao, cartao.FaturaCom(importacao.Vencimento, parcela), parceladasDoUsuario: [])
             .Single();
-        VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(parcelada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(parcelada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, parcelada, despesaQueUsaATransacao: Maybe<Despesa>.None, new PagamentosFaturas(parcelada.IdUsuario, pagamentos: []), transferenciasProprias: new TransferenciasProprias(parcelada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(parcelada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(cartao.IdUsuario);
         await dbContext.Cartoes.AddAsync(cartao);
@@ -230,6 +231,7 @@ internal sealed class BancoDeTeste
                 compra,
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(cartao.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: []),
                 cartoes,

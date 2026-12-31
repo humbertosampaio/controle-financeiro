@@ -72,6 +72,7 @@ public sealed class DespesaParaModeloTests
                 compra,
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(idUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []),
                 cartoesDoUsuario: cartao.MontarCartoesUsuario(),

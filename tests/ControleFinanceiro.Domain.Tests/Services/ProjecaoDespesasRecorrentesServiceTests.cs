@@ -443,6 +443,7 @@ public sealed class ProjecaoDespesasRecorrentesServiceTests
                 saidaConta,
                 despesaPaga,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(despesaPaga.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(despesaPaga.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(despesaPaga.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesaPaga.IdUsuario, cartoes: []),

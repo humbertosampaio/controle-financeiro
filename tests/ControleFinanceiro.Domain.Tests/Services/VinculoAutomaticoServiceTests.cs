@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -88,6 +89,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes: [saida],
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
+            new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
@@ -143,6 +145,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes: [compra],
             despesasPendentesMes: [],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
+            new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: cartao.MontarCartoesUsuario(),
@@ -204,6 +207,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes: [],
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: despesaQueUsa,
+            new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
@@ -211,6 +215,35 @@ public sealed class VinculoAutomaticoServiceTests
 
         result.Should().Fail();
         result.Error.Should().BeOfType<ErroTransacaoJaVinculada>().Which.IdDespesa.Should().Be(despesaQueUsa.Id);
+        DeveContinuarComo(despesa, pendente);
+    }
+
+    [Theory, VinculoAutomaticoAutoData]
+    public void Vincular_Quando_SaidaPagouFatura_Deve_RetornarErroComOPagamentoSemMudarNada(
+        DespesaSimples despesa,
+        Cartao cartao,
+        MesReferencia mesFatura,
+        CenarioVinculoAutomatico cenario)
+    {
+        Pagamento pendente = despesa.Pagamento;
+        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(mesFatura, cenario.Saida.Id, cenario.Saida.Data);
+
+        UnitResult<Erro> result = VinculoAutomaticoService.Vincular(
+            cenario.Saida,
+            despesa,
+            cenario.Beneficiario,
+            saidasLivresMes: [],
+            despesasPendentesMes: [despesa],
+            despesaQueUsaATransacao: Maybe<Despesa>.None,
+            pagamentosFaturas,
+            transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+            empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
+            cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+            cenario.CriarRegistro(cenario.Saida));
+
+        result.Should().Fail()
+            .Which.Should().BeOfType<ErroTransacaoPagouFatura>()
+            .Which.IdPagamentoFatura.Should().Be(pagamentosFaturas.Criados.Single().Id);
         DeveContinuarComo(despesa, pendente);
     }
 
@@ -233,6 +266,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes: [],
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
+            new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
             cenarioTransferencia.Transferencias,
             empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
@@ -265,6 +299,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes: [],
             despesasPendentesMes: [despesa],
             despesaQueUsaATransacao: Maybe<Despesa>.None,
+            new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             empresa.MontarEmpresasUsuario(),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
@@ -366,6 +401,7 @@ public sealed class VinculoAutomaticoServiceTests
             saidasLivresMes,
             despesasPendentesMes,
             despesaQueUsaATransacao: Maybe<Despesa>.None,
+            new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
             cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),

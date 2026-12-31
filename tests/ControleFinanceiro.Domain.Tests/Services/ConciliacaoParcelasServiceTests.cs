@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -197,7 +198,7 @@ public sealed class ConciliacaoParcelasServiceTests
         IReadOnlyList<DespesaParcelada> gemeas = compra.Despesas(compra.Parcela(), compra.Parcela());
         TransacaoCartao vinculada = compra.Transacao(compra.Parcela());
         TransacaoCartao livre = compra.Transacao(compra.Parcela());
-        VinculoTransacaoService.Vincular(vinculada, gemeas[1], despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(gemeas[1].IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(gemeas[1].IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(gemeas[1].IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(vinculada, gemeas[1], despesaQueUsaATransacao: Maybe<Despesa>.None, new PagamentosFaturas(gemeas[1].IdUsuario, pagamentos: []), transferenciasProprias: new TransferenciasProprias(gemeas[1].IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(gemeas[1].IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(gemeas[1].IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, [vinculada, livre]);
 

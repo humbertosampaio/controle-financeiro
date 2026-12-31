@@ -2,6 +2,7 @@ using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Tests.Services;
@@ -62,6 +63,7 @@ public sealed class DespesaVinculosAutomaticosTests
                 cenario.Saida,
                 sut,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(sut.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(sut.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(sut.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(sut.IdUsuario, cartoes: []),

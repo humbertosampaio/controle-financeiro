@@ -2,6 +2,7 @@ using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
@@ -33,6 +34,8 @@ public static class ErrosParaModelo
     public static class Vinculo
     {
         public static readonly ErroParaModelo TransacaoJaVinculada = Fixo("A transação já paga ou cobra uma despesa, e cada transação é vinculada a uma só.");
+
+        public static readonly ErroParaModelo TransacaoPagouFatura = Fixo("A transação já pagou a fatura de um cartão, e por isso não é despesa, e nada foi gravado: se ela não for o pagamento da fatura, o usuário precisa desfazer esse pagamento antes.");
 
         public static readonly ErroParaModelo TransacaoEmTransferenciaPropria = Fixo("A transação está numa transferência entre contas do próprio usuário, que não é despesa nem pagamento de fatura, e nada foi gravado: se ela não for uma transferência, o usuário precisa desfazer a transferência antes.");
 
@@ -111,6 +114,7 @@ public static class ErrosParaModelo
         return erro switch
         {
             ErroTransacaoJaVinculada => Vinculo.TransacaoJaVinculada,
+            ErroTransacaoPagouFatura => Vinculo.TransacaoPagouFatura,
             ErroTransacaoEmTransferenciaPropria => Vinculo.TransacaoEmTransferenciaPropria,
             ErroTransacaoEhAporte aporte => Vinculo.TransacaoEhAporte(aporte.RazaoSocial),
             ErroDespesaJaPaga => Vinculo.DespesaJaPaga,
