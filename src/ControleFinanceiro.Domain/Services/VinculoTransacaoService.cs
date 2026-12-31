@@ -65,7 +65,7 @@ public static class VinculoTransacaoService
         if (pagamentoFatura.HasValue)
             return new ErroTransacaoPagouFatura(pagamentoFatura.Value.Id);
 
-        UnitResult<Erro> conferencia = ConferenciaSaidaService.ConferirPodePagarOuCobrarDespesa(transacao, transferenciasProprias, empresasUsuario);
+        UnitResult<Erro> conferencia = ConferenciaSaidaService.ConferirSaidaParaTerceiro(transacao, transferenciasProprias, empresasUsuario);
         if (conferencia.IsFailure)
             return conferencia.Error;
 

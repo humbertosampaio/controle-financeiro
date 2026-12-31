@@ -1,11 +1,14 @@
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Empresas;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
@@ -105,6 +108,26 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
 
         respostaSemEmpresa.Pendencias.Should().ContainSingle(p => p.Texto == textoAporte);
         respostaComEmpresa.Pendencias.Should().NotContain(p => p.Texto == textoAporte);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_SaidaPagouFatura_Deve_ManterOTextoNaFila(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extrato);
+        await _api.SincronizarComSucessoAsync(idUsuario);
+        await _api.ImportarFaturaSemBeneficiariosAsync(idUsuario, fatura);
+        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
+        Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.Id, fatura.MesVencimento));
+
+        ListarPendenciasBeneficiarioResponse corpo = await ListarComSucessoAsync(idUsuario);
+
+        corpo.Pendencias.Should().ContainSingle(p => p.Texto == saida.AliasTextoBeneficiario!.TextoNormalizado);
     }
 
     [Fact]

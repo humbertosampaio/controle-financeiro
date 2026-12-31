@@ -24,14 +24,14 @@ public static class ConferenciaSaidaService
         transferenciasProprias.ConferirDono(transacao.IdUsuario, nameof(transferenciasProprias));
         empresasUsuario.ConferirDono(transacao.IdUsuario, nameof(empresasUsuario));
 
-        return ConferirPodePagarOuCobrarDespesa(transacao, transferenciasProprias, empresasUsuario).IsSuccess;
+        return ConferirSaidaParaTerceiro(transacao, transferenciasProprias, empresasUsuario).IsSuccess;
     }
 
     /// <summary>
-    /// A <see cref="PodePagarOuCobrarDespesa"/> com o motivo da recusa. Interno para o
-    /// <see cref="VinculoTransacaoService"/> e o <see cref="PagamentoFaturaService"/>, que já conferiram o usuário.
+    /// Se a transação é uma saída que foi para um terceiro, com o motivo da recusa: na transferência própria vigente quem a
+    /// recebeu foi o próprio usuário, e no aporte, uma empresa dele. Interno porque quem o chama já conferiu o usuário.
     /// </summary>
-    internal static UnitResult<Erro> ConferirPodePagarOuCobrarDespesa(
+    internal static UnitResult<Erro> ConferirSaidaParaTerceiro(
         Transacao transacao,
         TransferenciasProprias transferenciasProprias,
         EmpresasUsuario empresasUsuario)

@@ -15,9 +15,9 @@ public static class PendenciasBeneficiarioService
 {
     /// <summary>
     /// A fila dos textos sem alias nas transações já gravadas, das duas origens: um item por texto, com quantas saídas o
-    /// trazem e a data da mais recente, da pendência mais recente à mais antiga. Fica de fora a saída que não pode ser despesa
-    /// (<see cref="ConferenciaSaidaService.PodePagarOuCobrarDespesa"/>): numa transferência própria, quem a recebeu foi o
-    /// próprio usuário, e no aporte, uma empresa dele.
+    /// trazem e a data da mais recente, da pendência mais recente à mais antiga. Fica de fora a saída que não foi para um
+    /// terceiro (<see cref="ConferenciaSaidaService.ConferirSaidaParaTerceiro"/>): numa transferência própria, quem a recebeu
+    /// foi o próprio usuário, e no aporte, uma empresa dele. A que já pagou uma despesa ou uma fatura continua na fila.
     /// </summary>
     /// <param name="beneficiariosUsuario">Todos os beneficiários do usuário.</param>
     /// <param name="transacoes">As transações do usuário; a entrada e o texto que já é alias ficam de fora.</param>
@@ -40,7 +40,7 @@ public static class PendenciasBeneficiarioService
         empresasUsuario.ConferirDono(idUsuario, nameof(empresasUsuario));
 
         return transacoesUsuario
-            .Where(t => ConferenciaSaidaService.PodePagarOuCobrarDespesa(t, transferenciasProprias, empresasUsuario))
+            .Where(t => ConferenciaSaidaService.ConferirSaidaParaTerceiro(t, transferenciasProprias, empresasUsuario).IsSuccess)
             .Where(t => t.AliasTextoBeneficiario is Alias alias && !beneficiariosUsuario.PossuiAlias(alias))
             .GroupBy(t => t.AliasTextoBeneficiario!)
             .Select(texto => new PendenciaBeneficiario(texto.Key, texto.Count(), texto.Max(t => t.Data)))
