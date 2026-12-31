@@ -13,7 +13,7 @@ namespace ControleFinanceiro.Domain.Services;
 /// </summary>
 public static class MovimentosEmpresaService
 {
-    /// <param name="despesasPagas">As despesas que alguma das transações já pagou, inteiras ou por uma das parcelas.</param>
+    /// <param name="despesasPagas">As despesas que alguma das transações já pagou.</param>
     /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
     /// <param name="transferencias">Todas as transferências do usuário, vigentes e desfeitas.</param>
     /// <returns>Os movimentos na ordem das transações.</returns>

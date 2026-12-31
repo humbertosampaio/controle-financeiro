@@ -21,10 +21,10 @@ public interface IDespesaRepository
     /// <summary>A despesa que a compra do cartão cobrou, a adiada ou a parcelada por uma das parcelas.</summary>
     Task<Maybe<Despesa>> ObterPelaCobrancaAsync(IdTransacao idTransacao, CancellationToken cancellationToken);
 
-    /// <summary>As despesas que a transação pagou, inteiras ou por uma das parcelas.</summary>
+    /// <summary>As despesas que a transação pagou. As da fatura que ela pagou não entram: quem as tem é o pagamento da fatura.</summary>
     Task<IReadOnlyList<Despesa>> ListarPeloPagamentoAsync(IdTransacao idTransacao, CancellationToken cancellationToken);
 
-    /// <summary>As despesas que alguma das transações pagou, inteiras ou por uma das parcelas, cada uma uma vez.</summary>
+    /// <summary>As despesas que alguma das transações pagou, cada uma uma vez, pela regra do <see cref="ListarPeloPagamentoAsync"/>.</summary>
     Task<IReadOnlyList<Despesa>> ListarPagasPorAsync(IReadOnlyCollection<IdTransacao> idsTransacao, CancellationToken cancellationToken);
 
     /// <summary>As despesas que alguma das compras do cartão cobrou, a adiada ou a parcelada por uma das parcelas, cada uma uma vez.</summary>

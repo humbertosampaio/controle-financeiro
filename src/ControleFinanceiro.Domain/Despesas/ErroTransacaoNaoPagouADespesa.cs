@@ -2,7 +2,7 @@ using ControleFinanceiro.Domain.Shared;
 
 namespace ControleFinanceiro.Domain.Despesas;
 
-/// <summary>A saída da conta não pagou a despesa nem nenhuma das parcelas dela.</summary>
+/// <summary>A saída da conta não pagou a despesa.</summary>
 public sealed class ErroTransacaoNaoPagouADespesa : Erro
 {
     public static readonly ErroTransacaoNaoPagouADespesa Instancia = new();

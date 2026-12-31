@@ -53,8 +53,8 @@ internal sealed class DespesaRepository : IDespesaRepository
     public async Task<IReadOnlyList<Despesa>> ListarPeloPagamentoAsync(IdTransacao idTransacao, CancellationToken cancellationToken)
     {
         return await _dbSet
-            .Where(d => (d is DespesaInteira && ((DespesaInteira)d).Pagamento.IdTransacao == idTransacao)
-                || (d is DespesaParcelada && ((DespesaParcelada)d).Parcelas.Any(p => p.Pagamento.IdTransacao == idTransacao)))
+            .OfType<DespesaInteira>()
+            .Where(d => d.Pagamento.IdTransacao == idTransacao)
             .ToListAsync(cancellationToken);
     }
 
@@ -67,8 +67,8 @@ internal sealed class DespesaRepository : IDespesaRepository
         IdTransacao?[] ids = idsTransacao.Select(id => (IdTransacao?)id).ToArray();
 
         return await _dbSet
-            .Where(d => (d is DespesaInteira && ids.Contains(((DespesaInteira)d).Pagamento.IdTransacao))
-                || (d is DespesaParcelada && ((DespesaParcelada)d).Parcelas.Any(p => ids.Contains(p.Pagamento.IdTransacao))))
+            .OfType<DespesaInteira>()
+            .Where(d => ids.Contains(d.Pagamento.IdTransacao))
             .ToListAsync(cancellationToken);
     }
 

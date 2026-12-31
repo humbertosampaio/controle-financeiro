@@ -18,7 +18,7 @@ namespace ControleFinanceiro.Domain.Services;
 public static class CandidatosTransferenciaPropriaService
 {
     /// <param name="transacoesConta">As transações de todas as contas do usuário: sem uma delas, o empate não aparece.</param>
-    /// <param name="despesasPagas">As despesas que alguma das saídas já pagou, inteiras ou por uma das parcelas.</param>
+    /// <param name="despesasPagas">As despesas que alguma das saídas já pagou.</param>
     /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
     /// <param name="transferencias">Todas as transferências do usuário, vigentes e desfeitas.</param>
     /// <param name="empresasUsuario">Todas as empresas do usuário.</param>

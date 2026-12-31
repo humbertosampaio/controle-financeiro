@@ -12,7 +12,7 @@ namespace ControleFinanceiro.Domain.Services;
 internal static class UsoTransacaoService
 {
     /// <summary>Verdadeiro quando a transação já pagou uma despesa ou uma fatura, ou está numa transferência própria vigente.</summary>
-    /// <param name="despesasPagas">As despesas que a transação pode ter pagado, inteiras ou por uma das parcelas.</param>
+    /// <param name="despesasPagas">As despesas que a transação pode ter pagado.</param>
     /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
     /// <param name="transferencias">Todas as transferências do usuário, vigentes e desfeitas.</param>
     public static bool EstaEmUso(
