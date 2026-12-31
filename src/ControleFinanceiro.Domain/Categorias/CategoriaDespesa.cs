@@ -17,8 +17,8 @@ public readonly partial struct IdCategoriaDespesa
 public sealed class CategoriaDespesa : AggregateRoot<IdCategoriaDespesa>, IPertenceAoUsuario
 {
     /// <summary>
-    /// O nome da categoria padrão de cada usuário, onde ele põe as categorias do banco que quer deixar de lado. É
-    /// achada pelo nome, e por isso não pode ser renomeada.
+    /// O nome da categoria que todo usuário tem, onde ele põe as categorias do banco que quer deixar de lado. É achada
+    /// pelo nome, e por isso não pode ser renomeada.
     /// </summary>
     public static readonly TextoObrigatorio NomeOutros = (TextoObrigatorio)"Outros";
 
