@@ -1,6 +1,7 @@
 using AutoFixture;
 using ControleFinanceiro.Application.IA;
 using ControleFinanceiro.Application.IA.Saida;
+using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -142,6 +143,18 @@ public sealed class PreverVinculoToolTests : IAsyncLifetime
         vinculo.Despesa.Status.Should().Be(StatusPagamento.Estornado.Name);
         vinculo.Resumo.Should().EndWith("A compra foi estornada na mesma fatura, e a despesa fica estornada.");
         await _fatura.DeveEstarPendenteAsync(adiada);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_CompraEmFaturaPaga_Deve_DevolverADespesaPaga(Fixture fixture)
+    {
+        (Cartao cartao, TransacaoCartao compra, DespesaAdiada prevista) = await _fatura.GravarCompraERecorrenteAsync(fixture);
+        Transacao saida = await _vinculo.GravarExtratoAsync(fixture, fixture.Create<LancamentoConta>().SemCategoria().ComoSaida());
+        await _fatura.RegistrarPagamentoAsync(saida, cartao, prevista.MesReferencia);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverVinculoAsync(compra, prevista);
+
+        new VinculoLido(resultado.Json).Despesa.Status.Should().Be(StatusPagamento.Pago.Name);
     }
 
     [Theory, DomainAutoData]

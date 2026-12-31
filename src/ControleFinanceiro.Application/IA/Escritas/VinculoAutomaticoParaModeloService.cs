@@ -110,6 +110,6 @@ public sealed class VinculoAutomaticoParaModeloService
             .MapError(ErrosParaModelo.De)
             .Tap(() => _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao, agregados.DespesasNovas, cancellationToken))
             .Tap(() => _despesasMesAppService.AdicionarProjetadaAsync(despesaMes, cancellationToken))
-            .Map(() => VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false));
+            .Map(() => VinculoParaModelo.De(transacao, despesa, pagamentosFaturas, refazVinculoDesfeito: false));
     }
 }

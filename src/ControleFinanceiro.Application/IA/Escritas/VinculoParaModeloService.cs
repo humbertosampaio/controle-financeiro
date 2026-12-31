@@ -120,6 +120,6 @@ public sealed class VinculoParaModeloService
                 refazerVinculoDesfeito || _visaoConciliacao.IgnoraVinculosDesfeitos)
             .MapError(ErrosParaModelo.De)
             .Tap(() => _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao, agregados.DespesasNovas, cancellationToken))
-            .Map(vinculo => VinculoParaModelo.De(transacao, despesa, vinculo.RefezVinculoDesfeito));
+            .Map(vinculo => VinculoParaModelo.De(transacao, despesa, pagamentosFaturas, vinculo.RefezVinculoDesfeito));
     }
 }

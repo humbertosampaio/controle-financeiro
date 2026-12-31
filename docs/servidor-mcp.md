@@ -141,6 +141,8 @@ Recusar a aprovação não chama a ferramenta, e nada é gravado. Se algo mudou 
 
 **Compra estornada.** Quando a mesma fatura já devolveu a compra inteira, a despesa vinculada a ela sai com o status `Estornado`, fica fora do balanço e não é paga com a fatura. O resumo diz "A compra foi estornada na mesma fatura, e a despesa fica estornada.", na parcelada também "As parcelas seguintes ainda sem cobrança ficam canceladas.", quando há alguma, antes do aviso do vínculo desfeito, e a confirmação grava o vínculo e o estorno juntos. Ela registra também outros estornos das faturas importadas que ainda esperavam a cobrança, que o resumo não mostra. A regra que reconhece o estorno está no [modelo de domínio](modelo-de-dominio.md#invariantes-que-valem-saber).
 
+**Compra em fatura paga.** Quando o pagamento da fatura já está registrado, a despesa vinculada à compra sai com o status `Pago` e o valor cobrado, e o resumo não muda. O vínculo dela não se desfaz antes de o pagamento da fatura ser desfeito.
+
 Quem pede a aprovação é o cliente, por duas travas na `confirmar_vinculo`, na `confirmar_pagamento_fatura`, na `sincronizar_open_finance` e na `vincular_automaticamente` (detalhes em [harness.md](harness.md#ferramentas-do-servidor-mcp-que-gravam)):
 
 | Cliente | O que faz ele perguntar |

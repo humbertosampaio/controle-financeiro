@@ -1,4 +1,6 @@
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.PagamentosFatura;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
@@ -23,7 +25,7 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
 
     /// <summary>
     /// A despesa no mês que a transação pagou ou cobrou. A do cartão, cobrada pela compra, continua pendente, com o valor
-    /// cobrado, ou fica estornada quando a fatura já devolveu a compra.
+    /// cobrado, fica paga quando a fatura já foi paga, ou estornada quando a fatura já devolveu a compra.
     /// </summary>
     [JsonPropertyName("despesa")]
     public DespesaParaModelo? Despesa { get; }
@@ -70,13 +72,20 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
     }
 
     /// <param name="despesa">A despesa já vinculada à transação.</param>
+    /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
     /// <param name="refazVinculoDesfeito">Se o usuário já tinha desfeito este vínculo: o resumo o avisa.</param>
-    /// <exception cref="ArgumentException">Quando a transação não cobrou nem pagou nenhum pagamento da despesa.</exception>
-    public static VinculoParaModelo De(Transacao transacao, Despesa despesa, bool refazVinculoDesfeito)
+    /// <exception cref="ArgumentException">
+    /// Quando a transação não cobrou nem pagou nenhum pagamento da despesa, ou os pagamentos de fatura são de outro usuário.
+    /// </exception>
+    public static VinculoParaModelo De(Transacao transacao, Despesa despesa, PagamentosFaturas pagamentosFaturas, bool refazVinculoDesfeito)
     {
         Maybe<Pagamento> cobrado = despesa.PagamentoCobradoPor(transacao.Id);
-        Pagamento pagamento = (cobrado.HasValue ? cobrado : despesa.PagamentosRealizadosPor(transacao.Id).TryFirst())
-            .GetValueOrThrow(new ArgumentException("A transação não cobrou nem pagou nenhum pagamento da despesa.", nameof(despesa)));
+        MesReferencia mes = (cobrado.HasValue ? cobrado : despesa.PagamentosRealizadosPor(transacao.Id).TryFirst())
+            .GetValueOrThrow(new ArgumentException("A transação não cobrou nem pagou nenhum pagamento da despesa.", nameof(despesa)))
+            .MesReferencia;
+
+        // O Value é seguro: o mês é o de um pagamento da despesa.
+        Pagamento pagamento = PagamentoDespesaMesService.Obter(despesa, mes, pagamentosFaturas).Value;
 
         // Texto fixo, como o do ErroParaModelo: passa pela máscara como qualquer texto.
         (DocumentoMascarado sujeito, DocumentoMascarado efeito) = cobrado.HasValue
@@ -92,7 +101,7 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
             (DocumentoMascarado)transacao.Descricao,
             (DocumentoMascarado)transacao.Contraparte,
             (DocumentoMascarado)despesa.Descricao,
-            pagamento.MesReferencia,
+            mes,
             sujeito,
             efeito,
             compraFoiEstornada: pagamento.FoiEstornado,
