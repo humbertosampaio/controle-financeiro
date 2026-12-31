@@ -36,6 +36,7 @@ public class DomainFixture : Fixture
             .Customize(new DespesaAdiadaCustomization())
             .Customize(new DespesaParceladaCustomization())
             .Customize(new ParcelaCustomization())
+            .Customize(new ContraparteCustomization())
             .Customize(new LancamentoCustomization())
             .Customize(new IdentidadeLancamentoCustomization())
             .Customize(new PeriodoCustomization())
