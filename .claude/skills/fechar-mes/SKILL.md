@@ -108,11 +108,11 @@ Mostre uma lista numerada com o resumo de cada opção, a confiança e os crité
 
 ## 8. Faturas
 
-Só depois dos vínculos, porque o pagamento só alcança as despesas já cobradas.
+Só depois dos vínculos, para o resumo que o usuário aprova trazer todas as despesas já cobradas.
 
 1. Chame a `listar_candidatos_pagamento_fatura` do mês. Para cada candidato, chame a `prever_pagamento_fatura` e mostre o resumo. Os que o usuário escolher vão à `confirmar_pagamento_fatura`, um a um, com o resumo sem alteração. As recusas seguem as regras do passo 7.
 2. A fatura que não fecha não aparece entre os candidatos. Para cada uma que vence no mês, procure na `listar_transacoes` a saída com o total que o aviso da sincronização traz, ache o cartão na `listar_cartoes` e siga pela mesma prévia, com o mês e o ano do vencimento. O pagamento pode ser de 7 dias antes a 7 dias depois do vencimento: se esse intervalo passar da virada do mês, procure também no mês vizinho.
-3. O aviso da fatura que não fecha se repete em toda sincronização, mesmo com ela paga. Se a prévia disser "A fatura não tem cobrança pendente…", o mais provável é que o pagamento já esteja registrado, por um fechamento anterior: diga isso, e não a trate como pendência.
+3. O aviso da fatura que não fecha se repete em toda sincronização, mesmo com ela paga. A prévia da fatura já paga pela mesma saída sai igual à da não paga, e confirmar de novo não registra outro pagamento. O que as separa é a `listar_transacoes_sem_vinculo` do mês da data da saída, que não traz a que já pagou uma fatura. Se a prévia for aceita e a saída faltar nessa lista, o pagamento já está registrado, por um fechamento anterior: diga isso, e não trate a fatura como pendência. Com a prévia recusada, a falta tem outro motivo, que é o do erro, e a fatura segue pendente, a não ser que o erro diga que outra saída já a pagou.
 
 ## 9. Fechamento
 
