@@ -15,7 +15,7 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 
 /// <summary>
 /// O pagamento da fatura que o modelo pede, já como tipo de saída, em duas etapas, como no
-/// <see cref="VinculoParaModeloService"/>. A regra é a do <see cref="PagamentoFaturaService.Pagar"/>, aplicada em memória
+/// <see cref="VinculoParaModeloService"/>. A regra é a do <see cref="PagamentoFaturaService"/>, aplicada em memória
 /// nas duas: a confirmação, chamada depois que o usuário aprova o resumo no cliente, refaz o pagamento do zero e falha se
 /// o resumo recalculado não for o que ele aprovou. Nenhuma das duas grava: quem commita é a ferramenta de confirmação,
 /// quando ela não falhou. Os repositórios enxergam só o usuário atual, então transação ou cartão de outro usuário é

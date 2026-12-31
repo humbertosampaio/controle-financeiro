@@ -13,7 +13,7 @@ namespace ControleFinanceiro.Application.Despesas;
 /// <summary>
 /// Repete o pagamento das faturas que trouxeram as compras, para a despesa que nasceu depois de a fatura ser
 /// paga sair paga pela mesma saída. Paga tudo o que estiver cobrado e pendente na fatura, como o
-/// <see cref="PagamentoFaturaService.Pagar"/> repetido com a saída que a pagou. A fatura que nenhuma saída pagou fica
+/// <see cref="PagamentoFaturaService"/> repetido com a saída que a pagou. A fatura que nenhuma saída pagou fica
 /// como está. Também fica a paga por uma saída que está numa transferência própria, até o usuário desfazer uma das duas, e
 /// a paga por uma saída que passou a ser aporte numa empresa dele.
 /// </summary>
