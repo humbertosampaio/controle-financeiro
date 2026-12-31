@@ -27,7 +27,7 @@ public sealed class AlterarDespesaRecorrenteValidator : Validator<AlterarDespesa
             .OverridePropertyName(CampoErrosGerais);
 
         RuleFor(x => x.Valor)
-            .MustBeValueObject((decimal valor) => ReaisPositivo.Criar(valor));
+            .MustBeDinheiro(ReaisPositivo.Criar);
 
         RuleFor(x => x.MargemValor)
             .MustBeValueObject(MargemValor.Criar);

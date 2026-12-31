@@ -84,6 +84,29 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
         gravada.IdCartao.Should().BeNull();
     }
 
+    /// <remarks>Amarra o teto do validator à precisão da coluna: se ela encolher, o valor aceito deixa de caber.</remarks>
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_ValorNoTeto_Deve_GravarOValor(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarLoteBeneficiariosRequest beneficiarios,
+        AdicionarCartaoRequest cartao,
+        CadastrarDespesaRecorrenteRequest requisicao)
+    {
+        ItensDoUsuario itens = await CadastrarUsuarioComItensAsync(cadastro, beneficiarios, cartao);
+        CadastrarDespesaRecorrenteRequest requisicaoValorTeto = itens.Aplicar(requisicao) with
+        {
+            FormaPagamento = FormaPagamento.Pix,
+            IdCartao = null,
+            Valor = 999_999_999_999.99m,
+        };
+
+        using HttpResponseMessage resposta = await CadastrarAsync(itens.IdUsuario, requisicaoValorTeto);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+        DespesaRecorrente gravada = (await _api.ObterTodosAsync(db => db.DespesasRecorrentes)).Should().ContainSingle().Subject;
+        gravada.Valor.Should().Be((ReaisPositivo)requisicaoValorTeto.Valor);
+    }
+
     [Theory, ApiAutoData]
     public async Task Post_Quando_SemMargemValor_Deve_GravarADaConfiguracao(
         CadastrarUsuarioRequest cadastro,

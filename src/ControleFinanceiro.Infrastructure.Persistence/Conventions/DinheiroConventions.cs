@@ -13,7 +13,8 @@ internal static class DinheiroConventions
 {
     /// <summary>
     /// Quantos dígitos, com os centavos, uma coluna de dinheiro guarda: até R$ 999.999.999.999,99. É limite de
-    /// armazenamento, e não regra do domínio, que só fixa as casas decimais.
+    /// armazenamento, e não regra do domínio, que só fixa as casas decimais: quem recusa o valor acima dele é o
+    /// <c>MustBeDinheiro</c>, nos validators da API, e mudar a precisão pede mudar o teto de lá.
     /// </summary>
     internal const int Precisao = 14;
 

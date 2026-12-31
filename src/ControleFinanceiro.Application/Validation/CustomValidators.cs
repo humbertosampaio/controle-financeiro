@@ -8,6 +8,12 @@ namespace ControleFinanceiro.Application.Validation;
 
 public static class CustomValidators
 {
+    /// <summary>
+    /// O maior valor que uma coluna de dinheiro guarda. É limite de armazenamento, e não regra do domínio: as somas, que não
+    /// vão ao banco, podem passar dele.
+    /// </summary>
+    private static readonly Reais _tetoDinheiro = 999_999_999_999.99m;
+
     extension<T, TProperty>(IRuleBuilder<T, TProperty> ruleBuilder)
     {
         public IRuleBuilderOptionsConditions<T, TProperty> MustBeEntity<TEntity, TEntityId>(
@@ -47,6 +53,31 @@ public static class CustomValidators
                 if (property is TValue informado)
                     factoryMethod(informado).TapError(error => context.AddFailure(error));
             });
+        }
+    }
+
+    extension<T>(IRuleBuilder<T, decimal> ruleBuilder)
+    {
+        /// <summary>
+        /// Um valor em dinheiro que o <paramref name="factoryMethod"/> aceita e que, já arredondado para centavos, cabe na
+        /// coluna que o guarda.
+        /// </summary>
+        public IRuleBuilderOptionsConditions<T, decimal> MustBeDinheiro<TReais>(Func<decimal, Result<TReais>> factoryMethod)
+            where TReais : Reais
+        {
+            return ruleBuilder
+                .MustBeValueObject((decimal valor) => CriarAteTeto(valor, factoryMethod));
+        }
+    }
+
+    extension<T>(IRuleBuilder<T, decimal?> ruleBuilder)
+    {
+        /// <summary>Como o <c>MustBeDinheiro</c> do valor obrigatório, mas o ausente passa: só o informado é conferido.</summary>
+        public IRuleBuilderOptionsConditions<T, decimal?> MustBeDinheiro<TReais>(Func<decimal, Result<TReais>> factoryMethod)
+            where TReais : Reais
+        {
+            return ruleBuilder
+                .MustBeValueObject((decimal valor) => CriarAteTeto(valor, factoryMethod));
         }
     }
 
@@ -119,5 +150,12 @@ public static class CustomValidators
             return ruleBuilder
                 .MustBeValueObject(property => TextoObrigatorio.Criar(property));
         }
+    }
+
+    private static Result<TReais> CriarAteTeto<TReais>(decimal valor, Func<decimal, Result<TReais>> factoryMethod)
+        where TReais : Reais
+    {
+        return factoryMethod(valor)
+            .Ensure(reais => reais <= _tetoDinheiro, $"O valor deve ser de até {_tetoDinheiro}");
     }
 }
