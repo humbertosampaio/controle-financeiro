@@ -79,7 +79,7 @@ public sealed class ConfirmarLigacaoRecorrenteEndpointTests : IAsyncLifetime
         DespesaAdiada compra = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         Guid idRecorrente = await _api.CadastrarRecorrenteDaCompraAsync(idUsuario, compra, recorrente, compra.ValorVigente);
         await _api.ProcessarOutboxAsync();
-        using HttpResponseMessage respostaDesfazer = await _api.Client.DeleteAsync(
+        using HttpResponseMessage respostaDesfazer = await _api.CriarCliente(idUsuario).DeleteAsync(
             new Uri($"/api/usuarios/{idUsuario}/despesas/{compra.Id.Value}/recorrente", UriKind.Relative));
         respostaDesfazer.StatusCode.Should().Be(HttpStatusCode.NoContent);
 

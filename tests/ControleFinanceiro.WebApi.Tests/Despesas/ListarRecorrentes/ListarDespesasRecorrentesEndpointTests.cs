@@ -104,7 +104,7 @@ public sealed class ListarDespesasRecorrentesEndpointTests : IAsyncLifetime
 
     private async Task<Guid> CadastrarAsync(Guid idUsuario, CadastrarDespesaRecorrenteRequest requisicao)
     {
-        using HttpResponseMessage resposta = await _api.Client.PostAsJsonAsync(
+        using HttpResponseMessage resposta = await _api.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes", UriKind.Relative),
             requisicao);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -113,5 +113,5 @@ public sealed class ListarDespesasRecorrentesEndpointTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario) =>
-        _api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes", UriKind.Relative));
 }

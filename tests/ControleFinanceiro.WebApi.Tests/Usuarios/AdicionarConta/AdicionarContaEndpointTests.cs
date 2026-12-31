@@ -106,7 +106,7 @@ public sealed class AdicionarContaEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> AdicionarAsync(Guid idUsuario, AdicionarContaRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/contas", UriKind.Relative),
             requisicao);
     }

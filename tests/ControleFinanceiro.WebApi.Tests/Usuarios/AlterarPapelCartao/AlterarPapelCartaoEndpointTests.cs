@@ -152,7 +152,7 @@ public sealed class AlterarPapelCartaoEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idCartao, AlterarPapelCartaoRequest requisicao)
     {
-        return _api.Client.PutAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PutAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/cartoes/{idCartao}/papel", UriKind.Relative),
             requisicao);
     }

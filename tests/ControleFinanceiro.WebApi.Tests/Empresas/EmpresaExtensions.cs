@@ -31,7 +31,7 @@ internal static class EmpresaExtensions
     extension(ApiComPostgresFixture api)
     {
         public Task<HttpResponseMessage> AlterarEmpresaAsync(Guid idUsuario, Guid idEmpresa, AlterarEmpresaRequest requisicao) =>
-            api.Client.PutAsJsonAsync(new Uri($"/api/usuarios/{idUsuario}/empresas/{idEmpresa}", UriKind.Relative), requisicao);
+            api.CriarCliente(idUsuario).PutAsJsonAsync(new Uri($"/api/usuarios/{idUsuario}/empresas/{idEmpresa}", UriKind.Relative), requisicao);
 
         public async Task AlterarEmpresaComSucessoAsync(Guid idUsuario, Guid idEmpresa, AlterarEmpresaRequest requisicao)
         {
@@ -67,10 +67,10 @@ internal static class EmpresaExtensions
         }
 
         public Task<HttpResponseMessage> ListarMovimentosEmpresaAsync(Guid idUsuario, int mes, int ano) =>
-            api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/empresas/movimentos?ano={ano}&mes={mes}", UriKind.Relative));
+            api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/empresas/movimentos?ano={ano}&mes={mes}", UriKind.Relative));
 
         public Task<HttpResponseMessage> RegistrarDevolucaoAporteAsync(Guid idUsuario, Guid idTransacao) =>
-            api.Client.PutAsync(MontarRotaDevolucaoAporte(idUsuario, idTransacao), content: null);
+            api.CriarCliente(idUsuario).PutAsync(MontarRotaDevolucaoAporte(idUsuario, idTransacao), content: null);
 
         public async Task RegistrarDevolucaoAporteComSucessoAsync(Transacao transacao)
         {
@@ -79,7 +79,7 @@ internal static class EmpresaExtensions
         }
 
         public Task<HttpResponseMessage> DesfazerDevolucaoAporteAsync(Guid idUsuario, Guid idTransacao) =>
-            api.Client.DeleteAsync(MontarRotaDevolucaoAporte(idUsuario, idTransacao));
+            api.CriarCliente(idUsuario).DeleteAsync(MontarRotaDevolucaoAporte(idUsuario, idTransacao));
     }
 
     private static Uri MontarRotaDevolucaoAporte(Guid idUsuario, Guid idTransacao) =>

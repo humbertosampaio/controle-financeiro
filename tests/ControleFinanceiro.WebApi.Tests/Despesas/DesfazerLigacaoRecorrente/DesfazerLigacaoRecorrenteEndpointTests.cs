@@ -127,6 +127,6 @@ public sealed class DesfazerLigacaoRecorrenteEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> DesfazerAsync(Guid idUsuario, Guid idDespesa)
     {
-        return _api.Client.DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente", UriKind.Relative));
+        return _api.CriarCliente(idUsuario).DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente", UriKind.Relative));
     }
 }

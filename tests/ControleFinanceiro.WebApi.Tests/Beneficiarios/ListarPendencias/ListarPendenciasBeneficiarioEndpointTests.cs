@@ -150,5 +150,5 @@ public sealed class ListarPendenciasBeneficiarioEndpointTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario) =>
-        _api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios/pendencias", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios/pendencias", UriKind.Relative));
 }

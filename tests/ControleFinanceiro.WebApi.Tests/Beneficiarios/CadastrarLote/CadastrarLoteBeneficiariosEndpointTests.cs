@@ -289,7 +289,7 @@ public sealed class CadastrarLoteBeneficiariosEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> CadastrarAsync(Guid idUsuario, CadastrarLoteBeneficiariosRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/beneficiarios/lote", UriKind.Relative),
             requisicao);
     }

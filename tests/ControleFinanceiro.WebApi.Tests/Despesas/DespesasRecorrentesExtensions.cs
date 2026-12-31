@@ -53,7 +53,7 @@ internal static class DespesasRecorrentesExtensions
             Guid idDespesaRecorrente,
             AlterarDespesaRecorrenteRequest requisicao)
         {
-            return api.Client.PatchAsJsonAsync(
+            return api.CriarCliente(idUsuario).PatchAsJsonAsync(
                 new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes/{idDespesaRecorrente}", UriKind.Relative),
                 requisicao);
         }
@@ -61,7 +61,7 @@ internal static class DespesasRecorrentesExtensions
         /// <summary>Confirma pela rota que a despesa é da recorrente.</summary>
         public Task<HttpResponseMessage> ConfirmarLigacaoRecorrenteAsync(Guid idUsuario, Guid idDespesa, Guid idDespesaRecorrente)
         {
-            return api.Client.PostAsJsonAsync(
+            return api.CriarCliente(idUsuario).PostAsJsonAsync(
                 new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente", UriKind.Relative),
                 new ConfirmarLigacaoRecorrenteRequest { IdDespesaRecorrente = idDespesaRecorrente });
         }

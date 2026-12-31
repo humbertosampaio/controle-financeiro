@@ -70,7 +70,7 @@ public sealed class AlterarBeneficiarioEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idBeneficiario, AlterarBeneficiarioRequest requisicao)
     {
-        return _api.Client.PatchAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PatchAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/beneficiarios/{idBeneficiario}", UriKind.Relative),
             requisicao);
     }

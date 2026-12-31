@@ -230,7 +230,7 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> CadastrarAsync(Guid idUsuario, CadastrarDespesaRecorrenteRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes", UriKind.Relative),
             requisicao);
     }

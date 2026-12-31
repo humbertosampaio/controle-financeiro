@@ -165,7 +165,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idDespesa, AlterarDespesaRequest requisicao)
     {
-        return _api.Client.PatchAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PatchAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}", UriKind.Relative),
             requisicao);
     }

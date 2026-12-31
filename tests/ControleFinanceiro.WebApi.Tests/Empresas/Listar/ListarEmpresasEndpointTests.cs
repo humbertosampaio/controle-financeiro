@@ -78,5 +78,5 @@ public sealed class ListarEmpresasEndpointTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario) =>
-        _api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/empresas", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/empresas", UriKind.Relative));
 }

@@ -263,5 +263,5 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario, int mes, int ano) =>
-        _api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/transferencias-proprias?ano={ano}&mes={mes}", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/transferencias-proprias?ano={ano}&mes={mes}", UriKind.Relative));
 }

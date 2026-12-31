@@ -162,6 +162,6 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> DesfazerAsync(Guid idUsuario, Guid idTransacao)
     {
-        return _api.Client.DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/pagamentos-fatura/{idTransacao}", UriKind.Relative));
+        return _api.CriarCliente(idUsuario).DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/pagamentos-fatura/{idTransacao}", UriKind.Relative));
     }
 }

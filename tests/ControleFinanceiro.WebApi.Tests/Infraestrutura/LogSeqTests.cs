@@ -40,7 +40,6 @@ public sealed class LogSeqTests : IAsyncLifetime
     private readonly ApiComPostgresFixture _api;
     private readonly SeqFalso _seq = new();
     private WebApplicationFactory<webapi::Program> _factory = null!;
-    private HttpClient _client = null!;
 
     public LogSeqTests(ApiComPostgresFixture api)
     {
@@ -62,7 +61,7 @@ public sealed class LogSeqTests : IAsyncLifetime
         Environment.SetEnvironmentVariable(VariavelNivelSeq, "Warning");
         try
         {
-            _client = _factory.CreateClient();
+            _factory.StartServer();
         }
         finally
         {
@@ -73,7 +72,6 @@ public sealed class LogSeqTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        _client.Dispose();
         await _factory.DisposeAsync();
         _seq.Dispose();
     }
@@ -86,7 +84,7 @@ public sealed class LogSeqTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.AdicionarContaAsync(idUsuario, conta);
 
-        using HttpResponseMessage resposta = await _client.PostAsJsonAsync(
+        using HttpResponseMessage resposta = await _factory.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/contas", UriKind.Relative),
             conta);
 
@@ -107,7 +105,7 @@ public sealed class LogSeqTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, fatura.CompletaComTotal(fatura.TotalLancamentos + valorFaltante));
 
-        using HttpResponseMessage resposta = await _client.PostAsJsonAsync(
+        using HttpResponseMessage resposta = await _factory.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/sincronizacoes", UriKind.Relative),
             new { });
 

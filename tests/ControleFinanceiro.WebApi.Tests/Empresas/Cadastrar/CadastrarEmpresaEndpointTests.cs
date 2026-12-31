@@ -141,7 +141,7 @@ public sealed class CadastrarEmpresaEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> CadastrarAsync(Guid idUsuario, CadastrarEmpresaRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/empresas", UriKind.Relative),
             requisicao);
     }

@@ -114,7 +114,7 @@ public sealed class RemoverAliasBeneficiarioEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> RemoverAsync(Guid idUsuario, Guid idBeneficiario, RemoverAliasBeneficiarioRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/beneficiarios/{idBeneficiario}/aliases/remocao", UriKind.Relative),
             requisicao);
     }

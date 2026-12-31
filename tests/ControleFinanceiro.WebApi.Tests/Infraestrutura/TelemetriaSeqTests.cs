@@ -65,7 +65,7 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Requisicao_Deve_MandarOTraceAoSeqComServicoERota(Guid idUsuario)
     {
-        using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
+        using HttpResponseMessage _ = await _factory.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios", UriKind.Relative));
 
         await EsperarSpanRequisicaoAsync(RotaBeneficiarios);
         _seq.Requisicoes
@@ -79,7 +79,7 @@ public sealed class TelemetriaSeqTests : IAsyncLifetime
     [Theory, ApiAutoData]
     public async Task Requisicao_Quando_QueryString_Deve_MandarOTraceSemOValor(Guid idUsuario, string marcador)
     {
-        using HttpResponseMessage _ = await _client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios?filtro={marcador}", UriKind.Relative));
+        using HttpResponseMessage _ = await _factory.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/beneficiarios?filtro={marcador}", UriKind.Relative));
 
         await EsperarSpanRequisicaoAsync(RotaBeneficiarios);
         _seq.RecebeuAtributo("url.query", "filtro=Redacted").Should().BeTrue();

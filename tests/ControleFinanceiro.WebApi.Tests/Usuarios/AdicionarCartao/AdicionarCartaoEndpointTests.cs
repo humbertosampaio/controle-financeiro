@@ -140,7 +140,7 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        using HttpResponseMessage resposta = await _api.Client.PostAsJsonAsync(
+        using HttpResponseMessage resposta = await _api.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/cartoes", UriKind.Relative),
             new { requisicao.Banco, requisicao.Sufixo, requisicao.DiaVencimento });
 
@@ -151,7 +151,7 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> AdicionarAsync(Guid idUsuario, AdicionarCartaoRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
             new Uri($"/api/usuarios/{idUsuario}/cartoes", UriKind.Relative),
             requisicao);
     }

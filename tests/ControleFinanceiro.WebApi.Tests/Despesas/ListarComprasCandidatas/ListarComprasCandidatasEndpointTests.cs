@@ -122,7 +122,7 @@ public sealed class ListarComprasCandidatasEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario, Guid idRecorrente)
     {
-        return _api.Client.GetAsync(
+        return _api.CriarCliente(idUsuario).GetAsync(
             new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes/{idRecorrente}/compras-candidatas", UriKind.Relative));
     }
 

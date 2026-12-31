@@ -11,7 +11,7 @@ internal static class CicloFaturaCartaoExtensions
     {
         public Task<HttpResponseMessage> AlterarCicloFaturaCartaoAsync(Guid idUsuario, Guid idCartao, AlterarCicloFaturaCartaoRequest requisicao)
         {
-            return api.Client.PutAsJsonAsync(
+            return api.CriarCliente(idUsuario).PutAsJsonAsync(
                 new Uri($"/api/usuarios/{idUsuario}/cartoes/{idCartao}/ciclo-fatura", UriKind.Relative),
                 requisicao);
         }
