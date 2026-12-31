@@ -219,6 +219,7 @@ O SDK do .NET tem uma fonte só, o `global.json` (`rollForward: latestPatch`), q
 ## Manutenção
 
 - **Regra nova do projeto?** Ponha-a num lugar só, pela ordem de destino do [refino contínuo](#refino-contínuo), e deixe o agente que a revisa com o ponteiro e o critério de achado. Se ela é verificável mecanicamente, prefira um gate a um parágrafo.
+- **Gate novo ou ampliado?** Atualize a [tabela de gates](#camada-3-gates) no mesmo commit.
 - **Achado repetido nas revisões?** Vira dívida conhecida no agente (para ele parar de repetir) e uma issue `tipo:tech` (para alguém corrigir).
 - **O guardrail bloqueou algo legítimo?** Primeiro acrescente o caso em `guardrail.test.mjs` e veja o teste falhar; depois ajuste o padrão. Nunca contorne com `--no-verify`.
 - **O dono corrigiu a IA, ou sugeriu algo com que ela concordou?** Ver [refino contínuo](#refino-contínuo).
