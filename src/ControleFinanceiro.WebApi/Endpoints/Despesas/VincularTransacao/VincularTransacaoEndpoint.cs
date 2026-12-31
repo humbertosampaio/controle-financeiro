@@ -109,7 +109,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     {
         return despesa switch
         {
-            DespesaSimples simples => Ler(simples.Id, parcela: null, simples.Pagamento, cobranca: null),
+            DespesaSimples simples => Ler(simples.Id, parcela: null, ObterPagamento(simples, simples.MesReferencia, pagamentosFaturas), cobranca: null),
             DespesaAdiada adiada => Ler(adiada.Id, parcela: null, ObterPagamento(adiada, adiada.MesReferencia, pagamentosFaturas), adiada.Cobranca),
             // O Value é seguro: a transação acabou de cobrar uma parcela da despesa.
             DespesaParcelada parcelada => Ler(parcelada, parcelada.ParcelaCobradaPor(idTransacao).Value, pagamentosFaturas),
@@ -120,7 +120,7 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     private static VincularTransacaoResponse Ler(DespesaParcelada parcelada, ParcelaDespesa parcela, PagamentosFaturas pagamentosFaturas) =>
         Ler(parcelada.Id, parcela, ObterPagamento(parcelada, parcela.MesReferencia, pagamentosFaturas), parcela.Cobranca);
 
-    /// <summary>O pagamento da despesa do cartão, já pago quando a fatura que a cobrou foi paga.</summary>
+    /// <summary>O pagamento da despesa no mês. O da despesa do cartão já sai pago quando a fatura que a cobrou foi paga.</summary>
     private static Pagamento ObterPagamento(Despesa despesa, MesReferencia mesReferencia, PagamentosFaturas pagamentosFaturas)
     {
         // O Value é seguro: o mês é o de um pagamento da despesa.
