@@ -21,7 +21,7 @@ Quando o servidor ou o modelo falham:
 
 ## Vínculo automático
 
-O `Agente:LimiarVinculoAutomatico`, no `appsettings.json` do host, diz a partir de que confiança a sugestão vira vínculo sem perguntar: `Média` ou `Alta`, sem diferenciar maiúsculas nem acentos. Vazio, como vem, o desliga, e outro valor, a `Baixa` inclusive, impede a partida. Antes de ligá-lo, veja o `porConfianca` do [`avaliar`](#avaliar-a-taxa-de-acerto) num mês já conciliado.
+O `Agente:LimiarVinculoAutomatico`, no `appsettings.json` do host, diz a partir de que confiança a sugestão vira vínculo sem perguntar: `Média` ou `Alta`, sem diferenciar maiúsculas nem acentos. Vazio, como vem, o desliga, e outro valor, a `Baixa` inclusive, impede a partida. Antes de ligá-lo, veja o `porLimiarVinculoAutomatico` do [`avaliar`](#avaliar-a-taxa-de-acerto) em meses já conciliados: ele diz, para cada limiar, quantas das sugestões que o agente mandaria gravar estariam erradas.
 
 Com o limiar:
 
@@ -95,15 +95,17 @@ dotnet user-secrets set "Seq:ApiKey" "<chave>" --project src/ControleFinanceiro.
 - `origem`: `automatico`, o vínculo da sugestão que atingiu o limiar, ou `escolhido`, o que você escolheu no terminal, que sai com a `confianca` nula.
 - `vinculadas`: quantas das aceitas viraram vínculo, das duas origens; `pendentes`: as outras, que dependem de você. A `falha` diz por que o servidor não gravou, ou por que não se pôde perguntar, e é nula quando nem se tentou gravar. Se ela diz que a `vincular_automaticamente` ou a `confirmar_vinculo` falhou, sem um erro do servidor, a resposta se perdeu: confira no balanço se o vínculo não foi gravado. Se foi a `prever_vinculo`, a pergunta não foi feita; com o limiar ligado, confira também, porque essa falha substitui a da `vincular_automaticamente`.
 - `naoAvaliadas`: transações listadas que o modelo não tratou ou cuja prévia o servidor não fez, sem dizer qual dos dois. Vazio é o esperado.
-- Código de saída: `0` com o relato, `1` com configuração inválida, servidor que não anuncia as ferramentas esperadas, listagem ou gabarito que falhou ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados, ano sem quatro dígitos ou mês inválido, antes de subir o servidor. O motivo vai ao stderr. O [processo que termina com exceção](#como-funciona) não usa nenhum deles.
+- Código de saída: `0` com o relato, `1` com configuração inválida, servidor que não anuncia as ferramentas esperadas, listagem ou gabarito que falhou ou conversa que não terminou (as sugestões já escritas ficam), `2` com argumentos errados, ano sem quatro dígitos, mês inválido ou período invertido, antes de subir o servidor. O motivo vai ao stderr. O [processo que termina com exceção](#como-funciona) não usa nenhum deles.
 
 ## Avaliar a taxa de acerto
 
-O subcomando `avaliar` mede o agente num mês já conciliado, comparando cada decisão dele com os vínculos que você confirmou:
+O subcomando `avaliar` mede o agente em um ou mais meses já conciliados, comparando cada decisão dele com os vínculos que você confirmou:
 
 ```powershell
-dotnet run --project src/ControleFinanceiro.Agente.Cli -- avaliar <mes> <ano>
+dotnet run --project src/ControleFinanceiro.Agente.Cli -- avaliar <mes> <ano> [<mesFinal> <anoFinal>]
 ```
+
+Com o mês e o ano finais, ele avalia todos os meses do período, do primeiro ao último, um por vez. Não há limite de meses, e cada um gasta os tokens de uma conciliação.
 
 O agente sobe o servidor em **modo de avaliação** (a feature flag `FeatureManagement:ModoAvaliacao`, que ele liga por variável de ambiente no processo): só leitura, sem nenhuma ferramenta `confirmar_*`, e com os vínculos do usuário com as despesas previstas do mês reabertos em memória. As listagens trazem as saídas e as despesas previstas como se esses vínculos não existissem, e a conversa com o modelo é a mesma da conciliação: as mesmas ferramentas, com o mesmo schema e a mesma descrição. Só a prévia muda: ela aceita o par cujo vínculo o usuário já desfez, porque barrá-lo inflaria a taxa de acerto. **Nada é gravado**, mesmo com o limiar do vínculo automático configurado, e o banco segue vinculado depois.
 
@@ -121,18 +123,27 @@ A **taxa de acerto** é a dos acertos sobre o grupo `ComVinculoNoMes`. O **efeit
 
 **Antes de confiar na taxa, confira o `naoAvaliada`** dos grupos: ele conta no total e baixa a taxa. Acima de zero, veja no log do servidor se alguma prévia falhou, ou se ele caiu no meio da conversa, e avalie de novo.
 
-A saída é JSON Lines, só com ids, resultados e números: uma linha por transação avaliada e os agregados na última.
+A saída é JSON Lines, sem texto de transação nem de despesa: em cada mês, uma linha por transação avaliada e a `avaliacao`, com os agregados dele, e, com mais de um mês, a `avaliacaoPeriodo` na última, com as mesmas chaves. Exemplo de dois meses, com as linhas do segundo omitidas:
 
 ```json
-{"tipo":"transacaoAvaliada","idTransacao":"…","idDespesaEsperada":"…","idDespesaSugerida":"…","confianca":"Alta","grupo":"ComVinculoNoMes","resultado":"Acerto","apenasDocumento":false}
-{"tipo":"avaliacao","taxaAcerto":1,"comVinculoNoMes":{"acerto":1,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":1},"semVinculo":{…},"foraDoMes":{…},"porConfianca":{"Baixa":{…},"Média":{…},"Alta":{…}},"apenasDocumento":{…},"taxaAcertoApenasDocumento":null,"despesasComTransacaoForaDoMes":0,"tokensEntrada":23294,"tokensSaida":4463}
+{"tipo":"transacaoAvaliada","idTransacao":"…","idDespesaEsperada":"…","idDespesaSugerida":"…","confianca":"Alta","limiaresVinculoAutomatico":["Média","Alta"],"grupo":"ComVinculoNoMes","resultado":"Acerto","apenasDocumento":false}
+{"tipo":"avaliacao","meses":["03/2026"],"modelo":"…","taxaAcerto":1,"comVinculoNoMes":{"acerto":1,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":1},"semVinculo":{…},"foraDoMes":{…},"porConfianca":{"Baixa":{…},"Média":{…},"Alta":{…}},"porLimiarVinculoAutomatico":{"Média":{…},"Alta":{"acerto":1,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":1,"taxaSugestoesErradas":0}},"apenasDocumento":{…},"taxaAcertoApenasDocumento":null,"despesasComTransacaoForaDoMes":0,"tokensEntrada":23294,"tokensSaida":4463}
+{"tipo":"avaliacaoPeriodo","meses":["03/2026","04/2026"],"modelo":"…","taxaAcerto":1,"comVinculoNoMes":{"acerto":3,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":3},"semVinculo":{…},"foraDoMes":{…},"porConfianca":{"Baixa":{…},"Média":{…},"Alta":{…}},"porLimiarVinculoAutomatico":{"Média":{…},"Alta":{"acerto":3,"erro":0,"semSugestao":0,"naoAvaliada":0,"sugestaoIndevida":0,"total":3,"taxaSugestoesErradas":0}},"apenasDocumento":{…},"taxaAcertoApenasDocumento":null,"despesasComTransacaoForaDoMes":0,"tokensEntrada":47120,"tokensSaida":9015}
 ```
 
 - `porConfianca`: os grupos `ComVinculoNoMes` e `SemVinculo` por nível da sugestão; sem sugestão e não avaliada não têm nível.
+- `limiaresVinculoAutomatico`: os limiares com que a sugestão seria mandada gravar sem perguntar. Vazia sem sugestão, com alternativa ou com confiança `Baixa`.
+- `porLimiarVinculoAutomatico`: para cada valor possível do [`Agente:LimiarVinculoAutomatico`](#vínculo-automático), as sugestões que o agente mandaria gravar, dos três grupos. O limiar `Média` inclui as de confiança `Alta`. A `taxaSugestoesErradas` é a das erradas (`erro` e `sugestaoIndevida`) sobre o total, nula quando nenhuma seria gravada. O `foraDoMes` entra, embora fique fora da taxa de acerto, porque o vínculo errado dele também seria mandado gravar.
 - `despesasComTransacaoForaDoMes`: despesas do mês cuja transação do gabarito é de outro mês, que a avaliação do mês não alcança.
-- Cada avaliação gasta tokens reais, como uma conciliação.
+- `meses` e `modelo`: os meses que a linha soma e o nome do modelo configurado no `Agente:Modelo`, e não a versão que a API respondeu.
 
-**Só os números agregados saem da máquina.** A saída da avaliação sobre dados reais não entra em issue, PR nem commit, nem as linhas por transação: só a linha `avaliacao`.
+**A taxa por limiar é das sugestões que o agente mandaria gravar, e não dos vínculos que o servidor gravaria.** A [trava do servidor](servidor-mcp.md#vínculo-automático), que recusa o par com disputa, não roda na avaliação e barraria parte delas. A quantidade de erros é, por isso, um máximo, e a taxa entre os vínculos gravados pode ser maior ou menor.
+
+**No período**, as contagens dos meses se somam e as taxas saem da soma, e não da média das taxas. Nenhuma transação conta duas vezes, porque cada uma está só no mês da data dela. O par da transação de um mês com a despesa de outro pode aparecer no `foraDoMes` do primeiro e no `despesasComTransacaoForaDoMes` do segundo: não some um com o outro.
+
+**Se um mês falha**, o comando para nele, escreve `A avaliação de MM/AAAA falhou: <motivo>` no stderr e sai com `1`. As linhas dos meses anteriores já saíram, e a `avaliacaoPeriodo` não: ela só existe com todos os meses avaliados. Quando a falha é da subida do servidor ou da chamada à Claude API, o [processo termina com exceção](#como-funciona), sem essa mensagem e com outro código de saída: o mês que falhou é o primeiro do período sem a linha `avaliacao`.
+
+**Só os números agregados, com os meses e o modelo, saem da máquina.** A saída da avaliação sobre dados reais não entra em issue, PR nem commit, nem as linhas por transação: só as linhas `avaliacao` e `avaliacaoPeriodo`.
 
 ## O que vai à Claude API
 

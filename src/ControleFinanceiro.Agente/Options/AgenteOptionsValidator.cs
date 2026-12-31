@@ -5,8 +5,7 @@ namespace ControleFinanceiro.Agente.Options;
 
 public sealed class AgenteOptionsValidator : AbstractValidator<AgenteOptions>
 {
-    private static readonly string _niveisAceitos =
-        string.Join(" ou ", NivelConfianca.List.Where(nivel => nivel.PermiteVinculoAutomatico).Order());
+    private static readonly string _niveisAceitos = string.Join(" ou ", NivelConfianca.LimiaresVinculoAutomatico);
 
     public AgenteOptionsValidator()
     {

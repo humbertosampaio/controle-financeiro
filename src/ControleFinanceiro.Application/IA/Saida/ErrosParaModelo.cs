@@ -68,7 +68,7 @@ public static class ErrosParaModelo
         public static readonly ErroParaModelo VinculoAmbiguo = Fixo("Outra saída ou outra despesa do mesmo beneficiário disputa o vínculo no mês, e nada foi gravado: a escolha depende do usuário.");
 
         public static readonly ErroParaModelo SugestaoInvalida = Fixo(
-            $"A sugestão não serve para o vínculo automático, e nada foi gravado: a confiança precisa ser uma destas ({string.Join(", ", NivelConfianca.List.Where(nivel => nivel.PermiteVinculoAutomatico).Order())}), "
+            $"A sugestão não serve para o vínculo automático, e nada foi gravado: a confiança precisa ser uma destas ({string.Join(", ", NivelConfianca.LimiaresVinculoAutomatico)}), "
             + $"e os critérios, ao menos um destes ({string.Join(", ", CriterioSugestao.List.Order())}).");
     }
 

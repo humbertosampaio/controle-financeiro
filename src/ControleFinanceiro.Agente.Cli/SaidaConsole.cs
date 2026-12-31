@@ -2,6 +2,7 @@ using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
 using ControleFinanceiro.Agente.Vinculacao;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
 using System.Text.Encodings.Web;
@@ -12,8 +13,8 @@ namespace ControleFinanceiro.Agente.Cli;
 
 /// <summary>
 /// As linhas JSON da saída (JSON Lines): na conciliação, uma por sugestão aceita, uma por vínculo gravado e o relato na
-/// última; na avaliação, uma por transação avaliada e os agregados na última, só com ids, resultados e números. O stdout
-/// é só delas; o log e os erros vão ao stderr.
+/// última; na avaliação, uma por transação avaliada e os agregados do mês depois delas, com os do período na última quando
+/// há mais de um mês, sem texto de transação nem de despesa. O stdout é só delas; o log e os erros vão ao stderr.
 /// </summary>
 public static class SaidaConsole
 {
@@ -51,6 +52,11 @@ public static class SaidaConsole
         public const string SemVinculo = "semVinculo";
         public const string ForaDoMes = "foraDoMes";
         public const string PorConfianca = "porConfianca";
+        public const string PorLimiarVinculoAutomatico = "porLimiarVinculoAutomatico";
+        public const string LimiaresVinculoAutomatico = "limiaresVinculoAutomatico";
+        public const string Meses = "meses";
+        public const string Modelo = "modelo";
+        public const string TaxaSugestoesErradas = "taxaSugestoesErradas";
         public const string DespesasComTransacaoForaDoMes = "despesasComTransacaoForaDoMes";
         public const string Acerto = "acerto";
         public const string Erro = "erro";
@@ -67,6 +73,7 @@ public static class SaidaConsole
         public const string Relato = "relato";
         public const string TransacaoAvaliada = "transacaoAvaliada";
         public const string Avaliacao = "avaliacao";
+        public const string AvaliacaoPeriodo = "avaliacaoPeriodo";
     }
 
     /// <summary>Os valores do <see cref="Campos.Origem"/>, que dizem quem decidiu o vínculo.</summary>
@@ -145,6 +152,10 @@ public static class SaidaConsole
 
     public static string Linha(TransacaoAvaliada transacao)
     {
+        JsonNode[] limiares = transacao.LimiaresVinculoAutomatico
+            .Select(limiar => (JsonNode)limiar.Name)
+            .ToArray();
+
         JsonObject linha = new()
         {
             [Campos.Tipo] = Tipos.TransacaoAvaliada,
@@ -152,6 +163,7 @@ public static class SaidaConsole
             [Campos.IdDespesaEsperada] = transacao.IdDespesaEsperada?.Value,
             [Campos.IdDespesaSugerida] = transacao.IdDespesaSugerida?.Value,
             [Campos.Confianca] = transacao.Confianca?.Name,
+            [Campos.LimiaresVinculoAutomatico] = new JsonArray(limiares),
             [Campos.Grupo] = transacao.Grupo.Name,
             [Campos.Resultado] = transacao.Resultado.Name,
             [Campos.ApenasDocumento] = transacao.ApenasDocumento,
@@ -160,20 +172,37 @@ public static class SaidaConsole
         return linha.ToJsonString(_opcoes);
     }
 
-    public static string Linha(RelatorioAvaliacao relatorio)
+    /// <summary>Os agregados de um mês ou, com mais de um em <paramref name="meses"/>, os do período inteiro.</summary>
+    /// <param name="modelo">O nome do modelo configurado, que diz de quem são os números.</param>
+    public static string Linha(RelatorioAvaliacao relatorio, IReadOnlyCollection<MesReferencia> meses, string modelo)
     {
+        JsonNode[] mesesAvaliados = meses
+            .Select(mes => (JsonNode)mes.ToString())
+            .ToArray();
+
         JsonObject porConfianca = new();
         foreach ((NivelConfianca nivel, ContagemAvaliacao contagem) in relatorio.PorConfianca.OrderBy(parNivel => parNivel.Key))
             porConfianca[nivel.Name] = Contagem(contagem);
 
+        JsonObject porLimiarVinculoAutomatico = new();
+        foreach ((NivelConfianca limiar, ContagemAvaliacao contagem) in relatorio.PorLimiarVinculoAutomatico.OrderBy(parLimiar => parLimiar.Key))
+        {
+            JsonObject contagemLimiarVinculoAutomatico = Contagem(contagem);
+            contagemLimiarVinculoAutomatico[Campos.TaxaSugestoesErradas] = contagem.TaxaSugestoesErradas;
+            porLimiarVinculoAutomatico[limiar.Name] = contagemLimiarVinculoAutomatico;
+        }
+
         JsonObject linha = new()
         {
-            [Campos.Tipo] = Tipos.Avaliacao,
+            [Campos.Tipo] = meses.Count > 1 ? Tipos.AvaliacaoPeriodo : Tipos.Avaliacao,
+            [Campos.Meses] = new JsonArray(mesesAvaliados),
+            [Campos.Modelo] = modelo,
             [Campos.TaxaAcerto] = relatorio.TaxaAcerto,
             [Campos.ComVinculoNoMes] = Contagem(relatorio.ComVinculoNoMes),
             [Campos.SemVinculo] = Contagem(relatorio.SemVinculo),
             [Campos.ForaDoMes] = Contagem(relatorio.ForaDoMes),
             [Campos.PorConfianca] = porConfianca,
+            [Campos.PorLimiarVinculoAutomatico] = porLimiarVinculoAutomatico,
             [Campos.ApenasDocumento] = Contagem(relatorio.ApenasDocumento),
             [Campos.TaxaAcertoApenasDocumento] = relatorio.ApenasDocumento.TaxaAcerto,
             [Campos.DespesasComTransacaoForaDoMes] = relatorio.QuantidadeDespesasComTransacaoForaDoMes,

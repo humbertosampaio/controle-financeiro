@@ -98,12 +98,13 @@ public sealed class SaidaModeloArquiteturaTests
     /// Os tipos da pasta da <see cref="SugestaoVinculo"/> e o <see cref="TextoObrigatorio"/> do motivo dela são a exceção
     /// do agente: ele os monta a partir da resposta do modelo, sem dado do banco, e o <see cref="TextoObrigatorio"/>
     /// continua fora dos tipos de saída. O <see cref="MesReferencia"/> também é exceção: ele só guarda
-    /// o mês e o ano da conciliação, que já vão ao modelo no prompt. O servidor não os usa, como confere a regra seguinte.
+    /// o mês e o ano da conciliação, que já vão ao modelo no prompt. O <see cref="Periodo"/> é a do host do agente: são os
+    /// meses que o usuário pede para avaliar, só duas datas. O servidor não os usa, como confere a regra seguinte.
     /// </remarks>
     [Fact]
     public void QuemFalaComOModelo_Deve_UsarDoDomainApenasIdsVogenEASugestao()
     {
-        Type[] proibidos = TiposDomainMenos(typeof(TextoObrigatorio), typeof(MesReferencia))
+        Type[] proibidos = TiposDomainMenos(typeof(TextoObrigatorio), typeof(MesReferencia), typeof(Periodo))
             .Where(tipo => tipo.Namespace != typeof(SugestaoVinculo).Namespace)
             .ToArray();
 

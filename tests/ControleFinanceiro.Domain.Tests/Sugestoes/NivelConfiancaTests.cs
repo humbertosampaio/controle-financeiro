@@ -41,4 +41,10 @@ public sealed class NivelConfiancaTests
     {
         NivelConfianca.Baixa.PermiteVinculoAutomatico.Should().BeFalse();
     }
+
+    [Fact]
+    public void LimiaresVinculoAutomatico_Deve_TrazerAMediaEAAltaEmOrdem()
+    {
+        NivelConfianca.LimiaresVinculoAutomatico.Should().Equal(NivelConfianca.Media, NivelConfianca.Alta);
+    }
 }

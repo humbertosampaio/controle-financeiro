@@ -11,6 +11,12 @@ public sealed record ContagemAvaliacao(int Acerto, int Erro, int SemSugestao, in
     /// </summary>
     public decimal? TaxaAcerto => Total == 0 ? null : (decimal)Acerto / Total;
 
+    /// <summary>
+    /// As sugestões erradas, com ou sem par no gabarito, sobre o total, ou nulo no recorte vazio: zero diria que nada errou.
+    /// Só tem sentido nos recortes do vínculo automático, em que toda transação tem sugestão.
+    /// </summary>
+    public decimal? TaxaSugestoesErradas => Total == 0 ? null : (decimal)(Erro + SugestaoIndevida) / Total;
+
     public static ContagemAvaliacao De(IEnumerable<TransacaoAvaliada> transacoes)
     {
         TransacaoAvaliada[] lista = transacoes.ToArray();

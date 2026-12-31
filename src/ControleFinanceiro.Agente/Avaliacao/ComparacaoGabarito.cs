@@ -32,18 +32,9 @@ public static class ComparacaoGabarito
                 sugestoesPorTransacao.GetValueOrDefault(id),
                 semSugestao.Contains(id)))
             .ToArray();
-        TransacaoAvaliada[] comVinculoNoMes = transacoes.Where(t => t.Grupo == GrupoAvaliacao.ComVinculoNoMes).ToArray();
-        TransacaoAvaliada[] naTaxa = transacoes.Where(t => t.Grupo != GrupoAvaliacao.ForaDoMes).ToArray();
+        int quantidadeDespesasComTransacaoForaDoMes = gabarito.Count(vinculo => vinculo.DespesaNoMes && !vinculo.TransacaoNoMes);
 
-        return new RelatorioAvaliacao(
-            ContagemAvaliacao.De(comVinculoNoMes),
-            ContagemAvaliacao.De(transacoes.Where(t => t.Grupo == GrupoAvaliacao.SemVinculo)),
-            ContagemAvaliacao.De(transacoes.Where(t => t.Grupo == GrupoAvaliacao.ForaDoMes)),
-            NivelConfianca.List.ToDictionary(nivel => nivel, nivel => ContagemAvaliacao.De(naTaxa.Where(t => t.Confianca == nivel))),
-            ContagemAvaliacao.De(comVinculoNoMes.Where(t => t.ApenasDocumento)),
-            gabarito.Count(vinculo => vinculo.DespesaNoMes && !vinculo.TransacaoNoMes),
-            transacoes,
-            relato.Uso);
+        return RelatorioAvaliacao.De(transacoes, quantidadeDespesasComTransacaoForaDoMes, relato.Uso);
     }
 
     private static TransacaoAvaliada Avaliar(IdTransacao idTransacao, VinculoEsperado? par, SugestaoVinculo? sugestao, bool registradaSemSugestao)
@@ -63,6 +54,7 @@ public static class ComparacaoGabarito
             par?.IdDespesa,
             sugestao?.IdDespesa,
             sugestao?.Confianca,
+            sugestao is null ? [] : NivelConfianca.LimiaresVinculoAutomatico.Where(sugestao.PermiteVinculoAutomatico).ToArray(),
             resultado,
             par?.ApenasDocumento ?? false);
     }
