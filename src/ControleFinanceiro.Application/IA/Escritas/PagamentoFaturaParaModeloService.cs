@@ -1,7 +1,10 @@
+using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -10,6 +13,9 @@ using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Logging;
+using PagamentoAplicado = (
+    ControleFinanceiro.Application.IA.Saida.PagamentoFaturaParaModelo ParaModelo,
+    ControleFinanceiro.Domain.PagamentosFatura.PagamentosFaturas PagamentosFaturas);
 
 namespace ControleFinanceiro.Application.IA.Escritas;
 
@@ -17,9 +23,9 @@ namespace ControleFinanceiro.Application.IA.Escritas;
 /// O pagamento da fatura que o modelo pede, já como tipo de saída, em duas etapas, como no
 /// <see cref="VinculoParaModeloService"/>. A regra é a do <see cref="PagamentoFaturaService"/>, aplicada em memória
 /// nas duas: a confirmação, chamada depois que o usuário aprova o resumo no cliente, refaz o pagamento do zero e falha se
-/// o resumo recalculado não for o que ele aprovou. Nenhuma das duas grava: quem commita é a ferramenta de confirmação,
-/// quando ela não falhou. Os repositórios enxergam só o usuário atual, então transação ou cartão de outro usuário é
-/// tratado como inexistente. A confirmação recusada vai ao log, e a prévia recusada, não.
+/// o resumo recalculado não for o que ele aprovou. Só a confirmação inclui o pagamento novo no repositório, e quem commita
+/// é a ferramenta dela, quando ela não falhou. Os repositórios enxergam só o usuário atual, então transação ou cartão de
+/// outro usuário é tratado como inexistente. A confirmação recusada vai ao log, e a prévia recusada, não.
 /// </summary>
 public sealed class PagamentoFaturaParaModeloService
 {
@@ -29,6 +35,9 @@ public sealed class PagamentoFaturaParaModeloService
     private readonly ICartaoRepository _cartoes;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
     private readonly IEmpresaRepository _empresas;
+    private readonly IImportacaoFaturaRepository _importacoesFatura;
+    private readonly IPagamentoFaturaRepository _pagamentosFaturas;
+    private readonly DespesasMesAppService _despesasMesAppService;
     private readonly ILogger<PagamentoFaturaParaModeloService> _logger;
 
     public PagamentoFaturaParaModeloService(
@@ -38,6 +47,9 @@ public sealed class PagamentoFaturaParaModeloService
         ICartaoRepository cartoes,
         ITransferenciaPropriaRepository transferenciasProprias,
         IEmpresaRepository empresas,
+        IImportacaoFaturaRepository importacoesFatura,
+        IPagamentoFaturaRepository pagamentosFaturas,
+        DespesasMesAppService despesasMesAppService,
         ILogger<PagamentoFaturaParaModeloService> logger)
     {
         _transacoes = transacoes;
@@ -46,6 +58,9 @@ public sealed class PagamentoFaturaParaModeloService
         _cartoes = cartoes;
         _transferenciasProprias = transferenciasProprias;
         _empresas = empresas;
+        _importacoesFatura = importacoesFatura;
+        _pagamentosFaturas = pagamentosFaturas;
+        _despesasMesAppService = despesasMesAppService;
         _logger = logger;
     }
 
@@ -61,7 +76,7 @@ public sealed class PagamentoFaturaParaModeloService
         CancellationToken cancellationToken)
     {
         return await AplicarAsync(idTransacao, idCartao, mes, ano, cancellationToken)
-            .Match(previa => previa, PagamentoFaturaParaModelo.Falha);
+            .Match(previa => previa.ParaModelo, PagamentoFaturaParaModelo.Falha);
     }
 
     /// <param name="idTransacao">Vem do modelo: um id que não é de transação vira erro, e não exceção.</param>
@@ -78,9 +93,10 @@ public sealed class PagamentoFaturaParaModeloService
         CancellationToken cancellationToken)
     {
         return await AplicarAsync(idTransacao, idCartao, mes, ano, cancellationToken)
-            .Ensure(pagamento => pagamento.ConfereResumo(resumo), ErrosParaModelo.PagamentoFatura.ResumoDivergente)
+            .Ensure(aplicado => aplicado.ParaModelo.ConfereResumo(resumo), ErrosParaModelo.PagamentoFatura.ResumoDivergente)
+            .Tap(aplicado => _pagamentosFaturas.AdicionarAsync(aplicado.PagamentosFaturas.Criados, cancellationToken))
             .Match(
-                pagamento => pagamento,
+                aplicado => aplicado.ParaModelo,
                 erro =>
                 {
                     _logger.LogWarning("Confirmação do pagamento da fatura recusada: {Mensagem}", erro.Mensagem);
@@ -88,7 +104,7 @@ public sealed class PagamentoFaturaParaModeloService
                 });
     }
 
-    private async Task<Result<PagamentoFaturaParaModelo, ErroParaModelo>> AplicarAsync(
+    private async Task<Result<PagamentoAplicado, ErroParaModelo>> AplicarAsync(
         Guid idTransacao,
         Guid idCartao,
         int mes,
@@ -108,29 +124,29 @@ public sealed class PagamentoFaturaParaModeloService
             return ErrosParaModelo.Consulta.CartaoNaoEncontrado;
 
         MesReferencia mesVencimento = mesValido.Value;
-        CartoesUsuario cartoesDoUsuario = await _cartoes.ListarAsync(cancellationToken);
-        IReadOnlyList<Despesa> despesasDoMes = await _despesas.ListarGravadasDoMesAsync(mesVencimento, cancellationToken);
-        IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesas.ListarPeloPagamentoAsync(saida.Value.Id, cancellationToken);
+        CartoesUsuario cartoesUsuario = await _cartoes.ListarAsync(cancellationToken);
+        FaturaCartao fatura = FaturaCartao.DoCartao(cartao.Value.Id, cartoesUsuario, mesVencimento);
+        IReadOnlyList<ImportacaoFatura> importacoesFaturasMes = await _importacoesFatura.ListarEmAsync(mesVencimento, cancellationToken);
+        Maybe<Despesa> despesaQueUsaATransacao = await _despesas.ObterQueUsaAsync(saida.Value, cancellationToken);
+        PagamentosFaturas pagamentosFaturas = await _pagamentosFaturas.ListarAsync(cancellationToken);
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
         EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
 
-        Result<DespesasPagasFatura, Erro> pagamento = PagamentoFaturaService
-            .Pagar(
-                saida.Value,
-                cartao.Value,
-                mesVencimento,
-                cartoesDoUsuario,
-                despesasDoMes,
-                despesasPagasPelaSaida,
-                transferenciasProprias,
-                empresasUsuario);
+        Result<PagamentoFatura, Erro> pagamento = PagamentoFaturaService.Pagar(
+            saida.Value,
+            fatura,
+            importacoesFaturasMes,
+            despesaQueUsaATransacao,
+            pagamentosFaturas,
+            transferenciasProprias,
+            empresasUsuario);
         if (pagamento.IsFailure)
             return ErrosParaModelo.De(pagamento.Error);
 
-        FaturaCartao fatura = FaturaCartao.DoCartao(cartao.Value.Id, cartoesDoUsuario, mesVencimento);
+        DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesVencimento, pagamentosFaturas, cancellationToken);
         IReadOnlyList<TransacaoCartao> estornosSemCobranca = await ListarEstornosSemCobrancaAsync(saida.Value.IdUsuario, fatura, cancellationToken);
 
-        return PagamentoFaturaParaModelo.De(saida.Value, cartao.Value, pagamento.Value, estornosSemCobranca);
+        return (PagamentoFaturaParaModelo.De(saida.Value, cartao.Value, despesasMes, estornosSemCobranca), pagamentosFaturas);
     }
 
     private async Task<IReadOnlyList<TransacaoCartao>> ListarEstornosSemCobrancaAsync(

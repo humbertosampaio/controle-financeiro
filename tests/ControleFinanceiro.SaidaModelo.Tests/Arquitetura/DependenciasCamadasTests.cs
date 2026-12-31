@@ -107,7 +107,7 @@ public sealed class DependenciasCamadasTests
 
     /// <summary>
     /// Quem precisa das despesas do mês as pede ao <see cref="DespesasMesAppService"/>, que junta as gravadas e as
-    /// projetadas. Consultam só as gravadas ele próprio, o pagamento da fatura e o gabarito, a que só
+    /// projetadas. Consultam só as gravadas ele próprio, a repetição e os candidatos do pagamento da fatura e o gabarito, a que só
     /// importa a despesa já cobrada ou paga.
     /// </summary>
     [Fact]
@@ -115,7 +115,6 @@ public sealed class DependenciasCamadasTests
     {
         Types().That().AreNot(
             typeof(DespesasMesAppService),
-            typeof(PagamentoFaturaParaModeloService),
             typeof(RepeticaoPagamentoFaturaAppService),
             typeof(CandidatosPagamentoFaturaAppService),
             typeof(GabaritoConciliacaoParaModeloService))

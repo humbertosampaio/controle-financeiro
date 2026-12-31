@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
+using ControleFinanceiro.Domain.Shared.Extensions;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -35,18 +36,18 @@ public sealed class PagamentoFaturaParaModeloTests
 
         PagamentoFaturaLido lido = new(json);
         lido.Transacao.Id.Should().Be(fatura.Saida.Id.Value);
-        lido.Despesas.Select(d => d.Id).Should().Equal(fatura.Pagamento.Pagas.Select(d => d.Id.Value));
-        lido.Despesas.Should().OnlyContain(d => d.Status == StatusPagamento.Pago.Name && d.Mes == fatura.Pagamento.MesVencimento.ToString());
-        lido.Total.Should().Be(fatura.Pagamento.Total);
+        lido.Despesas.Select(d => d.Id).Should().Equal(fatura.Despesas.Select(d => d.Id.Value));
+        lido.Despesas.Should().OnlyContain(d => d.Status == StatusPagamento.Pago.Name && d.Mes == fatura.DespesasMes.Mes.ToString());
+        lido.Total.Should().Be(fatura.Total);
     }
 
     [Fact]
     public void Serializar_Quando_Falha_Deve_TerSoOErro()
     {
-        JsonObject json = PagamentoFaturaParaModelo.Falha(ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente).Serializar();
+        JsonObject json = PagamentoFaturaParaModelo.Falha(ErrosParaModelo.PagamentoFatura.FaturaNaoImportada).Serializar();
 
         json.Select(campo => campo.Key).Should().Equal("erro");
-        ErroLido.DoEnvelope(json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente.Mensagem);
+        ErroLido.DoEnvelope(json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.FaturaNaoImportada.Mensagem);
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -58,10 +59,25 @@ public sealed class PagamentoFaturaParaModeloTests
             .StartWith($"A saída de {ComEspacosComuns(fatura.Saida.ValorAbsoluto.ToString())} em ")
             .And.Contain(fatura.Saida.Descricao)
             .And.Contain($"paga a fatura do {fatura.Cartao.Banco.Name} em que sai o cartão final {fatura.Cartao.Sufixo}, ")
-            .And.EndWith($"com vencimento em {fatura.Pagamento.MesVencimento}: {fatura.Pagamento.Pagas.Count} despesas, no total de {ComEspacosComuns(fatura.Pagamento.Total.ToString())}.")
+            .And.EndWith($"com vencimento em {fatura.DespesasMes.Mes}: {fatura.Despesas.Count} despesas, no total de {ComEspacosComuns(fatura.Total.ToString())}.")
             .And.NotContain(fatura.Saida.Id.Value.ToString())
-            .And.NotContain(fatura.Pagamento.Pagas[0].Id.Value.ToString())
+            .And.NotContain(fatura.Despesas[0].Id.Value.ToString())
             .And.NotContain(fatura.Cartao.Id.Value.ToString());
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void Resumo_Quando_SemDespesa_Deve_DizerQueNenhumaFoiCobrada(
+        Cartao cartao,
+        MesReferencia mesVencimento,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        Transacao saida = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
+        DespesasMes despesasMesVazias = cartao.IdUsuario.MontarDespesasMes(mesVencimento);
+
+        string? resumo = PagamentoFaturaParaModelo.De(saida, cartao, despesasMesVazias, estornosSemCobranca: []).Resumo;
+
+        resumo.Should().EndWith($"com vencimento em {mesVencimento}: nenhuma despesa cobrada até agora.");
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -138,7 +154,7 @@ public sealed class PagamentoFaturaParaModeloTests
     [Fact]
     public void ConfereResumo_Quando_Falha_Deve_NaoConferir()
     {
-        PagamentoFaturaParaModelo.Falha(ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente).ConfereResumo(string.Empty).Should().BeFalse();
+        PagamentoFaturaParaModelo.Falha(ErrosParaModelo.PagamentoFatura.FaturaNaoImportada).ConfereResumo(string.Empty).Should().BeFalse();
     }
 
     private const string EspacoNaoSeparavel = " ";
@@ -153,7 +169,9 @@ public sealed class PagamentoFaturaParaModeloTests
     {
         public Cartao Cartao { get; }
         public Transacao Saida { get; }
-        public DespesasPagasFatura Pagamento { get; }
+        public IReadOnlyList<DespesaAdiada> Despesas { get; }
+        public DespesasMes DespesasMes { get; }
+        public Reais Total => Despesas.Sum(d => d.Cobranca!.Valor);
 
         /// <param name="despesas">Adiadas do cartão no mesmo mês de vencimento.</param>
         public FaturaPagaDeTeste(Cartao cartao, DespesaAdiada[] despesas, TransacoesDeTeste transacoes, LancamentoConta lancamento)
@@ -166,11 +184,15 @@ public sealed class PagamentoFaturaParaModeloTests
 
             Cartao = cartao;
             Saida = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
-            Pagamento = PagamentoFaturaService.Pagar(Saida, cartao, despesas[0].MesReferencia, cartao.MontarCartoesUsuario(), despesas, despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: [])).Value;
+            Despesas = despesas;
+
+            MesReferencia mesVencimento = despesas[0].MesReferencia;
+            PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(mesVencimento, Saida.Id, Saida.Data);
+            DespesasMes = cartao.IdUsuario.MontarDespesasMes(mesVencimento, pagamentosFaturas, despesas);
         }
 
         public PagamentoFaturaParaModelo ParaModelo(params TransacaoCartao[] estornosSemCobranca) =>
-            PagamentoFaturaParaModelo.De(Saida, Cartao, Pagamento, estornosSemCobranca);
+            PagamentoFaturaParaModelo.De(Saida, Cartao, DespesasMes, estornosSemCobranca);
 
         private static LancamentoCartao CompraDa(DespesaAdiada despesa, LancamentoConta lancamento)
         {

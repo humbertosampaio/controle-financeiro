@@ -70,17 +70,6 @@ public sealed record DespesaParaModelo : ISaidaModelo
             pagamento.Status);
     }
 
-    /// <summary>Lê o pagamento que a própria despesa guarda, sem considerar o pagamento da fatura.</summary>
-    /// <exception cref="ArgumentException">Quando a despesa não tem pagamento no mês.</exception>
-    public static DespesaParaModelo De(Despesa despesa, MesReferencia mes)
-    {
-        Pagamento pagamento = despesa
-            .PagamentoDoMes(mes)
-            .GetValueOrThrow(new ArgumentException("A despesa não tem pagamento no mês.", nameof(despesa)));
-
-        return De(despesa, pagamento);
-    }
-
     /// <param name="pagamento">Um pagamento da despesa.</param>
     /// <remarks>
     /// O valor é o vigente do mês do pagamento: a despesa do cartão cobrada e ainda não paga sai como pendente, com o

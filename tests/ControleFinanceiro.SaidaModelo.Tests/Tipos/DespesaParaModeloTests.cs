@@ -89,14 +89,6 @@ public sealed class DespesaParaModeloTests
         lida.Valor.Should().Be(compra.ValorAbsoluto);
     }
 
-    [Theory, DomainAutoData]
-    public void ParaModelo_Quando_DespesaSemPagamentoNoMes_Deve_LancarExcecao(DespesaSimples despesa)
-    {
-        Action act = () => despesa.ParaModelo(despesa.MesReferencia.Posterior());
-
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesa");
-    }
-
     [Theory]
     [InlineDomainAutoData(FormaDocumento.CpfComPontuacao)]
     [InlineDomainAutoData(FormaDocumento.CnpjPuro)]

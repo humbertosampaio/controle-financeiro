@@ -18,11 +18,11 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
     [JsonPropertyName("transacao")]
     public TransacaoParaModelo? Transacao { get; }
 
-    /// <summary>As despesas que a saída paga nesta chamada, no mês de vencimento, já pagas com o valor cobrado.</summary>
+    /// <summary>As despesas que a saída paga no mês de vencimento, já pagas com o valor cobrado, também as que ela já pagava antes.</summary>
     [JsonPropertyName("despesas")]
     public IReadOnlyList<DespesaParaModelo>? Despesas { get; }
 
-    /// <summary>A soma do que a saída paga nesta chamada, para comparar com o valor dela.</summary>
+    /// <summary>A soma do que a saída paga no mês de vencimento, para comparar com o valor dela.</summary>
     [JsonPropertyName("total")]
     public decimal? Total { get; }
 
@@ -74,25 +74,27 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
 
     /// <param name="saida">A saída que pagou a fatura.</param>
     /// <param name="cartao">O cartão da fatura que o modelo informou.</param>
-    /// <param name="pagamento">O que a saída pagou na fatura.</param>
+    /// <param name="despesasMes">As despesas do mês de vencimento, com o pagamento da fatura já registrado: saem as que a saída paga.</param>
     /// <param name="estornosSemCobranca">Os estornos da fatura que nenhuma despesa guarda: só a quantidade e o total saem.</param>
     public static PagamentoFaturaParaModelo De(
         Transacao saida,
         Cartao cartao,
-        DespesasPagasFatura pagamento,
+        DespesasMes despesasMes,
         IReadOnlyCollection<TransacaoCartao> estornosSemCobranca)
     {
+        IReadOnlyList<DespesaMes> despesasPagas = despesasMes.ListarPagasPor(saida.Id);
+
         return new PagamentoFaturaParaModelo(
             saida.ParaModelo(),
-            pagamento.Pagas.Select(despesa => despesa.ParaModelo(pagamento.MesVencimento)).ToArray(),
-            pagamento.Total,
+            despesasPagas.Select(despesa => despesa.ParaModelo()).ToArray(),
+            despesasPagas.Sum(despesa => despesa.ValorVigente),
             saida.Data,
             saida.ValorAbsoluto,
             (DocumentoMascarado)saida.Descricao,
             (DocumentoMascarado)saida.Contraparte,
             cartao.Banco,
             cartao.Sufixo,
-            pagamento.MesVencimento,
+            despesasMes.Mes,
             estornosSemCobranca.Count,
             estornosSemCobranca.Sum(estorno => estorno.ValorAbsoluto));
     }
@@ -115,13 +117,18 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
         string avisoEstornos)
     {
         string contraparte = contraparteSaida.TemConteudo ? $" ({contraparteSaida})" : string.Empty;
-        string despesas = quantidadeDespesas == 1 ? "1 despesa" : $"{quantidadeDespesas} despesas";
+        string despesas = quantidadeDespesas switch
+        {
+            0 => "nenhuma despesa cobrada até agora",
+            1 => $"1 despesa, no total de {total}",
+            _ => $"{quantidadeDespesas} despesas, no total de {total}",
+        };
 
         return ResumoAprovado.Normalizar(
             $"A saída de {valorSaida} em {dataSaida.ToStringPtBr()}, "
             + $"\"{descricaoSaida.ConteudoOuVazio}\"{contraparte}, paga a fatura do {banco.Name} em que sai o cartão final {finalCartao}, "
             + $"com vencimento em {mesVencimento}: "
-            + $"{despesas}, no total de {total}.{avisoEstornos}");
+            + $"{despesas}.{avisoEstornos}");
     }
 
     /// <summary>A frase dos estornos sem cobrança, começando pelo espaço que a separa da anterior; vazia quando não há nenhum.</summary>

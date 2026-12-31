@@ -39,7 +39,7 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.Vinculo.ParcelaIncompativel,
         ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura,
         ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida,
-        ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente,
+        ErrosParaModelo.PagamentoFatura.FaturaNaoImportada,
         ErrosParaModelo.Vinculo.VinculoDesfeito,
         ErrosParaModelo.Vinculo.ResumoDivergente,
         ErrosParaModelo.Vinculo.BeneficiarioNaoIdentificado,
@@ -70,7 +70,7 @@ public sealed class ErrosParaModeloTests
         { ErroVinculoAmbiguo.Instancia, ErrosParaModelo.Vinculo.VinculoAmbiguo },
         { ErroTransacaoPagaOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura },
         { ErroFaturaPagaPorOutraSaida.Instancia, ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida },
-        { ErroFaturaSemCobrancaPendente.Instancia, ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente },
+        { ErroFaturaNaoImportada.Instancia, ErrosParaModelo.PagamentoFatura.FaturaNaoImportada },
         { ErroPeriodoFuturo.Instancia, ErrosParaModelo.Sincronizacao.PeriodoFuturo },
     };
 

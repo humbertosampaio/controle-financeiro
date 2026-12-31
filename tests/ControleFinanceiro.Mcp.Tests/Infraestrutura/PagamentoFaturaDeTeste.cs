@@ -13,6 +13,7 @@ using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using CSharpFunctionalExtensions;
+using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol.Protocol;
 
 namespace ControleFinanceiro.Mcp.Tests.Infraestrutura;
@@ -325,14 +326,29 @@ internal sealed class PagamentoFaturaDeTeste
 
     public async Task DeveEstarPendenteAsync(DespesaAdiada despesa)
     {
-        Despesa gravada = await _banco.LerDespesaAsync(despesa);
-        gravada.PagamentoDoMes(despesa.MesReferencia).Value.Status.Should().Be(StatusPagamento.Pendente);
+        Pagamento pagamento = await LerPagamentoAsync(despesa);
+        pagamento.Status.Should().Be(StatusPagamento.Pendente);
     }
 
-    public async Task DeveEstarPagaPelaSaidaAsync(Despesa despesa, Transacao saida)
+    public async Task DeveEstarPagaPelaSaidaAsync(DespesaAdiada despesa, Transacao saida)
+    {
+        Pagamento pagamento = await LerPagamentoAsync(despesa);
+        pagamento.Status.Should().Be(StatusPagamento.Pago);
+        pagamento.IdTransacao.Should().Be(saida.Id);
+    }
+
+    /// <summary>Os pagamentos de fatura gravados do usuário do servidor.</summary>
+    public async Task<PagamentosFaturas> LerPagamentosFaturasAsync()
+    {
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(_servidor.Usuario.Id);
+        return new PagamentosFaturas(_servidor.Usuario.Id, await dbContext.PagamentosFaturas.AsNoTracking().ToArrayAsync());
+    }
+
+    /// <summary>O pagamento da despesa no mês dela, com as faturas pagas que estão gravadas.</summary>
+    private async Task<Pagamento> LerPagamentoAsync(DespesaAdiada despesa)
     {
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
-        gravada.PagamentosRealizadosPor(saida.Id).Should().ContainSingle().Which.Status.Should().Be(StatusPagamento.Pago);
+        return gravada.ObterNoMes(despesa.MesReferencia, await LerPagamentosFaturasAsync()).Pagamento;
     }
 
     /// <summary>Uma compra à vista no cartão, gravada como uma fatura importada, com o vencimento do mês dela.</summary>
