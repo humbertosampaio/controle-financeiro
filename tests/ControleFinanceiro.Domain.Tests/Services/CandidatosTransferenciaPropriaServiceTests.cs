@@ -1,4 +1,3 @@
-using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
@@ -157,27 +156,6 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
         Vincular(saida, simples, new CartoesUsuario(simples.IdUsuario, cartoes: []));
 
         cenario.Apontar(simples).Should().BeEmpty();
-    }
-
-    [Theory, TransferenciaAutoData]
-    public void Apontar_Quando_SaidaJaPagouUmaFatura_Deve_FicarSemCandidato(
-        [Frozen] Cartao cartao,
-        CenarioTransferencia cenario,
-        TransacoesDeTeste transacoes,
-        DespesaAdiada adiada,
-        LancamentoConta linha)
-    {
-        LancamentoConta linhaComNome = cenario.Nomear(linha);
-        TransacaoConta saida = cenario.Enviar(linhaComNome);
-        cenario.Receber(linhaComNome);
-        CartoesUsuario cartoesUsuario = cartao.MontarCartoesUsuario();
-        Vincular(transacoes.DoCartao(cartao, linha.SemCategoria().ComoSaida()), adiada, cartoesUsuario);
-        PagamentoFaturaService
-            .Pagar(saida, cartao, adiada.MesReferencia, cartoesUsuario, [adiada], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: []))
-            .Should()
-            .Succeed();
-
-        cenario.Apontar(adiada).Should().BeEmpty();
     }
 
     [Theory, TransferenciaAutoData]

@@ -252,110 +252,7 @@ public sealed class DespesaParceladaTests
         despesa.EhDaCompra(chave).Should().BeFalse();
     }
 
-    [Theory, PagaPelaFaturaAutoData]
-    public void EstaPagaPelaFatura_Quando_ParcelaDoMesPagaPelaSaida_Deve_SerVerdadeiro(
-        [Frozen] Cartao cartao,
-        DespesaParcelada sut,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
-    {
-        CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
-
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia)).Should().BeTrue();
-    }
-
-    [Theory, PagaPelaFaturaAutoData]
-    public void EstaPagaPelaFatura_Quando_ParcelaDoMesPendente_Deve_SerFalso(
-        [Frozen] Cartao cartao,
-        DespesaParcelada sut,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
-    {
-        CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
-
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[1].MesReferencia)).Should().BeFalse();
-    }
-
-    [Theory, DomainAutoData]
-    public void EstaPagaPelaFatura_Quando_ParcelaNascidaPaga_Deve_SerFalso([Frozen] IdUsuario idUsuario, Cartao cartao)
-    {
-        DespesaParcelada sut = Parcelar(idUsuario, cartao, numero: 3, total: 10);
-
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia)).Should().BeFalse();
-    }
-
-    [Theory, PagaPelaFaturaAutoData]
-    public void EstaPagaPelaFatura_Quando_FaturaDeOutroCartao_Deve_SerFalso(
-        [Frozen] Cartao cartao,
-        DespesaParcelada sut,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
-    {
-        CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
-        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
-
-        sut.EstaPagaPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, cartaoOutroBanco.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia)).Should().BeFalse();
-    }
-
-    [Theory, PagaPelaFaturaAutoData]
-    public void FoiPagaApenasPelaFatura_Quando_SaidaPagouAParcelaDoMes_Deve_SerVerdadeiro(
-        [Frozen] Cartao cartao,
-        DespesaParcelada sut,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
-    {
-        TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
-
-        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia), saidaFatura.Id).Should().BeTrue();
-    }
-
-    [Theory, PagaPelaFaturaAutoData]
-    public void FoiPagaApenasPelaFatura_Quando_SaidaPagouParcelaDeOutroMes_Deve_SerFalso(
-        [Frozen] Cartao cartao,
-        DespesaParcelada sut,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
-    {
-        TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
-
-        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), sut.Parcelas[1].MesReferencia), saidaFatura.Id).Should().BeFalse();
-    }
-
-    [Theory, PagaPelaFaturaAutoData]
-    public void FoiPagaApenasPelaFatura_Quando_FaturaDeOutroCartao_Deve_SerFalso(
-        [Frozen] Cartao cartao,
-        DespesaParcelada sut,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
-    {
-        TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
-        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
-
-        sut.FoiPagaApenasPelaFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, cartaoOutroBanco.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia), saidaFatura.Id)
-            .Should().BeFalse();
-    }
-
-    [Theory, PagaPelaFaturaAutoData]
-    public void SaidaPagamentoFatura_Quando_FaturaDeOutroCartao_Deve_SerVazia(
-        [Frozen] Cartao cartao,
-        DespesaParcelada sut,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
-    {
-        CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
-        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
-
-        sut.SaidaPagamentoFatura(FaturaCartao.DoCartao(cartaoOutroBanco.Id, cartaoOutroBanco.MontarCartoesUsuario(), sut.Parcelas[0].MesReferencia)).Should().HaveNoValue();
-    }
-
-    [Theory, PagaPelaFaturaAutoData]
+    [Theory, CobradaAutoData]
     public void UsaTransacao_Quando_ParcelaCobradaPelaCompra_Deve_SerVerdadeiro(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
@@ -367,29 +264,15 @@ public sealed class DespesaParceladaTests
         sut.UsaTransacao(parcela.Id).Should().BeTrue();
     }
 
-    [Theory, PagaPelaFaturaAutoData]
-    public void UsaTransacao_Quando_ParcelaPagaPelaSaidaDaFatura_Deve_SerVerdadeiro(
-        [Frozen] Cartao cartao,
-        DespesaParcelada sut,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
-    {
-        TransacaoConta saidaFatura = CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
-
-        sut.UsaTransacao(saidaFatura.Id).Should().BeTrue();
-    }
-
-    [Theory, PagaPelaFaturaAutoData]
+    [Theory, CobradaAutoData]
     public void UsaTransacao_Quando_OutraTransacao_Deve_SerFalso(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
         TransacoesDeTeste transacoes,
         SaidaDeTeste compra,
-        SaidaDeTeste pagamento,
         IdTransacao outraTransacao)
     {
-        CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
+        CobrarPrimeira(sut, cartao, transacoes, compra);
 
         sut.UsaTransacao(outraTransacao).Should().BeFalse();
     }
@@ -420,7 +303,7 @@ public sealed class DespesaParceladaTests
         sut.AguardaVinculo(sut.Parcelas[0].MesReferencia).Should().BeFalse();
     }
 
-    [Theory, PagaPelaFaturaAutoData]
+    [Theory, CobradaAutoData]
     public void AguardaVinculo_Quando_ParcelaDoMesCobrada_Deve_SerFalso(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
@@ -432,7 +315,7 @@ public sealed class DespesaParceladaTests
         sut.AguardaVinculo(sut.Parcelas[0].MesReferencia).Should().BeFalse();
     }
 
-    [Theory, PagaPelaFaturaAutoData]
+    [Theory, CobradaAutoData]
     public void AguardaVinculo_Quando_ApenasParcelaDeOutroMesCobrada_Deve_SerVerdadeiro(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
@@ -444,20 +327,19 @@ public sealed class DespesaParceladaTests
         sut.AguardaVinculo(sut.Parcelas[1].MesReferencia).Should().BeTrue();
     }
 
-    [Theory, PagaPelaFaturaAutoData]
-    public void TransacaoVinculoConfirmado_Quando_ParcelaCobradaEPaga_Deve_SerVazia(
+    [Theory, CobradaAutoData]
+    public void TransacaoVinculoConfirmado_Quando_ParcelaCobrada_Deve_SerVazia(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
         TransacoesDeTeste transacoes,
-        SaidaDeTeste compra,
-        SaidaDeTeste pagamento)
+        SaidaDeTeste compra)
     {
-        CobrarEPagarPrimeira(sut, cartao, transacoes, compra, pagamento);
+        CobrarPrimeira(sut, cartao, transacoes, compra);
 
         sut.TransacaoVinculoConfirmado.Should().HaveNoValue();
     }
 
-    [Theory, PagaPelaFaturaAutoData]
+    [Theory, CobradaAutoData]
     public void UsaTransacaoSemVinculoConfirmado_Quando_ParcelaCobradaPelaCompra_Deve_SerVerdadeiro(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
@@ -469,7 +351,7 @@ public sealed class DespesaParceladaTests
         sut.UsaTransacaoSemVinculoConfirmado(parcela.Id).Should().BeTrue();
     }
 
-    [Theory, PagaPelaFaturaAutoData]
+    [Theory, CobradaAutoData]
     public void AguardaVinculoReaberto_Quando_ParcelaDoMesCobrada_Deve_SerFalso(
         [Frozen] Cartao cartao,
         DespesaParcelada sut,
@@ -486,17 +368,6 @@ public sealed class DespesaParceladaTests
         TransacaoCartao parcela = transacoes.DoCartao(cartao, compra.DaCompra(despesa, numero: 1));
         VinculoTransacaoService.Vincular(parcela, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
         return parcela;
-    }
-
-    /// <returns>A saída da conta que pagou a fatura.</returns>
-    private static TransacaoConta CobrarEPagarPrimeira(DespesaParcelada despesa, Cartao cartao, TransacoesDeTeste transacoes, SaidaDeTeste compra, SaidaDeTeste pagamento)
-    {
-        CobrarPrimeira(despesa, cartao, transacoes, compra);
-        TransacaoConta saidaFatura = transacoes.DaConta(pagamento.AVista());
-        PagamentoFaturaService
-            .Pagar(saidaFatura, cartao, despesa.Parcelas[0].MesReferencia, cartao.MontarCartoesUsuario(), [despesa], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: []))
-            .Should().Succeed();
-        return saidaFatura;
     }
 
     /// <summary>O vencimento exato da fatura que traz a parcela de número <paramref name="numero"/>.</summary>
@@ -529,9 +400,9 @@ public sealed class DespesaParceladaTests
     /// Tudo sai do mesmo usuário e na mesma data, para a compra cair no mês de vencimento da primeira parcela. A parcelada
     /// nasce na primeira de 10 parcelas, com as outras pendentes depois.
     /// </summary>
-    private sealed class PagaPelaFaturaAutoDataAttribute : DomainAutoDataAttribute
+    private sealed class CobradaAutoDataAttribute : DomainAutoDataAttribute
     {
-        public PagaPelaFaturaAutoDataAttribute()
+        public CobradaAutoDataAttribute()
             : base(fixture =>
             {
                 fixture.Freeze<IdUsuario>();

@@ -265,27 +265,6 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         result.Should().BeEmpty();
     }
 
-    [Theory, CandidatosAutoData]
-    public void Apontar_Quando_FaturaJaPaga_Deve_FicarSemCandidato(
-        [Frozen] VencimentoFatura vencimento,
-        [Frozen] Cartao cartao,
-        CenarioPagamentoFatura cenario,
-        DespesaAdiada adiada,
-        LancamentoConta compra,
-        LancamentoConta linhaPagamento,
-        LancamentoConta linhaSaida)
-    {
-        Transacao cobranca = cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m)).Single();
-        VinculoTransacaoService.Vincular(cobranca, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, new PagamentosFaturas(adiada.IdUsuario, pagamentos: []), transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(adiada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
-        Transacao pagamento = cenario.Saida(linhaPagamento, vencimento.Value.AddDays(-1), (ReaisNaoNegativo)100m);
-        PagamentoFaturaService.Pagar(pagamento, cartao, vencimento.Mes, cartao.MontarCartoesUsuario(), [adiada], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: [])).Should().Succeed();
-        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
-
-        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, despesasMeses: [adiada], despesasPagasSaidas: [adiada]);
-
-        result.Should().BeEmpty();
-    }
-
     // Sem despesa na lista: só o pagamento registrado diz que a fatura está paga.
     [Theory, CandidatosAutoData]
     public void Apontar_Quando_FaturaComPagamentoSemDespesaPaga_Deve_FicarSemCandidato(
@@ -651,7 +630,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("empresasUsuario");
     }
 
-    /// <summary>Tudo sai do mesmo usuário e na mesma data, para a despesa adiada vencer no mês da fatura.</summary>
+    /// <summary>Tudo sai do mesmo usuário e na mesma data.</summary>
     private sealed class CandidatosAutoDataAttribute : DomainAutoDataAttribute
     {
         public CandidatosAutoDataAttribute()

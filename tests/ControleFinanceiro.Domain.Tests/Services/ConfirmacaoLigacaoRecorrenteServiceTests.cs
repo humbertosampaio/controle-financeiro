@@ -9,7 +9,6 @@ using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using CSharpFunctionalExtensions;
-using SaidaDeTeste = ControleFinanceiro.Domain.Tests.Services.VinculoTransacaoServiceTests.SaidaDeTeste;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
@@ -65,24 +64,6 @@ public sealed class ConfirmacaoLigacaoRecorrenteServiceTests
         UnitResult<Erro> result = cenario.Confirmar(compra, recorrente);
 
         DeveLigar(result, compra, recorrente);
-    }
-
-    [Theory, CreditoAutoData]
-    public void Confirmar_Quando_CompraJaPagaPelaFatura_Deve_LigarMantendoOPagamento(
-        CenarioLigacaoRecorrente cenario,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste saida)
-    {
-        DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
-        DespesaAdiada compra = cenario.Comprar(100m);
-        cenario.PagarFatura(compra, transacoes.DaConta(saida.AVista()));
-        Pagamento pagamento = compra.Pagamento;
-
-        UnitResult<Erro> result = cenario.Confirmar(compra, recorrente);
-
-        DeveLigar(result, compra, recorrente);
-        pagamento.FoiPagoPorTransacao.Should().BeTrue();
-        compra.Pagamento.Should().Be(pagamento);
     }
 
     [Theory, CreditoAutoData]

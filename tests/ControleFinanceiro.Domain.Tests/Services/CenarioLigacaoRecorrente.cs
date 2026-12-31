@@ -2,14 +2,12 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using CSharpFunctionalExtensions;
 
@@ -161,23 +159,6 @@ public sealed class CenarioLigacaoRecorrente
             .DesfazerVinculo(compra, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []))
             .Should().Succeed();
         Cobrar(despesa, despesa.ValorVigente);
-    }
-
-    /// <summary>Paga a fatura em que a despesa foi cobrada.</summary>
-    public void PagarFatura(DespesaAdiada despesa, TransacaoConta saida)
-    {
-        PagamentoFaturaService
-            .Pagar(
-                saida,
-                _cartao,
-                despesa.MesReferencia,
-                _cartao.MontarCartoesUsuario(),
-                [despesa],
-                despesasPagasPelaSaida: [],
-                transferenciasProprias: new TransferenciasProprias(_cartao.IdUsuario, transferencias: []),
-                empresasUsuario: new EmpresasUsuario(_cartao.IdUsuario, empresas: []))
-            .Should()
-            .Succeed();
     }
 
     /// <summary>A despesa lançada avulsa, que nenhuma compra cobrou.</summary>
