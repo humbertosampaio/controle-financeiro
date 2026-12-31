@@ -14,7 +14,7 @@ public sealed class UsuarioRotaPreProcessor : IGlobalPreProcessor
 {
     public static void Aplicar(EndpointDefinition ep)
     {
-        bool temIdUsuarioNaRota = ep.Routes.Any(rota => RoutePatternFactory.Parse(rota).GetParameter(UsuarioAtualRota.ParametroRota) is not null);
+        bool temIdUsuarioNaRota = ep.Routes.Any(rota => RoutePatternFactory.Parse(rota).GetParameter(UsuarioAtualAutenticado.ParametroRota) is not null);
 
         if (temIdUsuarioNaRota)
             ep.PreProcessor<UsuarioRotaPreProcessor>(Order.Before);

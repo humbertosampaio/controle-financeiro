@@ -39,6 +39,11 @@ try
         }
     }
 
+    // A ordem é explícita: na automática, a autenticação viria antes do redirecionamento para HTTPS.
+    app.UseHttpsRedirection();
+    app.UseAuthentication();
+    app.UseAuthorization();
+
     app.MapDefaultEndpoints()
         .UseFastEndpoints(c =>
         {
@@ -47,8 +52,6 @@ try
             c.Endpoints.Configurator = UsuarioRotaPreProcessor.Aplicar;
             c.Errors.UseProblemDetails();
         });
-
-    app.UseHttpsRedirection();
 
     if (app.Environment.IsDevelopment())
         app.UseSwaggerGen();

@@ -12,7 +12,7 @@ public static class DependencyInjection
 {
     extension(IServiceCollection services)
     {
-        /// <summary>Registra os endpoints, a documentação, as opções e o usuário atual da rota.</summary>
+        /// <summary>Registra os endpoints, a documentação, as opções, a autenticação e o usuário atual.</summary>
         public IServiceCollection AddWebApi()
         {
             return services
@@ -21,8 +21,9 @@ public static class DependencyInjection
                 .AddValidatedOptions<DespesasRecorrentesOptions>(DespesasRecorrentesOptions.Secao)
                 .AddValidatorsFromAssembly(typeof(WebApiAssemblyMarker).Assembly, ServiceLifetime.Transient)
                 .AddSingleton(TimeProvider.System)
+                .AddAutenticacaoCabecalho()
                 .AddHttpContextAccessor()
-                .AddTransient<IUsuarioAtual, UsuarioAtualRota>();
+                .AddTransient<IUsuarioAtual, UsuarioAtualAutenticado>();
         }
     }
 }

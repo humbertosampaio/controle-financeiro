@@ -24,7 +24,7 @@ public sealed class UsuarioRotaPreProcessorTests
     public void Aplicar_Deve_LigarOPreProcessorEmTodoEndpointComIdUsuarioNaRota()
     {
         List<RouteEndpoint> comIdUsuario = EndpointsDaApi()
-            .Where(e => e.RoutePattern.GetParameter(UsuarioAtualRota.ParametroRota) is not null)
+            .Where(e => e.RoutePattern.GetParameter(UsuarioAtualAutenticado.ParametroRota) is not null)
             .ToList();
 
         comIdUsuario.Should().NotBeEmpty();
@@ -37,7 +37,7 @@ public sealed class UsuarioRotaPreProcessorTests
         RouteEndpoint cadastroUsuario = EndpointsDaApi()
             .Single(e => e.Metadata.GetMetadata<EndpointDefinition>()!.EndpointType == typeof(CadastrarUsuarioEndpoint));
 
-        cadastroUsuario.RoutePattern.GetParameter(UsuarioAtualRota.ParametroRota).Should().BeNull();
+        cadastroUsuario.RoutePattern.GetParameter(UsuarioAtualAutenticado.ParametroRota).Should().BeNull();
 
         TemOPreProcessor(cadastroUsuario).Should().BeFalse();
     }
