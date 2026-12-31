@@ -36,7 +36,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
         candidato.IdSaida.Should().Be(saida.Id);
         candidato.FaturaCartaoAberta.Fatura.Should().Be(FaturaCartao.DoCartao(cartao.Id, cartao.MontarCartoesUsuario(), vencimento.Mes));
         candidato.FaturaCartaoAberta.Vencimento.Should().Be(vencimento);
-        candidato.FaturaCartaoAberta.Total.Should().Be((ReaisNaoNegativo)130.25m);
+        candidato.FaturaCartaoAberta.Total.Should().Be((ReaisPositivo)130.25m);
     }
 
     [Theory, CandidatosAutoData]
@@ -56,7 +56,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(outroFinal), vencimento.Mes);
 
-        result.Should().ContainSingle().Which.FaturaCartaoAberta.Total.Should().Be((ReaisNaoNegativo)130m);
+        result.Should().ContainSingle().Which.FaturaCartaoAberta.Total.Should().Be((ReaisPositivo)130m);
     }
 
     [Theory, CandidatosAutoData]
@@ -94,7 +94,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
-        result.Should().ContainSingle().Which.FaturaCartaoAberta.Total.Should().Be((ReaisNaoNegativo)140m);
+        result.Should().ContainSingle().Which.FaturaCartaoAberta.Total.Should().Be((ReaisPositivo)140m);
     }
 
     [Theory, CandidatosAutoData]
@@ -112,7 +112,7 @@ public sealed class CandidatosPagamentoFaturaServiceTests
 
         IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes);
 
-        result.Should().ContainSingle().Which.FaturaCartaoAberta.Total.Should().Be((ReaisNaoNegativo)100m);
+        result.Should().ContainSingle().Which.FaturaCartaoAberta.Total.Should().Be((ReaisPositivo)100m);
     }
 
     // Com o estorno de 30, a compra de 30 zera o total, e a de 10 o deixa em −20, cujo valor sem sinal é o da saída.

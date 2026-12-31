@@ -153,22 +153,4 @@ public sealed class ReaisTests
 
         negativo.Absoluto.Should().Be(valor);
     }
-
-    [Theory, DomainAutoData]
-    public void ComoNaoNegativo_Quando_ValorNaoNegativo_Deve_TerOMesmoValor(ReaisNaoNegativo valor)
-    {
-        Reais reais = valor.Value;
-
-        reais.ComoNaoNegativo().Should().Be(valor);
-    }
-
-    [Theory, DomainAutoData]
-    public void ComoNaoNegativo_Quando_ValorNegativo_Deve_LancarExcecao(ReaisNaoNegativo valor)
-    {
-        Reais negativo = (valor.Value + 0.01m) * -1;
-
-        Action act = () => negativo.ComoNaoNegativo();
-
-        act.Should().ThrowExactly<ArgumentOutOfRangeException>();
-    }
 }
