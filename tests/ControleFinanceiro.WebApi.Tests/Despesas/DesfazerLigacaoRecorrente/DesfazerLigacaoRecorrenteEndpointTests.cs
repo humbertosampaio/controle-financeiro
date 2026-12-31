@@ -116,17 +116,19 @@ public sealed class DesfazerLigacaoRecorrenteEndpointTests : IAsyncLifetime
         gravada.LigacaoRecorrente.Should().Be(LigacaoRecorrente.Vigente);
     }
 
-    [Fact]
-    public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await DesfazerAsync(Guid.Empty, Guid.Empty);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, Guid.Empty);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa");
+        (await resposta.CamposComErroAsync()).Should().Equal("idDespesa");
     }
 
     private Task<HttpResponseMessage> DesfazerAsync(Guid idUsuario, Guid idDespesa)
     {
-        return _api.CriarCliente(idUsuario).DeleteAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente", UriKind.Relative));
+        return _api.CriarCliente(idUsuario).DeleteAsync(new Uri($"/api/despesas/{idDespesa}/recorrente", UriKind.Relative));
     }
 }

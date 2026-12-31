@@ -4,7 +4,7 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.ListarRecorrentes;
 
 /// <summary>As despesas recorrentes do usuário, para a tela do cadastro.</summary>
-public sealed class ListarDespesasRecorrentesEndpoint : Endpoint<ListarDespesasRecorrentesRequest, ListarDespesasRecorrentesResponse>
+public sealed class ListarDespesasRecorrentesEndpoint : EndpointWithoutRequest<ListarDespesasRecorrentesResponse>
 {
     private readonly IDespesaRecorrenteRepository _despesaRecorrenteRepository;
 
@@ -15,11 +15,10 @@ public sealed class ListarDespesasRecorrentesEndpoint : Endpoint<ListarDespesasR
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/despesas-recorrentes");
-        AllowAnonymous();
+        Get("despesas-recorrentes");
     }
 
-    public override async Task HandleAsync(ListarDespesasRecorrentesRequest req, CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct)
     {
         IReadOnlyList<DespesaRecorrente> despesasRecorrentes = await _despesaRecorrenteRepository.ListarAsync(ct);
 

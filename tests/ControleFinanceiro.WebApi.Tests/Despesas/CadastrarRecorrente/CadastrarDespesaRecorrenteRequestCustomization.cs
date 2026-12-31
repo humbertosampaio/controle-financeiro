@@ -6,8 +6,7 @@ namespace ControleFinanceiro.WebApi.Tests.Despesas.CadastrarRecorrente;
 
 /// <summary>
 /// Monta o <see cref="CadastrarDespesaRecorrenteRequest"/> a partir de uma <see cref="DespesaRecorrente"/> do fixture.
-/// Os ids do beneficiário, da categoria e do cartão não existem no banco: o teste troca pelos do usuário cadastrado. O
-/// <see cref="CadastrarDespesaRecorrenteRequest.IdUsuario"/> fica de fora: vem da rota, que vence o corpo.
+/// Os ids do beneficiário, da categoria e do cartão não existem no banco: o teste troca pelos do usuário cadastrado.
 /// </summary>
 internal sealed class CadastrarDespesaRecorrenteRequestCustomization : ICustomization
 {

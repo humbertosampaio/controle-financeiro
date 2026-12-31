@@ -24,8 +24,7 @@ public sealed class DesfazerLigacaoRecorrenteEndpoint : Endpoint<DesfazerLigacao
 
     public override void Configure()
     {
-        Delete("usuarios/{idUsuario}/despesas/{idDespesa}/recorrente");
-        AllowAnonymous();
+        Delete("despesas/{idDespesa}/recorrente");
     }
 
     public override async Task HandleAsync(DesfazerLigacaoRecorrenteRequest req, CancellationToken ct)

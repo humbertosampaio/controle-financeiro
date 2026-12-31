@@ -4,9 +4,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 
 public sealed record class CadastrarDespesaRecorrenteRequest
 {
-    /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
     public Guid IdBeneficiario { get; init; }
     public string Descricao { get; init; } = string.Empty;
     public Guid IdCategoria { get; init; }

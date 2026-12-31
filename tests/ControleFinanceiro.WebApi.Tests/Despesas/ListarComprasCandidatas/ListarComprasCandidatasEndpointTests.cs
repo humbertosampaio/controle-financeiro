@@ -96,13 +96,15 @@ public sealed class ListarComprasCandidatasEndpointTests : IAsyncLifetime
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty, Guid.Empty);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await ListarAsync(idUsuario, Guid.Empty);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesaRecorrente");
+        (await resposta.CamposComErroAsync()).Should().Equal("idDespesaRecorrente");
     }
 
     private static ListarComprasCandidatasResponse MontarEsperado(bool estaDentroMargem, params DespesaAdiada[] comprasMes)
@@ -123,7 +125,7 @@ public sealed class ListarComprasCandidatasEndpointTests : IAsyncLifetime
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario, Guid idRecorrente)
     {
         return _api.CriarCliente(idUsuario).GetAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes/{idRecorrente}/compras-candidatas", UriKind.Relative));
+            new Uri($"/api/despesas-recorrentes/{idRecorrente}/compras-candidatas", UriKind.Relative));
     }
 
     private async Task<ListarComprasCandidatasResponse> LerAsync(Guid idUsuario, Guid idRecorrente)
