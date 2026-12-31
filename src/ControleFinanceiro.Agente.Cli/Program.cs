@@ -1,6 +1,7 @@
 using ControleFinanceiro.Agente;
 using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Cli;
+using ControleFinanceiro.Agente.Options;
 using ControleFinanceiro.Agente.Vinculacao;
 using ControleFinanceiro.Application.Conciliacao;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -125,12 +126,13 @@ static async Task<Result<IReadOnlyList<string>>> ConciliarAsync(IServiceProvider
 
 static async Task<Result<IReadOnlyList<string>>> AvaliarAsync(IServiceProvider servicos, MesReferencia mes, CancellationToken cancellationToken)
 {
+    string modelo = servicos.GetRequiredService<IOptions<AgenteOptions>>().Value.Modelo;
     Result<RelatorioAvaliacao> relatorio = await servicos
         .GetRequiredService<AvaliacaoConciliacao>()
         .AvaliarAsync(mes, cancellationToken);
 
     return relatorio.Map(r => (IReadOnlyList<string>)r.Transacoes
         .Select(SaidaConsole.Linha)
-        .Append(SaidaConsole.Linha(r))
+        .Append(SaidaConsole.Linha(r, [mes], modelo))
         .ToArray());
 }

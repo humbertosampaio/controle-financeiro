@@ -257,13 +257,15 @@ public sealed class SaidaConsoleTests
             Transacoes: [],
             new UsoTokens(Entrada: 14000, Saida: 900));
 
-        string linha = SaidaConsole.Linha(relatorio);
+        string linha = SaidaConsole.Linha(relatorio, [(MesReferencia)(3, 2026)], modelo: "claude-teste");
 
         const string Vazia = """{ "acerto": 0, "erro": 0, "semSugestao": 0, "naoAvaliada": 0, "sugestaoIndevida": 0, "total": 0 }""";
         const string UmAcertoUmErro = """{ "acerto": 1, "erro": 1, "semSugestao": 0, "naoAvaliada": 0, "sugestaoIndevida": 0, "total": 2 }""";
         JsonNode esperado = JsonNode.Parse($$"""
             {
               "tipo": "avaliacao",
+              "meses": ["03/2026"],
+              "modelo": "claude-teste",
               "taxaAcerto": 0.5,
               "comVinculoNoMes": {{UmAcertoUmErro}},
               "semVinculo": { "acerto": 0, "erro": 0, "semSugestao": 1, "naoAvaliada": 0, "sugestaoIndevida": 0, "total": 1 },
@@ -281,5 +283,14 @@ public sealed class SaidaConsoleTests
             }
             """)!;
         JsonNode.DeepEquals(JsonNode.Parse(linha), esperado).Should().BeTrue(linha);
+    }
+
+    [Theory, DomainAutoData]
+    public void Linha_Quando_RelatorioDeMaisDeUmMes_Deve_EscreverOPeriodoComOsMesesEmOrdem(RelatorioAvaliacao relatorio, string modelo)
+    {
+        JsonNode linha = JsonNode.Parse(SaidaConsole.Linha(relatorio, [(MesReferencia)(12, 2025), (MesReferencia)(1, 2026)], modelo))!;
+
+        ((string?)linha["tipo"]).Should().Be("avaliacaoPeriodo");
+        JsonNode.DeepEquals(linha["meses"], JsonNode.Parse("""["12/2025", "01/2026"]""")).Should().BeTrue(linha.ToJsonString());
     }
 }
