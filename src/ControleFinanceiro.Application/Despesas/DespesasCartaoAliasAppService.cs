@@ -10,17 +10,14 @@ using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 using ParceladasCriadas = (
     System.Collections.Generic.IReadOnlyList<ControleFinanceiro.Domain.Despesas.DespesaParcelada> Novas,
-    int ParcelasVinculadas,
-    ControleFinanceiro.Domain.Transacoes.TransacaoCartao[] ComprasNovas);
+    int ParcelasVinculadas);
 
 namespace ControleFinanceiro.Application.Despesas;
 
 /// <summary>
 /// Cria as despesas do cartão que esperavam o alias de um beneficiário, como a importação as teria criado, vincula às
 /// parcelas as saídas parceladas que ainda não têm vínculo, registra nas cobranças os estornos que esperavam a despesa e liga as
-/// compras às recorrentes, pelo <see cref="LigacaoRecorrenteAppService"/>, e repete o pagamento das faturas já
-/// pagas, pelo <see cref="RepeticaoPagamentoFaturaAppService"/>. O estorno vem antes do pagamento, que não paga a despesa
-/// estornada.
+/// compras às recorrentes, pelo <see cref="LigacaoRecorrenteAppService"/>.
 /// As adiadas são as das compras do alias, e as parceladas, as das compras de todos os aliases do beneficiário. Tudo altera
 /// só despesas. Chamar de novo não duplica: só entra a compra ainda sem despesa.
 /// </summary>
@@ -33,7 +30,6 @@ public sealed class DespesasCartaoAliasAppService
     private readonly IImportacaoFaturaRepository _importacaoFaturaRepository;
     private readonly ITransacaoCartaoRepository _transacaoCartaoRepository;
     private readonly LigacaoRecorrenteAppService _ligacaoRecorrenteAppService;
-    private readonly RepeticaoPagamentoFaturaAppService _repeticaoPagamentoFaturaAppService;
 
     public DespesasCartaoAliasAppService(
         IBeneficiarioRepository beneficiarioRepository,
@@ -42,8 +38,7 @@ public sealed class DespesasCartaoAliasAppService
         IDespesaRepository despesaRepository,
         IImportacaoFaturaRepository importacaoFaturaRepository,
         ITransacaoCartaoRepository transacaoCartaoRepository,
-        LigacaoRecorrenteAppService ligacaoRecorrenteAppService,
-        RepeticaoPagamentoFaturaAppService repeticaoPagamentoFaturaAppService)
+        LigacaoRecorrenteAppService ligacaoRecorrenteAppService)
     {
         _beneficiarioRepository = beneficiarioRepository;
         _categoriaDespesaRepository = categoriaDespesaRepository;
@@ -52,7 +47,6 @@ public sealed class DespesasCartaoAliasAppService
         _importacaoFaturaRepository = importacaoFaturaRepository;
         _transacaoCartaoRepository = transacaoCartaoRepository;
         _ligacaoRecorrenteAppService = ligacaoRecorrenteAppService;
-        _repeticaoPagamentoFaturaAppService = repeticaoPagamentoFaturaAppService;
     }
 
     /// <summary>Não faz nada quando o beneficiário não existe mais ou não tem mais o alias.</summary>
@@ -90,19 +84,13 @@ public sealed class DespesasCartaoAliasAppService
 
         Despesa[] despesasNovas = adiadasNovas.Concat<Despesa>(parceladasCriadas.Novas).ToArray();
         LigacaoRecorrenteDto ligacao = await _ligacaoRecorrenteAppService.RegistrarEstornosELigarAsync(idUsuario, despesasNovas, ct);
-        RepeticaoPagamentoFaturaDto pagamentosFatura = await _repeticaoPagamentoFaturaAppService.RepetirAsync(
-            cartoes,
-            saidasAlias.Union(parceladasCriadas.ComprasNovas),
-            despesasNovas,
-            ct);
 
         return new DespesasCartaoAliasDto(
             adiadasNovas.Count,
             parceladasCriadas.Novas.Count,
             parceladasCriadas.ParcelasVinculadas,
             ligacao.EstornosComCobranca,
-            ligacao.ComprasLigadas,
-            pagamentosFatura);
+            ligacao.ComprasLigadas);
     }
 
     /// <summary>
@@ -110,10 +98,6 @@ public sealed class DespesasCartaoAliasAppService
     /// faturas de cada compra. O alias pode não criar despesa e ainda assim liberar parcelas: a compra já tem a dela, criada
     /// por outro alias do beneficiário. Sem parcela paga entre as saídas do alias, não há o que criar nem vincular.
     /// </summary>
-    /// <returns>
-    /// As compras novas são as que cobraram as despesas novas: elas podem ser de outro alias, numa fatura que as saídas do
-    /// alias não trazem.
-    /// </returns>
     private async Task<ParceladasCriadas> CriarParceladasAsync(
         IdUsuario idUsuario,
         Beneficiario beneficiario,
@@ -124,7 +108,7 @@ public sealed class DespesasCartaoAliasAppService
         CancellationToken ct)
     {
         if (!saidasAlias.Any(t => t.EhParcelaPaga))
-            return (Novas: [], ParcelasVinculadas: 0, ComprasNovas: []);
+            return (Novas: [], ParcelasVinculadas: 0);
 
         IReadOnlyList<DespesaParcelada> existentes = await _despesaRepository.ListarParceladasAsync(ct);
         IReadOnlyList<TransacaoCartao> transacoesParceladas = await _transacaoCartaoRepository.ListarParceladasAsync(ct);
@@ -143,9 +127,6 @@ public sealed class DespesasCartaoAliasAppService
         DespesaParcelada[] todas = existentes.Concat(novas).ToArray();
         int parcelasVinculadas = ConciliacaoParcelasService.Conciliar(idUsuario, beneficiarios, todas, transacoesParceladas).Vinculadas.Count;
 
-        HashSet<IdTransacao> transacoesCobrancaNovas = novas.SelectMany(d => d.TransacoesCobranca).ToHashSet();
-        TransacaoCartao[] comprasNovas = transacoesParceladas.Where(t => transacoesCobrancaNovas.Contains(t.Id)).ToArray();
-
-        return (novas, parcelasVinculadas, comprasNovas);
+        return (novas, parcelasVinculadas);
     }
 }
