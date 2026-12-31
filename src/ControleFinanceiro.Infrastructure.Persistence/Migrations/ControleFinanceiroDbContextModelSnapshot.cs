@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230162158_PagamentosFatura";
+    public override string LastMigrationId => "20261231013734_ValorRecorrenteMaiorQueZero";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -349,7 +349,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_despesas_recorrentes_mes_inicio", "mes_inicio >= DATE '1970-01-01' AND mes_inicio = date_trunc('month', mes_inicio::timestamp)::date");
 
-                        t.HasCheckConstraint("CK_despesas_recorrentes_valor", "valor >= 0");
+                        t.HasCheckConstraint("CK_despesas_recorrentes_valor", "valor > 0");
                     });
             });
 
