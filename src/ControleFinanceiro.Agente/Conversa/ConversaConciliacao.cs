@@ -87,7 +87,7 @@ public sealed class ConversaConciliacao
         }
 
         return Result.Failure<RelatoConciliacao>(
-            $"A conciliação passou de {_opcoes.MaximoIteracoes} idas ao modelo sem terminar; as sugestões já entregues ficam.");
+            $"A conciliação passou de {_opcoes.MaximoIteracoes} idas ao modelo sem terminar.");
     }
 
     /// <summary>

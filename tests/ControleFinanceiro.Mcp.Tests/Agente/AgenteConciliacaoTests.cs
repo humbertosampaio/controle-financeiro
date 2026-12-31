@@ -164,7 +164,7 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         Result<RelatoConciliacao> result = await ConciliarAsync(saida.Data, MontarRoteiroSugestao(saida, despesa), maximoIteracoes: 2);
 
-        result.Should().FailWith("A conciliação passou de 2 idas ao modelo sem terminar; as sugestões já entregues ficam.");
+        result.Should().FailWith("A conciliação passou de 2 idas ao modelo sem terminar.");
     }
 
     /// <summary>A compra do cartão não paga a despesa Pix: só a prévia do servidor sabe disso.</summary>
