@@ -6,7 +6,7 @@ using System.Security.Claims;
 
 namespace ControleFinanceiro.WebApi.Tests.Autenticacao;
 
-/// <summary>Testes de unidade, sem API nem banco: o adaptador lê o usuário da rota ou da claim da requisição corrente.</summary>
+/// <summary>Testes de unidade, sem API nem banco: o adaptador lê o usuário da claim da requisição corrente.</summary>
 public sealed class UsuarioAtualAutenticadoTests
 {
     [Theory, DomainAutoData]
@@ -17,18 +17,6 @@ public sealed class UsuarioAtualAutenticadoTests
         IdUsuario result = sut.Id;
 
         result.Should().Be(esperado);
-    }
-
-    [Theory, DomainAutoData]
-    public void Id_Quando_RotaEClaim_Deve_RetornarOIdDaRota(IdUsuario idRota, IdUsuario idClaim)
-    {
-        DefaultHttpContext httpContext = CriarContextoComClaim(idClaim.Value.ToString());
-        httpContext.Request.RouteValues[UsuarioAtualAutenticado.ParametroRota] = idRota.Value.ToString();
-        UsuarioAtualAutenticado sut = Criar(httpContext);
-
-        IdUsuario result = sut.Id;
-
-        result.Should().Be(idRota);
     }
 
     [Fact]
@@ -42,7 +30,7 @@ public sealed class UsuarioAtualAutenticadoTests
     }
 
     [Fact]
-    public void Id_Quando_SemRotaNemClaim_Deve_LancarExcecao()
+    public void Id_Quando_SemClaim_Deve_LancarExcecao()
     {
         UsuarioAtualAutenticado sut = Criar(new DefaultHttpContext());
 
@@ -63,14 +51,12 @@ public sealed class UsuarioAtualAutenticadoTests
         ler.Should().ThrowExactly<InvalidOperationException>();
     }
 
-    private static UsuarioAtualAutenticado CriarComClaim(string valorClaim) => Criar(CriarContextoComClaim(valorClaim));
+    private static UsuarioAtualAutenticado CriarComClaim(string valorClaim)
+    {
+        ClaimsIdentity identidade = new([new Claim(UsuarioAtualAutenticado.ClaimIdUsuario, valorClaim)]);
+        return Criar(new DefaultHttpContext { User = new ClaimsPrincipal(identidade) });
+    }
 
     private static UsuarioAtualAutenticado Criar(HttpContext httpContext) =>
         new(new HttpContextAccessor { HttpContext = httpContext });
-
-    private static DefaultHttpContext CriarContextoComClaim(string valorClaim)
-    {
-        ClaimsIdentity identidade = new([new Claim(UsuarioAtualAutenticado.ClaimIdUsuario, valorClaim)]);
-        return new DefaultHttpContext { User = new ClaimsPrincipal(identidade) };
-    }
 }
