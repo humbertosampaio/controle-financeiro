@@ -111,25 +111,17 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_UsuarioNaoExiste_Deve_RetornarNaoEncontrado(
-        Guid idUsuario,
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
         AdicionarCartaoRequest requisicao)
     {
-        using HttpResponseMessage resposta = await AdicionarAsync(idUsuario, requisicao);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await ContarCartoesAsync()).Should().Be(0);
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AdicionarCartaoRequest requisicao)
-    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         AdicionarCartaoRequest invalida = requisicao with { Banco = "999", Sufixo = "12a4", DiaVencimento = 0, DiaFechamento = 32, Papel = -1 };
 
-        using HttpResponseMessage resposta = await AdicionarAsync(Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await AdicionarAsync(idUsuario, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "banco", "sufixo", "diaVencimento", "diaFechamento", "papel");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("banco", "sufixo", "diaVencimento", "diaFechamento", "papel");
         (await ContarCartoesAsync()).Should().Be(0);
     }
 
@@ -141,7 +133,7 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
         using HttpResponseMessage resposta = await _api.CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/cartoes", UriKind.Relative),
+            new Uri("/api/cartoes", UriKind.Relative),
             new { requisicao.Banco, requisicao.Sufixo, requisicao.DiaVencimento });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -152,7 +144,7 @@ public sealed class AdicionarCartaoEndpointTests : IAsyncLifetime
     private Task<HttpResponseMessage> AdicionarAsync(Guid idUsuario, AdicionarCartaoRequest requisicao)
     {
         return _api.CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/cartoes", UriKind.Relative),
+            new Uri("/api/cartoes", UriKind.Relative),
             requisicao);
     }
 

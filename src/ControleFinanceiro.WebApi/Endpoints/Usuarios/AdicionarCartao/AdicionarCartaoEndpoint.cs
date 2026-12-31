@@ -22,8 +22,7 @@ public sealed class AdicionarCartaoEndpoint : Endpoint<AdicionarCartaoRequest, A
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/cartoes");
-        AllowAnonymous();
+        Post("cartoes");
     }
 
     public override async Task HandleAsync(AdicionarCartaoRequest req, CancellationToken ct)

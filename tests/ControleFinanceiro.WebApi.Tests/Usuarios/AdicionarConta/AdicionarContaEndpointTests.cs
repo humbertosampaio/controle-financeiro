@@ -93,21 +93,24 @@ public sealed class AdicionarContaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AdicionarContaRequest requisicao)
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
+        AdicionarContaRequest requisicao)
     {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         AdicionarContaRequest invalida = requisicao with { Banco = "999", Tipo = 0, Sufixo = "12a4" };
 
-        using HttpResponseMessage resposta = await AdicionarAsync(Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await AdicionarAsync(idUsuario, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "banco", "tipo", "sufixo");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("banco", "tipo", "sufixo");
         (await ContarContasAsync()).Should().Be(0);
     }
 
     private Task<HttpResponseMessage> AdicionarAsync(Guid idUsuario, AdicionarContaRequest requisicao)
     {
         return _api.CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/contas", UriKind.Relative),
+            new Uri("/api/contas", UriKind.Relative),
             requisicao);
     }
 

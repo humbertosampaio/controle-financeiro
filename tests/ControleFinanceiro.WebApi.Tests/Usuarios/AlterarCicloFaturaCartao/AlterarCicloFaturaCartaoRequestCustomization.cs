@@ -5,8 +5,8 @@ namespace ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
 
 /// <summary>
 /// Monta o <see cref="AlterarCicloFaturaCartaoRequest"/> com os dias do fixture, que saem diferentes dos de um
-/// cartão pedido no mesmo teste. Os ids ficam de fora: vêm da rota, que vence o
-/// corpo.
+/// cartão pedido no mesmo teste. O id do cartão fica de fora: vem da rota, que
+/// vence o corpo.
 /// </summary>
 internal sealed class AlterarCicloFaturaCartaoRequestCustomization : ICustomization
 {

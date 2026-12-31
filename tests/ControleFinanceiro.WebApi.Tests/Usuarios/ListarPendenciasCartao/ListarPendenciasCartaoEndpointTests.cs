@@ -65,15 +65,6 @@ public sealed class ListarPendenciasCartaoEndpointTests : IAsyncLifetime
         corpo.Pendencias.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Get_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
-    {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
-    }
-
     /// <summary>
     /// A fatura completa importada sem cartões cadastrados: a importação cria um cartão por final, com o ciclo estimado da
     /// fatura e a origem Open Finance. O primeiro final é o principal da fonte, que recebe o pagamento da fatura anterior.
@@ -97,5 +88,5 @@ public sealed class ListarPendenciasCartaoEndpointTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario) =>
-        _api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/cartoes/pendencias", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri("/api/cartoes/pendencias", UriKind.Relative));
 }

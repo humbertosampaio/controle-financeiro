@@ -14,23 +14,12 @@ public sealed class AlterarCicloFaturaCartaoValidatorTests
     private readonly AlterarCicloFaturaCartaoValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_RequisicaoValida_Deve_Passar(
-        Guid idUsuario,
-        Guid idCartao,
-        AlterarCicloFaturaCartaoRequest requisicao)
+    public void Validate_Quando_RequisicaoValida_Deve_Passar(Guid idCartao, AlterarCicloFaturaCartaoRequest requisicao)
     {
         TestValidationResult<AlterarCicloFaturaCartaoRequest> resultado =
-            _sut.TestValidate(requisicao with { IdUsuario = idUsuario, IdCartao = idCartao });
+            _sut.TestValidate(requisicao with { IdCartao = idCartao });
 
         resultado.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Theory, ApiAutoData]
-    public void Validate_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario(AlterarCicloFaturaCartaoRequest requisicao)
-    {
-        TestValidationResult<AlterarCicloFaturaCartaoRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = Guid.Empty });
-
-        resultado.ShouldHaveValidationErrorFor(r => r.IdUsuario);
     }
 
     [Theory, ApiAutoData]

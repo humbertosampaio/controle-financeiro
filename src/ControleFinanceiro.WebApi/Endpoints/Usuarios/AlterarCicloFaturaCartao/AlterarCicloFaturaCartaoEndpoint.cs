@@ -22,8 +22,7 @@ public sealed class AlterarCicloFaturaCartaoEndpoint : Endpoint<AlterarCicloFatu
 
     public override void Configure()
     {
-        Put("usuarios/{idUsuario}/cartoes/{idCartao}/ciclo-fatura");
-        AllowAnonymous();
+        Put("cartoes/{idCartao}/ciclo-fatura");
     }
 
     public override async Task HandleAsync(AlterarCicloFaturaCartaoRequest req, CancellationToken ct)

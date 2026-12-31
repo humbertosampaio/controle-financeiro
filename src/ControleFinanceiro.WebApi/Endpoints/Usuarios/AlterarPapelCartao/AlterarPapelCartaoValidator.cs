@@ -1,6 +1,5 @@
 using ControleFinanceiro.Application.Validation;
 using ControleFinanceiro.Domain.Cartoes;
-using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarPapelCartao;
@@ -9,9 +8,6 @@ public sealed class AlterarPapelCartaoValidator : Validator<AlterarPapelCartaoRe
 {
     public AlterarPapelCartaoValidator()
     {
-        RuleFor(x => x.IdUsuario)
-            .MustBeId(IdUsuario.TryFrom);
-
         RuleFor(x => x.IdCartao)
             .MustBeId(IdCartao.TryFrom);
 

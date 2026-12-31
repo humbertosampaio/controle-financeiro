@@ -132,14 +132,17 @@ public sealed class AlterarCicloFaturaCartaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AlterarCicloFaturaCartaoRequest requisicao)
+    public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
+        AlterarCicloFaturaCartaoRequest requisicao)
     {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         AlterarCicloFaturaCartaoRequest invalida = requisicao with { DiaVencimento = 0, DiaFechamento = 32 };
 
-        using HttpResponseMessage resposta = await _api.AlterarCicloFaturaCartaoAsync(Guid.Empty, Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await _api.AlterarCicloFaturaCartaoAsync(idUsuario, Guid.Empty, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idCartao", "diaVencimento", "diaFechamento");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idCartao", "diaVencimento", "diaFechamento");
     }
 
     private Task<List<MensagemOutbox>> LerMensagensCicloAsync() =>

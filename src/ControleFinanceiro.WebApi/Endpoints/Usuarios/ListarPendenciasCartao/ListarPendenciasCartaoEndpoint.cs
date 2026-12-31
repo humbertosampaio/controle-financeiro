@@ -7,7 +7,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.ListarPendenciasCartao;
 /// A fila dos cartões cujo ciclo da fatura veio do padrão ou da fonte, para o usuário confirmar os dias pelo PUT do ciclo.
 /// Corrigido o ciclo, o cartão e os finais da mesma fatura saem da fila.
 /// </summary>
-public sealed class ListarPendenciasCartaoEndpoint : Endpoint<ListarPendenciasCartaoRequest, ListarPendenciasCartaoResponse>
+public sealed class ListarPendenciasCartaoEndpoint : EndpointWithoutRequest<ListarPendenciasCartaoResponse>
 {
     private readonly ICartaoRepository _cartaoRepository;
 
@@ -18,11 +18,10 @@ public sealed class ListarPendenciasCartaoEndpoint : Endpoint<ListarPendenciasCa
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/cartoes/pendencias");
-        AllowAnonymous();
+        Get("cartoes/pendencias");
     }
 
-    public override async Task HandleAsync(ListarPendenciasCartaoRequest req, CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct)
     {
         CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
 

@@ -15,19 +15,11 @@ public sealed class AdicionarCartaoValidatorTests
     private readonly AdicionarCartaoValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_RequisicaoValida_Deve_Passar(Guid idUsuario, AdicionarCartaoRequest requisicao)
+    public void Validate_Quando_RequisicaoValida_Deve_Passar(AdicionarCartaoRequest requisicao)
     {
-        TestValidationResult<AdicionarCartaoRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = idUsuario });
+        TestValidationResult<AdicionarCartaoRequest> resultado = _sut.TestValidate(requisicao);
 
         resultado.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Theory, ApiAutoData]
-    public void Validate_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario(AdicionarCartaoRequest requisicao)
-    {
-        TestValidationResult<AdicionarCartaoRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = Guid.Empty });
-
-        resultado.ShouldHaveValidationErrorFor(r => r.IdUsuario);
     }
 
     [Theory, ApiAutoData]

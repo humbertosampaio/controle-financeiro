@@ -140,20 +140,23 @@ public sealed class AlterarPapelCartaoEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AlterarPapelCartaoRequest requisicao)
+    public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
+        AlterarPapelCartaoRequest requisicao)
     {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         AlterarPapelCartaoRequest invalida = requisicao with { Papel = -1 };
 
-        using HttpResponseMessage resposta = await AlterarAsync(Guid.Empty, Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, Guid.Empty, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idCartao", "papel");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idCartao", "papel");
     }
 
     private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idCartao, AlterarPapelCartaoRequest requisicao)
     {
         return _api.CriarCliente(idUsuario).PutAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/cartoes/{idCartao}/papel", UriKind.Relative),
+            new Uri($"/api/cartoes/{idCartao}/papel", UriKind.Relative),
             requisicao);
     }
 

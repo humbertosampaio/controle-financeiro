@@ -22,8 +22,7 @@ public sealed class AdicionarContaEndpoint : Endpoint<AdicionarContaRequest, Adi
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/contas");
-        AllowAnonymous();
+        Post("contas");
     }
 
     public override async Task HandleAsync(AdicionarContaRequest req, CancellationToken ct)

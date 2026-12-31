@@ -15,19 +15,11 @@ public sealed class AdicionarContaValidatorTests
     private readonly AdicionarContaValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_RequisicaoValida_Deve_Passar(Guid idUsuario, AdicionarContaRequest requisicao)
+    public void Validate_Quando_RequisicaoValida_Deve_Passar(AdicionarContaRequest requisicao)
     {
-        TestValidationResult<AdicionarContaRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = idUsuario });
+        TestValidationResult<AdicionarContaRequest> resultado = _sut.TestValidate(requisicao);
 
         resultado.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Theory, ApiAutoData]
-    public void Validate_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario(AdicionarContaRequest requisicao)
-    {
-        TestValidationResult<AdicionarContaRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = Guid.Empty });
-
-        resultado.ShouldHaveValidationErrorFor(r => r.IdUsuario);
     }
 
     [Theory, ApiAutoData]

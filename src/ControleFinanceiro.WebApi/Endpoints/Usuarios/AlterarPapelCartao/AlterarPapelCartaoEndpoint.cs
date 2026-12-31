@@ -22,8 +22,7 @@ public sealed class AlterarPapelCartaoEndpoint : Endpoint<AlterarPapelCartaoRequ
 
     public override void Configure()
     {
-        Put("usuarios/{idUsuario}/cartoes/{idCartao}/papel");
-        AllowAnonymous();
+        Put("cartoes/{idCartao}/papel");
     }
 
     public override async Task HandleAsync(AlterarPapelCartaoRequest req, CancellationToken ct)

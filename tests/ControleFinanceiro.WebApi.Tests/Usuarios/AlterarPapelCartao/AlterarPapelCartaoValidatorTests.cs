@@ -13,13 +13,10 @@ public sealed class AlterarPapelCartaoValidatorTests
     private readonly AlterarPapelCartaoValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_RequisicaoValida_Deve_Passar(
-        Guid idUsuario,
-        Guid idCartao,
-        AlterarPapelCartaoRequest requisicao)
+    public void Validate_Quando_RequisicaoValida_Deve_Passar(Guid idCartao, AlterarPapelCartaoRequest requisicao)
     {
         TestValidationResult<AlterarPapelCartaoRequest> resultado =
-            _sut.TestValidate(requisicao with { IdUsuario = idUsuario, IdCartao = idCartao });
+            _sut.TestValidate(requisicao with { IdCartao = idCartao });
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }

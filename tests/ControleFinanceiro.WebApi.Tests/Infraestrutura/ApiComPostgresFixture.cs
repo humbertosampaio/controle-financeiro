@@ -217,7 +217,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     public async Task<Guid> AdicionarCartaoAsync(Guid idUsuario, AdicionarCartaoRequest cartao)
     {
         using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/cartoes", UriKind.Relative),
+            new Uri("/api/cartoes", UriKind.Relative),
             cartao);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         AdicionarCartaoResponse? corpo = await resposta.Content.ReadFromJsonAsync<AdicionarCartaoResponse>();
@@ -228,7 +228,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     public async Task<Guid> AdicionarContaAsync(Guid idUsuario, AdicionarContaRequest conta)
     {
         using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/contas", UriKind.Relative),
+            new Uri("/api/contas", UriKind.Relative),
             conta);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         AdicionarContaResponse? corpo = await resposta.Content.ReadFromJsonAsync<AdicionarContaResponse>();

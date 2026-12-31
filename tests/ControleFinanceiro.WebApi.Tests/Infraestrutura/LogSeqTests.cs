@@ -85,7 +85,7 @@ public sealed class LogSeqTests : IAsyncLifetime
         await _api.AdicionarContaAsync(idUsuario, conta);
 
         using HttpResponseMessage resposta = await _factory.CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/contas", UriKind.Relative),
+            new Uri("/api/contas", UriKind.Relative),
             conta);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
