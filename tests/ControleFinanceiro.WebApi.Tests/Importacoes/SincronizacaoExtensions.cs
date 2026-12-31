@@ -5,6 +5,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.AutoFixture;
 using ControleFinanceiro.WebApi.Endpoints.Importacoes.Sincronizar;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using Newtonsoft.Json;
@@ -536,8 +537,8 @@ internal static class SincronizacaoExtensions
     }
 
     /// <summary>
-    /// A transação efetivada, com o valor com o sinal do extrato, a descrição crua e a data ao meio-dia de Brasília, em
-    /// UTC.
+    /// A transação efetivada, com o valor com o sinal do extrato, a descrição crua, a data ao meio-dia de Brasília, em
+    /// UTC, e os participantes que dão a titularidade da contraparte.
     /// </summary>
     private static Transaction CriarTransacao(Guid idConta, LancamentoConta lancamento)
     {
@@ -550,6 +551,31 @@ internal static class SincronizacaoExtensions
             DescriptionRaw = lancamento.Descricao,
             Date = InstantesPluggy.ObterEmBrasilia(lancamento.Data, HoraTransacao, minuto: 0),
             Status = TransactionStatus.POSTED,
+            PaymentData = CriarDadosPagamento(lancamento),
         };
+    }
+
+    /// <summary>
+    /// O pagador e o recebedor, com o mesmo CPF aleatório na mesma titularidade e um para cada na outra; nulo quando a
+    /// titularidade não é informada, como no lançamento em que a Pluggy não traz o <c>paymentData</c>.
+    /// </summary>
+    private static TransactionPaymentData? CriarDadosPagamento(LancamentoConta lancamento)
+    {
+        if (lancamento.Contraparte.Titularidade == Titularidade.NaoInformada)
+            return null;
+
+        DomainFixture fixture = new();
+        Cpf cpfTitular = fixture.Create<Cpf>();
+        Cpf cpfContraparte = lancamento.Contraparte.Titularidade == Titularidade.Mesma ? cpfTitular : fixture.Create<Cpf>();
+        TransactionPaymentParticipant participanteTitular = new() { DocumentNumber = new Document { Value = cpfTitular } };
+        TransactionPaymentParticipant participanteContraparte = new()
+        {
+            DocumentNumber = new Document { Value = cpfContraparte },
+            RoutingNumberISPB = lancamento.Contraparte.Ispb,
+        };
+
+        return lancamento.Valor < 0
+            ? new TransactionPaymentData { Payer = participanteTitular, Receiver = participanteContraparte }
+            : new TransactionPaymentData { Payer = participanteContraparte, Receiver = participanteTitular };
     }
 }

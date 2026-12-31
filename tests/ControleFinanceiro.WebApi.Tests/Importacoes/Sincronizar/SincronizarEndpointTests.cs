@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.ListarPendencias;
 using ControleFinanceiro.WebApi.Endpoints.Contas.Adicionar;
@@ -121,6 +122,32 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
             .Where(t => t.Descricao == extrato.TarifaRepetida.Descricao)
             .Should()
             .HaveSameCount(completo.Lancamentos.Where(l => l == extrato.TarifaRepetida));
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_TitularidadeInformada_Deve_GravarATitularidadeEOBancoDaMesma(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        Contraparte contraparte)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extrato.ComSaidas(
+            extrato.Saida.ComContraparte(contraparte),
+            extrato.OutraSaida.ComContraparte(Contraparte.DeOutraTitularidade(contraparte.Texto))));
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        List<Transacao> transacoes = await _api.ObterTodosAsync(db => db.Transacoes);
+        transacoes
+            .Single(t => t.Descricao == extrato.Saida.Descricao)
+            .Contraparte
+            .Should()
+            .Be(Contraparte.DeMesmaTitularidade(extrato.Saida.Descricao, contraparte.Ispb));
+        transacoes
+            .Single(t => t.Descricao == extrato.OutraSaida.Descricao)
+            .Contraparte
+            .Should()
+            .Be(Contraparte.DeOutraTitularidade(extrato.OutraSaida.Descricao));
     }
 
     [Theory, ApiAutoData]
