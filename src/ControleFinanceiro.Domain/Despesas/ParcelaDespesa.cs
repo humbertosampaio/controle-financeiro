@@ -109,20 +109,6 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>, IComparable<Parce
         Pagamento.PagarPelaFatura(Cobranca, idSaida, dataPagamento);
 
     /// <summary>
-    /// Paga a parcela pela saída que pagou a fatura, com a data dela e o valor cobrado, quando ela tem cobrança e está
-    /// pendente. Devolve se pagou: a parcela que nasceu paga ou ainda não foi cobrada fica como está.
-    /// </summary>
-    internal bool PagarFatura(IdTransacao idTransacao, DateOnly dataPagamento)
-    {
-        Maybe<Pagamento> pago = ObterPagamentoPelaFatura(idTransacao, dataPagamento);
-        if (pago.HasNoValue)
-            return false;
-
-        Pagamento = pago.Value;
-        return true;
-    }
-
-    /// <summary>
     /// Passa a parcela que <see cref="AguardaCobranca"/> a vencer no <paramref name="vencimento"/>, no mesmo mês. Devolve
     /// se mudou: a parcela cobrada, a paga e a que já vence nessa data ficam como estão.
     /// </summary>
@@ -136,12 +122,8 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>, IComparable<Parce
         return true;
     }
 
-    /// <summary>Devolve a parcela a pendente, com a cobrança preservada.</summary>
-    /// <remarks>Chamado só para as parcelas pagas pela transação, que a <see cref="DespesaParcelada"/> já escolheu.</remarks>
-    internal void DesfazerPagamento() => Pagamento = Pagamento.Reabrir();
-
     /// <summary>
-    /// Estorna a cobrança da parcela, pendente ou já paga. A já estornada falha com <see cref="ErroCobrancaJaEstornada"/>.
+    /// Estorna a cobrança da parcela, pendente ou nascida paga. A já estornada falha com <see cref="ErroCobrancaJaEstornada"/>.
     /// </summary>
     /// <remarks>Chamado só para a parcela cobrada, que a <see cref="DespesaParcelada"/> já escolheu.</remarks>
     internal UnitResult<Erro> Estornar(IdTransacao idEstorno)
@@ -164,18 +146,14 @@ public sealed class ParcelaDespesa : Entity<IdParcelaDespesa>, IComparable<Parce
     }
 
     /// <summary>
-    /// Tira a cobrança, e com ela o estorno: a estornada volta a pendente. A parcela paga por uma transação, a da fatura,
-    /// falha com <see cref="ErroDespesaJaPaga"/>; a que nasceu paga, sem transação, perde a cobrança e continua paga.
+    /// Tira a cobrança, e com ela o estorno: a estornada volta a pendente. A que nasceu paga perde a cobrança e
+    /// continua paga.
     /// </summary>
-    internal UnitResult<Erro> DesfazerCobranca()
+    internal void DesfazerCobranca()
     {
-        if (Pagamento.FoiPagoPorTransacao)
-            return ErroDespesaJaPaga.Instancia;
-
         if (FoiEstornada)
             Pagamento = Pagamento.Reabrir();
 
         Cobranca = null;
-        return UnitResult.Success<Erro>();
     }
 }

@@ -1605,7 +1605,7 @@ public sealed class VinculoTransacaoServiceTests
     }
 
     [Theory, VinculoAutoData]
-    public void ParcelasPagasPor_Quando_ParcelaCobradaPelaTransacao_Deve_RetornarVazio(
+    public void PagamentosRealizadosPor_Quando_ParcelaCobradaPelaTransacao_Deve_RetornarVazio(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
@@ -1614,7 +1614,7 @@ public sealed class VinculoTransacaoServiceTests
         Transacao transacao = transacoes.DoCartao(cartao, saida.DaCompra(despesa, numero: 3));
         VinculoTransacaoService.Vincular(transacao, despesa, despesaQueUsaATransacao: Maybe<Despesa>.None, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Should().Succeed();
 
-        IReadOnlyList<ParcelaDespesa> result = despesa.ParcelasPagasPor(transacao.Id);
+        IReadOnlyList<Pagamento> result = despesa.PagamentosRealizadosPor(transacao.Id);
 
         result.Should().BeEmpty();
     }

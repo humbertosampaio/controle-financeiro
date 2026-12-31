@@ -43,8 +43,7 @@ public static class CandidatosPagamentoFaturaService
     /// </param>
     /// <param name="transacoesFaturas">As transações das faturas dos <see cref="MesesConferidos"/>, que compõem os totais.</param>
     /// <param name="saidasConta">As transações da conta que podem pagar as faturas; as entradas são ignoradas.</param>
-    /// <param name="despesasMeses">As despesas com pagamento nos <see cref="MesesConferidos"/>, para saber que fatura já foi paga.</param>
-    /// <param name="despesasPagasSaidas">As despesas que alguma das saídas já pagou, inteiras ou por uma das parcelas.</param>
+    /// <param name="despesasPagasSaidas">As despesas que alguma das saídas já pagou.</param>
     /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
     /// <param name="transferenciasProprias">Todas as transferências próprias do usuário, vigentes e desfeitas.</param>
     /// <param name="empresasUsuario">Todas as empresas do usuário.</param>
@@ -57,7 +56,6 @@ public static class CandidatosPagamentoFaturaService
         IReadOnlyCollection<ImportacaoFatura> importacoesFaturas,
         IReadOnlyCollection<TransacaoCartao> transacoesFaturas,
         IReadOnlyCollection<TransacaoConta> saidasConta,
-        IReadOnlyCollection<Despesa> despesasMeses,
         IReadOnlyCollection<Despesa> despesasPagasSaidas,
         PagamentosFaturas pagamentosFaturas,
         TransferenciasProprias transferenciasProprias,
@@ -67,7 +65,6 @@ public static class CandidatosPagamentoFaturaService
         importacoesFaturas.ConferirDono(idUsuario, nameof(importacoesFaturas));
         transacoesFaturas.ConferirDono(idUsuario, nameof(transacoesFaturas));
         saidasConta.ConferirDono(idUsuario, nameof(saidasConta));
-        despesasMeses.ConferirDono(idUsuario, nameof(despesasMeses));
         despesasPagasSaidas.ConferirDono(idUsuario, nameof(despesasPagasSaidas));
         pagamentosFaturas.ConferirDono(idUsuario, nameof(pagamentosFaturas));
         transferenciasProprias.ConferirDono(idUsuario, nameof(transferenciasProprias));
@@ -75,7 +72,7 @@ public static class CandidatosPagamentoFaturaService
 
         FaturaCartaoAberta[] faturas = MesesConferidos(mesesVencimento)
             .SelectMany(mes => FaturaCartao.TodasVencendoEm(cartoesUsuario, mes))
-            .Where(fatura => !EstaPaga(fatura, despesasMeses, pagamentosFaturas))
+            .Where(fatura => !pagamentosFaturas.FaturaEstaPaga(fatura))
             .Select(fatura => Abrir(fatura, importacoesFaturas, transacoesFaturas))
             .Choose()
             .ToArray();
@@ -90,15 +87,6 @@ public static class CandidatosPagamentoFaturaService
         return Emparelhar(faturas, saidasLivres)
             .Where(candidato => mesesVencimento.Contains(candidato.FaturaCartaoAberta.Fatura.Vencimento.Mes))
             .ToList();
-    }
-
-    private static bool EstaPaga(
-        FaturaCartao fatura,
-        IReadOnlyCollection<Despesa> despesasMeses,
-        PagamentosFaturas pagamentosFaturas)
-    {
-        return pagamentosFaturas.FaturaEstaPaga(fatura)
-            || despesasMeses.OfType<IDespesaDoCartao>().Any(despesa => despesa.EstaPagaPelaFatura(fatura));
     }
 
     /// <summary>

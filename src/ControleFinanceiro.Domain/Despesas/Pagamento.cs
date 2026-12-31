@@ -27,9 +27,6 @@ public sealed class Pagamento : ValueObject
     /// </summary>
     public bool FoiPagoPorTransacao => IdTransacao is not null;
 
-    /// <summary>A transação que pagou, o <see cref="IdTransacao"/>; vazia no que não está pago e no pago sem transação.</summary>
-    public Maybe<IdTransacao> TransacaoPagamento => IdTransacao is IdTransacao id ? id : Maybe<IdTransacao>.None;
-
     [MemberNotNullWhen(true, nameof(DataEfetiva), nameof(ValorEfetivo))]
     public bool EstaPago => Status == StatusPagamento.Pago;
 
@@ -91,7 +88,7 @@ public sealed class Pagamento : ValueObject
         return PagarCom(idTransacao, dataPagamento, cobranca.Valor);
     }
 
-    /// <summary>O mesmo pagamento, agora estornado. O que estava pago perde os dados efetivos e a transação que o pagou.</summary>
+    /// <summary>O mesmo pagamento, agora estornado. O que estava pago perde os dados efetivos.</summary>
     public Pagamento Estornar() => RemoverDadosEfetivos(StatusPagamento.Estornado);
 
     /// <summary>O mesmo pagamento, agora cancelado, sem dados efetivos.</summary>

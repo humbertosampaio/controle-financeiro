@@ -159,7 +159,7 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
     }
 
     [Theory, TransferenciaAutoData]
-    public void Apontar_Quando_SaidaPagouFaturaSemDespesaPaga_Deve_FicarSemCandidato(
+    public void Apontar_Quando_SaidaJaPagouUmaFatura_Deve_FicarSemCandidato(
         CenarioTransferencia cenario,
         Cartao cartao,
         MesReferencia mesVencimento,

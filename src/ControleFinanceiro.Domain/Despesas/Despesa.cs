@@ -135,7 +135,10 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// <summary>Os pagamentos desta despesa que a transação realizou, vazio quando ela não pagou nenhum.</summary>
     public abstract IReadOnlyList<Pagamento> PagamentosRealizadosPor(IdTransacao idTransacao);
 
-    /// <summary>Verdadeiro quando a transação pagou um pagamento desta despesa ou, sendo compra do cartão, a cobrou.</summary>
+    /// <summary>
+    /// Verdadeiro quando a transação pagou um pagamento desta despesa ou, sendo compra do cartão, a cobrou. A saída que pagou
+    /// a fatura não conta: quem a guarda é o <see cref="PagamentosFatura.PagamentoFatura"/>.
+    /// </summary>
     public bool UsaTransacao(IdTransacao idTransacao) =>
         PagamentosRealizadosPor(idTransacao).Count > 0 || PagamentoCobradoPor(idTransacao).HasValue;
 
@@ -184,7 +187,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
 
     /// <summary>
     /// Verdadeiro quando a despesa usa a transação por outro caminho que não o vínculo do usuário com a despesa prevista:
-    /// o pagamento da fatura, a cobrança de uma parcela, o vínculo da despesa lançada avulsa ou o vínculo automático.
+    /// a cobrança de uma parcela, o vínculo da despesa lançada avulsa ou o vínculo automático.
     /// </summary>
     public bool UsaTransacaoSemVinculoConfirmado(IdTransacao idTransacao) =>
         UsaTransacao(idTransacao) && !VinculoFoiConfirmado(idTransacao);
@@ -267,8 +270,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
         DesfazerVinculoCore(idTransacao).Tap(() => _vinculosDesfeitos.Add((VinculoDesfeito)idTransacao));
 
     /// <summary>
-    /// Desfaz o que a transação fez nesta despesa: a simples perde o pagamento, e a do cartão, a cobrança. A despesa do
-    /// cartão já paga pela fatura falha com <see cref="ErroDespesaJaPaga"/>.
+    /// Desfaz o que a transação fez nesta despesa: a simples perde o pagamento, e a do cartão, a cobrança.
     /// </summary>
     protected abstract UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao);
 
@@ -285,13 +287,6 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
         if (!TemVinculoConfirmado)
             throw new InvalidOperationException("A despesa não tem vínculo confirmado para reabrir.");
 
-        IdTransacao idTransacaoVinculada = TransacaoVinculoConfirmado.Value;
-        return DesfazerPagamentoFaturaCore().Bind(() => DesfazerVinculoCore(idTransacaoVinculada));
+        return DesfazerVinculoCore(TransacaoVinculoConfirmado.Value);
     }
-
-    /// <summary>
-    /// Desfaz o pagamento da fatura, que impede o vínculo de sair. Por padrão, nada: a simples não é paga pela fatura, e a
-    /// parcelada nunca <see cref="TemVinculoConfirmado"/>, então não passa pela reabertura.
-    /// </summary>
-    protected virtual UnitResult<Erro> DesfazerPagamentoFaturaCore() => UnitResult.Success<Erro>();
 }

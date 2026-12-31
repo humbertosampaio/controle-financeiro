@@ -122,12 +122,8 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     /// </summary>
     protected override Maybe<IdTransacao> TransacaoVinculada => Maybe<IdTransacao>.None;
 
-    /// <summary>As parcelas que a transação pagou, em ordem de número; vazio quando ela não pagou nenhuma.</summary>
-    public IReadOnlyList<ParcelaDespesa> ParcelasPagasPor(IdTransacao idTransacao) =>
-        _parcelas.Where(p => p.Pagamento.IdTransacao == idTransacao).Order().ToList();
-
-    public override IReadOnlyList<Pagamento> PagamentosRealizadosPor(IdTransacao idTransacao) =>
-        ParcelasPagasPor(idTransacao).Select(p => p.Pagamento).ToList();
+    /// <summary>Sempre vazio: a saída paga a fatura, e não a parcela.</summary>
+    public override IReadOnlyList<Pagamento> PagamentosRealizadosPor(IdTransacao idTransacao) => [];
 
     /// <param name="numero">Um número até o total de parcelas da compra.</param>
     private ParcelaDespesa ParcelaNumero(int numero) => _parcelas.First(p => p.NumeroParcela == numero);
@@ -175,50 +171,8 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     public bool TemEstornoCom(IdTransacao idTransacao) =>
         _parcelas.Exists(p => p.Cobranca is not null && p.Cobranca.TemEstornoCom(idTransacao));
 
-    public bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida)
-    {
-        return fatura.Contem(IdCartao)
-            && _parcelas.TrueForAll(p => p.Pagamento.IdTransacao != idSaida || p.MesReferencia == fatura.Vencimento.Mes);
-    }
-
-    public bool EstaPagaPelaFatura(FaturaCartao fatura)
-    {
-        return fatura.Contem(IdCartao)
-            && ParcelaDoMes(fatura.Vencimento.Mes).Map(p => p.Pagamento.FoiPagoPorTransacao).GetValueOrDefault(defaultValue: false);
-    }
-
-    public Maybe<IdTransacao> SaidaPagamentoFatura(FaturaCartao fatura)
-    {
-        if (!fatura.Contem(IdCartao))
-            return Maybe<IdTransacao>.None;
-
-        return ParcelaDoMes(fatura.Vencimento.Mes).Bind(p => p.Pagamento.TransacaoPagamento);
-    }
-
     public Maybe<Pagamento> ObterPagamentoPelaFatura(IdTransacao idSaida, DateOnly dataPagamento, MesReferencia mesReferencia) =>
         ParcelaDoMes(mesReferencia).Bind(p => p.ObterPagamentoPelaFatura(idSaida, dataPagamento));
-
-    bool IDespesaDoCartao.PagarFatura(FaturaCartao fatura, IdTransacao idSaida, DateOnly dataPagamento)
-    {
-        if (!fatura.Contem(IdCartao))
-            return false;
-
-        return ParcelaDoMes(fatura.Vencimento.Mes)
-            .Map(p => p.PagarFatura(idSaida, dataPagamento))
-            .GetValueOrDefault(defaultValue: false);
-    }
-
-    UnitResult<Erro> IDespesaDoCartao.DesfazerPagamento(IdTransacao idSaida)
-    {
-        IReadOnlyList<ParcelaDespesa> pagas = ParcelasPagasPor(idSaida);
-        if (pagas.Count == 0)
-            return ErroTransacaoNaoPagouADespesa.Instancia;
-
-        foreach (ParcelaDespesa parcela in pagas)
-            parcela.DesfazerPagamento();
-
-        return UnitResult.Success<Erro>();
-    }
 
     UnitResult<Erro> IDespesaDoCartao.EstornarCobranca(IdTransacao idCompra, IdTransacao idEstorno)
     {
@@ -268,7 +222,7 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     {
         return ParcelaCobradaPor(idTransacao)
             .ToResult<ParcelaDespesa, Erro>(ErroTransacaoNaoCobrouADespesa.Instancia)
-            .Bind(p => p.DesfazerCobranca())
+            .Tap(p => p.DesfazerCobranca())
             .Tap(AtualizarCancelamentos);
     }
 }

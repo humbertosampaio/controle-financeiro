@@ -230,8 +230,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
 
     /// <summary>
     /// Tira a recorrente e registra a ligação como desfeita, para só o usuário a refazer. O resto da despesa fica como
-    /// está, inclusive a categoria que veio da recorrente, também na já paga pela fatura. Falha com
-    /// <see cref="ErroDespesaNaoLigadaRecorrente"/> quando não há ligação vigente.
+    /// está, inclusive a categoria que veio da recorrente. Falha com <see cref="ErroDespesaNaoLigadaRecorrente"/> quando não há
+    /// ligação vigente.
     /// </summary>
     public UnitResult<Erro> DesfazerLigacaoRecorrente()
     {
@@ -266,7 +266,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     /// <summary>
     /// Leva a despesa que nasceu da recorrente ao <paramref name="ciclo"/>, como a projeção do mês a daria com ele: o
     /// pagamento vence no dia do ciclo e a ocorrência vai para a compra que cai nessa fatura, a partir do mesmo mês de
-    /// referência, que não muda. Devolve se mudou: a despesa cobrada, a paga, a de mês com fatura importada e a que já está
+    /// referência, que não muda. Devolve se mudou: a despesa cobrada, a de mês com fatura importada e a que já está
     /// no ciclo ficam como estão.
     /// </summary>
     /// <remarks>
@@ -295,7 +295,7 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         return true;
     }
 
-    /// <summary>O efetivo quando paga, o cobrado quando a fatura a cobrou, senão o projetado.</summary>
+    /// <summary>O cobrado quando a fatura a cobrou, senão o projetado.</summary>
     public override ReaisNaoNegativo ValorVigente => Pagamento.ValorVigenteCom(Cobranca);
 
     /// <summary>
@@ -315,16 +315,12 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
     }
 
     /// <summary>
-    /// Tira a cobrança, e com ela o estorno: a estornada volta a pendente. A despesa já paga pela fatura falha com
-    /// <see cref="ErroDespesaJaPaga"/>.
+    /// Tira a cobrança, e com ela o estorno: a estornada volta a pendente.
     /// </summary>
     protected override UnitResult<Erro> DesfazerVinculoCore(IdTransacao idTransacao)
     {
         if (Cobranca?.IdTransacao != idTransacao)
             return ErroTransacaoNaoCobrouADespesa.Instancia;
-
-        if (Pagamento.FoiPagoPorTransacao)
-            return ErroDespesaJaPaga.Instancia;
 
         if (Pagamento.FoiEstornado)
             Pagamento = Pagamento.Reabrir();
@@ -335,32 +331,8 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
 
     public bool TemEstornoCom(IdTransacao idTransacao) => Cobranca is not null && Cobranca.TemEstornoCom(idTransacao);
 
-    public bool FoiPagaApenasPelaFatura(FaturaCartao fatura, IdTransacao idSaida)
-    {
-        return fatura.Contem(IdCartao) && (Pagamento.IdTransacao != idSaida || MesReferencia == fatura.Vencimento.Mes);
-    }
-
-    public bool EstaPagaPelaFatura(FaturaCartao fatura) => ConstaNaFatura(fatura) && Pagamento.FoiPagoPorTransacao;
-
-    public Maybe<IdTransacao> SaidaPagamentoFatura(FaturaCartao fatura) => ConstaNaFatura(fatura) ? Pagamento.TransacaoPagamento : Maybe<IdTransacao>.None;
-
     public Maybe<Pagamento> ObterPagamentoPelaFatura(IdTransacao idSaida, DateOnly dataPagamento, MesReferencia mesReferencia) =>
         PagamentoDoMes(mesReferencia).Bind(p => p.PagarPelaFatura(Cobranca, idSaida, dataPagamento));
-
-    bool IDespesaDoCartao.PagarFatura(FaturaCartao fatura, IdTransacao idSaida, DateOnly dataPagamento)
-    {
-        if (!ConstaNaFatura(fatura))
-            return false;
-
-        Maybe<Pagamento> pago = ObterPagamentoPelaFatura(idSaida, dataPagamento, MesReferencia);
-        if (pago.HasNoValue)
-            return false;
-
-        Pagamento = pago.Value;
-        return true;
-    }
-
-    UnitResult<Erro> IDespesaDoCartao.DesfazerPagamento(IdTransacao idSaida) => Pagamento.Reabrir(idSaida).Map(p => Pagamento = p);
 
     UnitResult<Erro> IDespesaDoCartao.EstornarCobranca(IdTransacao idCompra, IdTransacao idEstorno)
     {
@@ -370,14 +342,6 @@ public sealed class DespesaAdiada : DespesaInteira, IDespesaDoCartao
         return Cobranca.Estornar(idEstorno)
             .Tap(estornada => Cobranca = estornada)
             .Tap(() => Pagamento = Pagamento.Estornar());
-    }
-
-    /// <summary>A adiada paga pela fatura volta a pendente, para a cobrança poder sair; a que não foi paga fica como está.</summary>
-    protected override UnitResult<Erro> DesfazerPagamentoFaturaCore()
-    {
-        return Pagamento.IdTransacao is IdTransacao saidaFatura
-            ? ((IDespesaDoCartao)this).DesfazerPagamento(saidaFatura)
-            : UnitResult.Success<Erro>();
     }
 
     /// <summary>

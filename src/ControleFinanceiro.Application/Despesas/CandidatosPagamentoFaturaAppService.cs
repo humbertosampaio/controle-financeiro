@@ -84,14 +84,12 @@ public sealed class CandidatosPagamentoFaturaAppService
         List<ImportacaoFatura> importacoes = [];
         List<TransacaoCartao> transacoesFaturas = [];
         List<TransacaoConta> saidasConta = [];
-        List<Despesa> despesasMeses = [];
 
         // As faturas dos meses vizinhos competem pelas mesmas saídas, e o par único confere também a elas.
         foreach (MesReferencia mes in CandidatosPagamentoFaturaService.MesesConferidos(mesesVencimento))
         {
             importacoes.AddRange(await _importacaoFaturaRepository.ListarEmAsync(mes, ct));
             transacoesFaturas.AddRange(await _transacaoCartaoRepository.ListarFaturaEmAsync(mes, ct));
-            despesasMeses.AddRange(await _despesaRepository.ListarGravadasDoMesAsync(mes, ct));
         }
 
         IEnumerable<MesReferencia> mesesSaidas = mesesVencimento
@@ -115,7 +113,6 @@ public sealed class CandidatosPagamentoFaturaAppService
                 importacoes.DistinctBy(i => i.Id).ToList(),
                 transacoesFaturas.DistinctBy(t => t.Id).ToList(),
                 saidasPorId.Values,
-                despesasMeses.DistinctBy(d => d.Id).ToList(),
                 despesasPagasSaidas,
                 pagamentosFaturas,
                 transferenciasProprias,

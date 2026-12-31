@@ -333,7 +333,7 @@ public sealed class VincularTransacaoEndpointTests : IAsyncLifetime
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _api.ObterParceladasAsync())
             .Single()
-            .Parcelas.Should().OnlyContain(p => p.Pagamento.IdTransacao == null);
+            .Parcelas.Should().OnlyContain(p => p.Cobranca == null);
     }
 
     [Theory, ApiAutoData]

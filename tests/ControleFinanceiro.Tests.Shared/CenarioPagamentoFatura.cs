@@ -71,7 +71,7 @@ public sealed class CenarioPagamentoFatura
     public void Incluir(TransacaoConta saida) => _saidasConta.Add(saida);
 
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(CartoesUsuario cartoesUsuario, MesReferencia mesVencimento) =>
-        Apontar(cartoesUsuario, mesVencimento, despesasMeses: [], despesasPagasSaidas: []);
+        Apontar(cartoesUsuario, mesVencimento, despesasPagasSaidas: []);
 
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
         CartoesUsuario cartoesUsuario,
@@ -81,7 +81,6 @@ public sealed class CenarioPagamentoFatura
         return Apontar(
             cartoesUsuario,
             mesVencimento,
-            despesasMeses: [],
             despesasPagasSaidas: [],
             CriarSemPagamentos(),
             transferenciasProprias,
@@ -96,7 +95,6 @@ public sealed class CenarioPagamentoFatura
         return Apontar(
             cartoesUsuario,
             mesVencimento,
-            despesasMeses: [],
             despesasPagasSaidas: [],
             pagamentosFaturas,
             new TransferenciasProprias(_idUsuario, transferencias: []),
@@ -111,7 +109,6 @@ public sealed class CenarioPagamentoFatura
         return Apontar(
             cartoesUsuario,
             mesVencimento,
-            despesasMeses: [],
             despesasPagasSaidas: [],
             CriarSemPagamentos(),
             new TransferenciasProprias(_idUsuario, transferencias: []),
@@ -121,13 +118,11 @@ public sealed class CenarioPagamentoFatura
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
         CartoesUsuario cartoesUsuario,
         MesReferencia mesVencimento,
-        IReadOnlyCollection<Despesa> despesasMeses,
         IReadOnlyCollection<Despesa> despesasPagasSaidas)
     {
         return Apontar(
             cartoesUsuario,
             mesVencimento,
-            despesasMeses,
             despesasPagasSaidas,
             CriarSemPagamentos(),
             new TransferenciasProprias(_idUsuario, transferencias: []),
@@ -137,7 +132,6 @@ public sealed class CenarioPagamentoFatura
     private IReadOnlyList<CandidatoPagamentoFatura> Apontar(
         CartoesUsuario cartoesUsuario,
         MesReferencia mesVencimento,
-        IReadOnlyCollection<Despesa> despesasMeses,
         IReadOnlyCollection<Despesa> despesasPagasSaidas,
         PagamentosFaturas pagamentosFaturas,
         TransferenciasProprias transferenciasProprias,
@@ -150,7 +144,6 @@ public sealed class CenarioPagamentoFatura
             _importacoes,
             _transacoesFaturas,
             _saidasConta,
-            despesasMeses,
             despesasPagasSaidas,
             pagamentosFaturas,
             transferenciasProprias,

@@ -212,8 +212,9 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
         DespesaAdiada criada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         criada.Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
-        criada.Pagamento.Status.Should().Be(StatusPagamento.Estornado);
-        criada.Pagamento.IdTransacao.Should().BeNull();
+        ListarDespesasDoMesResponse.Despesa despesaListada = await ObterDespesaListadaCompraAVistaAsync(idUsuario, fatura);
+        despesaListada.StatusPagamento.Should().Be(StatusPagamento.Estornado);
+        despesaListada.IdTransacao.Should().BeNull();
     }
 
     [Theory, ApiAutoData]
@@ -233,8 +234,9 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         IReadOnlyList<ParcelaDespesa> parcelas = (await _api.ObterParceladasAsync()).Single().Parcelas;
         ParcelaDespesa parcelaEstornada = parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
         parcelaEstornada.Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
-        parcelaEstornada.Pagamento.Status.Should().Be(StatusPagamento.Estornado);
-        parcelaEstornada.Pagamento.IdTransacao.Should().BeNull();
+        ListarDespesasDoMesResponse.Despesa parcelaListada = (await _api.ListarDespesasMesAsync(idUsuario, fatura.MesVencimento)).Single(d => d.Parcela is not null);
+        parcelaListada.StatusPagamento.Should().Be(StatusPagamento.Estornado);
+        parcelaListada.IdTransacao.Should().BeNull();
         parcelas
             .Where(p => p.NumeroParcela > fatura.Parcela.Numero)
             .Should().OnlyContain(p => p.Pagamento.Status == StatusPagamento.Cancelado);

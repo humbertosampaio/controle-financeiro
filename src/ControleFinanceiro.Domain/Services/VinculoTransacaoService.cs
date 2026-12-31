@@ -165,7 +165,7 @@ public static class VinculoTransacaoService
     /// <see cref="Despesa.PagamentosRealizadosPor"/>. A despesa registra o vínculo como desfeito.
     /// </summary>
     /// <remarks>
-    /// Por enquanto, só a simples é paga por uma saída da conta. A compra em fatura paga falha com
+    /// Só a simples é paga por uma saída da conta. A compra em fatura paga falha com
     /// <see cref="ErroDespesaJaPaga"/>, também quando o vínculo veio depois do pagamento: desfaz-se o pagamento antes.
     /// </remarks>
     /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
