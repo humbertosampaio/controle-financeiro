@@ -2,6 +2,7 @@ using ControleFinanceiro.Observabilidade.Options;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Serilog.Core;
 
 namespace ControleFinanceiro.Observabilidade;
 
@@ -10,12 +11,17 @@ public static class LoggingExtensions
     private const string ChaveCaminho = "path";
     private const string PropriedadeIdProcesso = "IdProcesso";
 
+    /// <summary>
+    /// Onde o <see cref="AddLogging(IHostApplicationBuilder, Action{LoggerConfiguration})"/> guarda, no builder, o logger do host.
+    /// </summary>
+    private static readonly object _chaveLogger = new();
+
     extension(IHostApplicationBuilder builder)
     {
         /// <summary>
         /// Registra o Serilog com os sinks e os níveis da seção <c>Serilog</c> da configuração. O logger nasce antes dos
-        /// serviços, para que uma falha na partida também chegue ao arquivo; quem chama encerra com
-        /// <see cref="Log.CloseAndFlushAsync"/>, que esvazia os sinks assíncronos e em lote. Cada evento leva o
+        /// serviços, para que uma falha na partida também chegue ao arquivo; quem chama encerra com o
+        /// <see cref="FecharLogAsync(IHostApplicationBuilder)"/>, que esvazia os sinks assíncronos e em lote. Cada evento leva o
         /// <c>IdProcesso</c>: o servidor MCP pode estar no ar mais de uma vez ao mesmo tempo (Claude Code, Claude Desktop e
         /// o agente).
         /// </summary>
@@ -30,11 +36,26 @@ public static class LoggingExtensions
                 .Enrich.WithProperty(PropriedadeIdProcesso, Environment.ProcessId);
             configurar?.Invoke(configuracao);
 
-            Log.Logger = configuracao.CreateLogger();
-            builder.Services.AddSerilog();
+            Logger logger = configuracao.CreateLogger();
+            builder.Properties[_chaveLogger] = logger;
+            builder.Services.AddSerilog(logger);
 
             return builder;
         }
+
+        /// <summary>
+        /// Registra a exceção que terminou o processo. Sai pelo logger do builder porque o host pode não ter subido ou já ter
+        /// sido descartado.
+        /// </summary>
+        public void RegistrarFalhaFatal(Exception excecao, string mensagem) => builder.ObterLogger().Fatal(excecao, mensagem);
+
+        /// <summary>
+        /// Fecha só o logger deste host. O <see cref="Log"/> global do Serilog não é usado: com mais de um host no processo,
+        /// como as APIs em memória dos testes, ele seria o do último a subir.
+        /// </summary>
+        public ValueTask FecharLogAsync() => builder.ObterLogger().DisposeAsync();
+
+        private Logger ObterLogger() => (Logger)builder.Properties[_chaveLogger];
 
         /// <summary>
         /// A chave de ingestão fica numa chave só, <see cref="SeqOptions.ApiKey"/>, que vale também para os traces e as métricas: o
