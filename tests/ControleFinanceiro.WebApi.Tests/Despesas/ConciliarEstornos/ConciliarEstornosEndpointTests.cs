@@ -2,9 +2,11 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarEstornos;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
@@ -83,13 +85,16 @@ public sealed class ConciliarEstornosEndpointTests : IAsyncLifetime
 
         await _api.ConciliarEstornosComSucessoAsync(idUsuario);
 
-        List<DespesaAdiada> gravadas = await _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>());
-        Pagamento pagamentoEstornado = gravadas.Single(d => d.Id == despesaPaga.Id).Pagamento;
-        pagamentoEstornado.Status.Should().Be(StatusPagamento.Estornado);
-        pagamentoEstornado.IdTransacao.Should().BeNull();
-        gravadas.Where(d => d.Id != despesaPaga.Id)
+        (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).Pagamento.Status.Should().Be(StatusPagamento.Estornado);
+        IReadOnlyList<ListarDespesasDoMesResponse.Despesa> adiadas = (await _api.ListarDespesasMesAsync(idUsuario, despesaPaga.MesReferencia))
+            .Where(d => d.Parcela is null)
+            .ToList();
+        ListarDespesasDoMesResponse.Despesa despesaEstornada = adiadas.Single(d => d.Id == despesaPaga.Id.Value);
+        despesaEstornada.StatusPagamento.Should().Be(StatusPagamento.Estornado);
+        despesaEstornada.IdTransacao.Should().BeNull();
+        adiadas.Where(d => d.Id != despesaPaga.Id.Value)
             .Should().HaveCount(fatura.ComprasAVista.Count - 1)
-            .And.OnlyContain(d => d.Pagamento.IdTransacao == saida.Id);
+            .And.OnlyContain(d => d.StatusPagamento == StatusPagamento.Pago && d.IdTransacao == saida.Id.Value);
     }
 
     [Fact]

@@ -41,7 +41,8 @@ internal static class PagamentoFaturaExtensions
         }
 
         /// <summary>
-        /// Grava o pagamento da fatura do cartão, pelo domínio, porque nenhuma rota o cria. As despesas da fatura não mudam.
+        /// Grava o pagamento da fatura do cartão sem as conferências da saída, como duas requisições ao mesmo tempo fariam: a
+        /// rota recusa a saída que já está numa transferência própria.
         /// </summary>
         public async Task RegistrarPagamentoFaturaAsync(Transacao saida, IdCartao idCartao, MesReferencia mesVencimento)
         {

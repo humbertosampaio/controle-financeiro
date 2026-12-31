@@ -1,7 +1,10 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -13,9 +16,9 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 
 /// <summary>
-/// Paga a fatura do cartão com uma saída da conta: as despesas cobradas e pendentes dos cartões da mesma fatura, no mês
-/// de vencimento, ficam pagas com a data da saída e o valor cobrado. Chamar de novo com a mesma saída e a mesma fatura
-/// paga as cobranças que chegaram depois.
+/// Registra que uma saída da conta pagou a fatura do cartão, que precisa ter sido importada. As despesas não mudam: as
+/// cobradas dos cartões da fatura passam a sair pagas no mês de vencimento, com a data da saída e o valor cobrado, também as
+/// que forem cobradas depois. Chamar de novo com a mesma saída e a mesma fatura inclui os cartões que entraram nela.
 /// </summary>
 public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFaturaResponse>
 {
@@ -24,6 +27,9 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
     private readonly ICartaoRepository _cartaoRepository;
     private readonly ITransferenciaPropriaRepository _transferenciaPropriaRepository;
     private readonly IEmpresaRepository _empresaRepository;
+    private readonly IImportacaoFaturaRepository _importacaoFaturaRepository;
+    private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
+    private readonly DespesasMesAppService _despesasMesAppService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PagarFaturaEndpoint(
@@ -32,6 +38,9 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
         ICartaoRepository cartaoRepository,
         ITransferenciaPropriaRepository transferenciaPropriaRepository,
         IEmpresaRepository empresaRepository,
+        IImportacaoFaturaRepository importacaoFaturaRepository,
+        IPagamentoFaturaRepository pagamentoFaturaRepository,
+        DespesasMesAppService despesasMesAppService,
         IUnitOfWork unitOfWork)
     {
         _despesaRepository = despesaRepository;
@@ -39,6 +48,9 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
         _cartaoRepository = cartaoRepository;
         _transferenciaPropriaRepository = transferenciaPropriaRepository;
         _empresaRepository = empresaRepository;
+        _importacaoFaturaRepository = importacaoFaturaRepository;
+        _pagamentoFaturaRepository = pagamentoFaturaRepository;
+        _despesasMesAppService = despesasMesAppService;
         _unitOfWork = unitOfWork;
     }
 
@@ -50,9 +62,9 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
 
     public override async Task HandleAsync(PagarFaturaRequest req, CancellationToken ct)
     {
-        IdTransacao idTransacao = IdTransacao.From(req.IdTransacao);
-        Maybe<Transacao> saida = await _transacaoRepository.ObterAsync(idTransacao, ct);
-        Maybe<Cartao> cartao = await _cartaoRepository.ObterAsync(IdCartao.From(req.IdCartao), ct);
+        Maybe<Transacao> saida = await _transacaoRepository.ObterAsync(IdTransacao.From(req.IdTransacao), ct);
+        CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
+        Maybe<Cartao> cartao = cartoes.Obter(IdCartao.From(req.IdCartao));
         if (saida.HasNoValue || cartao.HasNoValue)
         {
             await Send.NotFoundAsync(ct);
@@ -60,50 +72,64 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
         }
 
         MesReferencia mesVencimento = (MesReferencia)(req.Mes, req.Ano);
-        CartoesUsuario cartoes = await _cartaoRepository.ListarAsync(ct);
-        IReadOnlyList<Despesa> despesasDoMes = await _despesaRepository.ListarGravadasDoMesAsync(mesVencimento, ct);
-        IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesaRepository.ListarPeloPagamentoAsync(idTransacao, ct);
+        FaturaCartao fatura = FaturaCartao.DoCartao(cartao.Value.Id, cartoes, mesVencimento);
+        IReadOnlyList<ImportacaoFatura> importacoesFaturasMes = await _importacaoFaturaRepository.ListarEmAsync(mesVencimento, ct);
+        Maybe<Despesa> despesaQueUsaATransacao = await _despesaRepository.ObterQueUsaAsync(saida.Value, ct);
+        PagamentosFaturas pagamentosFaturas = await _pagamentoFaturaRepository.ListarAsync(ct);
         TransferenciasProprias transferenciasProprias = await _transferenciaPropriaRepository.ListarAsync(ct);
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 
-        await PagamentoFaturaService
-            .Pagar(saida.Value, cartao.Value, mesVencimento, cartoes, despesasDoMes, despesasPagasPelaSaida, transferenciasProprias, empresasUsuario)
-            .Tap(() => _unitOfWork.CommitAsync(ct))
-            .Match(
-                pagamento => Send.OkAsync(Ler(pagamento, mesVencimento), ct),
-                erro => EnviarErroAsync(erro, ct));
+        Result<PagamentoFatura, Erro> pagamento = PagamentoFaturaService.Pagar(
+            saida.Value,
+            fatura,
+            importacoesFaturasMes,
+            despesaQueUsaATransacao,
+            pagamentosFaturas,
+            transferenciasProprias,
+            empresasUsuario);
+        if (pagamento.IsFailure)
+        {
+            await EnviarErroAsync(pagamento.Error, ct);
+            return;
+        }
+
+        await _pagamentoFaturaRepository.AdicionarAsync(pagamentosFaturas.Criados, ct);
+        await _unitOfWork.CommitAsync(ct);
+
+        DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesVencimento, pagamentosFaturas, ct);
+        await Send.OkAsync(Ler(despesasMes.ListarPagasPor(saida.Value.Id), mesVencimento), ct);
     }
 
-    private static PagarFaturaResponse Ler(DespesasPagasFatura pagamento, MesReferencia mesVencimento)
+    private static PagarFaturaResponse Ler(IReadOnlyList<DespesaMes> despesasPagas, MesReferencia mesVencimento)
     {
-        return new PagarFaturaResponse(pagamento.Pagas.Select(d => Ler(d, mesVencimento)).ToList());
+        return new PagarFaturaResponse(despesasPagas.Select(d => Ler(d, mesVencimento)).ToList());
     }
 
     /// <exception cref="InvalidOperationException">Quando o tipo da despesa não tem resposta mapeada.</exception>
-    private static PagarFaturaResponse.DespesaPaga Ler(Despesa despesa, MesReferencia mesVencimento)
+    private static PagarFaturaResponse.DespesaPaga Ler(DespesaMes despesaMes, MesReferencia mesVencimento)
     {
-        return despesa switch
+        return despesaMes.Despesa switch
         {
-            DespesaAdiada adiada => Ler(adiada.Id, adiada.Pagamento, parcela: null),
-            // O Value é seguro: a saída acabou de pagar a parcela do mês.
-            DespesaParcelada parcelada => Ler(parcelada, parcelada.ParcelaDoMes(mesVencimento).Value),
-            _ => throw new InvalidOperationException($"Despesa sem resposta mapeada: {despesa.GetType().Name}"),
+            DespesaAdiada adiada => Ler(adiada.Id, despesaMes.Pagamento, parcela: null),
+            // O Value é seguro: a despesa é do mês pela parcela dele.
+            DespesaParcelada parcelada => Ler(parcelada, parcelada.ParcelaDoMes(mesVencimento).Value, despesaMes.Pagamento),
+            _ => throw new InvalidOperationException($"Despesa sem resposta mapeada: {despesaMes.Despesa.GetType().Name}"),
         };
     }
 
-    private static PagarFaturaResponse.DespesaPaga Ler(DespesaParcelada parcelada, ParcelaDespesa parcela)
+    private static PagarFaturaResponse.DespesaPaga Ler(DespesaParcelada parcelada, ParcelaDespesa parcela, Pagamento pagamento)
     {
         return Ler(
             parcelada.Id,
-            parcela.Pagamento,
+            pagamento,
             new PagarFaturaResponse.ParcelaPaga(parcela.Id.Value, parcela.NumeroParcela, parcelada.Parcelas.Count));
     }
 
-    /// <exception cref="InvalidOperationException">Quando o pagamento não está pago: é bug do serviço.</exception>
+    /// <exception cref="InvalidOperationException">Quando o pagamento não está pago: é bug da listagem do mês.</exception>
     private static PagarFaturaResponse.DespesaPaga Ler(IdDespesa idDespesa, Pagamento pagamento, PagarFaturaResponse.ParcelaPaga? parcela)
     {
         if (!pagamento.EstaPago)
-            throw new InvalidOperationException("O pagamento da fatura devolveu uma despesa pendente.");
+            throw new InvalidOperationException("A despesa paga pela saída está pendente.");
 
         return new(idDespesa.Value, pagamento.ValorEfetivo, pagamento.DataEfetiva.Value, parcela);
     }
@@ -130,7 +156,7 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
                 await Send.ErrorsAsync(StatusCodes.Status409Conflict, ct);
                 break;
 
-            case ErroFaturaSemCobrancaPendente:
+            case ErroFaturaNaoImportada:
                 AddError(r => r.IdCartao, erro.Descricao);
                 await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
                 break;

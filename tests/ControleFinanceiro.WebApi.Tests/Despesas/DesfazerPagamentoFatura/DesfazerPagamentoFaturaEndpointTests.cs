@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
@@ -32,13 +33,14 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
     public async Task Delete_Quando_FaturaPaga_Deve_ApagarOPagamentoEListarAsDespesasPendentes(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
-        FaturaDeTeste fatura)
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
         DespesaAdiada fisico = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         List<Despesa> despesasAntes = await _api.ObterTodosAsync(db => db.Despesas);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.RegistrarPagamentoFaturaAsync(saida, fisico.IdCartao, fisico.MesReferencia);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.IdCartao, fisico.MesReferencia));
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saida.Id.Value);
 
@@ -55,7 +57,8 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
     public async Task Delete_Quando_ParcelaPaga_Deve_ListarAParcelaPendenteComACobranca(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
-        FaturaDeTeste fatura)
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
@@ -63,7 +66,7 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
         await _api.VincularComSucessoAsync(idUsuario, despesa, compra.Id);
         ParcelaDespesa parcelaFatura = despesa.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.RegistrarPagamentoFaturaAsync(saida, despesa.IdCartao, parcelaFatura.MesReferencia);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, despesa.IdCartao, parcelaFatura.MesReferencia));
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saida.Id.Value);
 
@@ -79,14 +82,15 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
     public async Task Delete_Quando_DespesaPagaFoiEstornada_Deve_ManterOEstorno(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
-        FaturaDeTeste fatura)
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
         await _api.ResolverEImportarFaturaAsync(idUsuario, fatura.ComEstornoIntegral(fatura.CompraAVista));
         DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.RegistrarPagamentoFaturaAsync(saida, despesa.IdCartao, despesa.MesReferencia);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, despesa.IdCartao, despesa.MesReferencia));
         await _api.ConciliarEstornosComSucessoAsync(idUsuario);
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saida.Id.Value);
@@ -130,12 +134,13 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
         CadastrarUsuarioRequest cadastro,
         CadastrarUsuarioRequest outroCadastro,
         ExtratoDeTeste extrato,
-        FaturaDeTeste fatura)
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
     {
         Guid idOutro = await _api.CadastrarEImportarExtratoEFaturaAsync(outroCadastro, extrato, fatura);
         DespesaAdiada fisico = await _api.ObterAdiadaDaCompraAsync(idOutro, fatura.CompraAVista);
         Transacao saidaDoOutro = await _api.ObterTransacaoAsync(idOutro, extrato.Saida);
-        await _api.RegistrarPagamentoFaturaAsync(saidaDoOutro, fisico.IdCartao, fisico.MesReferencia);
+        await _api.PagarFaturaComSucessoAsync(idOutro, requisicao.Pagando(saidaDoOutro, fisico.IdCartao, fisico.MesReferencia));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saidaDoOutro.Id.Value);

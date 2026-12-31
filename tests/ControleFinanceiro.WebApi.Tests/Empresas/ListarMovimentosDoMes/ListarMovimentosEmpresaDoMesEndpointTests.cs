@@ -7,11 +7,13 @@ using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Alterar;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.ListarMovimentosDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -86,6 +88,31 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
         TransacaoConta saida = await ObterTransacaoContaAsync(idUsuario, linha);
         DespesaSimples despesa = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         await _api.VincularComSucessoAsync(idUsuario, despesa, saida.Id);
+        await _api.CadastrarEmpresaAsync(idUsuario, empresa);
+
+        ListarMovimentosEmpresaDoMesResponse corpo = await _api.ListarMovimentosEmpresaComSucessoAsync(idUsuario, saida.Data);
+
+        ListarMovimentosEmpresaDoMesResponse.Movimento movimento = corpo.Movimentos.Should().ContainSingle().Subject;
+        movimento.Transacao.Id.Should().Be(saida.Id.Value);
+        movimento.Tipo.Should().Be(TipoMovimentoEmpresa.EmUso);
+    }
+
+    // A empresa é cadastrada depois do pagamento, que recusaria o aporte.
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_SaidaJaPagouFatura_Deve_TrazerEmUso(
+        CadastrarUsuarioRequest cadastro,
+        CadastrarEmpresaRequest empresa,
+        ExtratoDeTeste extrato,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        LancamentoConta linha = empresa.MontarLinhaComCnpj(extrato.Saida, extrato.Saida.Data);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await SincronizarAsync(idUsuario, extrato.ComSaida(linha));
+        TransacaoConta saida = await ObterTransacaoContaAsync(idUsuario, linha);
+        await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
+        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, despesa.IdCartao, despesa.MesReferencia));
         await _api.CadastrarEmpresaAsync(idUsuario, empresa);
 
         ListarMovimentosEmpresaDoMesResponse corpo = await _api.ListarMovimentosEmpresaComSucessoAsync(idUsuario, saida.Data);

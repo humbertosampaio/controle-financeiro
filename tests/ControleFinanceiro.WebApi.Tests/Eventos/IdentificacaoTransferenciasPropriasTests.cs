@@ -5,8 +5,10 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -108,6 +110,32 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         DespesaSimples despesa = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Transacao transacaoSaida = await _api.ObterTransacaoAsync(idUsuario, saida);
         await _api.VincularComSucessoAsync(idUsuario, despesa, transacaoSaida.Id);
+
+        await _api.ResponderDuasConexoesAsync(extratoOrigem, extratoDestino);
+        await _api.SincronizarEProcessarAsync(idUsuario);
+
+        (await ObterTransacoesContaAsync(saida)).Should().HaveCount(2);
+        (await _api.ObterTransferenciasAsync()).Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_SaidaJaPagouUmaFatura_Deve_NaoGravarTransferencia(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino,
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
+    {
+        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        Extrato extratoOrigem = origem.ComSaida(saida);
+        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderConexaoAsync(extratoOrigem);
+        await _api.SincronizarEProcessarAsync(idUsuario);
+        await _api.ResolverEImportarFaturaAsync(idUsuario, fatura);
+        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        Transacao transacaoSaida = await _api.ObterTransacaoAsync(idUsuario, saida);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(transacaoSaida, despesa.IdCartao, despesa.MesReferencia));
 
         await _api.ResponderDuasConexoesAsync(extratoOrigem, extratoDestino);
         await _api.SincronizarEProcessarAsync(idUsuario);

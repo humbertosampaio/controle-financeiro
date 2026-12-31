@@ -1,6 +1,6 @@
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 
-/// <param name="Pagas">As despesas que a saída pagou nesta chamada, inteiras ou pela parcela do mês.</param>
+/// <param name="Pagas">Todas as despesas que a saída paga no mês, inteiras ou pela parcela dele; vazia quando nenhuma foi cobrada ainda.</param>
 public sealed record class PagarFaturaResponse(IReadOnlyList<PagarFaturaResponse.DespesaPaga> Pagas)
 {
     /// <param name="ValorEfetivo">O valor cobrado na fatura, que passa a ser o pago.</param>

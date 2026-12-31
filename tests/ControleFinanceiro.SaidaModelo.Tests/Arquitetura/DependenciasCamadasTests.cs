@@ -11,7 +11,6 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Mcp;
 using ControleFinanceiro.WebApi;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
@@ -116,7 +115,6 @@ public sealed class DependenciasCamadasTests
     {
         Types().That().AreNot(
             typeof(DespesasMesAppService),
-            typeof(PagarFaturaEndpoint),
             typeof(PagamentoFaturaParaModeloService),
             typeof(RepeticaoPagamentoFaturaAppService),
             typeof(CandidatosPagamentoFaturaAppService),

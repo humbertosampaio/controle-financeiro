@@ -9,6 +9,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
@@ -363,7 +364,8 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
     public async Task Get_Quando_FaturaDaCobradaFoiPaga_Deve_TrazerPagaComASaida(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
-        FaturaDeTeste fatura)
+        FaturaDeTeste fatura,
+        PagarFaturaRequest requisicao)
     {
         Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
         DespesaAdiada adiada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
@@ -372,7 +374,7 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         Transacao compraParcelada = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, parcelada, compraParcelada.Id);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.RegistrarPagamentoFaturaAsync(saida, adiada.IdCartao, adiada.MesReferencia);
+        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, adiada.IdCartao, adiada.MesReferencia));
 
         using HttpResponseMessage resposta = await ListarAsync(idUsuario, adiada.MesReferencia.Mes, adiada.MesReferencia.Ano);
 
