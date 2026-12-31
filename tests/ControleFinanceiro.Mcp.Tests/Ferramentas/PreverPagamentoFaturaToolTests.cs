@@ -133,14 +133,14 @@ public sealed class PreverPagamentoFaturaToolTests : IAsyncLifetime
 
     // A saída que pagou a fatura de um mês não paga a do mês seguinte.
     [Theory, DomainAutoData]
-    public async Task Prever_Quando_SaidaPagouOutraFatura_Deve_DevolverTransacaoPagaOutraFatura(Fixture fixture)
+    public async Task Prever_Quando_SaidaPagouOutraFatura_Deve_DevolverTransacaoPagouOutraFatura(Fixture fixture)
     {
         (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);
         await _fatura.PagarAsync(saida, cartao, adiada.MesReferencia);
 
         CallToolResult resultado = await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia.Posterior());
 
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura.Mensagem);
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.TransacaoPagouOutraFatura.Mensagem);
     }
 
     [Theory, DomainAutoData]

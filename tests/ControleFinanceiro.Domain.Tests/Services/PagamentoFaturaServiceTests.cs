@@ -211,7 +211,7 @@ public sealed class PagamentoFaturaServiceTests
 
     // O fato já gravado vale antes do aporte.
     [Theory, TransferenciaAutoData]
-    public void Pagar_Quando_AporteJaPagouAFaturaDeOutroMes_Deve_RetornarPagaOutraFatura(
+    public void Pagar_Quando_AporteJaPagouAFaturaDeOutroMes_Deve_RetornarPagouOutraFatura(
         [Frozen] Cartao cartao,
         ImportacaoFatura importacao,
         Empresa empresa,
@@ -230,7 +230,7 @@ public sealed class PagamentoFaturaServiceTests
             new TransferenciasProprias(cartao.IdUsuario, transferencias: []),
             empresa.MontarEmpresasUsuario());
 
-        result.Should().Fail().Which.Should().Be(ErroTransacaoPagaOutraFatura.Instancia);
+        result.Should().Fail().Which.Should().Be(ErroTransacaoPagouOutraFatura.Instancia);
     }
 
     // A empresa cadastrada depois do pagamento faz da saída um aporte: repetir é recusado, e o final novo não entra.

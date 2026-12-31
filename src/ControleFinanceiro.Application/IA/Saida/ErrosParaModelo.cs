@@ -75,7 +75,7 @@ public static class ErrosParaModelo
     /// <summary>O pagamento da fatura do cartão por uma saída da conta.</summary>
     public static class PagamentoFatura
     {
-        public static readonly ErroParaModelo TransacaoPagaOutraFatura = Fixo("A saída já pagou a fatura de outro cartão ou de outro mês de vencimento, e cada saída paga uma fatura só.");
+        public static readonly ErroParaModelo TransacaoPagouOutraFatura = Fixo("A saída já pagou a fatura de outro cartão ou de outro mês de vencimento, e cada saída paga uma fatura só.");
 
         public static readonly ErroParaModelo FaturaPagaPorOutraSaida = Fixo("A fatura já foi paga por outra saída, e cada fatura é paga por uma saída só: desfaça esse pagamento antes de trocar a saída.");
 
@@ -127,7 +127,7 @@ public static class ErrosParaModelo
             ErroBeneficiarioNaoIdentificado => Vinculo.BeneficiarioNaoIdentificado,
             ErroDespesaNaoAguardaVinculo => Vinculo.DespesaNaoAguardaVinculo,
             ErroVinculoAmbiguo => Vinculo.VinculoAmbiguo,
-            ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
+            ErroTransacaoPagouOutraFatura => PagamentoFatura.TransacaoPagouOutraFatura,
             ErroFaturaPagaPorOutraSaida => PagamentoFatura.FaturaPagaPorOutraSaida,
             ErroFaturaNaoImportada => PagamentoFatura.FaturaNaoImportada,
             ErroPeriodoFuturo => Sincronizacao.PeriodoFuturo,

@@ -1,5 +1,4 @@
 using ControleFinanceiro.Domain.Cartoes;
-using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -162,7 +161,7 @@ public sealed class PagamentosFaturasTests
         Result<PagamentoFatura, Erro> result = sut.Registrar(saida.Id, saida.Data, faturaMesSeguinte);
 
         result.Should().Fail();
-        result.Error.Should().BeOfType<ErroTransacaoPagaOutraFatura>();
+        result.Error.Should().BeOfType<ErroTransacaoPagouOutraFatura>();
         sut.FaturaEstaPaga(faturaMesSeguinte).Should().BeFalse();
     }
 
@@ -175,7 +174,7 @@ public sealed class PagamentosFaturasTests
         Result<PagamentoFatura, Erro> result = sut.Registrar(saida.Id, saida.Data, faturaOutroBanco);
 
         result.Should().Fail();
-        result.Error.Should().BeOfType<ErroTransacaoPagaOutraFatura>();
+        result.Error.Should().BeOfType<ErroTransacaoPagouOutraFatura>();
         sut.FaturaEstaPaga(faturaOutroBanco).Should().BeFalse();
     }
 
@@ -194,7 +193,7 @@ public sealed class PagamentosFaturasTests
         Result<PagamentoFatura, Erro> result = sut.Registrar(saida.Id, saida.Data, ObterFatura(cartaoOutroBanco, mesVencimento));
 
         result.Should().Fail();
-        result.Error.Should().BeOfType<ErroTransacaoPagaOutraFatura>();
+        result.Error.Should().BeOfType<ErroTransacaoPagouOutraFatura>();
     }
 
     [Theory, DomainAutoData]

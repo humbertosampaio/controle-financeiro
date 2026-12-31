@@ -139,7 +139,7 @@ public sealed class PagarFaturaEndpoint : Endpoint<PagarFaturaRequest, PagarFatu
         switch (erro)
         {
             case ErroTransacaoJaVinculada
-                or ErroTransacaoPagaOutraFatura
+                or ErroTransacaoPagouOutraFatura
                 or ErroTransacaoEmTransferenciaPropria
                 or ErroTransacaoEhAporte:
                 AddError(r => r.IdTransacao, erro.Descricao);
