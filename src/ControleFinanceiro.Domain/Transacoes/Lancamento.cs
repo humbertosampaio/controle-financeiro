@@ -31,8 +31,11 @@ public abstract class Lancamento : ValueObject
 
     public TextoObrigatorio Descricao { get; }
 
-    /// <summary>Aparada; nula quando a fonte não traz ou traz em branco.</summary>
-    public string? Contraparte { get; }
+    /// <summary>
+    /// Quem está do outro lado. Não entra na <see cref="Identidade"/>: a fonte pode passar a informar mais sobre ela numa
+    /// releitura.
+    /// </summary>
+    public Contraparte Contraparte { get; }
 
     /// <summary>
     /// A categoria que o banco deu à compra, aparada; nula quando a fonte não traz ou traz em branco. Não entra
@@ -48,7 +51,7 @@ public abstract class Lancamento : ValueObject
         TimeOnly? hora,
         Reais valor,
         TextoObrigatorio descricao,
-        string? contraparte,
+        Contraparte contraparte,
         string? categoriaBanco,
         IdentidadeLancamento identidade)
     {
@@ -56,7 +59,7 @@ public abstract class Lancamento : ValueObject
         Hora = hora;
         Valor = valor;
         Descricao = descricao;
-        Contraparte = Aparar(contraparte);
+        Contraparte = contraparte;
         CategoriaBanco = Aparar(categoriaBanco);
         Identidade = identidade;
     }

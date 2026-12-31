@@ -243,7 +243,7 @@ internal sealed class PagamentoFaturaDeTeste
             hora: null,
             compra.Valor,
             compra.Descricao,
-            contraparte: null,
+            textoContraparte: null,
             (Parcela)(1, 3),
             categoriaBanco: null,
             compra.Identidade);

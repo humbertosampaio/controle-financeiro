@@ -144,7 +144,7 @@ internal sealed class VinculoDeTeste
         Empresa empresa = fixture.Create<Empresa>();
         LancamentoConta saida = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();
 
-        return (empresa, saida.ComTextos((TextoObrigatorio)$"PIX {empresa.Cnpj}", saida.Contraparte));
+        return (empresa, saida.ComTextos((TextoObrigatorio)$"PIX {empresa.Cnpj}", saida.Contraparte.Texto));
     }
 
     public async Task GravarEmpresaAsync(Empresa empresa)

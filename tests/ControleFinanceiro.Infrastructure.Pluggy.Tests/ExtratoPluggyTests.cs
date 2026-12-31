@@ -32,7 +32,7 @@ public sealed class ExtratoPluggyTests
 
         lancamento.Valor.Should().Be((Reais)(-123.45m));
         lancamento.Descricao.Should().Be((TextoObrigatorio)descricao);
-        lancamento.Contraparte.Should().Be(descricao);
+        lancamento.Contraparte.Should().Be(Contraparte.DoTexto((TextoObrigatorio)descricao));
         lancamento.Hora.Should().BeNull();
         lancamento.CategoriaBanco.Should().BeNull();
     }

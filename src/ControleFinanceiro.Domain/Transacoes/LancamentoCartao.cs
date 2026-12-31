@@ -26,26 +26,27 @@ public sealed class LancamentoCartao : Lancamento, ICompraCartao
         TimeOnly? hora,
         Reais valor,
         TextoObrigatorio descricao,
-        string? contraparte,
+        TextoObrigatorio? textoContraparte,
         Parcela? parcela,
         string? categoriaBanco,
         IdentidadeLancamento identidade)
-            : base(data, hora, valor, descricao, contraparte, categoriaBanco, identidade)
+            : base(data, hora, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco, identidade)
     {
         Parcela = parcela;
     }
 
+    /// <param name="textoContraparte">Só o texto: a fatura não informa a titularidade.</param>
     public static LancamentoCartao Criar(
         DateOnly data,
         TimeOnly? hora,
         Reais valor,
         TextoObrigatorio descricao,
-        string? contraparte,
+        TextoObrigatorio? textoContraparte,
         Parcela? parcela,
         string? categoriaBanco,
         IdentidadeLancamento identidade)
     {
-        return new LancamentoCartao(data, hora, valor, descricao, contraparte, parcela, categoriaBanco, identidade);
+        return new LancamentoCartao(data, hora, valor, descricao, textoContraparte, parcela, categoriaBanco, identidade);
     }
 
     /// <summary>

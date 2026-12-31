@@ -95,7 +95,7 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
             transacao.Data,
             transacao.ValorAbsoluto,
             (DocumentoMascarado)transacao.Descricao,
-            (DocumentoMascarado)transacao.Contraparte,
+            (DocumentoMascarado)transacao.Contraparte.Texto,
             (DocumentoMascarado)despesa.Descricao,
             pagamento.MesReferencia,
             sujeito,

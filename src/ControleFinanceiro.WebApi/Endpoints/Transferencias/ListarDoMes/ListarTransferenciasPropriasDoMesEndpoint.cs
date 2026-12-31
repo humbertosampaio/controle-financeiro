@@ -88,5 +88,5 @@ public sealed class ListarTransferenciasPropriasDoMesEndpoint
     }
 
     private static ListarTransferenciasPropriasDoMesResponse.Transacao Ler(TransacaoConta transacao) =>
-        new(transacao.Id, transacao.IdConta, transacao.Data, transacao.Descricao, transacao.Contraparte);
+        new(transacao.Id, transacao.IdConta, transacao.Data, transacao.Descricao, transacao.Contraparte.Texto);
 }

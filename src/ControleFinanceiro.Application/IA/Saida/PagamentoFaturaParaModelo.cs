@@ -91,7 +91,7 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
             saida.Data,
             saida.ValorAbsoluto,
             (DocumentoMascarado)saida.Descricao,
-            (DocumentoMascarado)saida.Contraparte,
+            (DocumentoMascarado)saida.Contraparte.Texto,
             cartao.Banco,
             cartao.Sufixo,
             despesasMes.Mes,

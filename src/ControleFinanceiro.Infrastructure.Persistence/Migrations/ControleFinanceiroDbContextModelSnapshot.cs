@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231035930_PagamentoForaDasDespesasCartao";
+    public override string LastMigrationId => "20261231182959_TitularidadeContraparte";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -585,10 +585,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("chave_deduplicacao")
                     .IsFixedLength();
 
-                b.Property<string>("Contraparte")
-                    .HasColumnType("text")
-                    .HasColumnName("contraparte");
-
                 b.Property<DateOnly>("Data")
                     .HasColumnType("date")
                     .HasColumnName("data");
@@ -620,6 +616,25 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(13)
                     .HasColumnType("character varying(13)");
 
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Contraparte", "ControleFinanceiro.Domain.Transacoes.Transacao.Contraparte#Contraparte", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ispb")
+                            .HasMaxLength(8)
+                            .HasColumnType("character(8)")
+                            .HasColumnName("contraparte_ispb")
+                            .IsFixedLength();
+
+                        b1.Property<string>("Texto")
+                            .HasColumnType("text")
+                            .HasColumnName("contraparte");
+
+                        b1.Property<int>("Titularidade")
+                            .HasColumnType("integer")
+                            .HasColumnName("contraparte_titularidade");
+                    });
+
                 b.HasKey("Id");
 
                 b.HasIndex("Chave")
@@ -636,6 +651,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_transacoes_alias_texto_beneficiario_saida", "(valor < 0 OR alias_texto_beneficiario IS NULL) AND (valor >= 0 OR alias_texto_beneficiario IS NOT NULL OR coalesce(CASE tipo WHEN 'conta' THEN contraparte ELSE descricao END, '') !~ '[[:alnum:]]')");
 
                         t.HasCheckConstraint("CK_transacoes_chave_deduplicacao", "chave_deduplicacao ~ '^[0-9a-f]{64}$'");
+
+                        t.HasCheckConstraint("CK_transacoes_contraparte_ispb", "contraparte_ispb IS NULL OR (contraparte_titularidade = 1 AND contraparte_ispb ~ '^[0-9]{8}$')");
+
+                        t.HasCheckConstraint("CK_transacoes_contraparte_titularidade", "tipo = 'conta' OR contraparte_titularidade = 0");
 
                         t.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", "(tipo = 'cartao') = (mes_vencimento_fatura IS NOT NULL)");
 
@@ -1017,6 +1036,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_transacoes_chave_deduplicacao", "chave_deduplicacao ~ '^[0-9a-f]{64}$'");
 
+                        t.HasCheckConstraint("CK_transacoes_contraparte_ispb", "contraparte_ispb IS NULL OR (contraparte_titularidade = 1 AND contraparte_ispb ~ '^[0-9]{8}$')");
+
+                        t.HasCheckConstraint("CK_transacoes_contraparte_titularidade", "tipo = 'conta' OR contraparte_titularidade = 0");
+
                         t.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", "(tipo = 'cartao') = (mes_vencimento_fatura IS NOT NULL)");
 
                         t.HasCheckConstraint("CK_transacoes_origem", "(tipo = 'conta' AND id_conta IS NOT NULL AND id_cartao IS NULL) OR (tipo = 'cartao' AND id_cartao IS NOT NULL AND id_conta IS NULL)");
@@ -1044,6 +1067,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_transacoes_alias_texto_beneficiario_saida", "(valor < 0 OR alias_texto_beneficiario IS NULL) AND (valor >= 0 OR alias_texto_beneficiario IS NOT NULL OR coalesce(CASE tipo WHEN 'conta' THEN contraparte ELSE descricao END, '') !~ '[[:alnum:]]')");
 
                         t.HasCheckConstraint("CK_transacoes_chave_deduplicacao", "chave_deduplicacao ~ '^[0-9a-f]{64}$'");
+
+                        t.HasCheckConstraint("CK_transacoes_contraparte_ispb", "contraparte_ispb IS NULL OR (contraparte_titularidade = 1 AND contraparte_ispb ~ '^[0-9]{8}$')");
+
+                        t.HasCheckConstraint("CK_transacoes_contraparte_titularidade", "tipo = 'conta' OR contraparte_titularidade = 0");
 
                         t.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", "(tipo = 'cartao') = (mes_vencimento_fatura IS NOT NULL)");
 

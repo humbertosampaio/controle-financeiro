@@ -107,7 +107,7 @@ public sealed class ExtratoDeTeste
             .ComHora(lancamento.Hora)
             .ComValor(lancamento.Valor)
             .ComTexto(lancamento.Descricao)
-            .ComTexto(lancamento.Contraparte);
+            .ComTexto(lancamento.Contraparte.Texto);
 
         return LancamentoConta.Criar(
             data,

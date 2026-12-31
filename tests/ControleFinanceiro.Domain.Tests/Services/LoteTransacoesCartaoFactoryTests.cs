@@ -68,7 +68,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         TextoObrigatorio descricao)
     {
         IdentidadeLancamento identidade = IdentidadeLancamento.Composta(identificador).Value.ComValor(valor);
-        LancamentoCartao lancamento = LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela: null, categoriaBanco: null, identidade);
+        LancamentoCartao lancamento = LancamentoCartao.Criar(data, hora: null, valor, descricao, textoContraparte: null, parcela: null, categoriaBanco: null, identidade);
         Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [lancamento, lancamento]);
 
         result.Should().Succeed().Which.Select(t => t.Chave).Should().Equal(
@@ -144,7 +144,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ReaisNaoNegativo valor,
         TextoObrigatorio estabelecimento)
     {
-        LancamentoCartao compra = LancamentoCartao.Criar(data, hora: null, -valor, estabelecimento, contraparte: null, parcela: null, categoriaBanco: null, identidade);
+        LancamentoCartao compra = LancamentoCartao.Criar(data, hora: null, -valor, estabelecimento, textoContraparte: null, parcela: null, categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [compra]);
 
@@ -164,7 +164,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ReaisNaoNegativo valor,
         TextoObrigatorio descricao)
     {
-        LancamentoCartao entrada = LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela: null, categoriaBanco: null, identidade);
+        LancamentoCartao entrada = LancamentoCartao.Criar(data, hora: null, valor, descricao, textoContraparte: null, parcela: null, categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoCartao>, Erro> result = CriarComCategoriasResolvidas(idUsuario, cartao, importacao, [entrada]);
 
@@ -183,7 +183,7 @@ public sealed class LoteTransacoesCartaoFactoryTests
         ReaisNaoNegativo valor,
         TextoObrigatorio estabelecimento)
     {
-        LancamentoCartao compra = LancamentoCartao.Criar(data, hora: null, -valor, estabelecimento, contraparte: null, parcela: null, categoriaBanco: null, identidade);
+        LancamentoCartao compra = LancamentoCartao.Criar(data, hora: null, -valor, estabelecimento, textoContraparte: null, parcela: null, categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoCartao>, Erro> result = LoteTransacoesCartaoFactory.Criar(
             idUsuario,

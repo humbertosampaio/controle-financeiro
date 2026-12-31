@@ -29,7 +29,7 @@ public sealed class DespesaParceladaGenerator : ISpecimenBuilder
             hora: null,
             valor: (Math.Abs(context.Create<int>()) + 1m) * -1,
             descricao,
-            contraparte: null,
+            textoContraparte: null,
             context.Create<Parcela>(),
             categoriaBanco: null,
             context.Create<IdentidadeLancamento>());

@@ -1706,7 +1706,7 @@ public sealed class VinculoTransacaoServiceTests
         public LancamentoCartao DaCompra(DateOnly data, TextoObrigatorio descricao, Parcela parcela) => Criar(data, _valor, descricao, parcela);
 
         private LancamentoCartao Criar(DateOnly data, decimal valor, TextoObrigatorio descricao, Parcela? parcela) =>
-            LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela, categoriaBanco: null, _identidade);
+            LancamentoCartao.Criar(data, hora: null, valor, descricao, textoContraparte: null, parcela, categoriaBanco: null, _identidade);
     }
 
     /// <summary>

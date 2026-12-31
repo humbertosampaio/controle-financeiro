@@ -380,7 +380,7 @@ public sealed class DespesaParceladaTests
             hora: null,
             valor: -99.90m,
             (TextoObrigatorio)"LOJA DE EXEMPLO",
-            contraparte: null,
+            textoContraparte: null,
             (Parcela)(numero, total),
             categoriaBanco: null,
             IdentidadeLancamento.Composta(_dataOcorrencia));

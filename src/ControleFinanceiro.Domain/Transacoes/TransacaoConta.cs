@@ -17,7 +17,7 @@ public sealed class TransacaoConta : Transacao
     /// <summary>O mês da data: a saída da conta paga a despesa na hora.</summary>
     public override MesReferencia MesDespesa => Data;
 
-    /// <summary>A contraparte na saída, pela regra do <see cref="LancamentoConta.TextoBeneficiario"/>.</summary>
+    /// <summary>O texto da contraparte na saída, pela regra do <see cref="LancamentoConta.TextoBeneficiario"/>.</summary>
     public override string? TextoBeneficiario => LancamentoConta.TextoBeneficiarioDe(EhSaida, Contraparte);
 
     private TransacaoConta()

@@ -126,7 +126,10 @@ public sealed class PagamentoFaturaParaModeloTests
 
         string? resumo = fixture.Create<FaturaPagaDeTeste>().ParaModelo().Resumo;
 
-        resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"PIX {documentos.Mascarado(forma)}");
+        resumo.Should()
+            .NotContain(documentos.Em(forma))
+            .And.Contain($"PIX {documentos.Mascarado(forma)}")
+            .And.Contain($"(FULANO {documentos.Mascarado(forma)})");
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -201,7 +204,7 @@ public sealed class PagamentoFaturaParaModeloTests
                 hora: null,
                 (decimal.Abs(lancamento.Valor) + 1m) * -1,
                 despesa.Descricao,
-                contraparte: null,
+                textoContraparte: null,
                 parcela: null,
                 categoriaBanco: null,
                 lancamento.Identidade);

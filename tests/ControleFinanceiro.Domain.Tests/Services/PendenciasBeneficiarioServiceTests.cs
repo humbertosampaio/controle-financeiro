@@ -98,7 +98,7 @@ public sealed class PendenciasBeneficiarioServiceTests
         LancamentoConta outraLinha)
     {
         TransacaoConta saidaTransferencia = cenario.ObterTransacao(cenario.Transferir(linha).IdSaida);
-        TransacaoConta outraSaida = transacoes.SaidaDaConta(outraLinha, outraLinha.Descricao, linha.Contraparte);
+        TransacaoConta outraSaida = transacoes.SaidaDaConta(outraLinha, outraLinha.Descricao, linha.Contraparte.Texto);
 
         IReadOnlyList<PendenciaBeneficiario> result = PendenciasBeneficiarioService.Listar(
             idUsuario,

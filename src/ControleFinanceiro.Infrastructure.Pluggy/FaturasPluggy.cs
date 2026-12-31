@@ -161,7 +161,7 @@ public static class FaturasPluggy
             .ComTexto(transacao.DescriptionRaw)
             .ComParcela(parcela);
 
-        return LancamentoCartao.Criar(data, hora: null, valor, descricao, contraparte: null, parcela, categoriaBanco: null, identidade);
+        return LancamentoCartao.Criar(data, hora: null, valor, descricao, textoContraparte: null, parcela, categoriaBanco: null, identidade);
     }
 
     private static Result<Parcela?, FalhaOpenFinance> ObterParcela(Transaction transacao)

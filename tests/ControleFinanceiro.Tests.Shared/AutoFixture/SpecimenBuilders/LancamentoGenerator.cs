@@ -21,18 +21,18 @@ public sealed class LancamentoGenerator : ISpecimenBuilder
         TimeOnly hora = context.Create<TimeOnly>();
         Reais valor = context.Create<Reais>();
         TextoObrigatorio descricao = context.Create<TextoObrigatorio>();
-        string contraparte = context.Create<string>();
+        TextoObrigatorio textoContraparte = context.Create<TextoObrigatorio>();
         string categoriaBanco = context.Create<string>();
         IdentidadeLancamento identidade = IdentidadeLancamento.Composta(data)
             .ComHora(hora)
             .ComValor(valor)
             .ComTexto(descricao)
-            .ComTexto(contraparte);
+            .ComTexto(textoContraparte);
 
         if (t == typeof(LancamentoConta))
-            return LancamentoConta.Criar(data, hora, valor, descricao, contraparte, categoriaBanco, identidade);
+            return LancamentoConta.Criar(data, hora, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco, identidade);
 
         Parcela parcela = context.Create<Parcela>();
-        return LancamentoCartao.Criar(data, hora, valor, descricao, contraparte, parcela, categoriaBanco, identidade.ComParcela(parcela));
+        return LancamentoCartao.Criar(data, hora, valor, descricao, textoContraparte, parcela, categoriaBanco, identidade.ComParcela(parcela));
     }
 }

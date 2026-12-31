@@ -56,7 +56,9 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
     public bool MovimentaDinheiro => EhSaida || EhEntrada;
 
     public TextoObrigatorio Descricao { get; private set; } = null!;
-    public string? Contraparte { get; private set; }
+
+    /// <summary>Quem está do outro lado, pelo que a fonte informou no <see cref="Lancamento.Contraparte"/>.</summary>
+    public Contraparte Contraparte { get; private set; } = null!;
 
     /// <summary>Se a descrição ou a contraparte traz um CPF ou CNPJ, que a máscara deixa reconhecível.</summary>
     public bool TemDocumento => DescricaoMascarada.TemDocumento || ContraparteMascarada.TemDocumento;
@@ -67,7 +69,7 @@ public abstract class Transacao : AggregateRoot<IdTransacao>, IPertenceAoUsuario
 
     private DocumentoMascarado DescricaoMascarada => (DocumentoMascarado)Descricao;
 
-    private DocumentoMascarado ContraparteMascarada => (DocumentoMascarado)Contraparte;
+    private DocumentoMascarado ContraparteMascarada => (DocumentoMascarado)Contraparte.Texto;
 
     /// <summary>O <see cref="Valor"/> sem o sinal.</summary>
     public ReaisNaoNegativo ValorAbsoluto => Valor.Absoluto;

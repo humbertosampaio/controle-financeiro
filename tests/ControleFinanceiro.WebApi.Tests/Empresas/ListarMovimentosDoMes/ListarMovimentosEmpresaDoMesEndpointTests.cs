@@ -218,7 +218,7 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
     }
 
     private static ListarMovimentosEmpresaDoMesResponse.Transacao MontarEsperada(TransacaoConta transacao) =>
-        new(transacao.Id.Value, transacao.IdConta.Value, transacao.Data, transacao.Valor, transacao.Descricao, transacao.Contraparte);
+        new(transacao.Id.Value, transacao.IdConta.Value, transacao.Data, transacao.Valor, transacao.Descricao, transacao.Contraparte.Texto);
 
     private async Task SincronizarAsync(Guid idUsuario, Extrato extrato)
     {

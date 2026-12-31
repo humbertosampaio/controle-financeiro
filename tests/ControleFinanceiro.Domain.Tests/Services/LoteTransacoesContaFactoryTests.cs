@@ -51,6 +51,40 @@ public sealed class LoteTransacoesContaFactoryTests
     }
 
     [Theory, DomainAutoData]
+    public void Criar_Quando_TitularidadeInformada_Deve_CopiarAContraparteParaATransacao(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] ContaBancaria conta,
+        ImportacaoExtrato importacao,
+        LancamentoConta lancamento,
+        Contraparte contraparte)
+    {
+        LancamentoConta lancamentoComTitularidade = lancamento.ComContraparte(contraparte);
+
+        Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [lancamentoComTitularidade]);
+
+        result.Should().Succeed()
+            .Which.Should().ContainSingle()
+            .Which.Contraparte.Should().Be(contraparte);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_TitularidadeInformada_Deve_ManterAChave(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] ContaBancaria conta,
+        ImportacaoExtrato importacao,
+        LancamentoConta lancamentoSemTitularidade,
+        Contraparte contraparte)
+    {
+        LancamentoConta lancamentoComTitularidade = lancamentoSemTitularidade.ComContraparte(contraparte);
+
+        Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [lancamentoComTitularidade]);
+
+        result.Should().Succeed()
+            .Which.Should().ContainSingle()
+            .Which.Chave.Should().Be(ChaveDeduplicacao.Calcular(conta.Banco, conta.Id, lancamentoSemTitularidade.Identidade, ordinal: 1));
+    }
+
+    [Theory, DomainAutoData]
     public void Criar_Deve_LigarCadaTransacaoAoUsuarioEAImportacao(
         [Frozen] IdUsuario idUsuario,
         [Frozen] ContaBancaria conta,
@@ -127,15 +161,15 @@ public sealed class LoteTransacoesContaFactoryTests
         DateOnly data,
         ReaisNaoNegativo valor,
         TextoObrigatorio descricao,
-        string contraparte)
+        TextoObrigatorio textoContraparte)
     {
-        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, contraparte, categoriaBanco: null, identidade);
+        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [saida]);
 
         result.Should().Succeed()
             .Which.Should().ContainSingle()
-            .Which.TextoBeneficiario.Should().Be(contraparte);
+            .Which.TextoBeneficiario.Should().Be(textoContraparte);
     }
 
     [Theory, DomainAutoData]
@@ -148,7 +182,7 @@ public sealed class LoteTransacoesContaFactoryTests
         ReaisNaoNegativo valor,
         TextoObrigatorio descricao)
     {
-        LancamentoConta boleto = LancamentoConta.Criar(data, hora: null, -valor, descricao, contraparte: null, categoriaBanco: null, identidade);
+        LancamentoConta boleto = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [boleto]);
 
@@ -166,9 +200,9 @@ public sealed class LoteTransacoesContaFactoryTests
         DateOnly data,
         ReaisNaoNegativo valor,
         TextoObrigatorio descricao,
-        string contraparte)
+        TextoObrigatorio textoContraparte)
     {
-        LancamentoConta entrada = LancamentoConta.Criar(data, hora: null, valor, descricao, contraparte, categoriaBanco: null, identidade);
+        LancamentoConta entrada = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [entrada]);
 
@@ -191,7 +225,7 @@ public sealed class LoteTransacoesContaFactoryTests
         DateOnly data,
         TextoObrigatorio descricao)
     {
-        LancamentoConta lancamento = LancamentoConta.Criar(data, hora: null, valor, descricao, contraparte: null, categoriaBanco: null, identidade);
+        LancamentoConta lancamento = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [lancamento]);
 
@@ -214,7 +248,7 @@ public sealed class LoteTransacoesContaFactoryTests
         DateOnly data,
         TextoObrigatorio descricao)
     {
-        LancamentoConta lancamento = LancamentoConta.Criar(data, hora: null, valor, descricao, contraparte: null, categoriaBanco: null, identidade);
+        LancamentoConta lancamento = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [lancamento]);
 
@@ -231,9 +265,9 @@ public sealed class LoteTransacoesContaFactoryTests
         IdentidadeLancamento identidade,
         DateOnly data,
         TextoObrigatorio descricao,
-        string contraparte)
+        TextoObrigatorio textoContraparte)
     {
-        LancamentoConta ajuste = LancamentoConta.Criar(data, hora: null, valor: 0m, descricao, contraparte, categoriaBanco: null, identidade);
+        LancamentoConta ajuste = LancamentoConta.Criar(data, hora: null, valor: 0m, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [ajuste]);
 
@@ -251,9 +285,9 @@ public sealed class LoteTransacoesContaFactoryTests
         DateOnly data,
         ReaisNaoNegativo valor,
         TextoObrigatorio descricao,
-        string semAlias)
+        TextoObrigatorio semAlias)
     {
-        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, semAlias, categoriaBanco: null, identidade);
+        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(semAlias), categoriaBanco: null, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = LoteTransacoesContaFactory.Criar(
             idUsuario,
@@ -262,7 +296,7 @@ public sealed class LoteTransacoesContaFactoryTests
             importacao,
             [saida]);
 
-        result.Should().Succeed().Which.Should().ContainSingle().Which.AliasTextoBeneficiario.Should().Be((Alias)semAlias);
+        result.Should().Succeed().Which.Should().ContainSingle().Which.AliasTextoBeneficiario.Should().Be((Alias)semAlias.Value);
     }
 
     [Theory, DomainAutoData]
@@ -291,10 +325,10 @@ public sealed class LoteTransacoesContaFactoryTests
         DateOnly data,
         ReaisNaoNegativo valor,
         TextoObrigatorio descricao,
-        string semAlias,
+        TextoObrigatorio semAlias,
         string categoriaBanco)
     {
-        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, semAlias, categoriaBanco, identidade);
+        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(semAlias), categoriaBanco, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = LoteTransacoesContaFactory.Criar(
             idUsuario,

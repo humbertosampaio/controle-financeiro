@@ -54,7 +54,7 @@ public sealed class TransacaoParaModeloTests
     {
         TextoObrigatorio descricao = (TextoObrigatorio)$"LOJA {documentos.Em(forma)}";
 
-        Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComTextos(descricao, lancamento.Contraparte));
+        Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComTextos(descricao, lancamento.Contraparte.Texto));
 
         JsonObject json = transacao.ParaModelo().Serializar();
 
@@ -104,7 +104,7 @@ public sealed class TransacaoParaModeloTests
     {
         TextoObrigatorio descricao = (TextoObrigatorio)documentos.Em(FormaDocumento.CpfPuro);
 
-        Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComTextos(descricao, lancamento.Contraparte));
+        Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComTextos(descricao, lancamento.Contraparte.Texto));
 
         JsonObject json = transacao.ParaModelo().Serializar();
 
@@ -116,7 +116,7 @@ public sealed class TransacaoParaModeloTests
     {
         TextoObrigatorio descricao = (TextoObrigatorio)"LOJA 11222333000182";
 
-        Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComTextos(descricao, lancamento.Contraparte));
+        Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComTextos(descricao, lancamento.Contraparte.Texto));
 
         JsonObject json = transacao.ParaModelo().Serializar();
 

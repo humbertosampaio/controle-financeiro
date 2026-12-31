@@ -62,7 +62,7 @@ public static class ExtratoPluggy
                 hora: null,
                 valor,
                 descricao,
-                contraparte: descricao,
+                Contraparte.DoTexto(descricao),
                 categoriaBanco: null,
                 IdentidadeLancamento.Composta(data).ComValor(valor).ComTexto(transacao.DescriptionRaw)));
     }

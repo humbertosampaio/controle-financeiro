@@ -36,7 +36,7 @@ public static class LancamentoDeTeste
                     lancamento.Hora,
                     lancamento.Valor,
                     lancamento.Descricao,
-                    lancamento.Contraparte,
+                    lancamento.Contraparte.Texto,
                     parcela: null,
                     lancamento.CategoriaBanco,
                     lancamento.Identidade);
@@ -53,7 +53,7 @@ public static class LancamentoDeTeste
                 lancamento.Hora,
                 valor,
                 lancamento.Descricao,
-                lancamento.Contraparte,
+                lancamento.Contraparte.Texto,
                 (lancamento as LancamentoCartao)?.Parcela,
                 categoriaBanco: null,
                 lancamento.Identidade);
@@ -78,9 +78,9 @@ public static class LancamentoDeTeste
         /// <summary>A mesma linha sem categoria do banco: o lote não precisa de categorias do usuário.</summary>
         public T SemCategoria() => lancamento.Montar(lancamento.Valor, lancamento.Descricao, lancamento.Contraparte, categoriaBanco: null, lancamento.Identidade);
 
-        /// <summary>A mesma linha com outra descrição e outra contraparte, para o caso cujo assunto são esses textos.</summary>
+        /// <summary>A mesma linha com outra descrição e outro texto da contraparte, sem a titularidade dela, para o caso cujo assunto são esses textos.</summary>
         public T ComTextos(TextoObrigatorio descricao, string? contraparte) =>
-            lancamento.Montar(lancamento.Valor, descricao, contraparte, lancamento.CategoriaBanco, lancamento.Identidade);
+            lancamento.Montar(lancamento.Valor, descricao, Contraparte.DoTexto(contraparte is null ? null : (TextoObrigatorio)contraparte), lancamento.CategoriaBanco, lancamento.Identidade);
 
         /// <summary>A mesma linha com outra identidade, para o caso cujo assunto é o identificador que o banco atribui.</summary>
         public T ComIdentidade(IdentidadeLancamento identidade) =>
@@ -108,11 +108,11 @@ public static class LancamentoDeTeste
                 lancamento.Identidade);
         }
 
-        private T Montar(Reais valor, TextoObrigatorio descricao, string? contraparte, string? categoriaBanco, IdentidadeLancamento identidade)
+        private T Montar(Reais valor, TextoObrigatorio descricao, Contraparte contraparte, string? categoriaBanco, IdentidadeLancamento identidade)
         {
             Lancamento montado = lancamento switch
             {
-                LancamentoCartao cartao => LancamentoCartao.Criar(cartao.Data, cartao.Hora, valor, descricao, contraparte, cartao.Parcela, categoriaBanco, identidade),
+                LancamentoCartao cartao => LancamentoCartao.Criar(cartao.Data, cartao.Hora, valor, descricao, contraparte.Texto, cartao.Parcela, categoriaBanco, identidade),
                 LancamentoConta conta => LancamentoConta.Criar(conta.Data, conta.Hora, valor, descricao, contraparte, categoriaBanco, identidade),
                 _ => throw new ArgumentOutOfRangeException(nameof(lancamento), lancamento, message: null),
             };
@@ -129,6 +129,10 @@ public static class LancamentoDeTeste
         /// </summary>
         public LancamentoConta MontarEntradaTransferencia(int diasDepois) =>
             lancamento.NaContaComValor(lancamento.Data.AddDays(diasDepois), decimal.Abs(lancamento.Valor));
+
+        /// <summary>A mesma linha com outra <see cref="Contraparte"/>, para o caso cujo assunto é a titularidade ou o banco dela.</summary>
+        public LancamentoConta ComContraparte(Contraparte contraparte) =>
+            lancamento.Montar(lancamento.Valor, lancamento.Descricao, contraparte, lancamento.CategoriaBanco, lancamento.Identidade);
     }
 
     extension(LancamentoCartao lancamento)
@@ -150,7 +154,7 @@ public static class LancamentoDeTeste
                 lancamento.Hora,
                 lancamento.Valor,
                 lancamento.Descricao,
-                lancamento.Contraparte,
+                lancamento.Contraparte.Texto,
                 parcela,
                 lancamento.CategoriaBanco,
                 lancamento.Identidade);
