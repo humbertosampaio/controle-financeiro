@@ -39,8 +39,7 @@ public sealed class ConfirmarLigacaoRecorrenteEndpoint : Endpoint<ConfirmarLigac
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/despesas/{idDespesa}/recorrente");
-        AllowAnonymous();
+        Post("despesas/{idDespesa}/recorrente");
     }
 
     public override async Task HandleAsync(ConfirmarLigacaoRecorrenteRequest req, CancellationToken ct)

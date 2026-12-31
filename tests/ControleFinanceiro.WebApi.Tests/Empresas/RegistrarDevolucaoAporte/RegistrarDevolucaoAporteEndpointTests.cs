@@ -68,7 +68,7 @@ public sealed class RegistrarDevolucaoAporteEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await _api.RegistrarDevolucaoAporteAsync(saida.IdUsuario.Value, saida.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idTransacao");
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
         (await _api.ObterEmpresaUnicaAsync()).DevolucoesAporte.Should().BeEmpty();
     }
 
@@ -98,13 +98,15 @@ public sealed class RegistrarDevolucaoAporteEndpointTests : IAsyncLifetime
         (await _api.ObterEmpresaUnicaAsync()).DevolucoesAporte.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await _api.RegistrarDevolucaoAporteAsync(Guid.Empty, Guid.Empty);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await _api.RegistrarDevolucaoAporteAsync(idUsuario, Guid.Empty);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idTransacao");
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
     }
 
     private async Task ConferirDevolucaoAporteUnicaAsync(TransacaoConta entrada) =>

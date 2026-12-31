@@ -7,8 +7,7 @@ namespace ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 
 /// <summary>
 /// Monta o <see cref="PagarFaturaRequest"/> com um <see cref="IdTransacao"/> e um <see cref="IdCartao"/> do fixture, que
-/// não existem no banco, e o mês de um <see cref="MesReferencia"/>. O <see cref="PagarFaturaRequest.IdUsuario"/> fica de
-/// fora: vem da rota, que vence o corpo.
+/// não existem no banco, e o mês de um <see cref="MesReferencia"/>.
 /// </summary>
 internal sealed class PagarFaturaRequestCustomization : ICustomization
 {

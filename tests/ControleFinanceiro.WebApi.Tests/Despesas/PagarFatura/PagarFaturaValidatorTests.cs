@@ -13,25 +13,25 @@ public sealed class PagarFaturaValidatorTests
     private readonly PagarFaturaValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_RequisicaoValida_Deve_Passar(Guid idUsuario, PagarFaturaRequest requisicao)
+    public void Validate_Quando_RequisicaoValida_Deve_Passar(PagarFaturaRequest requisicao)
     {
-        TestValidationResult<PagarFaturaRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = idUsuario });
+        TestValidationResult<PagarFaturaRequest> resultado = _sut.TestValidate(requisicao);
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_IdTransacaoVazio_Deve_RetornarErroNaTransacao(Guid idUsuario, PagarFaturaRequest requisicao)
+    public void Validate_Quando_IdTransacaoVazio_Deve_RetornarErroNaTransacao(PagarFaturaRequest requisicao)
     {
-        TestValidationResult<PagarFaturaRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = idUsuario, IdTransacao = Guid.Empty });
+        TestValidationResult<PagarFaturaRequest> resultado = _sut.TestValidate(requisicao with { IdTransacao = Guid.Empty });
 
         resultado.ShouldHaveValidationErrorFor(r => r.IdTransacao);
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_IdCartaoVazio_Deve_RetornarErroNoCartao(Guid idUsuario, PagarFaturaRequest requisicao)
+    public void Validate_Quando_IdCartaoVazio_Deve_RetornarErroNoCartao(PagarFaturaRequest requisicao)
     {
-        TestValidationResult<PagarFaturaRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = idUsuario, IdCartao = Guid.Empty });
+        TestValidationResult<PagarFaturaRequest> resultado = _sut.TestValidate(requisicao with { IdCartao = Guid.Empty });
 
         resultado.ShouldHaveValidationErrorFor(r => r.IdCartao);
     }

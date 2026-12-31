@@ -25,8 +25,7 @@ public sealed class DesfazerTransferenciaPropriaEndpoint : Endpoint<DesfazerTran
 
     public override void Configure()
     {
-        Delete("usuarios/{idUsuario}/transferencias-proprias/{idTransferenciaPropria}");
-        AllowAnonymous();
+        Delete("transferencias-proprias/{idTransferenciaPropria}");
     }
 
     public override async Task HandleAsync(DesfazerTransferenciaPropriaRequest req, CancellationToken ct)

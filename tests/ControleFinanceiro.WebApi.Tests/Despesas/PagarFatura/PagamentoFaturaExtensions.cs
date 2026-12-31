@@ -31,7 +31,7 @@ internal static class PagamentoFaturaExtensions
     {
         public Task<HttpResponseMessage> PagarFaturaAsync(Guid idUsuario, PagarFaturaRequest requisicao)
         {
-            return api.Client.PostAsJsonAsync(new Uri($"/api/usuarios/{idUsuario}/despesas/pagamentos-fatura", UriKind.Relative), requisicao);
+            return api.CriarCliente(idUsuario).PostAsJsonAsync(new Uri("/api/despesas/pagamentos-fatura", UriKind.Relative), requisicao);
         }
 
         public async Task PagarFaturaComSucessoAsync(Guid idUsuario, PagarFaturaRequest requisicao)

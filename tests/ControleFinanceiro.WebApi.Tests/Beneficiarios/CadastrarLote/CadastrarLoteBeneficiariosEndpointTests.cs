@@ -254,19 +254,11 @@ public sealed class CadastrarLoteBeneficiariosEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_UsuarioNaoExiste_Deve_RetornarNaoEncontrado(
-        Guid idUsuario,
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
         CadastrarLoteBeneficiariosRequest requisicao)
     {
-        using HttpResponseMessage resposta = await CadastrarAsync(idUsuario, requisicao);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await LerBeneficiariosAsync()).Should().BeEmpty();
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarLoteBeneficiariosRequest requisicao)
-    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         CadastrarLoteBeneficiariosRequest invalida = requisicao with
         {
             Itens =
@@ -276,11 +268,10 @@ public sealed class CadastrarLoteBeneficiariosEndpointTests : IAsyncLifetime
             ],
         };
 
-        using HttpResponseMessage resposta = await CadastrarAsync(Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await CadastrarAsync(idUsuario, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo(
-            "idUsuario",
             "itens[0].nome",
             "itens[1].idBeneficiario",
             "itens[1].nome",
@@ -289,8 +280,8 @@ public sealed class CadastrarLoteBeneficiariosEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> CadastrarAsync(Guid idUsuario, CadastrarLoteBeneficiariosRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/beneficiarios/lote", UriKind.Relative),
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/beneficiarios/lote", UriKind.Relative),
             requisicao);
     }
 

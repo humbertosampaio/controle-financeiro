@@ -251,12 +251,14 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
             .Cobranca!.IdTransacao.Should().Be(compra.Id);
     }
 
-    [Fact]
-    public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await _api.DesfazerVinculoAsync(Guid.Empty, Guid.Empty, Guid.Empty);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await _api.DesfazerVinculoAsync(idUsuario, Guid.Empty, Guid.Empty);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa", "idTransacao");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idDespesa", "idTransacao");
     }
 }

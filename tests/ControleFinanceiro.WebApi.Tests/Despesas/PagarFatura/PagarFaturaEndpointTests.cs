@@ -5,10 +5,10 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Cartoes.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
@@ -335,15 +335,16 @@ public sealed class PagarFaturaEndpointTests : IAsyncLifetime
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         PagarFaturaRequest invalida = new() { Ano = 0, Mes = 13 };
 
-        using HttpResponseMessage resposta = await _api.PagarFaturaAsync(Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await _api.PagarFaturaAsync(idUsuario, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idTransacao", "idCartao", "ano", "mes");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idTransacao", "idCartao", "ano", "mes");
     }
 
     private async Task<Cartao> ObterCartaoFisicoAsync(FaturaDeTeste fatura) =>

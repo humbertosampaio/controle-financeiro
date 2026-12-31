@@ -81,12 +81,14 @@ public sealed class DesfazerDevolucaoAporteEndpointTests : IAsyncLifetime
         (await _api.ObterEmpresaUnicaAsync()).DevolucoesAporte.Should().Equal((DevolucaoAporte)entradaOutroUsuario.Id);
     }
 
-    [Fact]
-    public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Delete_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await _api.DesfazerDevolucaoAporteAsync(Guid.Empty, Guid.Empty);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await _api.DesfazerDevolucaoAporteAsync(idUsuario, Guid.Empty);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idTransacao");
+        (await resposta.CamposComErroAsync()).Should().Equal("idTransacao");
     }
 }

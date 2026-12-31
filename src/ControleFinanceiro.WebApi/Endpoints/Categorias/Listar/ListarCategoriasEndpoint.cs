@@ -4,7 +4,7 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Categorias.Listar;
 
 /// <summary>As categorias do usuário com os aliases de cada uma, para a tela da resolução e a do cadastro.</summary>
-public sealed class ListarCategoriasEndpoint : Endpoint<ListarCategoriasRequest, ListarCategoriasResponse>
+public sealed class ListarCategoriasEndpoint : EndpointWithoutRequest<ListarCategoriasResponse>
 {
     private readonly ICategoriaDespesaRepository _categoriaRepository;
 
@@ -15,11 +15,10 @@ public sealed class ListarCategoriasEndpoint : Endpoint<ListarCategoriasRequest,
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/categorias");
-        AllowAnonymous();
+        Get("categorias");
     }
 
-    public override async Task HandleAsync(ListarCategoriasRequest req, CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct)
     {
         CategoriasUsuario categorias = await _categoriaRepository.ListarAsync(ct);
 

@@ -12,15 +12,18 @@ namespace ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 /// <summary>Cadastra uma empresa do usuário, reconhecida nas transações da conta pelo CNPJ e pelos aliases.</summary>
 public sealed class CadastrarEmpresaEndpoint : Endpoint<CadastrarEmpresaRequest, CadastrarEmpresaResponse>
 {
+    private readonly IUsuarioAtual _usuarioAtual;
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly IEmpresaRepository _empresaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public CadastrarEmpresaEndpoint(
+        IUsuarioAtual usuarioAtual,
         IUsuarioRepository usuarioRepository,
         IEmpresaRepository empresaRepository,
         IUnitOfWork unitOfWork)
     {
+        _usuarioAtual = usuarioAtual;
         _usuarioRepository = usuarioRepository;
         _empresaRepository = empresaRepository;
         _unitOfWork = unitOfWork;
@@ -28,14 +31,13 @@ public sealed class CadastrarEmpresaEndpoint : Endpoint<CadastrarEmpresaRequest,
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/empresas");
-        AllowAnonymous();
+        Post("empresas");
     }
 
     public override async Task HandleAsync(CadastrarEmpresaRequest req, CancellationToken ct)
     {
-        // O UsuarioRotaPreProcessor já respondeu 404 quando o usuário não existe.
-        Maybe<Usuario> usuario = await _usuarioRepository.ObterPorIdAsync(IdUsuario.From(req.IdUsuario), ct);
+        // A autenticação já respondeu 401 quando o usuário não existe.
+        Maybe<Usuario> usuario = await _usuarioRepository.ObterPorIdAsync(_usuarioAtual.Id, ct);
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 
         Result<Empresa, Erro> cadastrada = EmpresaFactory.Criar(

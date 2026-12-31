@@ -5,7 +5,7 @@ namespace ControleFinanceiro.WebApi.Tests.Categorias.RemoverAlias;
 
 /// <summary>
 /// Monta o <see cref="RemoverAliasCategoriaRequest"/> com um <see cref="Alias"/> do fixture, que nenhuma categoria tem.
-/// Os ids ficam de fora: vêm da rota, que vence o corpo.
+/// O id da categoria fica de fora: vem da rota, que vence o corpo.
 /// </summary>
 internal sealed class RemoverAliasCategoriaRequestCustomization : ICustomization
 {

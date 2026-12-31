@@ -4,7 +4,6 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 using FluentValidation;
 
@@ -14,9 +13,6 @@ public sealed class CadastrarDespesaRecorrenteValidator : Validator<CadastrarDes
 {
     public CadastrarDespesaRecorrenteValidator()
     {
-        RuleFor(x => x.IdUsuario)
-            .MustBeId(IdUsuario.TryFrom);
-
         RuleFor(x => x.IdBeneficiario)
             .MustBeId(IdBeneficiario.TryFrom);
 

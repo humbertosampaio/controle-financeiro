@@ -1,3 +1,4 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
@@ -13,10 +14,10 @@ public sealed class AlterarDespesaRecorrenteValidatorTests
     private readonly AlterarDespesaRecorrenteValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_ApenasValor_Deve_Passar(Guid idUsuario, Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
+    public void Validate_Quando_ApenasValor_Deve_Passar(Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
     {
         TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
-            requisicao with { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente, MargemValor = null, Inicio = null });
+            requisicao with { IdDespesaRecorrente = idRecorrente, MargemValor = null, Inicio = null });
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
@@ -31,37 +32,37 @@ public sealed class AlterarDespesaRecorrenteValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_ApenasMargem_Deve_Passar(Guid idUsuario, Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
+    public void Validate_Quando_ApenasMargem_Deve_Passar(Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
     {
         TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
-            requisicao with { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente, Valor = null, Inicio = null });
+            requisicao with { IdDespesaRecorrente = idRecorrente, Valor = null, Inicio = null });
+
+        resultado.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory, AutoData]
+    public void Validate_Quando_ApenasCategoria_Deve_Passar(Guid idRecorrente, Guid idCategoria)
+    {
+        TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
+            new AlterarDespesaRecorrenteRequest { IdDespesaRecorrente = idRecorrente, IdCategoria = idCategoria });
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_ApenasCategoria_Deve_Passar(Guid idUsuario, Guid idRecorrente, Guid idCategoria)
+    public void Validate_Quando_ApenasInicio_Deve_Passar(Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
     {
         TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
-            new AlterarDespesaRecorrenteRequest { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente, IdCategoria = idCategoria });
+            requisicao with { IdDespesaRecorrente = idRecorrente, Valor = null, MargemValor = null });
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
-    public void Validate_Quando_ApenasInicio_Deve_Passar(Guid idUsuario, Guid idRecorrente, AlterarDespesaRecorrenteRequest requisicao)
+    [Theory, AutoData]
+    public void Validate_Quando_SemNenhumCampo_Deve_RetornarErroGeral(Guid idRecorrente)
     {
         TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
-            requisicao with { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente, Valor = null, MargemValor = null });
-
-        resultado.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Theory, ApiAutoData]
-    public void Validate_Quando_SemNenhumCampo_Deve_RetornarErroGeral(Guid idUsuario, Guid idRecorrente)
-    {
-        TestValidationResult<AlterarDespesaRecorrenteRequest> resultado = _sut.TestValidate(
-            new AlterarDespesaRecorrenteRequest { IdUsuario = idUsuario, IdDespesaRecorrente = idRecorrente });
+            new AlterarDespesaRecorrenteRequest { IdDespesaRecorrente = idRecorrente });
 
         resultado.ShouldHaveValidationErrorFor("generalErrors").Only();
     }

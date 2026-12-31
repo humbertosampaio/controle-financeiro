@@ -11,7 +11,6 @@ using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
-using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
 
@@ -95,14 +94,5 @@ public sealed class ConciliarEstornosEndpointTests : IAsyncLifetime
         adiadas.Where(d => d.Id != despesaPaga.Id.Value)
             .Should().HaveCount(fatura.ComprasAVista.Count - 1)
             .And.OnlyContain(d => d.StatusPagamento == StatusPagamento.Pago && d.IdTransacao == saida.Id.Value);
-    }
-
-    [Fact]
-    public async Task Post_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
-    {
-        using HttpResponseMessage resposta = await _api.ConciliarEstornosAsync(Guid.Empty);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
     }
 }

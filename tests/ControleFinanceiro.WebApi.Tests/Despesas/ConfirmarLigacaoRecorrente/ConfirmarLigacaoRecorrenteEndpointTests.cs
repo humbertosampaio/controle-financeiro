@@ -79,8 +79,8 @@ public sealed class ConfirmarLigacaoRecorrenteEndpointTests : IAsyncLifetime
         DespesaAdiada compra = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         Guid idRecorrente = await _api.CadastrarRecorrenteDaCompraAsync(idUsuario, compra, recorrente, compra.ValorVigente);
         await _api.ProcessarOutboxAsync();
-        using HttpResponseMessage respostaDesfazer = await _api.Client.DeleteAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas/{compra.Id.Value}/recorrente", UriKind.Relative));
+        using HttpResponseMessage respostaDesfazer = await _api.CriarCliente(idUsuario).DeleteAsync(
+            new Uri($"/api/despesas/{compra.Id.Value}/recorrente", UriKind.Relative));
         respostaDesfazer.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         using HttpResponseMessage resposta = await _api.ConfirmarLigacaoRecorrenteAsync(idUsuario, compra.Id.Value, idRecorrente);
@@ -191,13 +191,15 @@ public sealed class ConfirmarLigacaoRecorrenteEndpointTests : IAsyncLifetime
         await DeveEstarSemRecorrenteAsync(idOutroUsuario, outraFatura);
     }
 
-    [Fact]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await _api.ConfirmarLigacaoRecorrenteAsync(Guid.Empty, Guid.Empty, Guid.Empty);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await _api.ConfirmarLigacaoRecorrenteAsync(idUsuario, Guid.Empty, Guid.Empty);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa", "idDespesaRecorrente");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idDespesa", "idDespesaRecorrente");
     }
 
     private static async Task DeveRecusarAsync(HttpResponseMessage resposta, HttpStatusCode status)

@@ -93,18 +93,22 @@ public sealed class AlterarCategoriaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AlterarCategoriaRequest requisicao)
+    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
+        AlterarCategoriaRequest requisicao)
     {
-        using HttpResponseMessage resposta = await AlterarAsync(Guid.Empty, Guid.Empty, requisicao with { Nome = " " });
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, Guid.Empty, requisicao with { Nome = " " });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idCategoria", "nome");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idCategoria", "nome");
     }
 
     private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idCategoria, AlterarCategoriaRequest requisicao)
     {
-        return _api.Client.PatchAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/categorias/{idCategoria}", UriKind.Relative),
+        return _api.CriarCliente(idUsuario).PatchAsJsonAsync(
+            new Uri($"/api/categorias/{idCategoria}", UriKind.Relative),
             requisicao);
     }
 

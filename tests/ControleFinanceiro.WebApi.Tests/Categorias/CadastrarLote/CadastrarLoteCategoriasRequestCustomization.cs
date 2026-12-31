@@ -6,7 +6,7 @@ namespace ControleFinanceiro.WebApi.Tests.Categorias.CadastrarLote;
 /// <summary>
 /// Monta o <see cref="ItemCategoriaDto"/> como uma categoria nova a partir de uma <see cref="CategoriaDespesa"/> do
 /// fixture, com o nome e o alias dela, e o <see cref="CadastrarLoteCategoriasRequest"/> com alguns desses itens, de nomes e
-/// aliases distintos. O <see cref="CadastrarLoteCategoriasRequest.IdUsuario"/> fica de fora: vem da rota, que vence o corpo.
+/// aliases distintos.
 /// </summary>
 internal sealed class CadastrarLoteCategoriasRequestCustomization : ICustomization
 {

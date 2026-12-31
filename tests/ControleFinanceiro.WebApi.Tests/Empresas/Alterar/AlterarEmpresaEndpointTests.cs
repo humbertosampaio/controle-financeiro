@@ -138,15 +138,16 @@ public sealed class AlterarEmpresaEndpointTests : IAsyncLifetime
         (await LerEmpresaAsync(idEmpresaOutroUsuario)).Cnpj.Should().Be((Cnpj)empresaOutroUsuario.Cnpj);
     }
 
-    [Fact]
-    public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Put_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         AlterarEmpresaRequest invalida = new() { Cnpj = "123", RazaoSocial = " ", Aliases = [" "] };
 
-        using HttpResponseMessage resposta = await _api.AlterarEmpresaAsync(Guid.Empty, Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await _api.AlterarEmpresaAsync(idUsuario, Guid.Empty, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idEmpresa", "cnpj", "razaoSocial", "aliases[0]");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idEmpresa", "cnpj", "razaoSocial", "aliases[0]");
     }
 
     private async Task<Empresa> LerEmpresaAsync(Guid idEmpresa)

@@ -212,10 +212,14 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(AlterarDespesaRecorrenteRequest requisicao)
+    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
+        AlterarDespesaRecorrenteRequest requisicao)
     {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
         using HttpResponseMessage resposta = await _api.AlterarRecorrenteAsync(
-            Guid.Empty,
+            idUsuario,
             Guid.Empty,
             requisicao with
             {
@@ -227,7 +231,7 @@ public sealed class AlterarDespesaRecorrenteEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo(
-            "idUsuario", "idDespesaRecorrente", "valor", "margemValor", "idCategoria", "inicio.ano", "inicio.mes");
+            "idDespesaRecorrente", "valor", "margemValor", "idCategoria", "inicio.ano", "inicio.mes");
     }
 
     /// <summary>Cadastra a recorrente no Pix, com a categoria Outros do usuário.</summary>

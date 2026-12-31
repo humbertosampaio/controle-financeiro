@@ -194,7 +194,7 @@ Uma cobrança ou um estorno que chegou entre as duas etapas muda o resumo, e a c
 
 ## Sincronização do Open Finance
 
-A **`sincronizar_open_finance`** traz do Open Finance, pela Pluggy, o que é novo nas conexões configuradas em `Pluggy:Itens` (veja os [pré-requisitos](#pré-requisitos)): grava o extrato de cada conta e as faturas fechadas novas de cada cartão. É a mesma sincronização do `POST usuarios/{id}/sincronizacoes` da API.
+A **`sincronizar_open_finance`** traz do Open Finance, pela Pluggy, o que é novo nas conexões configuradas em `Pluggy:Itens` (veja os [pré-requisitos](#pré-requisitos)): grava o extrato de cada conta e as faturas fechadas novas de cada cartão. É a mesma sincronização do `POST sincronizacoes` da API.
 
 - **Uma chamada só, com aprovação.** Não há prévia: o que faltar cadastrar (beneficiários sem alias, por exemplo) se resolve depois da importação. O cliente pede a sua aprovação antes de chamá-la, com as mesmas travas das confirmações, e o pedido mostra só o período. Recusado, nada é lido nem gravado.
 - **O período é opcional**, em `inicio` e `fim`, no formato AAAA-MM-DD, os dois juntos. Vazios, valem os períodos padrão de cada conta e cartão. O início pode ser qualquer data passada, e um período que termina depois de hoje volta como erro, sem chamar a Pluggy. Serve para trazer o que a Pluggy guarda de antes dos 12 meses do padrão e para reler o trecho de uma conta que voltou com `periodoNaoImportado`.

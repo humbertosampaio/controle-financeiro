@@ -1,3 +1,4 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
@@ -14,28 +15,27 @@ public sealed class CadastrarLoteBeneficiariosValidatorTests
     private readonly CadastrarLoteBeneficiariosValidator _sut = new();
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_RequisicaoValida_Deve_Passar(Guid idUsuario, CadastrarLoteBeneficiariosRequest requisicao)
+    public void Validate_Quando_RequisicaoValida_Deve_Passar(CadastrarLoteBeneficiariosRequest requisicao)
     {
-        TestValidationResult<CadastrarLoteBeneficiariosRequest> resultado = _sut.TestValidate(requisicao with { IdUsuario = idUsuario });
+        TestValidationResult<CadastrarLoteBeneficiariosRequest> resultado = _sut.TestValidate(requisicao);
 
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
-    public void Validate_Quando_SemItens_Deve_RetornarErroNosItens(Guid idUsuario)
+    [Fact]
+    public void Validate_Quando_SemItens_Deve_RetornarErroNosItens()
     {
         TestValidationResult<CadastrarLoteBeneficiariosRequest> resultado =
-            _sut.TestValidate(new CadastrarLoteBeneficiariosRequest { IdUsuario = idUsuario, Itens = [] });
+            _sut.TestValidate(new CadastrarLoteBeneficiariosRequest { Itens = [] });
 
         resultado.ShouldHaveValidationErrorFor(r => r.Itens);
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_ItensAcimaDoLimite_Deve_RetornarErroNosItens(Guid idUsuario, ItemBeneficiarioDto item)
+    public void Validate_Quando_ItensAcimaDoLimite_Deve_RetornarErroNosItens(ItemBeneficiarioDto item)
     {
         CadastrarLoteBeneficiariosRequest requisicao = new()
         {
-            IdUsuario = idUsuario,
             Itens = Enumerable.Repeat(item, CadastrarLoteBeneficiariosValidator.TamanhoMaximoLote + 1).ToList(),
         };
 
@@ -45,11 +45,10 @@ public sealed class CadastrarLoteBeneficiariosValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_LoteNoLimite_Deve_Passar(Guid idUsuario, ItemBeneficiarioDto item)
+    public void Validate_Quando_LoteNoLimite_Deve_Passar(ItemBeneficiarioDto item)
     {
         CadastrarLoteBeneficiariosRequest requisicao = new()
         {
-            IdUsuario = idUsuario,
             Itens = Enumerable.Repeat(item, CadastrarLoteBeneficiariosValidator.TamanhoMaximoLote).ToList(),
         };
 
@@ -58,12 +57,11 @@ public sealed class CadastrarLoteBeneficiariosValidatorTests
         resultado.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Theory, ApiAutoData]
-    public void Validate_Quando_BeneficiarioExistenteSemAlias_Deve_RetornarErroNoAlias(Guid idUsuario, Guid idBeneficiario)
+    [Theory, AutoData]
+    public void Validate_Quando_BeneficiarioExistenteSemAlias_Deve_RetornarErroNoAlias(Guid idBeneficiario)
     {
         CadastrarLoteBeneficiariosRequest requisicao = new()
         {
-            IdUsuario = idUsuario,
             Itens = [new ItemBeneficiarioDto { IdBeneficiario = idBeneficiario }],
         };
 
@@ -74,13 +72,11 @@ public sealed class CadastrarLoteBeneficiariosValidatorTests
 
     [Theory, ApiAutoData]
     public void Validate_Quando_BeneficiarioExistenteComNome_Deve_RetornarErroNoNome(
-        Guid idUsuario,
         Guid idBeneficiario,
         CadastrarLoteBeneficiariosRequest requisicao)
     {
         CadastrarLoteBeneficiariosRequest comNome = requisicao with
         {
-            IdUsuario = idUsuario,
             Itens = [requisicao.Itens[0] with { IdBeneficiario = idBeneficiario }],
         };
 
@@ -90,11 +86,10 @@ public sealed class CadastrarLoteBeneficiariosValidatorTests
     }
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_BeneficiarioNovoSemAlias_Deve_Passar(Guid idUsuario, CadastrarLoteBeneficiariosRequest requisicao)
+    public void Validate_Quando_BeneficiarioNovoSemAlias_Deve_Passar(CadastrarLoteBeneficiariosRequest requisicao)
     {
         CadastrarLoteBeneficiariosRequest semAlias = requisicao with
         {
-            IdUsuario = idUsuario,
             Itens = [requisicao.Itens[0] with { Alias = null }],
         };
 

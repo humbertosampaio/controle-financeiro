@@ -2,9 +2,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 
 public sealed record class CadastrarLoteCategoriasRequest
 {
-    /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
     /// <summary>Aplicados todos ou nenhum.</summary>
     public IReadOnlyList<ItemCategoriaDto> Itens { get; init; } = [];
 }

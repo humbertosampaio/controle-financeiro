@@ -12,8 +12,8 @@ internal static class ConciliacaoExtensions
     {
         public Task<HttpResponseMessage> ConciliarAsync(Guid idUsuario)
         {
-            return api.Client.PostAsync(
-                new Uri($"/api/usuarios/{idUsuario}/despesas/conciliacoes", UriKind.Relative),
+            return api.CriarCliente(idUsuario).PostAsync(
+                new Uri("/api/despesas/conciliacoes", UriKind.Relative),
                 content: null);
         }
 

@@ -5,9 +5,9 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Cartoes.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
@@ -177,19 +177,11 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_UsuarioNaoExiste_Deve_RetornarNaoEncontrado(
-        Guid idUsuario,
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
         CadastrarDespesaRecorrenteRequest requisicao)
     {
-        using HttpResponseMessage resposta = await CadastrarAsync(idUsuario, requisicao);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await ContarRecorrentesAsync()).Should().Be(0);
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarDespesaRecorrenteRequest requisicao)
-    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         CadastrarDespesaRecorrenteRequest invalida = requisicao with
         {
             IdBeneficiario = Guid.Empty,
@@ -203,11 +195,11 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
             Inicio = new InicioRecorrenteDto(),
         };
 
-        using HttpResponseMessage resposta = await CadastrarAsync(Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await CadastrarAsync(idUsuario, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo(
-            "idUsuario", "idBeneficiario", "descricao", "idCategoria", "idCartao", "valor", "margemValor", "diaOcorrencia", "inicio.ano", "inicio.mes");
+            "idBeneficiario", "descricao", "idCategoria", "idCartao", "valor", "margemValor", "diaOcorrencia", "inicio.ano", "inicio.mes");
         (await ContarRecorrentesAsync()).Should().Be(0);
     }
 
@@ -230,8 +222,8 @@ public sealed class CadastrarDespesaRecorrenteEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> CadastrarAsync(Guid idUsuario, CadastrarDespesaRecorrenteRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes", UriKind.Relative),
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/despesas-recorrentes", UriKind.Relative),
             requisicao);
     }
 

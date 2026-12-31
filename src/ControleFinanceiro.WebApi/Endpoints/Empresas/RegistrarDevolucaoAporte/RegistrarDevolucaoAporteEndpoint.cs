@@ -30,8 +30,7 @@ public sealed class RegistrarDevolucaoAporteEndpoint : Endpoint<RegistrarDevoluc
 
     public override void Configure()
     {
-        Put("usuarios/{idUsuario}/empresas/devolucoes-aporte/{idTransacao}");
-        AllowAnonymous();
+        Put("empresas/devolucoes-aporte/{idTransacao}");
     }
 
     public override async Task HandleAsync(RegistrarDevolucaoAporteRequest req, CancellationToken ct)

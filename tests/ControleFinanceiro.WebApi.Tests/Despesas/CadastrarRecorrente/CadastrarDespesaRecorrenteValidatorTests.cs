@@ -21,14 +21,10 @@ public sealed class CadastrarDespesaRecorrenteValidatorTests
     public static TheoryData<decimal> ValoresAcimaTeto => new(1_000_000_000_000m, 999_999_999_999.995m);
 
     [Theory, ApiAutoData]
-    public void Validate_Quando_CreditoComCartao_Deve_Passar(
-        Guid idUsuario,
-        Guid idCartao,
-        CadastrarDespesaRecorrenteRequest requisicao)
+    public void Validate_Quando_CreditoComCartao_Deve_Passar(Guid idCartao, CadastrarDespesaRecorrenteRequest requisicao)
     {
         CadastrarDespesaRecorrenteRequest noCredito = requisicao with
         {
-            IdUsuario = idUsuario,
             FormaPagamento = FormaPagamento.Credito,
             IdCartao = idCartao,
         };
@@ -43,12 +39,10 @@ public sealed class CadastrarDespesaRecorrenteValidatorTests
     [InlineApiAutoData(3)] // Boleto
     public void Validate_Quando_PixOuBoletoSemCartao_Deve_Passar(
         int formaPagamento,
-        Guid idUsuario,
         CadastrarDespesaRecorrenteRequest requisicao)
     {
         CadastrarDespesaRecorrenteRequest semCartao = requisicao with
         {
-            IdUsuario = idUsuario,
             FormaPagamento = formaPagamento,
             IdCartao = null,
         };

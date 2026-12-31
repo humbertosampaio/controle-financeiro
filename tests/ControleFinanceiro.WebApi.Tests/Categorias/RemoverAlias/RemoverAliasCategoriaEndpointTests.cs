@@ -62,18 +62,22 @@ public sealed class RemoverAliasCategoriaEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(RemoverAliasCategoriaRequest requisicao)
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(
+        CadastrarUsuarioRequest cadastro,
+        RemoverAliasCategoriaRequest requisicao)
     {
-        using HttpResponseMessage resposta = await RemoverAsync(Guid.Empty, Guid.Empty, requisicao with { Alias = "" });
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await RemoverAsync(idUsuario, Guid.Empty, requisicao with { Alias = "" });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idCategoria", "alias");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idCategoria", "alias");
     }
 
     private Task<HttpResponseMessage> RemoverAsync(Guid idUsuario, Guid idCategoria, RemoverAliasCategoriaRequest requisicao)
     {
-        return _api.Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/categorias/{idCategoria}/aliases/remocao", UriKind.Relative),
+        return _api.CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri($"/api/categorias/{idCategoria}/aliases/remocao", UriKind.Relative),
             requisicao);
     }
 }

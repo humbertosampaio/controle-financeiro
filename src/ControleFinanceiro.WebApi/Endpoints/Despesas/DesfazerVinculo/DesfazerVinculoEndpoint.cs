@@ -35,8 +35,7 @@ public sealed class DesfazerVinculoEndpoint : Endpoint<DesfazerVinculoRequest>
 
     public override void Configure()
     {
-        Delete("usuarios/{idUsuario}/despesas/{idDespesa}/vinculos/{idTransacao}");
-        AllowAnonymous();
+        Delete("despesas/{idDespesa}/vinculos/{idTransacao}");
     }
 
     public override async Task HandleAsync(DesfazerVinculoRequest req, CancellationToken ct)

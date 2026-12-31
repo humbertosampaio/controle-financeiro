@@ -8,11 +8,11 @@ using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Infrastructure.Pluggy.Options;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Cartoes.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Contas.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.Despesas;
 using Microsoft.AspNetCore.Hosting;
@@ -80,6 +80,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     private Respawner? _respawner;
     private ServiceProvider? _servicosWorker;
 
+    /// <summary>O cliente sem usuário, para o cadastro dele, que não exige autenticação, e para os testes do 401.</summary>
     public HttpClient Client { get; private set; } = null!;
 
     public string ConexaoDoContainer => _postgres.GetConnectionString();
@@ -200,6 +201,9 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
         Relogio = CriarRelogio();
     }
 
+    /// <summary>Um cliente novo que se autentica como o usuário, na API da fixture.</summary>
+    public HttpClient CriarCliente(Guid idUsuario) => Factory.CriarCliente(idUsuario);
+
     /// <summary>Cadastra um usuário pela API, conferindo o 201, e devolve o id dele.</summary>
     public async Task<Guid> CadastrarUsuarioAsync(CadastrarUsuarioRequest cadastro)
     {
@@ -212,8 +216,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     /// <summary>Adiciona um cartão ao usuário pela API, conferindo o 201, e devolve o id dele.</summary>
     public async Task<Guid> AdicionarCartaoAsync(Guid idUsuario, AdicionarCartaoRequest cartao)
     {
-        using HttpResponseMessage resposta = await Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/cartoes", UriKind.Relative),
+        using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/cartoes", UriKind.Relative),
             cartao);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         AdicionarCartaoResponse? corpo = await resposta.Content.ReadFromJsonAsync<AdicionarCartaoResponse>();
@@ -223,8 +227,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     /// <summary>Cadastra uma conta do usuário pela API, conferindo o 201, e devolve o id dela.</summary>
     public async Task<Guid> AdicionarContaAsync(Guid idUsuario, AdicionarContaRequest conta)
     {
-        using HttpResponseMessage resposta = await Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/contas", UriKind.Relative),
+        using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/contas", UriKind.Relative),
             conta);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         AdicionarContaResponse? corpo = await resposta.Content.ReadFromJsonAsync<AdicionarContaResponse>();
@@ -236,8 +240,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     /// </summary>
     public async Task<IReadOnlyList<Guid>> CadastrarCategoriasAsync(Guid idUsuario, CadastrarLoteCategoriasRequest categorias)
     {
-        using HttpResponseMessage resposta = await Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/categorias/lote", UriKind.Relative),
+        using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/categorias/lote", UriKind.Relative),
             categorias);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         CadastrarLoteCategoriasResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarLoteCategoriasResponse>();
@@ -250,8 +254,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     /// </summary>
     public async Task<IReadOnlyList<Guid>> CadastrarBeneficiariosAsync(Guid idUsuario, CadastrarLoteBeneficiariosRequest beneficiarios)
     {
-        using HttpResponseMessage resposta = await Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/beneficiarios/lote", UriKind.Relative),
+        using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/beneficiarios/lote", UriKind.Relative),
             beneficiarios);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         CadastrarLoteBeneficiariosResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarLoteBeneficiariosResponse>();
@@ -261,8 +265,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     /// <summary>Cadastra uma despesa recorrente do usuário pela API, conferindo o 201, e devolve o id dela.</summary>
     public async Task<Guid> CadastrarDespesaRecorrenteAsync(Guid idUsuario, CadastrarDespesaRecorrenteRequest despesaRecorrente)
     {
-        using HttpResponseMessage resposta = await Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes", UriKind.Relative),
+        using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/despesas-recorrentes", UriKind.Relative),
             despesaRecorrente);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         CadastrarDespesaRecorrenteResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarDespesaRecorrenteResponse>();
@@ -272,8 +276,8 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
     /// <summary>Cadastra uma empresa do usuário pela API, conferindo o 201, e devolve o id dela.</summary>
     public async Task<Guid> CadastrarEmpresaAsync(Guid idUsuario, CadastrarEmpresaRequest empresa)
     {
-        using HttpResponseMessage resposta = await Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/empresas", UriKind.Relative),
+        using HttpResponseMessage resposta = await CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/empresas", UriKind.Relative),
             empresa);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         CadastrarEmpresaResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarEmpresaResponse>();

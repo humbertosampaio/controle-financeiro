@@ -91,7 +91,7 @@ Já decidido que o teste tem valor, o critério é a legibilidade: deve ser fác
 
 ### Use o atributo mais simples que dê conta
 
-`[DomainAutoData]` instancia e aplica todas as customizações do domínio a cada caso. Quando o teste não precisa de nenhuma delas, use o `[AutoData]` ou o `[InlineAutoData]` do `AutoFixture.Xunit2`, e o `[InlineData]` do xUnit quando nada for gerado.
+`[DomainAutoData]` instancia e aplica todas as customizações do domínio a cada caso, e o `[ApiAutoData]` soma a elas os valores realistas, o `ExtratoDeTeste` e os requests. O teste da API que não pede nada disso desce para o `[DomainAutoData]`. Quando o teste não precisa de nenhuma customização, use o `[AutoData]` ou o `[InlineAutoData]` do `AutoFixture.Xunit2`, e o `[InlineData]` do xUnit quando nada for gerado.
 
 Caso com `decimal` fracionário não vai no `[InlineData]`: o atributo só aceita `double`, e desde o .NET 11 a conversão para `decimal` é exata (15.345 chega como 15,34500000000000063...). Use `TheoryData` com literais `m` e `[MemberData]`, como em `ReaisTests`.
 
@@ -201,7 +201,7 @@ Contagem que acompanha uma coleção do cenário se confere com `HaveSameCount(c
 - **Um container para a suíte.** A `ApiComPostgresFixture` fica na collection `ApiCollection`. Cada classe chama `ResetarBancoAsync()` no `InitializeAsync`, antes de cada teste, para o que um teste que falhou gravou ficar no banco para depuração.
 - **Leitura de volta pelo banco**, com `ObterTodosAsync(db => db.Contas)` ou `ConsultarAsync`, num escopo novo e com `AsNoTracking`. O teste confere o que foi gravado, não o que a requisição tinha em memória.
 - **O que se repete entre os testes fica num lugar só**, em `Infraestrutura/`:
-  - `ApiComPostgresFixture` cadastra o usuário (`CadastrarUsuarioAsync`) e lê as tabelas de volta;
+  - `ApiComPostgresFixture` cadastra o usuário (`CadastrarUsuarioAsync`), dá o cliente que chama a API como ele (`CriarCliente(idUsuario)`) e lê as tabelas de volta. O `Client`, sem usuário, fica para o cadastro e para os testes do 401;
   - `CamposComErroAsync` lê os campos com erro do `ProblemDetails` da resposta.
 
 ### O que vai para a integração
@@ -209,13 +209,13 @@ Contagem que acompanha uma coleção do cenário se confere com `HaveSameCount(c
 Cada teste de integração sobe uma requisição HTTP e vai ao Postgres. Se cada borda de regra virar um teste de endpoint, a suíte fica lenta à medida que os endpoints chegam. Por isso a integração cobre **só o que depende da API e do banco juntos**:
 
 - a requisição válida gravada e lida de volta;
-- cada status que o endpoint decide (404, 409...), com o campo do erro. O 404 do usuário inexistente vem do `UsuarioRotaPreProcessor`, ligado por convenção a todo endpoint com `{idUsuario}` na rota. A ligação em todos eles é conferida no `UsuarioRotaPreProcessorTests`, e o status, nos testes `*_Quando_UsuarioNaoExiste_*` dos endpoints que já os tinham. Endpoint novo com `{idUsuario}` não precisa de um teste desses;
+- cada status que o endpoint decide (404, 409...), com o campo do erro. O 401 da requisição sem usuário válido vem da autenticação, e não do endpoint: o `AutenticacaoCabecalhoTests` confere o status, e o `AutenticacaoEndpointsTests`, que todo endpoint a exige, menos o cadastro do usuário. Endpoint novo não precisa de um teste desses;
 - **um** 400 com todos os campos inválidos, que prova que o validator está ligado e que cada erro sai no campo certo;
 - o que é risco do mapeamento do EF, visto pela API: entidade nova num agregado carregado, conversão de tipo.
 
 Nada de teste que grava direto no banco, com SQL ou fora da API: a API é a única porta de entrada dos dados, então índice, `CHECK` e cascade não ganham teste próprio. A exceção é o cenário que nenhuma rota cria: ele é montado pelo serviço de domínio que o criaria e gravado pelo `DbContext`, como o `VincularAutomaticamenteAsync` da `VinculoExtensions`.
 
-**O extrato e a fatura entram pela API.** O teste que parte de transações sincroniza pelo `POST usuarios/{idUsuario}/sincronizacoes`, com a Pluggy simulada no container trazendo o `ExtratoDeTeste` ou a `FaturaDeTeste` que o AutoFixture monta e o relógio da API trocado, para a janela da sincronização cair nas datas do AutoFixture. No extrato, os beneficiários entram depois, pela fila de pendências e pelo cadastro em lote; na fatura, os cartões e os beneficiários entram antes de sincronizar, para as despesas nascerem na importação. O `ResolverEImportarExtratoAsync` e o `ResolverEImportarFaturaAsync` da `ImportacaoExtensions` fazem isso.
+**O extrato e a fatura entram pela API.** O teste que parte de transações sincroniza pelo `POST sincronizacoes`, com a Pluggy simulada no container trazendo o `ExtratoDeTeste` ou a `FaturaDeTeste` que o AutoFixture monta e o relógio da API trocado, para a janela da sincronização cair nas datas do AutoFixture. No extrato, os beneficiários entram depois, pela fila de pendências e pelo cadastro em lote; na fatura, os cartões e os beneficiários entram antes de sincronizar, para as despesas nascerem na importação. O `ResolverEImportarExtratoAsync` e o `ResolverEImportarFaturaAsync` da `ImportacaoExtensions` fazem isso.
 
 **Integração sem dublê.** O teste de integração exercita o código real, e a falha vem de uma situação que aconteceria em produção, como a transação concorrente que bloqueia a parcela enquanto o worker grava, com o timeout de comando curto no escopo. O que só um dublê provoca fica sem teste, a não ser que a parte que decide seja pura e possa ir para um tipo testado na unidade. Antes de concluir que só um dublê provoca uma falha, procure a entrada real que a provoca: na #290, um argumento que não converte, mandado pelo modelo, faz a ferramenta local do agente lançar. O `src` não ganha interface, opção nem parâmetro que só o teste usa: o teste troca o que a aplicação leria pela configuração dele, como um `appsettings` próprio, valores acrescentados ao `IConfiguration` ou variáveis de ambiente que um processo filho herda.
 
@@ -229,7 +229,7 @@ O resto vai para a unidade:
 | Invariante do agregado, ou regra de uma factory ou coleção de domínio (sufixo repetido no mesmo banco) | `ControleFinanceiro.Domain.Tests`, no teste do agregado, da factory ou da coleção |
 | Regra que o validator acrescenta (código de SmartEnum, id vazio) | `<Acao>ValidatorTests`, na pasta do teste do endpoint, sem `ApiCollection`, com `TestValidate` |
 
-O `AdicionarCartao` é o modelo: cinco casos de integração no `AdicionarCartaoEndpointTests` e as regras do banco e do id no `AdicionarCartaoValidatorTests`.
+O `AdicionarCartao` é o modelo: o que depende da API e do banco no `AdicionarCartaoEndpointTests` e a regra do código do banco no `AdicionarCartaoValidatorTests`.
 
 ```powershell
 dotnet test tests/ControleFinanceiro.WebApi.Tests

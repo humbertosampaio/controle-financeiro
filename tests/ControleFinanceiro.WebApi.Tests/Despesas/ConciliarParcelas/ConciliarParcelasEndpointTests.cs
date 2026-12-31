@@ -9,7 +9,6 @@ using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
-using System.Net;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.ConciliarParcelas;
 
@@ -168,14 +167,5 @@ public sealed class ConciliarParcelasEndpointTests : IAsyncLifetime
         List<DespesaParcelada> parceladas = await _api.ObterParceladasAsync();
         parceladas.Single(d => d.IdUsuario == IdUsuario.From(idUsuario)).TransacoesCobranca.Should().ContainSingle();
         parceladas.Single(d => d.IdUsuario == IdUsuario.From(idOutro)).TransacoesCobranca.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Post_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
-    {
-        using HttpResponseMessage resposta = await _api.ConciliarAsync(Guid.Empty);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
     }
 }

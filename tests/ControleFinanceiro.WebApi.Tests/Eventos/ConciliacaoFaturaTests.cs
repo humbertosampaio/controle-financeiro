@@ -135,8 +135,8 @@ public sealed class ConciliacaoFaturaTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await ImportarDepoisDaRecorrenteAsync(idUsuario, fatura, fatura.Completa(), recorrente);
         DespesaAdiada ligada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
-        using HttpResponseMessage resposta = await _api.Client.DeleteAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas/{ligada.Id.Value}/recorrente", UriKind.Relative));
+        using HttpResponseMessage resposta = await _api.CriarCliente(idUsuario).DeleteAsync(
+            new Uri($"/api/despesas/{ligada.Id.Value}/recorrente", UriKind.Relative));
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await _api.ImportarFaturaComSucessoAsync(idUsuario, fatura.NaFaturaSeguinte());
 

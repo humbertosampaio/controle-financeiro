@@ -50,23 +50,6 @@ public sealed class ListarDespesasRecorrentesEndpointTests : IAsyncLifetime
             Esperada(idDia20, dia20));
     }
 
-    [Theory, ApiAutoData]
-    public async Task Get_Quando_UsuarioNaoExiste_Deve_RetornarNaoEncontrado(Guid idUsuario)
-    {
-        using HttpResponseMessage resposta = await ListarAsync(idUsuario);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task Get_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
-    {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
-    }
-
     /// <summary>A requisição no Pix, com um beneficiário cadastrado e a categoria Outros do usuário.</summary>
     private async Task<CadastrarDespesaRecorrenteRequest> ComItensDoUsuarioAsync(
         Guid idUsuario,
@@ -104,8 +87,8 @@ public sealed class ListarDespesasRecorrentesEndpointTests : IAsyncLifetime
 
     private async Task<Guid> CadastrarAsync(Guid idUsuario, CadastrarDespesaRecorrenteRequest requisicao)
     {
-        using HttpResponseMessage resposta = await _api.Client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes", UriKind.Relative),
+        using HttpResponseMessage resposta = await _api.CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/despesas-recorrentes", UriKind.Relative),
             requisicao);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         CadastrarDespesaRecorrenteResponse? corpo = await resposta.Content.ReadFromJsonAsync<CadastrarDespesaRecorrenteResponse>();
@@ -113,5 +96,5 @@ public sealed class ListarDespesasRecorrentesEndpointTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario) =>
-        _api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/despesas-recorrentes", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri("/api/despesas-recorrentes", UriKind.Relative));
 }

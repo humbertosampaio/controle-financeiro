@@ -3,9 +3,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 public sealed record class AlterarDespesaRecorrenteRequest
 {
     /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
-    /// <summary>Vem da rota, que vence o corpo.</summary>
     public Guid IdDespesaRecorrente { get; init; }
 
     /// <summary>

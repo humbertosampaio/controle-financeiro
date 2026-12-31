@@ -154,19 +154,21 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         (await _api.ObterParceladasAsync()).Single().IdCategoria.Should().Be(original.IdCategoria);
     }
 
-    [Fact]
-    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Patch_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await AlterarAsync(Guid.Empty, Guid.Empty, new AlterarDespesaRequest { IdCategoria = Guid.Empty });
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, Guid.Empty, new AlterarDespesaRequest { IdCategoria = Guid.Empty });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idDespesa", "idCategoria");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idDespesa", "idCategoria");
     }
 
     private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idDespesa, AlterarDespesaRequest requisicao)
     {
-        return _api.Client.PatchAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/despesas/{idDespesa}", UriKind.Relative),
+        return _api.CriarCliente(idUsuario).PatchAsJsonAsync(
+            new Uri($"/api/despesas/{idDespesa}", UriKind.Relative),
             requisicao);
     }
 }

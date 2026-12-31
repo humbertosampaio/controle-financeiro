@@ -23,8 +23,7 @@ public sealed class RemoverAliasBeneficiarioEndpoint : Endpoint<RemoverAliasBene
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/beneficiarios/{idBeneficiario}/aliases/remocao");
-        AllowAnonymous();
+        Post("beneficiarios/{idBeneficiario}/aliases/remocao");
     }
 
     public override async Task HandleAsync(RemoverAliasBeneficiarioRequest req, CancellationToken ct)

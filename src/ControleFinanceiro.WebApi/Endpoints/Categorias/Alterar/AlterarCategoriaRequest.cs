@@ -3,9 +3,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Categorias.Alterar;
 public sealed record class AlterarCategoriaRequest
 {
     /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
-    /// <summary>Vem da rota, que vence o corpo.</summary>
     public Guid IdCategoria { get; init; }
 
     /// <summary>

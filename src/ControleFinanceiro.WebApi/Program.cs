@@ -4,7 +4,6 @@ using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Observabilidade;
 using ControleFinanceiro.WebApi;
-using ControleFinanceiro.WebApi.Autenticacao;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 using FastEndpoints.Swagger;
@@ -39,16 +38,17 @@ try
         }
     }
 
+    // A ordem é explícita: na automática, a autenticação viria antes do redirecionamento para HTTPS.
+    app.UseHttpsRedirection();
+    app.UseAuthentication();
+    app.UseAuthorization();
+
     app.MapDefaultEndpoints()
         .UseFastEndpoints(c =>
         {
             c.Endpoints.RoutePrefix = "api";
-            // O Configurator é um delegate só: outra configuração global de endpoint se compõe aqui dentro.
-            c.Endpoints.Configurator = UsuarioRotaPreProcessor.Aplicar;
             c.Errors.UseProblemDetails();
         });
-
-    app.UseHttpsRedirection();
 
     if (app.Environment.IsDevelopment())
         app.UseSwaggerGen();

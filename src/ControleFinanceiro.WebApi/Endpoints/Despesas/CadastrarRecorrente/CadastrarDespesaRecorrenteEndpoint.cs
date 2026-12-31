@@ -49,8 +49,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/despesas-recorrentes");
-        AllowAnonymous();
+        Post("despesas-recorrentes");
     }
 
     public override async Task HandleAsync(CadastrarDespesaRecorrenteRequest req, CancellationToken ct)

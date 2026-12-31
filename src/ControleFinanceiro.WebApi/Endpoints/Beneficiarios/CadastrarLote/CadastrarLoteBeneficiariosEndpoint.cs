@@ -27,8 +27,7 @@ public sealed class CadastrarLoteBeneficiariosEndpoint : Endpoint<CadastrarLoteB
 
     public override void Configure()
     {
-        Post("usuarios/{idUsuario}/beneficiarios/lote");
-        AllowAnonymous();
+        Post("beneficiarios/lote");
     }
 
     public override async Task HandleAsync(CadastrarLoteBeneficiariosRequest req, CancellationToken ct)

@@ -68,15 +68,6 @@ public sealed class ListarEmpresasEndpointTests : IAsyncLifetime
         corpo!.Empresas.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Get_Quando_IdUsuarioVazio_Deve_RetornarErroNoIdUsuario()
-    {
-        using HttpResponseMessage resposta = await ListarAsync(Guid.Empty);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().Equal("idUsuario");
-    }
-
     private Task<HttpResponseMessage> ListarAsync(Guid idUsuario) =>
-        _api.Client.GetAsync(new Uri($"/api/usuarios/{idUsuario}/empresas", UriKind.Relative));
+        _api.CriarCliente(idUsuario).GetAsync(new Uri("/api/empresas", UriKind.Relative));
 }

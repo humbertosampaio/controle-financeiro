@@ -31,8 +31,7 @@ public sealed class ListarComprasCandidatasEndpoint : Endpoint<ListarComprasCand
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/despesas-recorrentes/{idDespesaRecorrente}/compras-candidatas");
-        AllowAnonymous();
+        Get("despesas-recorrentes/{idDespesaRecorrente}/compras-candidatas");
     }
 
     public override async Task HandleAsync(ListarComprasCandidatasRequest req, CancellationToken ct)

@@ -3,7 +3,7 @@ extern alias webapi;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Infrastructure.Pluggy.Options;
 using ControleFinanceiro.Tests.Shared;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarConta;
+using ControleFinanceiro.WebApi.Endpoints.Contas.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
@@ -40,7 +40,6 @@ public sealed class LogSeqTests : IAsyncLifetime
     private readonly ApiComPostgresFixture _api;
     private readonly SeqFalso _seq = new();
     private WebApplicationFactory<webapi::Program> _factory = null!;
-    private HttpClient _client = null!;
 
     public LogSeqTests(ApiComPostgresFixture api)
     {
@@ -62,7 +61,7 @@ public sealed class LogSeqTests : IAsyncLifetime
         Environment.SetEnvironmentVariable(VariavelNivelSeq, "Warning");
         try
         {
-            _client = _factory.CreateClient();
+            _factory.StartServer();
         }
         finally
         {
@@ -73,7 +72,6 @@ public sealed class LogSeqTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        _client.Dispose();
         await _factory.DisposeAsync();
         _seq.Dispose();
     }
@@ -86,8 +84,8 @@ public sealed class LogSeqTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.AdicionarContaAsync(idUsuario, conta);
 
-        using HttpResponseMessage resposta = await _client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/contas", UriKind.Relative),
+        using HttpResponseMessage resposta = await _factory.CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/contas", UriKind.Relative),
             conta);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -107,8 +105,8 @@ public sealed class LogSeqTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderApenasCartaoAsync(idCartaoPluggy, fatura.Banco, fatura.CompletaComTotal(fatura.TotalLancamentos + valorFaltante));
 
-        using HttpResponseMessage resposta = await _client.PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/sincronizacoes", UriKind.Relative),
+        using HttpResponseMessage resposta = await _factory.CriarCliente(idUsuario).PostAsJsonAsync(
+            new Uri("/api/sincronizacoes", UriKind.Relative),
             new { });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);

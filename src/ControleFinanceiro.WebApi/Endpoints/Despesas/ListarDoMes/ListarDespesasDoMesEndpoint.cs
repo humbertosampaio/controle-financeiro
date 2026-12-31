@@ -21,8 +21,7 @@ public sealed class ListarDespesasDoMesEndpoint : Endpoint<ListarDespesasDoMesRe
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/despesas");
-        AllowAnonymous();
+        Get("despesas");
     }
 
     public override async Task HandleAsync(ListarDespesasDoMesRequest req, CancellationToken ct)

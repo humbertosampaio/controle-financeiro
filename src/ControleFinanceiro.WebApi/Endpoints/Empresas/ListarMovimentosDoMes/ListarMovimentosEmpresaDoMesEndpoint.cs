@@ -38,8 +38,7 @@ public sealed class ListarMovimentosEmpresaDoMesEndpoint
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/empresas/movimentos");
-        AllowAnonymous();
+        Get("empresas/movimentos");
     }
 
     public override async Task HandleAsync(ListarMovimentosEmpresaDoMesRequest req, CancellationToken ct)
