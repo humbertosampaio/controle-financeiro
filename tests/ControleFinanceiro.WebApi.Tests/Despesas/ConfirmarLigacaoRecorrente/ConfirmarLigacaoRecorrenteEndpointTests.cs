@@ -2,9 +2,9 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Eventos;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
@@ -44,9 +44,8 @@ public sealed class ConfirmarLigacaoRecorrenteEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         await DeveEstarLigadaAsync(idUsuario, fatura, idRecorrente);
-        ListarDespesasDoMesResponse? listagem = await _api.Client.GetFromJsonAsync<ListarDespesasDoMesResponse>(
-            new Uri($"/api/usuarios/{idUsuario}/despesas?mes={compra.MesReferencia.Mes}&ano={compra.MesReferencia.Ano}", UriKind.Relative));
-        listagem!.Despesas.Should().ContainSingle(d => d.IdDespesaRecorrente == idRecorrente)
+        (await _api.ListarDespesasMesAsync(idUsuario, compra.MesReferencia))
+            .Should().ContainSingle(d => d.IdDespesaRecorrente == idRecorrente)
             .Which.Id.Should().Be(compra.Id.Value);
     }
 

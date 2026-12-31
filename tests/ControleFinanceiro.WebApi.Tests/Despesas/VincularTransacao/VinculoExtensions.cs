@@ -14,6 +14,7 @@ using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
@@ -74,10 +75,9 @@ internal static class VinculoExtensions
         /// <summary>O id com que a listagem do mês traz a despesa da recorrente, gravada ou só prevista.</summary>
         public async Task<Guid> ObterIdDespesaListadaAsync(Guid idUsuario, Guid idRecorrente, MesReferencia mes)
         {
-            ListarDespesasDoMesResponse? listagem = await api.Client.GetFromJsonAsync<ListarDespesasDoMesResponse>(
-                new Uri($"/api/usuarios/{idUsuario}/despesas?ano={mes.Ano}&mes={mes.Mes}", UriKind.Relative));
+            IReadOnlyList<ListarDespesasDoMesResponse.Despesa> despesas = await api.ListarDespesasMesAsync(idUsuario, mes);
 
-            return listagem!.Despesas.Single(d => d.IdDespesaRecorrente == idRecorrente).Id;
+            return despesas.Single(d => d.IdDespesaRecorrente == idRecorrente).Id;
         }
 
         /// <summary>A despesa que uma recorrente no Pix, cadastrada aqui, prevê para o mês, sem nenhuma linha gravada.</summary>
