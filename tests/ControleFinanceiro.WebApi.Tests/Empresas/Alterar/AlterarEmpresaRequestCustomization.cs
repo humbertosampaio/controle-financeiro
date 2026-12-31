@@ -6,8 +6,8 @@ namespace ControleFinanceiro.WebApi.Tests.Empresas.Alterar;
 
 /// <summary>
 /// Monta o <see cref="AlterarEmpresaRequest"/> com o CNPJ e os aliases de uma <see cref="Empresa"/> do fixture. A razão
-/// social vem à parte, porque a do gerador é sempre a mesma. O <see cref="AlterarEmpresaRequest.IdUsuario"/> e o
-/// <see cref="AlterarEmpresaRequest.IdEmpresa"/> ficam de fora: vêm da rota, que vence o corpo.
+/// social vem à parte, porque a do gerador é sempre a mesma. O
+/// <see cref="AlterarEmpresaRequest.IdEmpresa"/> fica de fora: vem da rota, que vence o corpo.
 /// </summary>
 internal sealed class AlterarEmpresaRequestCustomization : ICustomization
 {

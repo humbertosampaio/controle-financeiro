@@ -2,9 +2,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 
 public sealed record class CadastrarEmpresaRequest
 {
-    /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
     /// <summary>Com ou sem a máscara.</summary>
     public string Cnpj { get; init; } = string.Empty;
 

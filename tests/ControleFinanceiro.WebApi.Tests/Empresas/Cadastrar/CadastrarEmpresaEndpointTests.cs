@@ -128,21 +128,22 @@ public sealed class CadastrarEmpresaEndpointTests : IAsyncLifetime
         (await ContarEmpresasAsync()).Should().Be(0);
     }
 
-    [Fact]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         CadastrarEmpresaRequest invalida = new() { Cnpj = "123", RazaoSocial = " ", Aliases = [" "] };
 
-        using HttpResponseMessage resposta = await CadastrarAsync(Guid.Empty, invalida);
+        using HttpResponseMessage resposta = await CadastrarAsync(idUsuario, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "cnpj", "razaoSocial", "aliases[0]");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("cnpj", "razaoSocial", "aliases[0]");
     }
 
     private Task<HttpResponseMessage> CadastrarAsync(Guid idUsuario, CadastrarEmpresaRequest requisicao)
     {
         return _api.CriarCliente(idUsuario).PostAsJsonAsync(
-            new Uri($"/api/usuarios/{idUsuario}/empresas", UriKind.Relative),
+            new Uri("/api/empresas", UriKind.Relative),
             requisicao);
     }
 

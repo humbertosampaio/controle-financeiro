@@ -3,9 +3,6 @@ namespace ControleFinanceiro.WebApi.Endpoints.Empresas.Alterar;
 public sealed record class AlterarEmpresaRequest
 {
     /// <summary>Vem da rota, que vence o corpo.</summary>
-    public Guid IdUsuario { get; init; }
-
-    /// <summary>Vem da rota, que vence o corpo.</summary>
     public Guid IdEmpresa { get; init; }
 
     /// <inheritdoc cref="Cadastrar.CadastrarEmpresaRequest.Cnpj"/>

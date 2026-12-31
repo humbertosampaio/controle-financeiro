@@ -31,7 +31,7 @@ internal static class EmpresaExtensions
     extension(ApiComPostgresFixture api)
     {
         public Task<HttpResponseMessage> AlterarEmpresaAsync(Guid idUsuario, Guid idEmpresa, AlterarEmpresaRequest requisicao) =>
-            api.CriarCliente(idUsuario).PutAsJsonAsync(new Uri($"/api/usuarios/{idUsuario}/empresas/{idEmpresa}", UriKind.Relative), requisicao);
+            api.CriarCliente(idUsuario).PutAsJsonAsync(new Uri($"/api/empresas/{idEmpresa}", UriKind.Relative), requisicao);
 
         public async Task AlterarEmpresaComSucessoAsync(Guid idUsuario, Guid idEmpresa, AlterarEmpresaRequest requisicao)
         {
@@ -67,10 +67,10 @@ internal static class EmpresaExtensions
         }
 
         public Task<HttpResponseMessage> ListarMovimentosEmpresaAsync(Guid idUsuario, int mes, int ano) =>
-            api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/usuarios/{idUsuario}/empresas/movimentos?ano={ano}&mes={mes}", UriKind.Relative));
+            api.CriarCliente(idUsuario).GetAsync(new Uri($"/api/empresas/movimentos?ano={ano}&mes={mes}", UriKind.Relative));
 
         public Task<HttpResponseMessage> RegistrarDevolucaoAporteAsync(Guid idUsuario, Guid idTransacao) =>
-            api.CriarCliente(idUsuario).PutAsync(MontarRotaDevolucaoAporte(idUsuario, idTransacao), content: null);
+            api.CriarCliente(idUsuario).PutAsync(MontarRotaDevolucaoAporte(idTransacao), content: null);
 
         public async Task RegistrarDevolucaoAporteComSucessoAsync(Transacao transacao)
         {
@@ -79,9 +79,9 @@ internal static class EmpresaExtensions
         }
 
         public Task<HttpResponseMessage> DesfazerDevolucaoAporteAsync(Guid idUsuario, Guid idTransacao) =>
-            api.CriarCliente(idUsuario).DeleteAsync(MontarRotaDevolucaoAporte(idUsuario, idTransacao));
+            api.CriarCliente(idUsuario).DeleteAsync(MontarRotaDevolucaoAporte(idTransacao));
     }
 
-    private static Uri MontarRotaDevolucaoAporte(Guid idUsuario, Guid idTransacao) =>
-        new($"/api/usuarios/{idUsuario}/empresas/devolucoes-aporte/{idTransacao}", UriKind.Relative);
+    private static Uri MontarRotaDevolucaoAporte(Guid idTransacao) =>
+        new($"/api/empresas/devolucoes-aporte/{idTransacao}", UriKind.Relative);
 }

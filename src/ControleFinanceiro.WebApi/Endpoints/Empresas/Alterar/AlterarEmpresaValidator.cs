@@ -1,7 +1,6 @@
 using ControleFinanceiro.Application.Validation;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Usuarios;
 using FastEndpoints;
 using FluentValidation;
 
@@ -11,9 +10,6 @@ public sealed class AlterarEmpresaValidator : Validator<AlterarEmpresaRequest>
 {
     public AlterarEmpresaValidator()
     {
-        RuleFor(x => x.IdUsuario)
-            .MustBeId(IdUsuario.TryFrom);
-
         RuleFor(x => x.IdEmpresa)
             .MustBeId(IdEmpresa.TryFrom);
 

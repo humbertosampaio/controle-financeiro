@@ -4,7 +4,7 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Empresas.Listar;
 
 /// <summary>As empresas do usuário com o que o cadastro e a alteração recebem.</summary>
-public sealed class ListarEmpresasEndpoint : Endpoint<ListarEmpresasRequest, ListarEmpresasResponse>
+public sealed class ListarEmpresasEndpoint : EndpointWithoutRequest<ListarEmpresasResponse>
 {
     private readonly IEmpresaRepository _empresaRepository;
 
@@ -15,11 +15,10 @@ public sealed class ListarEmpresasEndpoint : Endpoint<ListarEmpresasRequest, Lis
 
     public override void Configure()
     {
-        Get("usuarios/{idUsuario}/empresas");
-        AllowAnonymous();
+        Get("empresas");
     }
 
-    public override async Task HandleAsync(ListarEmpresasRequest req, CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct)
     {
         EmpresasUsuario empresasUsuario = await _empresaRepository.ListarAsync(ct);
 

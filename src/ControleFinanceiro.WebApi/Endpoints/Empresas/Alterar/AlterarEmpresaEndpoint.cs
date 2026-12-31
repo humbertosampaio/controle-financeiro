@@ -15,15 +15,18 @@ namespace ControleFinanceiro.WebApi.Endpoints.Empresas.Alterar;
 /// </summary>
 public sealed class AlterarEmpresaEndpoint : Endpoint<AlterarEmpresaRequest>
 {
+    private readonly IUsuarioAtual _usuarioAtual;
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly IEmpresaRepository _empresaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public AlterarEmpresaEndpoint(
+        IUsuarioAtual usuarioAtual,
         IUsuarioRepository usuarioRepository,
         IEmpresaRepository empresaRepository,
         IUnitOfWork unitOfWork)
     {
+        _usuarioAtual = usuarioAtual;
         _usuarioRepository = usuarioRepository;
         _empresaRepository = empresaRepository;
         _unitOfWork = unitOfWork;
@@ -31,8 +34,7 @@ public sealed class AlterarEmpresaEndpoint : Endpoint<AlterarEmpresaRequest>
 
     public override void Configure()
     {
-        Put("usuarios/{idUsuario}/empresas/{idEmpresa}");
-        AllowAnonymous();
+        Put("empresas/{idEmpresa}");
     }
 
     public override async Task HandleAsync(AlterarEmpresaRequest req, CancellationToken ct)
@@ -45,8 +47,8 @@ public sealed class AlterarEmpresaEndpoint : Endpoint<AlterarEmpresaRequest>
             return;
         }
 
-        // O UsuarioRotaPreProcessor já respondeu 404 quando o usuário não existe.
-        Maybe<Usuario> usuario = await _usuarioRepository.ObterPorIdAsync(IdUsuario.From(req.IdUsuario), ct);
+        // A autenticação já respondeu 401 quando o usuário não existe.
+        Maybe<Usuario> usuario = await _usuarioRepository.ObterPorIdAsync(_usuarioAtual.Id, ct);
 
         UnitResult<Erro> alterada = EmpresaFactory.Alterar(
             usuario.Value,

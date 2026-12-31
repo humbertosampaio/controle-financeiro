@@ -206,13 +206,15 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
         corpoMesSeguinte.Movimentos.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo()
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
-        using HttpResponseMessage resposta = await _api.ListarMovimentosEmpresaAsync(Guid.Empty, mes: 13, ano: 0);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+
+        using HttpResponseMessage resposta = await _api.ListarMovimentosEmpresaAsync(idUsuario, mes: 13, ano: 0);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "mes", "ano");
+        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("mes", "ano");
     }
 
     private static ListarMovimentosEmpresaDoMesResponse.Transacao MontarEsperada(TransacaoConta transacao) =>

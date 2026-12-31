@@ -28,8 +28,7 @@ public sealed class DesfazerDevolucaoAporteEndpoint : Endpoint<DesfazerDevolucao
 
     public override void Configure()
     {
-        Delete("usuarios/{idUsuario}/empresas/devolucoes-aporte/{idTransacao}");
-        AllowAnonymous();
+        Delete("empresas/devolucoes-aporte/{idTransacao}");
     }
 
     public override async Task HandleAsync(DesfazerDevolucaoAporteRequest req, CancellationToken ct)
