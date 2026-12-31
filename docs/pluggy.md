@@ -23,7 +23,7 @@ Tiradas do `FontePluggy`, pelo `PluggyClient`:
 
 O período padrão alcança 12 meses, mas o escolhido pode começar antes: a Pluggy colhe até 12 meses ao criar a conexão, acumula o que vem depois e devolve o que tiver do período pedido. A fatura que começa antes do período ou fecha depois dele fica de fora, para não ser gravada cortada: ela entra num período que a cubra inteira. Da mais antiga da lista da Pluggy não se sabe o começo, e da sem fechamento, nenhuma das pontas: elas entram, e podem vir só com parte das transações.
 
-Quem dispara a sincronização: o `POST usuarios/{id}/sincronizacoes` da API, o worker e a ferramenta `sincronizar_open_finance` do servidor MCP.
+Quem dispara a sincronização: o `POST sincronizacoes` da API, o worker e a ferramenta `sincronizar_open_finance` do servidor MCP.
 
 ## O total da fatura
 

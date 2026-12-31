@@ -1,4 +1,6 @@
 @ControleFinanceiro.WebApi_HostAddress = https://localhost:7029
+# Troque pelo id devolvido no cadastro abaixo.
+@IdUsuario = 00000000-0000-0000-0000-000000000000
 
 POST {{ControleFinanceiro.WebApi_HostAddress}}/api/usuarios
 Accept: application/json
@@ -21,8 +23,8 @@ Content-Type: application/json
 
 ###
 
-# Troque o id pelo devolvido no cadastro acima.
-POST {{ControleFinanceiro.WebApi_HostAddress}}/api/usuarios/00000000-0000-0000-0000-000000000000/cartoes
+POST {{ControleFinanceiro.WebApi_HostAddress}}/api/cartoes
+Id-Usuario: {{IdUsuario}}
 Accept: application/json
 Content-Type: application/json
 
@@ -35,8 +37,9 @@ Content-Type: application/json
 
 ###
 
-# Troque o id pelo devolvido no cadastro acima. O tipo é o código do TipoConta (Domain/Contas/TipoConta.cs).
-POST {{ControleFinanceiro.WebApi_HostAddress}}/api/usuarios/00000000-0000-0000-0000-000000000000/contas
+# O tipo é o código do TipoConta (Domain/Contas/TipoConta.cs).
+POST {{ControleFinanceiro.WebApi_HostAddress}}/api/contas
+Id-Usuario: {{IdUsuario}}
 Accept: application/json
 Content-Type: application/json
 
@@ -48,8 +51,9 @@ Content-Type: application/json
 
 ###
 
-# Troque os ids pelos devolvidos nos cadastros acima.
-PUT {{ControleFinanceiro.WebApi_HostAddress}}/api/usuarios/00000000-0000-0000-0000-000000000000/cartoes/00000000-0000-0000-0000-000000000000/ciclo-fatura
+# Troque o id do cartão pelo devolvido no cadastro dele.
+PUT {{ControleFinanceiro.WebApi_HostAddress}}/api/cartoes/00000000-0000-0000-0000-000000000000/ciclo-fatura
+Id-Usuario: {{IdUsuario}}
 Accept: application/json
 Content-Type: application/json
 

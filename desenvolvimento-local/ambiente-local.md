@@ -75,17 +75,17 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
 
    O `pg_dump` e o `psql` rodam pelo `sh` do container, que lê a senha do `POSTGRES_PASSWORD` dele: sem ela, o `pg_dump` cria o arquivo vazio e falha. A crase deixa o PowerShell passar a variável sem expandi-la, e o comando não leva aspas internas, que o PowerShell perde ao repassar os argumentos ao `docker`.
 
-3. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). Antes de rodar, confira o mês de início e o valor de cada recorrente no crédito e corrija o que estiver errado pelo `PATCH /api/usuarios/{idUsuario}/despesas-recorrentes/{id}`: o worker liga as compras a partir do início, e só as que estão dentro da margem em torno do valor. O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
+3. **Sincronização**, com os User Secrets da Pluggy preenchidos (passo 5 da preparação, um `Itens:<n>` por conexão). Antes de rodar, confira o mês de início e o valor de cada recorrente no crédito e corrija o que estiver errado pelo `PATCH /api/despesas-recorrentes/{id}`: o worker liga as compras a partir do início, e só as que estão dentro da margem em torno do valor. O `POST` sem período precisa do corpo `{}`: sem ele, a API responde 415. O id do usuário vai no header `Id-Usuario` de toda chamada, e é o `Mcp:IdUsuario` dos User Secrets do servidor MCP:
 
    ```powershell
-   $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
-   Invoke-RestMethod -Method Post -Uri "https://localhost:7029/api/usuarios/$idUsuario/sincronizacoes" -ContentType 'application/json' -Body '{}' | ConvertTo-Json -Depth 10
+   $cabecalho = @{ 'Id-Usuario' = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value }
+   Invoke-RestMethod -Method Post -Uri 'https://localhost:7029/api/sincronizacoes' -Headers $cabecalho -ContentType 'application/json' -Body '{}' | ConvertTo-Json -Depth 10
    ```
 
-   A resposta traz cada conexão com as contas e os cartões. Cada conta vem com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Cada cartão vem com as faturas fechadas dos últimos 12 meses ainda não importadas, cada uma gravada num commit próprio, com os cartões da fatura (obtidos ou criados pelo final, com o papel da fonte e o ciclo estimado pelas faturas) e as despesas adiadas e parceladas criadas, ou a recusa da fatura; ou a recusa do cartão inteiro. Uma segunda sincronização relê só os últimos dias de cada conta e pula as faturas já importadas. Para trazer o que a Pluggy guarda de antes dos 12 meses, mande no corpo um período mais antigo, com o mesmo `$idUsuario`:
+   A resposta traz cada conexão com as contas e os cartões. Cada conta vem com o tipo informado pela Pluggy, as transações lidas, novas e já existentes, ou a recusa da conta. Cada cartão vem com as faturas fechadas dos últimos 12 meses ainda não importadas, cada uma gravada num commit próprio, com os cartões da fatura (obtidos ou criados pelo final, com o papel da fonte e o ciclo estimado pelas faturas) e as despesas adiadas e parceladas criadas, ou a recusa da fatura; ou a recusa do cartão inteiro. Uma segunda sincronização relê só os últimos dias de cada conta e pula as faturas já importadas. Para trazer o que a Pluggy guarda de antes dos 12 meses, mande no corpo um período mais antigo, com o mesmo `$cabecalho`:
 
    ```powershell
-   Invoke-RestMethod -Method Post -Uri "https://localhost:7029/api/usuarios/$idUsuario/sincronizacoes" -ContentType 'application/json' -Body (@{ inicio = '2020-01-01'; fim = (Get-Date -Format 'yyyy-MM-dd') } | ConvertTo-Json) | ConvertTo-Json -Depth 10
+   Invoke-RestMethod -Method Post -Uri 'https://localhost:7029/api/sincronizacoes' -Headers $cabecalho -ContentType 'application/json' -Body (@{ inicio = '2020-01-01'; fim = (Get-Date -Format 'yyyy-MM-dd') } | ConvertTo-Json) | ConvertTo-Json -Depth 10
    ```
 
    Cada sincronização consulta o `/bills` da Pluggy uma vez por cartão com fatura fechada no período. O que cada chamada consome das cotas e os sinais de cota esgotada estão no [docs/pluggy.md](../docs/pluggy.md#na-prática).
@@ -104,17 +104,17 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
    docker exec database sh -c "PGPASSWORD=`$POSTGRES_PASSWORD psql -U postgres -d controlefinanceiro -At -c 'SELECT count(*) FROM mensagens_outbox WHERE processada_em IS NULL'"
    ```
 
-   A ligação só alcança as recorrentes vigentes no mês da fatura, e só as compras dentro da margem em torno do valor delas. Se o início de alguma ainda estiver tarde demais, antecipe-o, e se o valor estiver errado, corrija-o, pelo mesmo `PATCH` do passo 3: o worker liga as compras que passam a servir. O início cedo demais já não se adia assim: a compra ligada num mês anterior ao novo início faz o `PATCH` responder 409. Desfaça antes a ligação de cada uma, pelo `DELETE /api/usuarios/{idUsuario}/despesas/{idDespesa}/recorrente`, sabendo que a compra desfeita não é ligada de novo sozinha a nenhuma recorrente: para ligá-la, confirme-a pelo `POST` da mesma rota, com o `idDespesaRecorrente` no corpo. A ligação que você tinha desfeito se perde com a limpeza, e o worker a refaz: desfaça-a outra vez.
+   A ligação só alcança as recorrentes vigentes no mês da fatura, e só as compras dentro da margem em torno do valor delas. Se o início de alguma ainda estiver tarde demais, antecipe-o, e se o valor estiver errado, corrija-o, pelo mesmo `PATCH` do passo 3: o worker liga as compras que passam a servir. O início cedo demais já não se adia assim: a compra ligada num mês anterior ao novo início faz o `PATCH` responder 409. Desfaça antes a ligação de cada uma, pelo `DELETE /api/despesas/{idDespesa}/recorrente`, sabendo que a compra desfeita não é ligada de novo sozinha a nenhuma recorrente: para ligá-la, confirme-a pelo `POST` da mesma rota, com o `idDespesaRecorrente` no corpo. A ligação que você tinha desfeito se perde com a limpeza, e o worker a refaz: desfaça-a outra vez.
 
 6. **Compras em dúvida** das recorrentes no crédito: as que podem ser de uma recorrente, mas que o worker não ligou sozinho, porque mais de uma serve, a mesma serve a duas ou o valor está fora da margem. O comando consulta cada recorrente e abre uma janela com as candidatas, mês a mês desde o início dela. Selecione as que são da recorrente (Ctrl para mais de uma) e confirme no OK; o Cancelar não liga nenhuma. A confirmação que a API recusar aparece no fim com o motivo, como a segunda compra da mesma recorrente no mês. Rodar de novo mostra as que você não confirmou, menos as do mês em que a recorrente já ganhou a despesa dela. Uma delas pode deixar de ter dúvida depois de uma confirmação, e aí o worker a liga sozinho no próximo evento que reavaliar as ligações, como uma fatura nova: se ela não for da recorrente, desfaça a ligação pelo `DELETE` do passo 5.
 
    A janela mostra a descrição das compras sem mascarar os documentos: quem roda o comando é você, e não uma sessão do Claude.
 
    ```powershell
-   $idUsuario = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value
-   $api = "https://localhost:7029/api/usuarios/$idUsuario"
-   $candidatas = foreach ($recorrente in (Invoke-RestMethod "$api/despesas-recorrentes").despesasRecorrentes) {
-       foreach ($mes in (Invoke-RestMethod "$api/despesas-recorrentes/$($recorrente.id)/compras-candidatas").meses) {
+   $cabecalho = @{ 'Id-Usuario' = (dotnet user-secrets list --project src/ControleFinanceiro.Mcp | Select-String '^Mcp:IdUsuario = (.+)$').Matches[0].Groups[1].Value }
+   $api = 'https://localhost:7029/api'
+   $candidatas = foreach ($recorrente in (Invoke-RestMethod "$api/despesas-recorrentes" -Headers $cabecalho).despesasRecorrentes) {
+       foreach ($mes in (Invoke-RestMethod "$api/despesas-recorrentes/$($recorrente.id)/compras-candidatas" -Headers $cabecalho).meses) {
            foreach ($compra in $mes.compras) {
                [pscustomobject]@{
                    Mes = '{0}-{1:00}' -f $mes.ano, $mes.mes
@@ -134,7 +134,7 @@ Para apagar o que o Open Finance traz e sincronizar de novo. O [`limpar-open-fin
        $escolhida = $_
        try {
            $corpo = @{ idDespesaRecorrente = $escolhida.IdRecorrente } | ConvertTo-Json
-           Invoke-RestMethod -Method Post -Uri "$api/despesas/$($escolhida.IdDespesa)/recorrente" -ContentType 'application/json' -Body $corpo | Out-Null
+           Invoke-RestMethod -Method Post -Uri "$api/despesas/$($escolhida.IdDespesa)/recorrente" -Headers $cabecalho -ContentType 'application/json' -Body $corpo | Out-Null
        }
        catch {
            $motivo = if ($_.ErrorDetails.Message) { ($_.ErrorDetails.Message | ConvertFrom-Json).errors.reason } else { $_.Exception.Message }
