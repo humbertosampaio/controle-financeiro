@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -58,7 +59,7 @@ public sealed class DespesaFixaParaModeloTests
         DespesaAdiada avulsa = DespesaAdiada.Criar(
             idUsuario, recorrente.IdBeneficiario, recorrente.Descricao, idCategoria: null, importacao.Vencimento.Mes.Inicio, recorrente.Valor, cartao.Id, importacao.Vencimento);
         Transacao compra = transacoes.CopiarParaFatura(importacao.Vencimento).DoCartao(cartao, linha.SemCategoria().ComoSaida());
-        VinculoTransacaoService.Vincular(compra, avulsa, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(compra, avulsa, despesaQueUsaATransacao: Maybe<Despesa>.None, new PagamentosFaturas(idUsuario, pagamentos: []), transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
         DespesaMes despesaMes = recorrente.PreverAConferir(cartao, importacao, avulsa);
         despesaMes.PossuiCompraCandidata.Should().BeTrue();
 
@@ -77,8 +78,6 @@ public sealed class DespesaFixaParaModeloTests
         VencimentoFatura vencimento,
         TransacoesDeTeste transacoes,
         LancamentoConta linha,
-        IdTransacao idSaida,
-        DateOnly dataPagamento,
         Fixture fixture)
     {
         fixture.Inject(FormaPagamento.Credito);
@@ -90,13 +89,14 @@ public sealed class DespesaFixaParaModeloTests
                 compra,
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(idUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []),
                 cartoesDoUsuario: cartao.MontarCartoesUsuario(),
                 refazerVinculoDesfeito: false)
             .Should()
             .Succeed();
-        DespesaMes despesaMes = despesa.ObterNoMes(vencimento.Mes, cartao.MontarPagamentosFaturas(vencimento.Mes, idSaida, dataPagamento));
+        DespesaMes despesaMes = despesa.ObterNoMes(vencimento.Mes, cartao.MontarPagamentosFaturas(vencimento.Mes));
 
         JsonObject json = recorrente.ParaModelo(despesaMes).Serializar();
 

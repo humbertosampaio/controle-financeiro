@@ -2,6 +2,7 @@ using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
@@ -33,6 +34,8 @@ public static class ErrosParaModelo
     public static class Vinculo
     {
         public static readonly ErroParaModelo TransacaoJaVinculada = Fixo("A transação já paga ou cobra uma despesa, e cada transação é vinculada a uma só.");
+
+        public static readonly ErroParaModelo TransacaoPagouFatura = Fixo("A transação já pagou a fatura de um cartão, e por isso não é despesa, e nada foi gravado: se ela não for o pagamento da fatura, o usuário precisa desfazer esse pagamento antes.");
 
         public static readonly ErroParaModelo TransacaoEmTransferenciaPropria = Fixo("A transação está numa transferência entre contas do próprio usuário, que não é despesa nem pagamento de fatura, e nada foi gravado: se ela não for uma transferência, o usuário precisa desfazer a transferência antes.");
 
@@ -72,11 +75,11 @@ public static class ErrosParaModelo
     /// <summary>O pagamento da fatura do cartão por uma saída da conta.</summary>
     public static class PagamentoFatura
     {
-        public static readonly ErroParaModelo TransacaoPagaOutraFatura = Fixo("A saída já pagou a fatura de outro cartão ou de outro mês de vencimento, e cada saída paga uma fatura só.");
+        public static readonly ErroParaModelo TransacaoPagouOutraFatura = Fixo("A saída já pagou a fatura de outro cartão ou de outro mês de vencimento, e cada saída paga uma fatura só.");
 
         public static readonly ErroParaModelo FaturaPagaPorOutraSaida = Fixo("A fatura já foi paga por outra saída, e cada fatura é paga por uma saída só: desfaça esse pagamento antes de trocar a saída.");
 
-        public static readonly ErroParaModelo FaturaSemCobrancaPendente = Fixo("A fatura não tem cobrança pendente nesse mês de vencimento: confira o cartão e o mês em que a fatura vence, e se a fatura já foi importada. Se todas as compras dela foram estornadas, não há o que pagar.");
+        public static readonly ErroParaModelo FaturaNaoImportada = Fixo("A fatura desse cartão com vencimento nesse mês ainda não foi importada, e nada foi gravado: confira o cartão e o mês em que a fatura vence.");
 
         public static readonly ErroParaModelo ResumoDivergente = Fixo($"O resumo não corresponde ao pagamento da fatura com essa saída, esse cartão e esse mês, e nada foi gravado: chame {Tools.PreverPagamentoFatura} de novo, mostre o novo resumo ao usuário e confirme com ele sem alteração.");
     }
@@ -111,6 +114,7 @@ public static class ErrosParaModelo
         return erro switch
         {
             ErroTransacaoJaVinculada => Vinculo.TransacaoJaVinculada,
+            ErroTransacaoPagouFatura => Vinculo.TransacaoPagouFatura,
             ErroTransacaoEmTransferenciaPropria => Vinculo.TransacaoEmTransferenciaPropria,
             ErroTransacaoEhAporte aporte => Vinculo.TransacaoEhAporte(aporte.RazaoSocial),
             ErroDespesaJaPaga => Vinculo.DespesaJaPaga,
@@ -123,9 +127,9 @@ public static class ErrosParaModelo
             ErroBeneficiarioNaoIdentificado => Vinculo.BeneficiarioNaoIdentificado,
             ErroDespesaNaoAguardaVinculo => Vinculo.DespesaNaoAguardaVinculo,
             ErroVinculoAmbiguo => Vinculo.VinculoAmbiguo,
-            ErroTransacaoPagaOutraFatura => PagamentoFatura.TransacaoPagaOutraFatura,
+            ErroTransacaoPagouOutraFatura => PagamentoFatura.TransacaoPagouOutraFatura,
             ErroFaturaPagaPorOutraSaida => PagamentoFatura.FaturaPagaPorOutraSaida,
-            ErroFaturaSemCobrancaPendente => PagamentoFatura.FaturaSemCobrancaPendente,
+            ErroFaturaNaoImportada => PagamentoFatura.FaturaNaoImportada,
             ErroPeriodoFuturo => Sincronizacao.PeriodoFuturo,
             _ => throw new InvalidOperationException($"Erro sem mensagem mapeada: {erro}"),
         };

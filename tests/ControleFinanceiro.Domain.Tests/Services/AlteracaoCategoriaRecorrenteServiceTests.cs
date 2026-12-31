@@ -4,9 +4,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Despesas.Eventos;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Usuarios;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
-using SaidaDeTeste = ControleFinanceiro.Domain.Tests.Services.VinculoTransacaoServiceTests.SaidaDeTeste;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
@@ -58,24 +56,20 @@ public sealed class AlteracaoCategoriaRecorrenteServiceTests
     }
 
     [Theory, CreditoAutoData]
-    public void AplicarNasDespesas_Quando_NascidaDaRecorrenteECompraLigadaPaga_Deve_LevarACategoriaAsDuas(
+    public void AplicarNasDespesas_Quando_NascidaDaRecorrenteECompraLigada_Deve_LevarACategoriaAsDuas(
         CenarioLigacaoRecorrente cenario,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste pagamento,
         CategoriaDespesa novaCategoria)
     {
         DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 0m);
         DespesaAdiada despesaPrevista = cenario.ComprarPrevista(recorrente);
         DespesaAdiada compraLigada = cenario.Comprar(100m);
         cenario.Ligar([recorrente], compraLigada).Should().Equal(compraLigada);
-        cenario.PagarFatura(compraLigada, transacoes.DaConta(pagamento.AVista()));
         AlteracaoCategoriaRecorrenteService.Alterar(recorrente, novaCategoria);
 
         AlteracaoCategoriaRecorrenteService.AplicarNasDespesas(recorrente, [despesaPrevista, compraLigada]);
 
         despesaPrevista.IdCategoria.Should().Be(novaCategoria.Id);
         compraLigada.IdCategoria.Should().Be(novaCategoria.Id);
-        compraLigada.Pagamento.FoiPagoPorTransacao.Should().BeTrue();
     }
 
     [Theory, CreditoAutoData]

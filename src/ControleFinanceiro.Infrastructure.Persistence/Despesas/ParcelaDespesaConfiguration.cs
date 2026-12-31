@@ -21,18 +21,12 @@ internal sealed class ParcelaDespesaConfiguration : IEntityTypeConfiguration<Par
                 "CK_parcelas_despesa_pagamento_valor_efetivo",
                 $"(status_pagamento = {StatusPagamento.Pago.Value}) = (valor_pagamento_efetivo IS NOT NULL)");
             tabela.HasCheckConstraint(
-                "CK_parcelas_despesa_pagamento_transacao",
-                $"id_transacao_pagamento IS NULL OR status_pagamento = {StatusPagamento.Pago.Value}");
-            tabela.HasCheckConstraint(
                 "CK_parcelas_despesa_pagamento_mes",
                 "mes_referencia = date_trunc('month', data_pagamento_projetada::timestamp)::date");
             tabela.HasCheckConstraint(
                 "CK_parcelas_despesa_cobranca",
                 "(id_transacao_cobranca IS NULL) = (valor_cobrado IS NULL)");
             tabela.HasCheckConstraint("CK_parcelas_despesa_valor_cobrado", "valor_cobrado >= 0");
-            tabela.HasCheckConstraint(
-                "CK_parcelas_despesa_paga_cobrada",
-                "id_transacao_pagamento IS NULL OR id_transacao_cobranca IS NOT NULL");
             tabela.HasCheckConstraint(
                 "CK_parcelas_despesa_estorno_cobrada",
                 "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");
@@ -66,9 +60,8 @@ internal sealed class ParcelaDespesaConfiguration : IEntityTypeConfiguration<Par
             pagamento.Property(p => p.ValorEfetivo)
                 .HasColumnName("valor_pagamento_efetivo");
 
-            // A FK para transacoes e os índices vão por SQL na migration, porque o EF não aceita complex type neles.
-            pagamento.Property(p => p.IdTransacao)
-                .HasColumnName("id_transacao_pagamento");
+            // A parcela gravada nunca tem a transação que a pagou: quem a guarda é o PagamentoFatura.
+            pagamento.Ignore(p => p.IdTransacao);
 
             pagamento.Property(p => p.Status)
                 .HasColumnName("status_pagamento");
@@ -80,7 +73,8 @@ internal sealed class ParcelaDespesaConfiguration : IEntityTypeConfiguration<Par
                 .HasColumnName("data_pagamento_efetiva");
         });
 
-        // Complex type opcional, como o da DespesaAdiada.
+        // Complex type opcional, como o da DespesaAdiada. As FKs para transacoes e os índices vão por SQL na migration,
+        // porque o EF não aceita complex type neles.
         entity.ComplexProperty(p => p.Cobranca, cobranca =>
         {
             cobranca.IsRequired(false);

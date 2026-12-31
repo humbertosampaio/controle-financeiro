@@ -5,7 +5,6 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Tests.Shared;
-using SaidaDeTeste = ControleFinanceiro.Domain.Tests.Services.VinculoTransacaoServiceTests.SaidaDeTeste;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 
@@ -261,24 +260,6 @@ public sealed class LigacaoRecorrenteMesTests
 
         result.Should().Equal(compra);
         compra.IdDespesaRecorrente.Should().Be(recorrenteSemDespesa.Id);
-    }
-
-    [Theory, CreditoAutoData]
-    public void LigarCompras_Quando_CompraJaPagaPelaFatura_Deve_LigarMantendoOPagamento(
-        CenarioLigacaoRecorrente cenario,
-        TransacoesDeTeste transacoes,
-        SaidaDeTeste saida)
-    {
-        DespesaRecorrente recorrente = cenario.CriarRecorrente(valor: 100m, margem: 20m);
-        DespesaAdiada compra = cenario.Comprar(100m);
-        cenario.PagarFatura(compra, transacoes.DaConta(saida.AVista()));
-        Pagamento pagamento = compra.Pagamento;
-
-        IReadOnlyList<DespesaAdiada> result = cenario.Ligar([recorrente], compra);
-
-        result.Should().Equal(compra);
-        pagamento.FoiPagoPorTransacao.Should().BeTrue();
-        compra.Pagamento.Should().Be(pagamento);
     }
 
     private static void DeveDeixarSemCandidata(CenarioLigacaoRecorrente cenario, DespesaAdiada despesa)

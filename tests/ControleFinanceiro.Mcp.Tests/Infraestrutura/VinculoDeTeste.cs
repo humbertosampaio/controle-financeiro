@@ -6,6 +6,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -101,6 +102,7 @@ internal sealed class VinculoDeTeste
                 _servidor.Usuario,
                 [(TransacaoConta)saida, (TransacaoConta)entrada],
                 despesasPagas: [],
+                new PagamentosFaturas(saida.IdUsuario, pagamentos: []),
                 transferencias,
                 new EmpresasUsuario(saida.IdUsuario, empresas: [])))
             .Single();
@@ -207,7 +209,9 @@ internal sealed class VinculoDeTeste
     {
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
         Despesa vinculada = await dbContext.Despesas.SingleAsync(d => d.Id == despesa.Id);
-        VinculoTransacaoService.DesfazerVinculo(transacao, vinculada).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(transacao, vinculada, new PagamentosFaturas(vinculada.IdUsuario, pagamentos: []))
+            .Should().Succeed();
         await dbContext.SaveChangesAsync();
     }
 
@@ -308,6 +312,7 @@ internal sealed class VinculoDeTeste
                 saidasLivresMes: [transacao],
                 despesasPendentesMes: [pendente],
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(pendente.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(pendente.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(pendente.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),

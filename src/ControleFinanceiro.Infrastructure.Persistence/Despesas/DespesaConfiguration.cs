@@ -38,6 +38,9 @@ internal sealed class DespesaConfiguration : IEntityTypeConfiguration<Despesa>
             tabela.HasCheckConstraint(
                 "CK_despesas_pagamento_transacao",
                 $"id_transacao_pagamento IS NULL OR status_pagamento = {StatusPagamento.Pago.Value}");
+            tabela.HasCheckConstraint(
+                "CK_despesas_pagamento_transacao_so_simples",
+                $"id_transacao_pagamento IS NULL OR tipo = '{TipoSimples}'");
 
             tabela.HasCheckConstraint(
                 "CK_despesas_cobranca",
@@ -46,9 +49,12 @@ internal sealed class DespesaConfiguration : IEntityTypeConfiguration<Despesa>
             tabela.HasCheckConstraint(
                 "CK_despesas_cobranca_so_adiada",
                 $"id_transacao_cobranca IS NULL OR tipo = '{TipoAdiada}'");
+
+            // Quem diz que a adiada está paga é o PagamentoFatura.
             tabela.HasCheckConstraint(
-                "CK_despesas_adiada_paga_cobrada",
-                $"tipo <> '{TipoAdiada}' OR status_pagamento <> {StatusPagamento.Pago.Value} OR id_transacao_cobranca IS NOT NULL");
+                "CK_despesas_adiada_nunca_paga",
+                $"tipo <> '{TipoAdiada}' OR status_pagamento <> {StatusPagamento.Pago.Value}");
+
             tabela.HasCheckConstraint(
                 "CK_despesas_estorno_cobrada",
                 "id_transacao_estorno IS NULL OR id_transacao_cobranca IS NOT NULL");

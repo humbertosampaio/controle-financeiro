@@ -50,15 +50,14 @@ internal sealed class DespesaRepository : IDespesaRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Despesa>> ListarPeloPagamentoAsync(IdTransacao idTransacao, CancellationToken cancellationToken)
+    public async Task<Maybe<DespesaSimples>> ObterPeloPagamentoAsync(IdTransacao idTransacao, CancellationToken cancellationToken)
     {
         return await _dbSet
-            .Where(d => (d is DespesaInteira && ((DespesaInteira)d).Pagamento.IdTransacao == idTransacao)
-                || (d is DespesaParcelada && ((DespesaParcelada)d).Parcelas.Any(p => p.Pagamento.IdTransacao == idTransacao)))
-            .ToListAsync(cancellationToken);
+            .OfType<DespesaSimples>()
+            .FirstOrDefaultAsync(d => d.Pagamento.IdTransacao == idTransacao, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Despesa>> ListarPagasPorAsync(IReadOnlyCollection<IdTransacao> idsTransacao, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DespesaSimples>> ListarPagasPorAsync(IReadOnlyCollection<IdTransacao> idsTransacao, CancellationToken cancellationToken)
     {
         if (idsTransacao.Count == 0)
             return [];
@@ -67,8 +66,8 @@ internal sealed class DespesaRepository : IDespesaRepository
         IdTransacao?[] ids = idsTransacao.Select(id => (IdTransacao?)id).ToArray();
 
         return await _dbSet
-            .Where(d => (d is DespesaInteira && ids.Contains(((DespesaInteira)d).Pagamento.IdTransacao))
-                || (d is DespesaParcelada && ((DespesaParcelada)d).Parcelas.Any(p => ids.Contains(p.Pagamento.IdTransacao))))
+            .OfType<DespesaSimples>()
+            .Where(d => ids.Contains(d.Pagamento.IdTransacao))
             .ToListAsync(cancellationToken);
     }
 

@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231013734_ValorRecorrenteMaiorQueZero";
+    public override string LastMigrationId => "20261231035930_PagamentoForaDasDespesasCartao";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -238,7 +238,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("despesas", t =>
                     {
-                        t.HasCheckConstraint("CK_despesas_adiada_paga_cobrada", "tipo <> 'adiada' OR status_pagamento <> 1 OR id_transacao_cobranca IS NOT NULL");
+                        t.HasCheckConstraint("CK_despesas_adiada_nunca_paga", "tipo <> 'adiada' OR status_pagamento <> 1");
 
                         t.HasCheckConstraint("CK_despesas_cartao", "(tipo IN ('adiada', 'parcelada')) = (id_cartao IS NOT NULL)");
 
@@ -263,6 +263,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_pagamento_mes", "mes_referencia = date_trunc('month', data_pagamento_projetada::timestamp)::date");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_transacao", "id_transacao_pagamento IS NULL OR status_pagamento = 1");
+
+                        t.HasCheckConstraint("CK_despesas_pagamento_transacao_so_simples", "id_transacao_pagamento IS NULL OR tipo = 'simples'");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_valor_efetivo", "(status_pagamento = 1) = (valor_pagamento_efetivo IS NOT NULL)");
 
@@ -394,10 +396,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                             .HasColumnType("date")
                             .HasColumnName("data_pagamento_projetada");
 
-                        b1.Property<Guid?>("IdTransacao")
-                            .HasColumnType("uuid")
-                            .HasColumnName("id_transacao_pagamento");
-
                         b1.Property<DateOnly>("MesReferencia")
                             .HasColumnType("date")
                             .HasColumnName("mes_referencia");
@@ -434,13 +432,9 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_parcelas_despesa_numero", "numero_parcela >= 1");
 
-                        t.HasCheckConstraint("CK_parcelas_despesa_paga_cobrada", "id_transacao_pagamento IS NULL OR id_transacao_cobranca IS NOT NULL");
-
                         t.HasCheckConstraint("CK_parcelas_despesa_pagamento", "(status_pagamento = 1) = (data_pagamento_efetiva IS NOT NULL)");
 
                         t.HasCheckConstraint("CK_parcelas_despesa_pagamento_mes", "mes_referencia = date_trunc('month', data_pagamento_projetada::timestamp)::date");
-
-                        t.HasCheckConstraint("CK_parcelas_despesa_pagamento_transacao", "id_transacao_pagamento IS NULL OR status_pagamento = 1");
 
                         t.HasCheckConstraint("CK_parcelas_despesa_pagamento_valor_efetivo", "(status_pagamento = 1) = (valor_pagamento_efetivo IS NOT NULL)");
 
@@ -845,7 +839,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("CK_despesas_adiada_paga_cobrada", "tipo <> 'adiada' OR status_pagamento <> 1 OR id_transacao_cobranca IS NOT NULL");
+                        t.HasCheckConstraint("CK_despesas_adiada_nunca_paga", "tipo <> 'adiada' OR status_pagamento <> 1");
 
                         t.HasCheckConstraint("CK_despesas_cartao", "(tipo IN ('adiada', 'parcelada')) = (id_cartao IS NOT NULL)");
 
@@ -870,6 +864,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_pagamento_mes", "mes_referencia = date_trunc('month', data_pagamento_projetada::timestamp)::date");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_transacao", "id_transacao_pagamento IS NULL OR status_pagamento = 1");
+
+                        t.HasCheckConstraint("CK_despesas_pagamento_transacao_so_simples", "id_transacao_pagamento IS NULL OR tipo = 'simples'");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_valor_efetivo", "(status_pagamento = 1) = (valor_pagamento_efetivo IS NOT NULL)");
 
@@ -896,7 +892,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("CK_despesas_adiada_paga_cobrada", "tipo <> 'adiada' OR status_pagamento <> 1 OR id_transacao_cobranca IS NOT NULL");
+                        t.HasCheckConstraint("CK_despesas_adiada_nunca_paga", "tipo <> 'adiada' OR status_pagamento <> 1");
 
                         t.HasCheckConstraint("CK_despesas_cartao", "(tipo IN ('adiada', 'parcelada')) = (id_cartao IS NOT NULL)");
 
@@ -921,6 +917,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_pagamento_mes", "mes_referencia = date_trunc('month', data_pagamento_projetada::timestamp)::date");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_transacao", "id_transacao_pagamento IS NULL OR status_pagamento = 1");
+
+                        t.HasCheckConstraint("CK_despesas_pagamento_transacao_so_simples", "id_transacao_pagamento IS NULL OR tipo = 'simples'");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_valor_efetivo", "(status_pagamento = 1) = (valor_pagamento_efetivo IS NOT NULL)");
 
@@ -1090,7 +1088,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("CK_despesas_adiada_paga_cobrada", "tipo <> 'adiada' OR status_pagamento <> 1 OR id_transacao_cobranca IS NOT NULL");
+                        t.HasCheckConstraint("CK_despesas_adiada_nunca_paga", "tipo <> 'adiada' OR status_pagamento <> 1");
 
                         t.HasCheckConstraint("CK_despesas_cartao", "(tipo IN ('adiada', 'parcelada')) = (id_cartao IS NOT NULL)");
 
@@ -1115,6 +1113,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_pagamento_mes", "mes_referencia = date_trunc('month', data_pagamento_projetada::timestamp)::date");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_transacao", "id_transacao_pagamento IS NULL OR status_pagamento = 1");
+
+                        t.HasCheckConstraint("CK_despesas_pagamento_transacao_so_simples", "id_transacao_pagamento IS NULL OR tipo = 'simples'");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_valor_efetivo", "(status_pagamento = 1) = (valor_pagamento_efetivo IS NOT NULL)");
 
@@ -1134,7 +1134,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable(t =>
                     {
-                        t.HasCheckConstraint("CK_despesas_adiada_paga_cobrada", "tipo <> 'adiada' OR status_pagamento <> 1 OR id_transacao_cobranca IS NOT NULL");
+                        t.HasCheckConstraint("CK_despesas_adiada_nunca_paga", "tipo <> 'adiada' OR status_pagamento <> 1");
 
                         t.HasCheckConstraint("CK_despesas_cartao", "(tipo IN ('adiada', 'parcelada')) = (id_cartao IS NOT NULL)");
 
@@ -1159,6 +1159,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_despesas_pagamento_mes", "mes_referencia = date_trunc('month', data_pagamento_projetada::timestamp)::date");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_transacao", "id_transacao_pagamento IS NULL OR status_pagamento = 1");
+
+                        t.HasCheckConstraint("CK_despesas_pagamento_transacao_so_simples", "id_transacao_pagamento IS NULL OR tipo = 'simples'");
 
                         t.HasCheckConstraint("CK_despesas_pagamento_valor_efetivo", "(status_pagamento = 1) = (valor_pagamento_efetivo IS NOT NULL)");
 

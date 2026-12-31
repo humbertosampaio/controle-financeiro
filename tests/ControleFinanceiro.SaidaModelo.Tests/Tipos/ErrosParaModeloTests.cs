@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
@@ -29,15 +30,16 @@ public sealed class ErrosParaModeloTests
         ErrosParaModelo.Consulta.CartaoNaoEncontrado,
         ErrosParaModelo.Vinculo.TransacaoJaVinculada,
         ErrosParaModelo.Vinculo.TransacaoEmTransferenciaPropria,
+        ErrosParaModelo.Vinculo.TransacaoPagouFatura,
         ErrosParaModelo.Vinculo.DespesaJaPaga,
         ErrosParaModelo.Vinculo.DespesaJaCobrada,
         ErrosParaModelo.Vinculo.TransacaoNaoEhSaida,
         ErrosParaModelo.Vinculo.OrigemIncompativel,
         ErrosParaModelo.Vinculo.FaturaIncompativel,
         ErrosParaModelo.Vinculo.ParcelaIncompativel,
-        ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura,
+        ErrosParaModelo.PagamentoFatura.TransacaoPagouOutraFatura,
         ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida,
-        ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente,
+        ErrosParaModelo.PagamentoFatura.FaturaNaoImportada,
         ErrosParaModelo.Vinculo.VinculoDesfeito,
         ErrosParaModelo.Vinculo.ResumoDivergente,
         ErrosParaModelo.Vinculo.BeneficiarioNaoIdentificado,
@@ -66,9 +68,9 @@ public sealed class ErrosParaModeloTests
         { ErroBeneficiarioNaoIdentificado.Instancia, ErrosParaModelo.Vinculo.BeneficiarioNaoIdentificado },
         { ErroDespesaNaoAguardaVinculo.Instancia, ErrosParaModelo.Vinculo.DespesaNaoAguardaVinculo },
         { ErroVinculoAmbiguo.Instancia, ErrosParaModelo.Vinculo.VinculoAmbiguo },
-        { ErroTransacaoPagaOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura },
+        { ErroTransacaoPagouOutraFatura.Instancia, ErrosParaModelo.PagamentoFatura.TransacaoPagouOutraFatura },
         { ErroFaturaPagaPorOutraSaida.Instancia, ErrosParaModelo.PagamentoFatura.FaturaPagaPorOutraSaida },
-        { ErroFaturaSemCobrancaPendente.Instancia, ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente },
+        { ErroFaturaNaoImportada.Instancia, ErrosParaModelo.PagamentoFatura.FaturaNaoImportada },
         { ErroPeriodoFuturo.Instancia, ErrosParaModelo.Sincronizacao.PeriodoFuturo },
     };
 
@@ -104,9 +106,34 @@ public sealed class ErrosParaModeloTests
         LancamentoConta lancamento)
     {
         Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
-        Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Error;
+        Erro erro = VinculoTransacaoService.Vincular(transacao, despesa, outra, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []), cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []), refazerVinculoDesfeito: false).Error;
 
         ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Vinculo.TransacaoJaVinculada);
+    }
+
+    // O erro só nasce no serviço, com o pagamento da fatura, e ele não vai à mensagem.
+    [Theory, UsuarioUnicoAutoData]
+    public void De_Quando_TransacaoPagouFatura_Deve_RetornarAMensagemFixa(
+        DespesaSimples despesa,
+        Cartao cartao,
+        MesReferencia mesFatura,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        Transacao transacao = transacoes.DaConta(lancamento.SemCategoria().ComoSaida());
+        Erro erro = VinculoTransacaoService
+            .Vincular(
+                transacao,
+                despesa,
+                despesaQueUsaATransacao: Maybe<Despesa>.None,
+                cartao.MontarPagamentosFaturas(mesFatura, transacao.Id, transacao.Data),
+                transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+                empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
+                cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
+                refazerVinculoDesfeito: false)
+            .Error;
+
+        ErrosParaModelo.De(erro).Should().BeSameAs(ErrosParaModelo.Vinculo.TransacaoPagouFatura);
     }
 
     // O erro só nasce no serviço, com a transferência que usa a transação, e ela não vai à mensagem.
@@ -122,6 +149,7 @@ public sealed class ErrosParaModeloTests
                 cenario.ObterTransacao(transferencia.IdSaida),
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
                 cenario.Transferencias,
                 empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),
@@ -144,6 +172,7 @@ public sealed class ErrosParaModeloTests
                 transacoes.DaConta(empresa.MontarLinhaComCnpj(linha).ComoSaida()),
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
                 empresa.MontarEmpresasUsuario(),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),

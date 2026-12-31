@@ -2,16 +2,17 @@ using ArchUnitNET.xUnit;
 using ControleFinanceiro.Application;
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Application.Despesas;
-using ControleFinanceiro.Application.IA.Escritas;
 using ControleFinanceiro.Application.IA.Leituras;
 using ControleFinanceiro.Application.Importacoes;
 using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.PagamentosFatura;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Infrastructure.Pluggy;
 using ControleFinanceiro.Mcp;
 using ControleFinanceiro.WebApi;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
+using ControleFinanceiro.Worker;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
@@ -25,7 +26,8 @@ namespace ControleFinanceiro.SaidaModelo.Tests.Arquitetura;
 /// <c>CLAUDE.md</c> da raiz), nem tipo de outro projeto da solução. A Application também não usa infraestrutura, e dos
 /// projetos da solução usa só o Domain. O adaptador da Pluggy usa só a Application e o Domain, e o SDK da Pluggy não sai
 /// dele. Conta o uso no código: uma referência declarada no <c>.csproj</c> e sem uso não é conferida. Só uma lista fechada
-/// de tipos da Application, da WebApi e do servidor MCP consulta as despesas gravadas do mês sem as projetadas.
+/// de tipos da Application, da WebApi e do servidor MCP consulta as despesas gravadas do mês sem as projetadas, e fora do
+/// domínio ninguém lê o pagamento que a própria despesa guarda nem registra o pagamento de uma fatura direto na coleção.
 /// </summary>
 public sealed class DependenciasCamadasTests
 {
@@ -42,11 +44,12 @@ public sealed class DependenciasCamadasTests
     /// </summary>
     private const string ReferenciasBcl = @"^(System(\..*)?|netstandard|mscorlib)$";
 
-    /// <summary>
-    /// Os entrypoints que podem consultar o repositório. O worker fica de fora, pelo tempo de carga: ele só hospeda os
-    /// tratadores da Application.
-    /// </summary>
-    private static readonly Assembly[] _entrypoints = [typeof(McpAssemblyMarker).Assembly, typeof(WebApiAssemblyMarker).Assembly];
+    private static readonly Assembly[] _entrypoints =
+    [
+        typeof(McpAssemblyMarker).Assembly,
+        typeof(WebApiAssemblyMarker).Assembly,
+        typeof(WorkerAssemblyMarker).Assembly,
+    ];
 
     /// <summary>Uma só para a classe: cada <c>Architecture</c> a mais custa cerca de um segundo.</summary>
     private static readonly Architecture _arquitetura = new ArchLoader()
@@ -108,20 +111,48 @@ public sealed class DependenciasCamadasTests
 
     /// <summary>
     /// Quem precisa das despesas do mês as pede ao <see cref="DespesasMesAppService"/>, que junta as gravadas e as
-    /// projetadas. Consultam só as gravadas ele próprio, o pagamento da fatura e o gabarito, a que só
-    /// importa a despesa já cobrada ou paga.
+    /// projetadas. Consultam só as gravadas ele próprio e o gabarito, a que só importa a despesa já cobrada ou paga.
     /// </summary>
     [Fact]
     public void DespesasGravadasMes_Deve_SerListadasApenasPorQuemDispensaProjetadas()
     {
         Types().That().AreNot(
             typeof(DespesasMesAppService),
-            typeof(PagarFaturaEndpoint),
-            typeof(PagamentoFaturaParaModeloService),
-            typeof(RepeticaoPagamentoFaturaAppService),
-            typeof(CandidatosPagamentoFaturaAppService),
             typeof(GabaritoConciliacaoParaModeloService))
             .Should().NotCallAny(MethodMembers().That().HaveNameStartingWith($"{nameof(IDespesaRepository.ListarGravadasDoMesAsync)}("))
+            .Check(_arquitetura);
+    }
+
+    /// <summary>
+    /// A despesa do cartão paga pela fatura continua pendente nela mesma: quem lê o pagamento do mês fora do domínio usa o
+    /// <see cref="DespesaMes.Pagamento"/> ou o <see cref="PagamentoDespesaMesService"/>, que olham também o pagamento da
+    /// fatura.
+    /// </summary>
+    [Fact]
+    public void PagamentoGuardadoNaDespesa_Deve_SerLidoApenasPeloDominio()
+    {
+        const string leituraPagamento = $"get_{nameof(DespesaInteira.Pagamento)}(";
+
+        // As condições valem da esquerda para a direita: o And vem antes do Or, para não restringir também o segundo caso.
+        Types().That().ResideInAssembly(_application, _entrypoints)
+            .Should().NotCallAny(MethodMembers()
+                .That().AreDeclaredIn(typeof(DespesaInteira), typeof(ParcelaDespesa)).And().HaveNameStartingWith(leituraPagamento)
+                .Or().HaveNameStartingWith($"{nameof(Despesa.PagamentoDoMes)}(")
+                .Or().HaveNameStartingWith($"{nameof(Despesa.PagamentoCobradoPor)}(")
+                .Or().HaveNameStartingWith($"{nameof(Despesa.PagamentoRealizadoPor)}("))
+            .Check(_arquitetura);
+    }
+
+    /// <summary>
+    /// O <see cref="PagamentosFaturas.Registrar"/> confere só as regras entre os pagamentos: quem paga uma fatura passa pelo
+    /// <see cref="PagamentoFaturaService.Pagar"/>, que confere também a saída e a importação da fatura.
+    /// </summary>
+    [Fact]
+    public void PagamentoFatura_Deve_SerRegistradoApenasPeloDominio()
+    {
+        Types().That().ResideInAssembly(_application, _entrypoints)
+            .Should().NotCallAny(MethodMembers()
+                .That().AreDeclaredIn(typeof(PagamentosFaturas)).And().HaveNameStartingWith($"{nameof(PagamentosFaturas.Registrar)}("))
             .Check(_arquitetura);
     }
 

@@ -1,7 +1,5 @@
 using ControleFinanceiro.Application.Abstractions;
-using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Services;
-using ControleFinanceiro.Domain.Shared;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Transacoes;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
@@ -9,22 +7,18 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Despesas.DesfazerPagamentoFatura;
 
 /// <summary>
-/// Desfaz o pagamento da fatura pela saída da conta: as despesas do cartão e as parcelas que ela pagou voltam a pendente,
-/// com a cobrança preservada. A despesa simples paga pela mesma saída fica como está: ela reabre ao desfazer o vínculo.
+/// Desfaz o pagamento da fatura pela saída da conta, apagando o registro dele. As despesas não mudam: as que a fatura cobrou
+/// voltam a sair pendentes, com a cobrança. A saída sem pagamento de fatura, que não existe ou é de outro usuário não é
+/// encontrada.
 /// </summary>
 public sealed class DesfazerPagamentoFaturaEndpoint : Endpoint<DesfazerPagamentoFaturaRequest>
 {
-    private readonly IDespesaRepository _despesaRepository;
-    private readonly ITransacaoRepository _transacaoRepository;
+    private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public DesfazerPagamentoFaturaEndpoint(
-        IDespesaRepository despesaRepository,
-        ITransacaoRepository transacaoRepository,
-        IUnitOfWork unitOfWork)
+    public DesfazerPagamentoFaturaEndpoint(IPagamentoFaturaRepository pagamentoFaturaRepository, IUnitOfWork unitOfWork)
     {
-        _despesaRepository = despesaRepository;
-        _transacaoRepository = transacaoRepository;
+        _pagamentoFaturaRepository = pagamentoFaturaRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -36,36 +30,16 @@ public sealed class DesfazerPagamentoFaturaEndpoint : Endpoint<DesfazerPagamento
 
     public override async Task HandleAsync(DesfazerPagamentoFaturaRequest req, CancellationToken ct)
     {
-        IdTransacao idTransacao = IdTransacao.From(req.IdTransacao);
-        Maybe<Transacao> saida = await _transacaoRepository.ObterAsync(idTransacao, ct);
-        if (saida.HasNoValue)
+        PagamentosFaturas pagamentosFaturas = await _pagamentoFaturaRepository.ListarAsync(ct);
+        Maybe<PagamentoFatura> pagamento = pagamentosFaturas.ObterDaSaida(IdTransacao.From(req.IdTransacao));
+        if (pagamento.HasNoValue)
         {
             await Send.NotFoundAsync(ct);
             return;
         }
 
-        IReadOnlyList<Despesa> despesasPagasPelaSaida = await _despesaRepository.ListarPeloPagamentoAsync(idTransacao, ct);
-
-        await PagamentoFaturaService
-            .Desfazer(saida.Value, despesasPagasPelaSaida)
-            .Tap(() => _unitOfWork.CommitAsync(ct))
-            .Match(
-                () => Send.NoContentAsync(ct),
-                erro => EnviarErroAsync(erro, ct));
-    }
-
-    private async Task EnviarErroAsync(Erro erro, CancellationToken ct)
-    {
-        switch (erro)
-        {
-            case ErroTransacaoNaoPagouADespesa:
-                await Send.NotFoundAsync(ct);
-                break;
-
-            default:
-                throw erro.CriarExcecaoStatusNaoMapeado();
-        }
-
-        Logger.RegistrarErro(erro);
+        _pagamentoFaturaRepository.Remover(pagamento.Value);
+        await _unitOfWork.CommitAsync(ct);
+        await Send.NoContentAsync(ct);
     }
 }

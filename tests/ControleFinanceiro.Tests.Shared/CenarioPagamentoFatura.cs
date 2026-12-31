@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -70,7 +71,7 @@ public sealed class CenarioPagamentoFatura
     public void Incluir(TransacaoConta saida) => _saidasConta.Add(saida);
 
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(CartoesUsuario cartoesUsuario, MesReferencia mesVencimento) =>
-        Apontar(cartoesUsuario, mesVencimento, despesasMeses: [], despesasPagasSaidas: []);
+        Apontar(cartoesUsuario, mesVencimento, despesasPagasSaidas: []);
 
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
         CartoesUsuario cartoesUsuario,
@@ -80,9 +81,23 @@ public sealed class CenarioPagamentoFatura
         return Apontar(
             cartoesUsuario,
             mesVencimento,
-            despesasMeses: [],
             despesasPagasSaidas: [],
+            CriarSemPagamentos(),
             transferenciasProprias,
+            new EmpresasUsuario(_idUsuario, empresas: []));
+    }
+
+    public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
+        CartoesUsuario cartoesUsuario,
+        MesReferencia mesVencimento,
+        PagamentosFaturas pagamentosFaturas)
+    {
+        return Apontar(
+            cartoesUsuario,
+            mesVencimento,
+            despesasPagasSaidas: [],
+            pagamentosFaturas,
+            new TransferenciasProprias(_idUsuario, transferencias: []),
             new EmpresasUsuario(_idUsuario, empresas: []));
     }
 
@@ -94,8 +109,8 @@ public sealed class CenarioPagamentoFatura
         return Apontar(
             cartoesUsuario,
             mesVencimento,
-            despesasMeses: [],
             despesasPagasSaidas: [],
+            CriarSemPagamentos(),
             new TransferenciasProprias(_idUsuario, transferencias: []),
             empresasUsuario);
     }
@@ -103,14 +118,13 @@ public sealed class CenarioPagamentoFatura
     public IReadOnlyList<CandidatoPagamentoFatura> Apontar(
         CartoesUsuario cartoesUsuario,
         MesReferencia mesVencimento,
-        IReadOnlyCollection<Despesa> despesasMeses,
         IReadOnlyCollection<Despesa> despesasPagasSaidas)
     {
         return Apontar(
             cartoesUsuario,
             mesVencimento,
-            despesasMeses,
             despesasPagasSaidas,
+            CriarSemPagamentos(),
             new TransferenciasProprias(_idUsuario, transferencias: []),
             new EmpresasUsuario(_idUsuario, empresas: []));
     }
@@ -118,8 +132,8 @@ public sealed class CenarioPagamentoFatura
     private IReadOnlyList<CandidatoPagamentoFatura> Apontar(
         CartoesUsuario cartoesUsuario,
         MesReferencia mesVencimento,
-        IReadOnlyCollection<Despesa> despesasMeses,
         IReadOnlyCollection<Despesa> despesasPagasSaidas,
+        PagamentosFaturas pagamentosFaturas,
         TransferenciasProprias transferenciasProprias,
         EmpresasUsuario empresasUsuario)
     {
@@ -130,9 +144,11 @@ public sealed class CenarioPagamentoFatura
             _importacoes,
             _transacoesFaturas,
             _saidasConta,
-            despesasMeses,
             despesasPagasSaidas,
+            pagamentosFaturas,
             transferenciasProprias,
             empresasUsuario);
     }
+
+    private PagamentosFaturas CriarSemPagamentos() => new(_idUsuario, pagamentos: []);
 }

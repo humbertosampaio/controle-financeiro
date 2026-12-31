@@ -2,20 +2,19 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Beneficiarios.Eventos;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
-using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas;
+using ControleFinanceiro.WebApi.Tests.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Empresas;
@@ -23,7 +22,6 @@ using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Transferencias;
 using CSharpFunctionalExtensions;
-using Microsoft.EntityFrameworkCore;
 
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
@@ -141,15 +139,15 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
         await _api.ProcessarOutboxAsync();
 
-        Pagamento pagamento = (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).Pagamento;
-        pagamento.Status.Should().Be(StatusPagamento.Pago);
-        pagamento.IdTransacao.Should().Be(saida.Id);
-        pagamento.DataEfetiva.Should().Be(saida.Data);
-        pagamento.ValorEfetivo.Should().Be(fatura.CompraAVista.ValorAbsoluto);
+        ListarDespesasDoMesResponse.Despesa criada = await ObterDespesaListadaCompraAVistaAsync(idUsuario, fatura);
+        criada.StatusPagamento.Should().Be(StatusPagamento.Pago);
+        criada.IdTransacao.Should().Be(saida.Id.Value);
+        criada.DataPagamentoEfetiva.Should().Be(saida.Data);
+        criada.ValorEfetivo.Should().Be(fatura.CompraAVista.ValorAbsoluto);
     }
 
     [Theory, ApiAutoData]
-    public async Task ProcessarOutbox_Quando_SaidaQuePagouAFaturaEstaEmTransferenciaPropria_Deve_CriarADespesaPendente(
+    public async Task ProcessarOutbox_Quando_SaidaQuePagouAFaturaEstaEmTransferenciaPropria_Deve_CriarADespesaPaga(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste origem,
         ExtratoDeTeste destino,
@@ -158,20 +156,21 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         TransferenciaPropria transferencia = await _api.CadastrarETransferirAsync(cadastro, origem, destino);
         Guid idUsuario = transferencia.IdUsuario.Value;
         await ImportarFaturaComCompraSemAliasAsync(idUsuario, fatura.Completa(), compraSemAlias: fatura.CompraAVista);
-        await PagarFaturaIgnorandoTransferenciaAsync(await _api.ObterTransacaoContaAsync(transferencia.IdSaida), fatura);
+        Cartao fisico = (await _api.ObterTodosAsync(db => db.Cartoes)).Single(c => c.Sufixo == fatura.SufixoFisico);
+        await _api.RegistrarPagamentoFaturaAsync(await _api.ObterTransacaoContaAsync(transferencia.IdSaida), fisico.Id, fatura.MesVencimento);
         await CadastrarAliasAsync(idUsuario, fatura.CompraAVista);
 
         await _api.ProcessarOutboxAsync();
 
-        DespesaAdiada criada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
-        criada.Pagamento.Status.Should().Be(StatusPagamento.Pendente);
-        (await _api.ObterTodosAsync(db => db.Despesas)).Should().Contain(d => d.UsaTransacao(transferencia.IdSaida));
+        ListarDespesasDoMesResponse.Despesa criada = await ObterDespesaListadaCompraAVistaAsync(idUsuario, fatura);
+        criada.StatusPagamento.Should().Be(StatusPagamento.Pago);
+        criada.IdTransacao.Should().Be(transferencia.IdSaida.Value);
         (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Should().OnlyContain(m => m.FoiProcessada);
     }
 
     // A empresa é cadastrada depois do pagamento, que recusaria o aporte.
     [Theory, ApiAutoData]
-    public async Task ProcessarOutbox_Quando_SaidaQuePagouAFaturaPassouASerAporte_Deve_CriarADespesaPendente(
+    public async Task ProcessarOutbox_Quando_SaidaQuePagouAFaturaPassouASerAporte_Deve_CriarADespesaPaga(
         CadastrarUsuarioRequest cadastro,
         CadastrarEmpresaRequest empresa,
         ExtratoDeTeste extrato,
@@ -190,13 +189,13 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
         await _api.ProcessarOutboxAsync();
 
-        DespesaAdiada criada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
-        criada.Pagamento.Status.Should().Be(StatusPagamento.Pendente);
-        (await _api.ObterTodosAsync(db => db.Despesas)).Should().Contain(d => d.UsaTransacao(saida.Id));
+        ListarDespesasDoMesResponse.Despesa criada = await ObterDespesaListadaCompraAVistaAsync(idUsuario, fatura);
+        criada.StatusPagamento.Should().Be(StatusPagamento.Pago);
+        criada.IdTransacao.Should().Be(saida.Id.Value);
         (await _api.ObterTodosAsync(db => db.MensagensOutbox)).Should().OnlyContain(m => m.FoiProcessada);
     }
 
-    // A fatura já está paga: sem o estorno antes, a repetição do pagamento pagaria a despesa nova pela mesma saída.
+    // A fatura já está paga: sem o estorno, a despesa nova sairia paga pela mesma saída.
     [Theory, ApiAutoData]
     public async Task ProcessarOutbox_Quando_FaturaJaPagaComEstornoDaCompra_Deve_CriarADespesaEstornadaSemPagar(
         CadastrarUsuarioRequest cadastro,
@@ -213,8 +212,9 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
         DespesaAdiada criada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         criada.Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
-        criada.Pagamento.Status.Should().Be(StatusPagamento.Estornado);
-        criada.Pagamento.IdTransacao.Should().BeNull();
+        ListarDespesasDoMesResponse.Despesa despesaListada = await ObterDespesaListadaCompraAVistaAsync(idUsuario, fatura);
+        despesaListada.StatusPagamento.Should().Be(StatusPagamento.Estornado);
+        despesaListada.IdTransacao.Should().BeNull();
     }
 
     [Theory, ApiAutoData]
@@ -234,14 +234,15 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         IReadOnlyList<ParcelaDespesa> parcelas = (await _api.ObterParceladasAsync()).Single().Parcelas;
         ParcelaDespesa parcelaEstornada = parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
         parcelaEstornada.Cobranca!.IdTransacaoEstorno.Should().Be(estorno.Id);
-        parcelaEstornada.Pagamento.Status.Should().Be(StatusPagamento.Estornado);
-        parcelaEstornada.Pagamento.IdTransacao.Should().BeNull();
+        ListarDespesasDoMesResponse.Despesa parcelaListada = (await _api.ListarDespesasMesAsync(idUsuario, fatura.MesVencimento)).Single(d => d.Parcela is not null);
+        parcelaListada.StatusPagamento.Should().Be(StatusPagamento.Estornado);
+        parcelaListada.IdTransacao.Should().BeNull();
         parcelas
             .Where(p => p.NumeroParcela > fatura.Parcela.Numero)
             .Should().OnlyContain(p => p.Pagamento.Status == StatusPagamento.Cancelado);
     }
 
-    // Só o evento do outro texto, que está na fatura seguinte: o do texto da fatura paga repetiria o pagamento dela.
+    // Só o evento do outro texto, que está na fatura seguinte: ele também cobra a parcela que a fatura paga trouxe.
     [Theory, ApiAutoData]
     public async Task TratarAliasAdicionado_Quando_FaturaPagaTrouxeACompraDeOutroAlias_Deve_PagarAParcelaPelaMesmaSaida(
         CadastrarUsuarioRequest cadastro,
@@ -259,10 +260,10 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
         await _api.TratarAsync(eventoOutroTexto);
 
-        Pagamento pagamento = (await _api.ObterParceladasAsync()).Single().Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).Pagamento;
-        pagamento.Status.Should().Be(StatusPagamento.Pago);
-        pagamento.IdTransacao.Should().Be(saida.Id);
-        pagamento.ValorEfetivo.Should().Be(fatura.CompraParcelada.ValorAbsoluto);
+        ListarDespesasDoMesResponse.Despesa despesaParcelada = (await _api.ListarDespesasMesAsync(idUsuario, fatura.MesVencimento)).Single(d => d.Parcela is not null);
+        despesaParcelada.StatusPagamento.Should().Be(StatusPagamento.Pago);
+        despesaParcelada.IdTransacao.Should().Be(saida.Id.Value);
+        despesaParcelada.ValorEfetivo.Should().Be(fatura.CompraParcelada.ValorAbsoluto);
     }
 
     [Theory, ApiAutoData]
@@ -336,8 +337,8 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
 
     /// <summary>
     /// Importa o extrato e a <paramref name="fatura"/> do <paramref name="cenario"/>, e a paga com a
-    /// <see cref="ExtratoDeTeste.Saida"/>. Pagar exige alguma cobrança: todos os textos têm alias, menos o da
-    /// <paramref name="compraSemAlias"/>, do cartão físico.
+    /// <see cref="ExtratoDeTeste.Saida"/>. Todos os textos têm alias, menos o da <paramref name="compraSemAlias"/>, do cartão
+    /// físico.
     /// </summary>
     /// <returns>A saída que pagou a fatura.</returns>
     private async Task<Transacao> ImportarEPagarFaturaAsync(
@@ -371,34 +372,12 @@ public sealed class DespesasCartaoAliasTests : IAsyncLifetime
         await _api.ProcessarOutboxAsync();
     }
 
-    /// <summary>
-    /// Paga a fatura pelo domínio sem informar a transferência da saída, como duas requisições ao mesmo tempo fariam: a API
-    /// recusa a saída que já está numa transferência.
-    /// </summary>
-    private Task PagarFaturaIgnorandoTransferenciaAsync(TransacaoConta saida, FaturaDeTeste fatura)
+    /// <summary>A despesa da <see cref="FaturaDeTeste.CompraAVista"/> como a listagem do mês da fatura a traz.</summary>
+    private async Task<ListarDespesasDoMesResponse.Despesa> ObterDespesaListadaCompraAVistaAsync(Guid idUsuario, FaturaDeTeste fatura)
     {
-        return _api.ConsultarAsync(async db =>
-        {
-            List<Cartao> cartoes = await db.Cartoes
-                .IgnoreQueryFilters([ControleFinanceiroDbContext.FiltroUsuario])
-                .ToListAsync();
-            List<Despesa> despesas = await db.Despesas
-                .IgnoreQueryFilters([ControleFinanceiroDbContext.FiltroUsuario])
-                .ToListAsync();
-            PagamentoFaturaService
-                .Pagar(
-                    saida,
-                    cartoes.Single(c => c.Sufixo == fatura.SufixoFisico),
-                    fatura.MesVencimento,
-                    new CartoesUsuario(saida.IdUsuario, cartoes),
-                    despesas.Where(d => d.PagamentoDoMes(fatura.MesVencimento).HasValue).ToList(),
-                    despesasPagasPelaSaida: [],
-                    transferenciasProprias: new TransferenciasProprias(saida.IdUsuario, transferencias: []),
-                    empresasUsuario: new EmpresasUsuario(saida.IdUsuario, empresas: []))
-                .Should().Succeed();
+        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
 
-            return await db.SaveChangesAsync();
-        });
+        return (await _api.ListarDespesasMesAsync(idUsuario, fatura.MesVencimento)).Single(d => d.Id == despesa.Id.Value);
     }
 
     /// <summary>

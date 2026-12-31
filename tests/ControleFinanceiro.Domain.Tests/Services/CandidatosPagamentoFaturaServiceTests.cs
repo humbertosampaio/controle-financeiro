@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -257,9 +258,9 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     {
         cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
         Transacao saida = cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
-        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(simples.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(simples.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
+        VinculoTransacaoService.Vincular(saida, simples, despesaQueUsaATransacao: Maybe<Despesa>.None, new PagamentosFaturas(simples.IdUsuario, pagamentos: []), transferenciasProprias: new TransferenciasProprias(simples.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(simples.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
 
-        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, despesasMeses: [], despesasPagasSaidas: [simples]);
+        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, despesasPagasSaidas: [simples]);
 
         result.Should().BeEmpty();
     }
@@ -267,20 +268,37 @@ public sealed class CandidatosPagamentoFaturaServiceTests
     [Theory, CandidatosAutoData]
     public void Apontar_Quando_FaturaJaPaga_Deve_FicarSemCandidato(
         [Frozen] VencimentoFatura vencimento,
-        [Frozen] Cartao cartao,
+        Cartao cartao,
         CenarioPagamentoFatura cenario,
-        DespesaAdiada adiada,
         LancamentoConta compra,
-        LancamentoConta linhaPagamento,
+        LancamentoConta linhaOutraSaida)
+    {
+        cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
+        cenario.Saida(linhaOutraSaida, vencimento, (ReaisNaoNegativo)100m);
+        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(vencimento.Mes);
+
+        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, pagamentosFaturas);
+
+        result.Should().BeEmpty();
+    }
+
+    [Theory, CandidatosAutoData]
+    public void Apontar_Quando_SaidaPagouOutraFatura_Deve_FicarSemCandidato(
+        [Frozen] VencimentoFatura vencimento,
+        Cartao cartao,
+        CenarioPagamentoFatura cenario,
+        LancamentoConta compra,
         LancamentoConta linhaSaida)
     {
-        Transacao cobranca = cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m)).Single();
-        VinculoTransacaoService.Vincular(cobranca, adiada, despesaQueUsaATransacao: Maybe<Despesa>.None, transferenciasProprias: new TransferenciasProprias(adiada.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(adiada.IdUsuario, empresas: []), cartoesDoUsuario: cartao.MontarCartoesUsuario(), refazerVinculoDesfeito: false).Should().Succeed();
-        Transacao pagamento = cenario.Saida(linhaPagamento, vencimento.Value.AddDays(-1), (ReaisNaoNegativo)100m);
-        PagamentoFaturaService.Pagar(pagamento, cartao, vencimento.Mes, cartao.MontarCartoesUsuario(), [adiada], despesasPagasPelaSaida: [], transferenciasProprias: new TransferenciasProprias(cartao.IdUsuario, transferencias: []), empresasUsuario: new EmpresasUsuario(cartao.IdUsuario, empresas: [])).Should().Succeed();
-        cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
+        Cartao cartaoOutroBanco = cartao.EmOutroBanco();
+        cenario.ImportarFatura(cartao, vencimento, compra.NoCartaoComValor(-100m));
+        TransacaoConta saida = cenario.Saida(linhaSaida, vencimento, (ReaisNaoNegativo)100m);
+        PagamentosFaturas pagamentosFaturas = cartaoOutroBanco.MontarPagamentosFaturas(vencimento.Mes, saida.Id, saida.Data);
 
-        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(cartao.MontarCartoesUsuario(), vencimento.Mes, despesasMeses: [adiada], despesasPagasSaidas: [adiada]);
+        IReadOnlyList<CandidatoPagamentoFatura> result = cenario.Apontar(
+            cartao.MontarCartoesUsuario(cartaoOutroBanco),
+            vencimento.Mes,
+            pagamentosFaturas);
 
         result.Should().BeEmpty();
     }
@@ -424,8 +442,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             importacoesFaturas: [],
             transacoesFaturas: [],
             saidasConta: [],
-            despesasMeses: [],
             despesasPagasSaidas: [],
+            new PagamentosFaturas(IdUsuario.FromNewVersion7Guid(), pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(IdUsuario.FromNewVersion7Guid(), transferencias: []),
             empresasUsuario: new EmpresasUsuario(IdUsuario.FromNewVersion7Guid(), empresas: []));
 
@@ -444,8 +462,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             [importacaoOutroUsuario],
             transacoesFaturas: [],
             saidasConta: [],
-            despesasMeses: [],
             despesasPagasSaidas: [],
+            new PagamentosFaturas(idUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []));
 
@@ -471,8 +489,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             importacoesFaturas: [],
             [transacaoOutroUsuario],
             saidasConta: [],
-            despesasMeses: [],
             despesasPagasSaidas: [],
+            new PagamentosFaturas(idUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []));
 
@@ -494,32 +512,12 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             importacoesFaturas: [],
             transacoesFaturas: [],
             [saidaOutroUsuario],
-            despesasMeses: [],
             despesasPagasSaidas: [],
+            new PagamentosFaturas(idUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("saidasConta");
-    }
-
-    [Theory, CandidatosAutoData]
-    public void Apontar_Quando_DespesaDoMesDeOutroUsuario_Deve_LancarExcecao(DespesaSimples despesaOutroUsuario, MesReferencia mes)
-    {
-        IdUsuario idUsuario = IdUsuario.FromNewVersion7Guid();
-
-        Action act = () => CandidatosPagamentoFaturaService.Apontar(
-            idUsuario,
-            [mes],
-            cartoesUsuario: new CartoesUsuario(idUsuario, cartoes: []),
-            importacoesFaturas: [],
-            transacoesFaturas: [],
-            saidasConta: [],
-            [despesaOutroUsuario],
-            despesasPagasSaidas: [],
-            transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
-            empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []));
-
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasMeses");
     }
 
     [Theory, CandidatosAutoData]
@@ -534,12 +532,32 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             importacoesFaturas: [],
             transacoesFaturas: [],
             saidasConta: [],
-            despesasMeses: [],
             [despesaOutroUsuario],
+            new PagamentosFaturas(idUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasPagasSaidas");
+    }
+
+    [Theory, CandidatosAutoData]
+    public void Apontar_Quando_PagamentosFaturasDeOutroUsuario_Deve_LancarExcecao(MesReferencia mes)
+    {
+        IdUsuario idUsuario = IdUsuario.FromNewVersion7Guid();
+
+        Action act = () => CandidatosPagamentoFaturaService.Apontar(
+            idUsuario,
+            [mes],
+            cartoesUsuario: new CartoesUsuario(idUsuario, cartoes: []),
+            importacoesFaturas: [],
+            transacoesFaturas: [],
+            saidasConta: [],
+            despesasPagasSaidas: [],
+            new PagamentosFaturas(IdUsuario.FromNewVersion7Guid(), pagamentos: []),
+            transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
+            empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []));
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("pagamentosFaturas");
     }
 
     [Theory, CandidatosAutoData]
@@ -554,8 +572,8 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             importacoesFaturas: [],
             transacoesFaturas: [],
             saidasConta: [],
-            despesasMeses: [],
             despesasPagasSaidas: [],
+            new PagamentosFaturas(idUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(IdUsuario.FromNewVersion7Guid(), transferencias: []),
             empresasUsuario: new EmpresasUsuario(IdUsuario.FromNewVersion7Guid(), empresas: []));
 
@@ -574,15 +592,15 @@ public sealed class CandidatosPagamentoFaturaServiceTests
             importacoesFaturas: [],
             transacoesFaturas: [],
             saidasConta: [],
-            despesasMeses: [],
             despesasPagasSaidas: [],
+            new PagamentosFaturas(idUsuario, pagamentos: []),
             transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
             empresasUsuario: new EmpresasUsuario(IdUsuario.FromNewVersion7Guid(), empresas: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("empresasUsuario");
     }
 
-    /// <summary>Tudo sai do mesmo usuário e na mesma data, para a despesa adiada vencer no mês da fatura.</summary>
+    /// <summary>Tudo sai do mesmo usuário e na mesma data.</summary>
     private sealed class CandidatosAutoDataAttribute : DomainAutoDataAttribute
     {
         public CandidatosAutoDataAttribute()

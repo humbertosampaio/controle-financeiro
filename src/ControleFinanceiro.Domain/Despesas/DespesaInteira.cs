@@ -1,7 +1,6 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 
 namespace ControleFinanceiro.Domain.Despesas;
@@ -61,7 +60,4 @@ public abstract class DespesaInteira : Despesa
 
     public override Maybe<ReaisNaoNegativo> ValorVigenteDoMes(MesReferencia mesReferencia) =>
         MesReferencia == mesReferencia ? ValorVigente : Maybe<ReaisNaoNegativo>.None;
-
-    public override IReadOnlyList<Pagamento> PagamentosRealizadosPor(IdTransacao idTransacao) =>
-        Pagamento.IdTransacao == idTransacao ? [Pagamento] : [];
 }

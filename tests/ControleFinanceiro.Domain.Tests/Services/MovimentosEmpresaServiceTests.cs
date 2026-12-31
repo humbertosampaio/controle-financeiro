@@ -1,6 +1,7 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -110,6 +111,27 @@ public sealed class MovimentosEmpresaServiceTests
             empresa.MontarEmpresasUsuario(),
             [saida],
             [despesa],
+            new PagamentosFaturas(empresa.IdUsuario, pagamentos: []),
+            new TransferenciasProprias(empresa.IdUsuario, transferencias: []));
+
+        result.Should().ContainSingle().Which.Tipo.Should().Be(TipoMovimentoEmpresa.EmUso);
+    }
+
+    [Theory, EmpresaAutoData]
+    public void Listar_Quando_SaidaPagouFaturaSemDespesaPaga_Deve_EstarEmUso(
+        Empresa empresa,
+        Cartao cartao,
+        MesReferencia mesVencimento,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha)
+    {
+        TransacaoConta saida = transacoes.DaConta(empresa.MontarLinhaComCnpj(linha).ComoSaida());
+
+        IReadOnlyList<MovimentoEmpresa> result = MovimentosEmpresaService.Listar(
+            empresa.MontarEmpresasUsuario(),
+            [saida],
+            despesasPagas: [],
+            cartao.MontarPagamentosFaturas(mesVencimento, saida.Id, saida.Data),
             new TransferenciasProprias(empresa.IdUsuario, transferencias: []));
 
         result.Should().ContainSingle().Which.Tipo.Should().Be(TipoMovimentoEmpresa.EmUso);
@@ -196,9 +218,23 @@ public sealed class MovimentosEmpresaServiceTests
             new EmpresasUsuario(idUsuario, empresas: []),
             transacoesConta: [],
             [despesaOutroUsuario],
+            new PagamentosFaturas(idUsuario, pagamentos: []),
             new TransferenciasProprias(idUsuario, transferencias: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesasPagas");
+    }
+
+    [Theory, DomainAutoData]
+    public void Listar_Quando_PagamentosFaturasDeOutroUsuario_Deve_LancarExcecao(IdUsuario idUsuario, IdUsuario idOutroUsuario)
+    {
+        Action act = () => MovimentosEmpresaService.Listar(
+            new EmpresasUsuario(idUsuario, empresas: []),
+            transacoesConta: [],
+            despesasPagas: [],
+            new PagamentosFaturas(idOutroUsuario, pagamentos: []),
+            new TransferenciasProprias(idUsuario, transferencias: []));
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("pagamentosFaturas");
     }
 
     [Theory, DomainAutoData]
@@ -208,6 +244,7 @@ public sealed class MovimentosEmpresaServiceTests
             new EmpresasUsuario(idUsuario, empresas: []),
             transacoesConta: [],
             despesasPagas: [],
+            new PagamentosFaturas(idUsuario, pagamentos: []),
             new TransferenciasProprias(idOutroUsuario, transferencias: []));
 
         act.Should().ThrowExactly<ArgumentException>().WithParameterName("transferencias");
@@ -220,6 +257,7 @@ public sealed class MovimentosEmpresaServiceTests
             empresasUsuario,
             transacoes,
             despesasPagas: [],
+            new PagamentosFaturas(empresasUsuario.IdUsuario, pagamentos: []),
             new TransferenciasProprias(empresasUsuario.IdUsuario, transferencias: []));
     }
 
@@ -233,6 +271,7 @@ public sealed class MovimentosEmpresaServiceTests
             empresa.MontarEmpresasUsuario(),
             [cenario.ObterTransacao(transferencia.IdSaida), cenario.ObterTransacao(transferencia.IdEntrada)],
             despesasPagas: [],
+            new PagamentosFaturas(empresa.IdUsuario, pagamentos: []),
             cenario.Transferencias);
     }
 
@@ -243,6 +282,7 @@ public sealed class MovimentosEmpresaServiceTests
                 saida,
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),

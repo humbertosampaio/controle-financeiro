@@ -157,7 +157,7 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
-    public async Task Confirmar_Quando_DuasVezes_Deve_DevolverFaturaSemCobrancaPendente(Fixture fixture)
+    public async Task Confirmar_Quando_DuasVezes_Deve_DevolverOMesmoResumoSemRegistrarOutroPagamento(Fixture fixture)
     {
         (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);
         string resumo = await PreverAsync(saida, cartao, adiada.MesReferencia);
@@ -165,7 +165,8 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
 
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia, resumo);
 
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente.Mensagem);
+        new PagamentoFaturaLido(resultado.Json).Resumo.Should().Be(resumo);
+        (await _fatura.LerPagamentosFaturasAsync()).Should().ContainSingle();
         await _fatura.DeveEstarPagaPelaSaidaAsync(adiada, saida);
     }
 

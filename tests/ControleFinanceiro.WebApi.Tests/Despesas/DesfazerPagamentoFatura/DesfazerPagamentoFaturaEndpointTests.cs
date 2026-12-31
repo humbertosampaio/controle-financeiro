@@ -1,11 +1,14 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
+using ControleFinanceiro.WebApi.Tests.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Eventos;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
@@ -27,7 +30,7 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Theory, ApiAutoData]
-    public async Task Delete_Quando_FaturaPaga_Deve_VoltarAsAdiadasAPendenteComACobranca(
+    public async Task Delete_Quando_FaturaPaga_Deve_ApagarOPagamentoEListarAsDespesasPendentes(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
         FaturaDeTeste fatura,
@@ -35,20 +38,23 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarEImportarExtratoEFaturaAsync(cadastro, extrato, fatura);
         DespesaAdiada fisico = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
-        List<DespesaAdiada> antes = await LerAdiadasAsync();
+        List<Despesa> despesasAntes = await _api.ObterTodosAsync(db => db.Despesas);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, fisico.IdCartao, fisico.MesReferencia));
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saida.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        List<DespesaAdiada> gravadas = await LerAdiadasAsync();
-        gravadas.Should().BeEquivalentTo(antes);
-        gravadas.Single(d => d.Id == fisico.Id).Cobranca.Should().NotBeNull();
+        (await _api.ObterTodosAsync(db => db.PagamentosFaturas)).Should().BeEmpty();
+        await _api.DeveManterDespesasAsync(despesasAntes);
+        (await _api.ListarDespesasMesAsync(idUsuario, fisico.MesReferencia))
+            .Single(d => d.Id == fisico.Id.Value)
+            .Should().Match<ListarDespesasDoMesResponse.Despesa>(d =>
+                d.StatusPagamento == StatusPagamento.Pendente && d.IdTransacao == null && d.IdTransacaoCobranca != null);
     }
 
     [Theory, ApiAutoData]
-    public async Task Delete_Quando_ParcelaPaga_Deve_VoltarAParcelaAPendenteComACobranca(
+    public async Task Delete_Quando_ParcelaPaga_Deve_ListarAParcelaPendenteComACobranca(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
         FaturaDeTeste fatura,
@@ -58,17 +64,18 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
         DespesaParcelada despesa = (await _api.ObterParceladasAsync()).Single();
         Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraParcelada);
         await _api.VincularComSucessoAsync(idUsuario, despesa, compra.Id);
-        DespesaParcelada cobrada = (await _api.ObterParceladasAsync()).Single();
-        ParcelaDespesa parcelaFatura = cobrada.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
+        ParcelaDespesa parcelaFatura = despesa.Parcelas.Single(p => p.NumeroParcela == fatura.Parcela.Numero);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, despesa.IdCartao, parcelaFatura.MesReferencia));
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saida.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        IReadOnlyList<ParcelaDespesa> gravadas = (await _api.ObterParceladasAsync()).Single().Parcelas;
-        gravadas.Should().BeEquivalentTo(cobrada.Parcelas);
-        gravadas.Single(p => p.NumeroParcela == fatura.Parcela.Numero).Cobranca!.IdTransacao.Should().Be(compra.Id);
+        (await _api.ObterTodosAsync(db => db.PagamentosFaturas)).Should().BeEmpty();
+        (await _api.ListarDespesasMesAsync(idUsuario, parcelaFatura.MesReferencia))
+            .Single(d => d.Id == despesa.Id.Value)
+            .Should().Match<ListarDespesasDoMesResponse.Despesa>(d =>
+                d.StatusPagamento == StatusPagamento.Pendente && d.IdTransacao == null && d.IdTransacaoCobranca == compra.Id.Value);
     }
 
     [Theory, ApiAutoData]
@@ -85,14 +92,17 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
         await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, despesa.IdCartao, despesa.MesReferencia));
         await _api.ConciliarEstornosComSucessoAsync(idUsuario);
-        DespesaAdiada despesaEstornada = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
 
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saida.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        List<DespesaAdiada> gravadas = await LerAdiadasAsync();
-        gravadas.Single(d => d.Id == despesa.Id).Should().BeEquivalentTo(despesaEstornada);
-        gravadas.Where(d => d.Id != despesa.Id).Should().OnlyContain(d => d.Pagamento.Status == StatusPagamento.Pendente);
+        (await _api.ObterTodosAsync(db => db.PagamentosFaturas)).Should().BeEmpty();
+        (await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista)).Pagamento.Status.Should().Be(StatusPagamento.Estornado);
+        IReadOnlyList<ListarDespesasDoMesResponse.Despesa> listadas = await _api.ListarDespesasMesAsync(idUsuario, despesa.MesReferencia);
+        listadas.Single(d => d.Id == despesa.Id.Value).StatusPagamento.Should().Be(StatusPagamento.Estornado);
+        listadas.Where(d => d.Id != despesa.Id.Value)
+            .Should().NotBeEmpty()
+            .And.OnlyContain(d => d.StatusPagamento == StatusPagamento.Pendente);
     }
 
     [Theory, ApiAutoData]
@@ -136,9 +146,9 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
         using HttpResponseMessage resposta = await DesfazerAsync(idUsuario, saidaDoOutro.Id.Value);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await LerAdiadasAsync())
-            .Single(d => d.Id == fisico.Id)
-            .Pagamento.IdTransacao.Should().Be(saidaDoOutro.Id);
+        (await _api.ObterTodosAsync(db => db.PagamentosFaturas))
+            .Should().ContainSingle()
+            .Which.IdSaida.Should().Be(saidaDoOutro.Id);
     }
 
     [Fact]
@@ -149,8 +159,6 @@ public sealed class DesfazerPagamentoFaturaEndpointTests : IAsyncLifetime
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idUsuario", "idTransacao");
     }
-
-    private Task<List<DespesaAdiada>> LerAdiadasAsync() => _api.ObterTodosAsync(db => db.Despesas.OfType<DespesaAdiada>());
 
     private Task<HttpResponseMessage> DesfazerAsync(Guid idUsuario, Guid idTransacao)
     {

@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -83,6 +84,7 @@ public sealed class VinculoAutomaticoParaModeloService
         (Transacao transacao,
             DespesaMes despesaMes,
             Maybe<Despesa> despesaQueUsaATransacao,
+            PagamentosFaturas pagamentosFaturas,
             TransferenciasProprias transferenciasProprias,
             EmpresasUsuario empresasUsuario,
             CartoesUsuario cartoesUsuario) = agregados;
@@ -100,6 +102,7 @@ public sealed class VinculoAutomaticoParaModeloService
                 disputa.SaidasLivres,
                 disputa.DespesasPendentes,
                 despesaQueUsaATransacao,
+                pagamentosFaturas,
                 transferenciasProprias,
                 empresasUsuario,
                 cartoesUsuario,
@@ -107,6 +110,6 @@ public sealed class VinculoAutomaticoParaModeloService
             .MapError(ErrosParaModelo.De)
             .Tap(() => _conciliacaoEstornosAppService.ConciliarAposVinculoAsync(transacao, agregados.DespesasNovas, cancellationToken))
             .Tap(() => _despesasMesAppService.AdicionarProjetadaAsync(despesaMes, cancellationToken))
-            .Map(() => VinculoParaModelo.De(transacao, despesa, refazVinculoDesfeito: false));
+            .Map(() => VinculoParaModelo.De(transacao, despesa, pagamentosFaturas, refazVinculoDesfeito: false));
     }
 }

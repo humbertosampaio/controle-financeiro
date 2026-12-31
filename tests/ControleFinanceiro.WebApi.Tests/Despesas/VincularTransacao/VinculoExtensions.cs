@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -13,6 +14,7 @@ using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.VincularTransacao;
+using ControleFinanceiro.WebApi.Tests.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using CSharpFunctionalExtensions;
@@ -73,10 +75,9 @@ internal static class VinculoExtensions
         /// <summary>O id com que a listagem do mês traz a despesa da recorrente, gravada ou só prevista.</summary>
         public async Task<Guid> ObterIdDespesaListadaAsync(Guid idUsuario, Guid idRecorrente, MesReferencia mes)
         {
-            ListarDespesasDoMesResponse? listagem = await api.Client.GetFromJsonAsync<ListarDespesasDoMesResponse>(
-                new Uri($"/api/usuarios/{idUsuario}/despesas?ano={mes.Ano}&mes={mes.Mes}", UriKind.Relative));
+            IReadOnlyList<ListarDespesasDoMesResponse.Despesa> despesas = await api.ListarDespesasMesAsync(idUsuario, mes);
 
-            return listagem!.Despesas.Single(d => d.IdDespesaRecorrente == idRecorrente).Id;
+            return despesas.Single(d => d.IdDespesaRecorrente == idRecorrente).Id;
         }
 
         /// <summary>A despesa que uma recorrente no Pix, cadastrada aqui, prevê para o mês, sem nenhuma linha gravada.</summary>
@@ -149,6 +150,7 @@ internal static class VinculoExtensions
                         saidasLivresMes: [saida],
                         despesasPendentesMes: [pendente],
                         despesaQueUsaATransacao: Maybe<Despesa>.None,
+                        new PagamentosFaturas(pendente.IdUsuario, pagamentos: []),
                         transferenciasProprias: new TransferenciasProprias(pendente.IdUsuario, transferencias: []),
                         empresasUsuario: new EmpresasUsuario(pendente.IdUsuario, empresas: []),
                         cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),

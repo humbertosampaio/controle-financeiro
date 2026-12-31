@@ -2,6 +2,7 @@ using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Tests.Services;
@@ -20,7 +21,9 @@ public sealed class DespesaVinculosAutomaticosTests
     {
         VinculoAutomatico registro = cenario.Vincular(cenario.Saida, sut);
 
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         sut.VinculosAutomaticos.Should().Equal(registro);
         sut.VinculoFoiDesfeito(cenario.Saida.Id).Should().BeTrue();
@@ -30,7 +33,9 @@ public sealed class DespesaVinculosAutomaticosTests
     public void Vincular_Quando_AutomaticoDesfeitoERefeitoAMao_Deve_RemoverORegistro(DespesaSimples sut, CenarioVinculoAutomatico cenario)
     {
         cenario.Vincular(cenario.Saida, sut);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         CenarioVinculoAutomatico.VincularAMao(cenario.Saida, sut);
 
@@ -43,7 +48,9 @@ public sealed class DespesaVinculosAutomaticosTests
         CenarioVinculoAutomatico cenario)
     {
         VinculoAutomatico registro = cenario.Vincular(cenario.Saida, sut);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         CenarioVinculoAutomatico.VincularAMao(cenario.OutraSaida, sut);
 
@@ -54,7 +61,9 @@ public sealed class DespesaVinculosAutomaticosTests
     public void Vincular_Quando_AMaoFalha_Deve_ManterORegistro(DespesaSimples sut, CenarioVinculoAutomatico cenario)
     {
         VinculoAutomatico registro = cenario.Vincular(cenario.Saida, sut);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
         CenarioVinculoAutomatico.VincularAMao(cenario.OutraSaida, sut);
 
         VinculoTransacaoService
@@ -62,6 +71,7 @@ public sealed class DespesaVinculosAutomaticosTests
                 cenario.Saida,
                 sut,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(sut.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(sut.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(sut.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(sut.IdUsuario, cartoes: []),
@@ -77,7 +87,9 @@ public sealed class DespesaVinculosAutomaticosTests
         CenarioVinculoAutomatico cenario)
     {
         VinculoAutomatico desfeito = cenario.Vincular(cenario.Saida, sut);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         VinculoAutomatico vigente = cenario.Vincular(cenario.OutraSaida, sut);
 
@@ -105,7 +117,9 @@ public sealed class DespesaVinculosAutomaticosTests
     public void VinculoEhAutomatico_Quando_Desfeito_Deve_SerFalso(DespesaSimples sut, CenarioVinculoAutomatico cenario)
     {
         cenario.Vincular(cenario.Saida, sut);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         sut.VinculoEhAutomatico(cenario.Saida.Id).Should().BeFalse();
     }
@@ -167,7 +181,9 @@ public sealed class DespesaVinculosAutomaticosTests
         CenarioVinculoAutomatico cenario)
     {
         cenario.Vincular(cenario.Saida, sut);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
         CenarioVinculoAutomatico.VincularAMao(cenario.OutraSaida, sut);
 
         sut.VinculoAutomaticoDoMes(sut.MesReferencia).Should().HaveNoValue();
@@ -200,7 +216,9 @@ public sealed class DespesaVinculosAutomaticosTests
         CenarioVinculoAutomatico cenario)
     {
         cenario.Vincular(cenario.Saida, sut);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         CenarioVinculoAutomatico.VincularAMao(cenario.Saida, sut);
 
@@ -214,7 +232,9 @@ public sealed class DespesaVinculosAutomaticosTests
         CenarioVinculoAutomatico cenario)
     {
         cenario.Vincular(cenario.Saida, sut);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, sut).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, sut, new PagamentosFaturas(sut.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         CenarioVinculoAutomatico.VincularAMao(cenario.OutraSaida, sut);
 

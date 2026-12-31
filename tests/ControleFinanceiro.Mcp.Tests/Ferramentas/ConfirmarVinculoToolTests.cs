@@ -74,7 +74,7 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
         vinculo.Despesa.Id.Should().Be(despesa.Id.Value);
         vinculo.Resumo.Should().Be(resumo);
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
-        gravada.PagamentosRealizadosPor(transacao.Id).Should().ContainSingle().Which.MesReferencia.Should().Be(mes);
+        gravada.PagamentoRealizadoPor(transacao.Id).Value.MesReferencia.Should().Be(mes);
     }
 
     [Theory, DomainAutoData]
@@ -172,7 +172,7 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
 
         new VinculoLido(resultado.Json).Resumo.Should().Be(resumo);
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
-        gravada.PagamentosRealizadosPor(transacao.Id).Should().ContainSingle().Which.MesReferencia.Should().Be(mes);
+        gravada.PagamentoRealizadoPor(transacao.Id).Value.MesReferencia.Should().Be(mes);
         gravada.VinculosDesfeitos.Should().BeEmpty();
     }
 
@@ -285,8 +285,8 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.DespesaJaPaga.Mensagem);
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
-        gravada.PagamentosRealizadosPor(transacao.Id).Should().BeEmpty();
-        gravada.PagamentosRealizadosPor(outraSaida.Id).Should().ContainSingle().Which.MesReferencia.Should().Be(mes);
+        gravada.PagamentoRealizadoPor(transacao.Id).Should().HaveNoValue();
+        gravada.PagamentoRealizadoPor(outraSaida.Id).Value.MesReferencia.Should().Be(mes);
     }
 
     [Theory, DomainAutoData]
@@ -316,7 +316,7 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoJaVinculada.Mensagem);
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
-        gravada.PagamentosRealizadosPor(transacao.Id).Should().ContainSingle().Which.MesReferencia.Should().Be(mes);
+        gravada.PagamentoRealizadoPor(transacao.Id).Value.MesReferencia.Should().Be(mes);
     }
 
     [Theory, DomainAutoData]

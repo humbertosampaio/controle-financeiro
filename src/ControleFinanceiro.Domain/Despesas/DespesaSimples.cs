@@ -121,6 +121,9 @@ public sealed class DespesaSimples : DespesaInteira
     /// <summary>Sempre nada: a simples não é cobrada, e a saída a paga direto.</summary>
     public override Maybe<Pagamento> PagamentoCobradoPor(IdTransacao idTransacao) => Maybe<Pagamento>.None;
 
+    public override Maybe<Pagamento> PagamentoRealizadoPor(IdTransacao idTransacao) =>
+        Pagamento.IdTransacao == idTransacao ? Pagamento : Maybe<Pagamento>.None;
+
     /// <summary>Sempre falso: a simples não é cobrada.</summary>
     protected override bool FoiCobradaEm(MesReferencia mesReferencia) => false;
 

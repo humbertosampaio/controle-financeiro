@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
@@ -231,6 +232,7 @@ public sealed class TransferenciasPropriasTests
             usuario,
             [saida, entrada],
             despesasPagas: [],
+            new PagamentosFaturas(usuario.Id, pagamentos: []),
             new TransferenciasProprias(usuario.Id, transferencias: []),
             new EmpresasUsuario(usuario.Id, empresas: []));
     }

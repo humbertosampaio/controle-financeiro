@@ -73,6 +73,7 @@ public sealed class PreverPagamentoFaturaToolTests : IAsyncLifetime
 
         await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia);
 
+        (await _fatura.LerPagamentosFaturasAsync()).Should().BeEmpty();
         await _fatura.DeveEstarPendenteAsync(adiada);
     }
 
@@ -91,13 +92,13 @@ public sealed class PreverPagamentoFaturaToolTests : IAsyncLifetime
     }
 
     [Theory, DomainAutoData]
-    public async Task Prever_Quando_OutroMes_Deve_DevolverFaturaSemCobrancaPendente(Fixture fixture)
+    public async Task Prever_Quando_OutroMes_Deve_DevolverFaturaNaoImportada(Fixture fixture)
     {
         (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);
 
         CallToolResult resultado = await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia.Posterior());
 
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.FaturaSemCobrancaPendente.Mensagem);
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.FaturaNaoImportada.Mensagem);
     }
 
     [Theory, DomainAutoData]
@@ -118,16 +119,40 @@ public sealed class PreverPagamentoFaturaToolTests : IAsyncLifetime
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Consulta.MesInvalido.Mensagem);
     }
 
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_FaturaImportadaSemDespesa_Deve_DevolverOResumoSemDespesa(Fixture fixture)
+    {
+        (Cartao cartao, VencimentoFatura vencimento, Transacao saida) = await _fatura.GravarCandidatoPagamentoFaturaAsync(fixture);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, vencimento.Mes);
+
+        PagamentoFaturaLido pagamento = new(resultado.Json);
+        pagamento.Despesas.Should().BeEmpty();
+        pagamento.Resumo.Should().Contain("nenhuma despesa cobrada até agora");
+    }
+
     // A saída que pagou a fatura de um mês não paga a do mês seguinte.
     [Theory, DomainAutoData]
-    public async Task Prever_Quando_SaidaPagouOutraFatura_Deve_DevolverTransacaoPagaOutraFatura(Fixture fixture)
+    public async Task Prever_Quando_SaidaPagouOutraFatura_Deve_DevolverTransacaoPagouOutraFatura(Fixture fixture)
     {
         (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);
         await _fatura.PagarAsync(saida, cartao, adiada.MesReferencia);
 
         CallToolResult resultado = await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia.Posterior());
 
-        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.TransacaoPagaOutraFatura.Mensagem);
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.TransacaoPagouOutraFatura.Mensagem);
+    }
+
+    [Theory, DomainAutoData]
+    public async Task Prever_Quando_SaidaJaPagouDespesa_Deve_DevolverTransacaoJaVinculada(Fixture fixture)
+    {
+        VinculoDeTeste vinculo = new(_servidor);
+        (Cartao cartao, DespesaAdiada adiada, Transacao saida) = await _fatura.GravarAsync(fixture);
+        await vinculo.GravarVinculoAsync(saida, await vinculo.GravarDespesaAsync(fixture, saida.MesDespesa));
+
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(saida.Id.Value, cartao.Id.Value, adiada.MesReferencia);
+
+        ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.TransacaoJaVinculada.Mensagem);
     }
 
     [Theory, DomainAutoData]
@@ -155,8 +180,9 @@ public sealed class PreverPagamentoFaturaToolTests : IAsyncLifetime
     public async Task Prever_Quando_CompraDoCartao_Deve_DevolverOrigemIncompativel(Fixture fixture)
     {
         (Cartao cartao, DespesaAdiada adiada, _) = await _fatura.GravarAsync(fixture);
+        Transacao compra = await _fatura.GravarCompraSemCobrancaAsync(fixture);
 
-        CallToolResult resultado = await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(adiada.Cobranca!.IdTransacao.Value, cartao.Id.Value, adiada.MesReferencia);
+        CallToolResult resultado = await _servidor.ClienteMcp.PreverPagamentoFaturaAsync(compra.Id.Value, cartao.Id.Value, adiada.MesReferencia);
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.OrigemIncompativel.Mensagem);
     }

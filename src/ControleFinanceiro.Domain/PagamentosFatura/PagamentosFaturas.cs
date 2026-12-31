@@ -1,5 +1,4 @@
 using ControleFinanceiro.Domain.Cartoes;
-using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -66,7 +65,7 @@ public sealed class PagamentosFaturas : ColecaoUsuario<PagamentoFatura, IdPagame
     /// <summary>
     /// Registra que a saída pagou a fatura inteira. Repetir com a mesma saída inclui no pagamento os cartões da fatura que
     /// nenhum pagamento cobre, e não muda nada quando não há o que incluir. Falha com
-    /// <see cref="ErroTransacaoPagaOutraFatura"/> quando a saída já pagou outra fatura, e com
+    /// <see cref="ErroTransacaoPagouOutraFatura"/> quando a saída já pagou outra fatura, e com
     /// <see cref="ErroFaturaPagaPorOutraSaida"/> quando outra saída já pagou esta.
     /// </summary>
     /// <remarks>
@@ -100,7 +99,7 @@ public sealed class PagamentosFaturas : ColecaoUsuario<PagamentoFatura, IdPagame
     }
 
     /// <summary>
-    /// Falha com <see cref="ErroTransacaoPagaOutraFatura"/> quando a saída já pagou uma fatura de outro mês ou sem cartão em
+    /// Falha com <see cref="ErroTransacaoPagouOutraFatura"/> quando a saída já pagou uma fatura de outro mês ou sem cartão em
     /// comum com esta.
     /// </summary>
     internal UnitResult<Erro> ConferirOutraFatura(IdTransacao idSaida, FaturaCartao fatura)
@@ -109,7 +108,7 @@ public sealed class PagamentosFaturas : ColecaoUsuario<PagamentoFatura, IdPagame
             .Where(pagamento => !pagamento.CobreAlgumCartao(fatura))
             .HasValue;
 
-        return UnitResult.FailureIf<Erro>(pagouOutraFatura, ErroTransacaoPagaOutraFatura.Instancia);
+        return UnitResult.FailureIf<Erro>(pagouOutraFatura, ErroTransacaoPagouOutraFatura.Instancia);
     }
 
     private IdCartao[] ListarCartoesSemPagamento(FaturaCartao fatura)

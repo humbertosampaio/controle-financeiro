@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -89,6 +90,7 @@ public sealed class CenarioVinculoAutomatico
                 saidasLivresMes: [transacao],
                 despesasPendentesMes: [despesa],
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes),
@@ -105,6 +107,7 @@ public sealed class CenarioVinculoAutomatico
                 transacao,
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(despesa.IdUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(despesa.IdUsuario, empresas: []),
                 cartoesDoUsuario: new CartoesUsuario(despesa.IdUsuario, cartoes: []),

@@ -89,6 +89,17 @@ public sealed class ListarCandidatosPagamentoFaturaToolTests : IAsyncLifetime
         new CandidatosPagamentoFaturaLidos(resultado.Json).Candidatos.Should().BeEmpty();
     }
 
+    [Theory, DomainAutoData]
+    public async Task Listar_Quando_FaturaJaPaga_Deve_OmitirOCandidato(Fixture fixture)
+    {
+        CandidatoPagamentoFaturaGravado candidatoGravado = await _fatura.GravarCandidatoPagamentoFaturaAsync(fixture);
+        await _fatura.PagarAsync(candidatoGravado.Saida, candidatoGravado.Cartao, candidatoGravado.Vencimento.Mes);
+
+        CallToolResult resultado = await _servidor.ClienteMcp.ListarCandidatosPagamentoFaturaAsync(candidatoGravado.Vencimento.Mes);
+
+        new CandidatosPagamentoFaturaLidos(resultado.Json).Candidatos.Should().BeEmpty();
+    }
+
     // O final do cartão fica de fora: o prever_pagamento_fatura pede só o id de um cartão da fatura.
     [Theory, DomainAutoData]
     public async Task Listar_Deve_NaoMandarOFinalDoCartao(Fixture fixture)

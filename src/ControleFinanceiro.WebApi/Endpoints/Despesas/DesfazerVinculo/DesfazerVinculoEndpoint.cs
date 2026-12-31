@@ -1,5 +1,6 @@
 using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Despesas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
@@ -17,15 +18,18 @@ public sealed class DesfazerVinculoEndpoint : Endpoint<DesfazerVinculoRequest>
 {
     private readonly IDespesaRepository _despesaRepository;
     private readonly ITransacaoRepository _transacaoRepository;
+    private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public DesfazerVinculoEndpoint(
         IDespesaRepository despesaRepository,
         ITransacaoRepository transacaoRepository,
+        IPagamentoFaturaRepository pagamentoFaturaRepository,
         IUnitOfWork unitOfWork)
     {
         _despesaRepository = despesaRepository;
         _transacaoRepository = transacaoRepository;
+        _pagamentoFaturaRepository = pagamentoFaturaRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -45,7 +49,9 @@ public sealed class DesfazerVinculoEndpoint : Endpoint<DesfazerVinculoRequest>
             return;
         }
 
-        UnitResult<Erro> desfeito = VinculoTransacaoService.DesfazerVinculo(transacao.Value, despesa.Value);
+        PagamentosFaturas pagamentosFaturas = await _pagamentoFaturaRepository.ListarAsync(ct);
+
+        UnitResult<Erro> desfeito = VinculoTransacaoService.DesfazerVinculo(transacao.Value, despesa.Value, pagamentosFaturas);
         if (desfeito.IsFailure)
         {
             await EnviarErroAsync(desfeito.Error, ct);

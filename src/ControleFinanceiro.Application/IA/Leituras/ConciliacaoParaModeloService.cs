@@ -4,6 +4,7 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
+using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
@@ -23,6 +24,7 @@ public sealed class ConciliacaoParaModeloService
     private readonly ITransacaoRepository _transacoes;
     private readonly IDespesaRepository _despesas;
     private readonly IBeneficiarioRepository _beneficiarios;
+    private readonly IPagamentoFaturaRepository _pagamentosFaturas;
     private readonly ITransferenciaPropriaRepository _transferenciasProprias;
     private readonly IEmpresaRepository _empresas;
     private readonly DespesasMesAppService _despesasMesAppService;
@@ -32,6 +34,7 @@ public sealed class ConciliacaoParaModeloService
         ITransacaoRepository transacoes,
         IDespesaRepository despesas,
         IBeneficiarioRepository beneficiarios,
+        IPagamentoFaturaRepository pagamentosFaturas,
         ITransferenciaPropriaRepository transferenciasProprias,
         IEmpresaRepository empresas,
         DespesasMesAppService despesasMesAppService,
@@ -40,6 +43,7 @@ public sealed class ConciliacaoParaModeloService
         _transacoes = transacoes;
         _despesas = despesas;
         _beneficiarios = beneficiarios;
+        _pagamentosFaturas = pagamentosFaturas;
         _transferenciasProprias = transferenciasProprias;
         _empresas = empresas;
         _despesasMesAppService = despesasMesAppService;
@@ -48,7 +52,8 @@ public sealed class ConciliacaoParaModeloService
 
     /// <summary>
     /// As saídas do mês, da conta e do cartão, que não pagaram nem cobraram nenhuma despesa. Ficam de fora as entradas, a
-    /// saída que está numa transferência própria e o aporte numa empresa do usuário, que não são despesa.
+    /// saída que pagou uma fatura, a que está numa transferência própria e o aporte numa empresa do usuário, que não são
+    /// despesa.
     /// </summary>
     public async Task<TransacoesDoMesParaModelo> ListarTransacoesSemVinculoAsync(int mes, int ano, CancellationToken cancellationToken)
     {
@@ -59,10 +64,12 @@ public sealed class ConciliacaoParaModeloService
         MesReferencia mesReferencia = mesValido.Value;
 
         IReadOnlyList<Transacao> transacoes = await _transacoes.ListarDoMesAsync(mesReferencia, cancellationToken);
+        PagamentosFaturas pagamentosFaturas = await _pagamentosFaturas.ListarAsync(cancellationToken);
         TransferenciasProprias transferenciasProprias = await _transferenciasProprias.ListarAsync(cancellationToken);
         EmpresasUsuario empresasUsuario = await _empresas.ListarAsync(cancellationToken);
         Transacao[] saidas = transacoes
             .Where(transacao => ConferenciaSaidaService.PodePagarOuCobrarDespesa(transacao, transferenciasProprias, empresasUsuario))
+            .Where(transacao => !pagamentosFaturas.UsaTransacao(transacao.Id))
             .ToArray();
         IReadOnlyList<Despesa> despesasQueUsam = await _despesas.ListarQueUsamAsync(saidas, cancellationToken);
 

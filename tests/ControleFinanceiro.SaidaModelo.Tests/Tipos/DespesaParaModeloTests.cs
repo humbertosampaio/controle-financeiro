@@ -62,9 +62,7 @@ public sealed class DespesaParaModeloTests
         [Frozen] Cartao cartao,
         DespesaAdiada despesa,
         TransacoesDeTeste transacoes,
-        LancamentoConta linha,
-        IdTransacao idSaida,
-        DateOnly dataPagamento)
+        LancamentoConta linha)
     {
         Transacao compra = transacoes.DoCartao(cartao, linha.SemCategoria().ComoSaida());
         VinculoTransacaoService
@@ -72,13 +70,14 @@ public sealed class DespesaParaModeloTests
                 compra,
                 despesa,
                 despesaQueUsaATransacao: Maybe<Despesa>.None,
+                new PagamentosFaturas(idUsuario, pagamentos: []),
                 transferenciasProprias: new TransferenciasProprias(idUsuario, transferencias: []),
                 empresasUsuario: new EmpresasUsuario(idUsuario, empresas: []),
                 cartoesDoUsuario: cartao.MontarCartoesUsuario(),
                 refazerVinculoDesfeito: false)
             .Should()
             .Succeed();
-        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(despesa.MesReferencia, idSaida, dataPagamento);
+        PagamentosFaturas pagamentosFaturas = cartao.MontarPagamentosFaturas(despesa.MesReferencia);
 
         JsonObject json = despesa.ObterNoMes(despesa.MesReferencia, pagamentosFaturas).ParaModelo().Serializar();
 
@@ -86,14 +85,6 @@ public sealed class DespesaParaModeloTests
         DespesaDoMesLida lida = new(json);
         lida.Status.Should().Be(StatusPagamento.Pago.Name);
         lida.Valor.Should().Be(compra.ValorAbsoluto);
-    }
-
-    [Theory, DomainAutoData]
-    public void ParaModelo_Quando_DespesaSemPagamentoNoMes_Deve_LancarExcecao(DespesaSimples despesa)
-    {
-        Action act = () => despesa.ParaModelo(despesa.MesReferencia.Posterior());
-
-        act.Should().ThrowExactly<ArgumentException>().WithParameterName("despesa");
     }
 
     [Theory]
