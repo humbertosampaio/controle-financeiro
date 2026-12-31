@@ -4,16 +4,16 @@ using ControleFinanceiro.Domain.Cartoes.Eventos;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
+using ControleFinanceiro.WebApi.Endpoints.Cartoes.Adicionar;
+using ControleFinanceiro.WebApi.Endpoints.Cartoes.AlterarCicloFatura;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.AdicionarCartao;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.AlterarCicloFaturaCartao;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Cartoes.AlterarCicloFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
-using ControleFinanceiro.WebApi.Tests.Usuarios.AlterarCicloFaturaCartao;
 
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
