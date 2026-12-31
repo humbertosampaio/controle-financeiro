@@ -213,7 +213,9 @@ public sealed class ConciliacaoParcelasServiceTests
         DespesaParcelada despesa = compra.Despesas(compra.Parcela()).Single();
         TransacaoCartao transacao = compra.Transacao(compra.Parcela());
         compra.Conciliar([despesa], [transacao]);
-        VinculoTransacaoService.DesfazerVinculo(transacao, despesa).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         ConciliacaoParcelas result = compra.Conciliar([despesa], [transacao]);
 
@@ -227,7 +229,9 @@ public sealed class ConciliacaoParcelasServiceTests
         DespesaParcelada[] gemeas = compra.Despesas(compra.Parcela(), compra.Parcela()).Order().ToArray();
         TransacaoCartao transacao = compra.Transacao(compra.Parcela());
         compra.Conciliar(gemeas, [transacao]);
-        VinculoTransacaoService.DesfazerVinculo(transacao, gemeas[0]).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(transacao, gemeas[0], new PagamentosFaturas(gemeas[0].IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, [transacao]);
 
@@ -246,8 +250,12 @@ public sealed class ConciliacaoParcelasServiceTests
         LancamentoCartao lancamento = compra.Parcela(valor: (ValorMenor + acrescimo) * -1);
         TransacaoCartao[] transacoes = new[] { compra.Transacao(lancamento), compra.Transacao(lancamento) }.Order().ToArray();
         compra.Conciliar(gemeas, transacoes);
-        VinculoTransacaoService.DesfazerVinculo(transacoes[0], gemeas[0]).Should().Succeed();
-        VinculoTransacaoService.DesfazerVinculo(transacoes[1], gemeas[1]).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(transacoes[0], gemeas[0], new PagamentosFaturas(gemeas[0].IdUsuario, pagamentos: []))
+            .Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(transacoes[1], gemeas[1], new PagamentosFaturas(gemeas[1].IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas, transacoes);
 
@@ -266,8 +274,12 @@ public sealed class ConciliacaoParcelasServiceTests
         LancamentoCartao lancamento = compra.Parcela(valor: (ValorMenor + acrescimo) * -1);
         TransacaoCartao[] transacoes = new[] { compra.Transacao(lancamento), compra.Transacao(lancamento) }.Order().ToArray();
         compra.Conciliar(gemeas, transacoes);
-        VinculoTransacaoService.DesfazerVinculo(transacoes[0], gemeas[0]).Should().Succeed();
-        VinculoTransacaoService.DesfazerVinculo(transacoes[1], gemeas[1]).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(transacoes[0], gemeas[0], new PagamentosFaturas(gemeas[0].IdUsuario, pagamentos: []))
+            .Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(transacoes[1], gemeas[1], new PagamentosFaturas(gemeas[1].IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         ConciliacaoParcelas result = compra.Conciliar(gemeas.Reverse().ToArray(), transacoes.Reverse().ToArray());
 

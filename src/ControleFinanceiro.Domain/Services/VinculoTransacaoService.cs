@@ -164,19 +164,42 @@ public static class VinculoTransacaoService
     /// deixa de pagar. É a mesma regra das buscas <see cref="Despesa.PagamentoCobradoPor"/> e
     /// <see cref="Despesa.PagamentosRealizadosPor"/>. A despesa registra o vínculo como desfeito.
     /// </summary>
-    /// <remarks>Por enquanto, só a simples é paga por uma saída da conta.</remarks>
-    /// <exception cref="ArgumentException">Quando a transação é de outro usuário: é bug de quem chama.</exception>
-    public static UnitResult<Erro> DesfazerVinculo(Transacao transacao, Despesa despesa)
+    /// <remarks>
+    /// Por enquanto, só a simples é paga por uma saída da conta. A compra em fatura paga falha com
+    /// <see cref="ErroDespesaJaPaga"/>, também quando o vínculo veio depois do pagamento: desfaz-se o pagamento antes.
+    /// </remarks>
+    /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
+    /// <exception cref="ArgumentException">
+    /// Quando a transação ou os pagamentos de fatura são de outro usuário: é bug de quem chama.
+    /// </exception>
+    public static UnitResult<Erro> DesfazerVinculo(Transacao transacao, Despesa despesa, PagamentosFaturas pagamentosFaturas)
     {
         transacao.ConferirDono(despesa.IdUsuario, nameof(transacao));
+        pagamentosFaturas.ConferirDono(despesa.IdUsuario, nameof(pagamentosFaturas));
 
         return transacao switch
         {
             TransacaoConta when despesa is not DespesaSimples => ErroTransacaoNaoPagouADespesa.Instancia,
             TransacaoCartao when despesa is DespesaSimples => ErroTransacaoNaoCobrouADespesa.Instancia,
-            TransacaoConta or TransacaoCartao => despesa.DesfazerVinculo(transacao.Id),
+            TransacaoConta => despesa.DesfazerVinculo(transacao.Id),
+            TransacaoCartao when FaturaPagouCobranca(transacao.Id, despesa, pagamentosFaturas) => ErroDespesaJaPaga.Instancia,
+            TransacaoCartao => despesa.DesfazerVinculo(transacao.Id),
             _ => throw TransacaoSemRegra(transacao),
         };
+    }
+
+    /// <summary>
+    /// Verdadeiro quando a compra cobrou a despesa e a fatura já pagou essa cobrança. A estornada e a parcela que nasceu
+    /// paga não foram pagas pela fatura.
+    /// </summary>
+    /// <remarks>Lê a despesa e os pagamentos de fatura, por isso mora aqui.</remarks>
+    private static bool FaturaPagouCobranca(IdTransacao idCompra, Despesa despesa, PagamentosFaturas pagamentosFaturas)
+    {
+        return despesa
+            .PagamentoCobradoPor(idCompra)
+            .Bind(cobrado => PagamentoDespesaMesService.Obter(despesa, cobrado.MesReferencia, pagamentosFaturas))
+            .Where(pagamento => pagamento.FoiPagoPorTransacao)
+            .HasValue;
     }
 
     /// <summary>A exceção da filha de <see cref="Transacao"/> sem regra de vínculo, que é bug.</summary>

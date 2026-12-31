@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
-using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
@@ -232,8 +231,7 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
     public async Task Delete_Quando_AdiadaPagaPelaFatura_Deve_RetornarConflitoEManterACobranca(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste extrato,
-        FaturaDeTeste fatura,
-        PagarFaturaRequest requisicao)
+        FaturaDeTeste fatura)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResolverEImportarExtratoAsync(idUsuario, extrato);
@@ -241,7 +239,7 @@ public sealed class DesfazerVinculoEndpointTests : IAsyncLifetime
         DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
         Transacao compra = await _api.ObterTransacaoAsync(idUsuario, fatura.CompraAVista);
         Transacao saida = await _api.ObterTransacaoAsync(idUsuario, extrato.Saida);
-        await _api.PagarFaturaComSucessoAsync(idUsuario, requisicao.Pagando(saida, despesa.IdCartao, despesa.MesReferencia));
+        await _api.RegistrarPagamentoFaturaAsync(saida, despesa.IdCartao, despesa.MesReferencia);
 
         using HttpResponseMessage resposta = await _api.DesfazerVinculoAsync(idUsuario, despesa.Id.Value, compra.Id.Value);
 

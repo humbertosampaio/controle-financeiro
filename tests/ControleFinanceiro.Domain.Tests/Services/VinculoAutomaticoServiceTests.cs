@@ -318,7 +318,9 @@ public sealed class VinculoAutomaticoServiceTests
     {
         Pagamento pendente = despesa.Pagamento;
         CenarioVinculoAutomatico.VincularAMao(cenario.Saida, despesa);
-        VinculoTransacaoService.DesfazerVinculo(cenario.Saida, despesa).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(cenario.Saida, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []))
+            .Should().Succeed();
 
         UnitResult<Erro> result = Vincular(cenario, despesa, saidasLivresMes: [cenario.Saida], despesasPendentesMes: [despesa]);
 

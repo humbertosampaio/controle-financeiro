@@ -209,7 +209,9 @@ internal sealed class VinculoDeTeste
     {
         await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(despesa.IdUsuario);
         Despesa vinculada = await dbContext.Despesas.SingleAsync(d => d.Id == despesa.Id);
-        VinculoTransacaoService.DesfazerVinculo(transacao, vinculada).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(transacao, vinculada, new PagamentosFaturas(vinculada.IdUsuario, pagamentos: []))
+            .Should().Succeed();
         await dbContext.SaveChangesAsync();
     }
 

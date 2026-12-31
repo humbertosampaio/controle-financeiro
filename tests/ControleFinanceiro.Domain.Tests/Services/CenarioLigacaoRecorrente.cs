@@ -157,7 +157,9 @@ public sealed class CenarioLigacaoRecorrente
     public void TrocarCompra(DespesaAdiada despesa)
     {
         TransacaoCartao compra = _cenarioEstorno.Importadas.Single(transacao => transacao.Id == despesa.Cobranca!.IdTransacao);
-        VinculoTransacaoService.DesfazerVinculo(compra, despesa).Should().Succeed();
+        VinculoTransacaoService
+            .DesfazerVinculo(compra, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []))
+            .Should().Succeed();
         Cobrar(despesa, despesa.ValorVigente);
     }
 
