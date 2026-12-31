@@ -1,3 +1,4 @@
+using AutoFixture;
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Agente.Avaliacao;
 using ControleFinanceiro.Agente.Conversa;
@@ -137,6 +138,80 @@ public sealed class ComparacaoGabaritoTests
     }
 
     [Theory, DomainAutoData]
+    public void Comparar_Quando_ConfiancaAlta_Deve_ContarNosDoisLimiares(Fixture fixture)
+    {
+        SugestaoVinculo sugestao = CriarSugestaoCom(fixture, NivelConfianca.Alta);
+
+        RelatorioAvaliacao result = ComparacaoGabarito.Comparar([NoMes(sugestao.IdTransacao, sugestao.IdDespesa)], [sugestao], Relato());
+
+        result.Transacoes.Single().LimiaresVinculoAutomatico.Should().Equal(NivelConfianca.Media, NivelConfianca.Alta);
+        result.PorLimiarVinculoAutomatico[NivelConfianca.Media].Acerto.Should().Be(1);
+        result.PorLimiarVinculoAutomatico[NivelConfianca.Alta].Acerto.Should().Be(1);
+    }
+
+    [Theory, DomainAutoData]
+    public void Comparar_Quando_ConfiancaMedia_Deve_ContarApenasNoLimiarMedia(Fixture fixture)
+    {
+        SugestaoVinculo sugestao = CriarSugestaoCom(fixture, NivelConfianca.Media);
+
+        RelatorioAvaliacao result = ComparacaoGabarito.Comparar([NoMes(sugestao.IdTransacao, sugestao.IdDespesa)], [sugestao], Relato());
+
+        result.PorLimiarVinculoAutomatico[NivelConfianca.Media].Acerto.Should().Be(1);
+        result.PorLimiarVinculoAutomatico[NivelConfianca.Alta].Total.Should().Be(0);
+    }
+
+    [Theory, DomainAutoData]
+    public void Comparar_Quando_ConfiancaBaixa_Deve_NaoContarEmNenhumLimiar(Fixture fixture)
+    {
+        SugestaoVinculo sugestao = CriarSugestaoCom(fixture, NivelConfianca.Baixa);
+
+        RelatorioAvaliacao result = ComparacaoGabarito.Comparar(gabarito: [], [sugestao], Relato());
+
+        result.Transacoes.Single().LimiaresVinculoAutomatico.Should().BeEmpty();
+        result.PorLimiarVinculoAutomatico.Values.Should().OnlyContain(contagem => contagem.Total == 0);
+    }
+
+    /// <summary>A alternativa torna a sugestão ambígua, e o agente a deixa pendente qualquer que seja a confiança.</summary>
+    [Theory, DomainAutoData]
+    public void Comparar_Quando_ConfiancaAltaComAlternativa_Deve_NaoContarEmNenhumLimiar(Fixture fixture, IdDespesa alternativa)
+    {
+        SugestaoVinculo sugestaoAmbigua = CriarSugestaoCom(fixture, NivelConfianca.Alta).ComAlternativas(alternativa);
+
+        RelatorioAvaliacao result = ComparacaoGabarito.Comparar(gabarito: [], [sugestaoAmbigua], Relato());
+
+        result.PorLimiarVinculoAutomatico.Values.Should().OnlyContain(contagem => contagem.Total == 0);
+    }
+
+    /// <summary>Os três jeitos de errar: outra despesa no mês, outra despesa fora do mês e a transação sem par.</summary>
+    [Theory, DomainAutoData]
+    public void Comparar_Quando_SugestoesErradasNosTresGrupos_Deve_ContarTodasNaTaxaDoLimiar(Fixture fixture, IdDespesa despesaEsperada)
+    {
+        SugestaoVinculo sugestaoCerta = CriarSugestaoCom(fixture, NivelConfianca.Alta);
+        SugestaoVinculo sugestaoErradaNoMes = CriarSugestaoCom(fixture, NivelConfianca.Alta);
+        SugestaoVinculo sugestaoErradaForaDoMes = CriarSugestaoCom(fixture, NivelConfianca.Alta);
+        SugestaoVinculo sugestaoIndevida = CriarSugestaoCom(fixture, NivelConfianca.Alta);
+        VinculoEsperado parForaDoMes = NoMes(sugestaoErradaForaDoMes.IdTransacao, despesaEsperada) with { DespesaNoMes = false };
+
+        RelatorioAvaliacao result = ComparacaoGabarito.Comparar(
+            [NoMes(sugestaoCerta.IdTransacao, sugestaoCerta.IdDespesa), NoMes(sugestaoErradaNoMes.IdTransacao, despesaEsperada), parForaDoMes],
+            [sugestaoCerta, sugestaoErradaNoMes, sugestaoErradaForaDoMes, sugestaoIndevida],
+            Relato());
+
+        ContagemAvaliacao contagem = result.PorLimiarVinculoAutomatico[NivelConfianca.Alta];
+        contagem.Should().Be(new ContagemAvaliacao(Acerto: 1, Erro: 2, SemSugestao: 0, NaoAvaliada: 0, SugestaoIndevida: 1));
+        contagem.TaxaSugestoesErradas.Should().Be(0.75m);
+    }
+
+    [Theory, DomainAutoData]
+    public void Comparar_Quando_SemSugestaoNoLimiar_Deve_DarTaxaSugestoesErradasNula(IdTransacao idTransacaoSemSugestao, IdTransacao idTransacaoNaoAvaliada)
+    {
+        RelatorioAvaliacao result = ComparacaoGabarito.Comparar(gabarito: [], sugestoes: [], Relato([idTransacaoSemSugestao], [idTransacaoNaoAvaliada]));
+
+        result.PorLimiarVinculoAutomatico.Keys.Should().BeEquivalentTo([NivelConfianca.Media, NivelConfianca.Alta]);
+        result.PorLimiarVinculoAutomatico.Values.Should().OnlyContain(contagem => contagem.TaxaSugestoesErradas == null);
+    }
+
+    [Theory, DomainAutoData]
     public void Comparar_Quando_ParApenasPeloDocumento_Deve_ContarNoEfeitoDaMascara(
         IdTransacao outraTransacao,
         [Frozen] IdTransacao idTransacao,
@@ -158,6 +233,12 @@ public sealed class ComparacaoGabaritoTests
         RelatorioAvaliacao result = ComparacaoGabarito.Comparar(gabarito: [], sugestoes: [], Relato(uso: uso));
 
         result.Uso.Should().Be(uso);
+    }
+
+    private static SugestaoVinculo CriarSugestaoCom(Fixture fixture, NivelConfianca confianca)
+    {
+        fixture.Inject(confianca);
+        return fixture.Create<SugestaoVinculo>();
     }
 
     private static VinculoEsperado NoMes(IdTransacao idTransacao, IdDespesa idDespesa) =>

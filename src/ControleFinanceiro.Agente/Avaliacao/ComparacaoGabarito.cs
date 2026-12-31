@@ -40,6 +40,9 @@ public static class ComparacaoGabarito
             ContagemAvaliacao.De(transacoes.Where(t => t.Grupo == GrupoAvaliacao.SemVinculo)),
             ContagemAvaliacao.De(transacoes.Where(t => t.Grupo == GrupoAvaliacao.ForaDoMes)),
             NivelConfianca.List.ToDictionary(nivel => nivel, nivel => ContagemAvaliacao.De(naTaxa.Where(t => t.Confianca == nivel))),
+            NivelConfianca.LimiaresVinculoAutomatico.ToDictionary(
+                limiar => limiar,
+                limiar => ContagemAvaliacao.De(transacoes.Where(t => t.LimiaresVinculoAutomatico.Contains(limiar)))),
             ContagemAvaliacao.De(comVinculoNoMes.Where(t => t.ApenasDocumento)),
             gabarito.Count(vinculo => vinculo.DespesaNoMes && !vinculo.TransacaoNoMes),
             transacoes,
@@ -63,6 +66,7 @@ public static class ComparacaoGabarito
             par?.IdDespesa,
             sugestao?.IdDespesa,
             sugestao?.Confianca,
+            sugestao is null ? [] : NivelConfianca.LimiaresVinculoAutomatico.Where(sugestao.PermiteVinculoAutomatico).ToArray(),
             resultado,
             par?.ApenasDocumento ?? false);
     }

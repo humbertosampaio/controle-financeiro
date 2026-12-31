@@ -51,6 +51,9 @@ public static class SaidaConsole
         public const string SemVinculo = "semVinculo";
         public const string ForaDoMes = "foraDoMes";
         public const string PorConfianca = "porConfianca";
+        public const string PorLimiarVinculoAutomatico = "porLimiarVinculoAutomatico";
+        public const string LimiaresVinculoAutomatico = "limiaresVinculoAutomatico";
+        public const string TaxaSugestoesErradas = "taxaSugestoesErradas";
         public const string DespesasComTransacaoForaDoMes = "despesasComTransacaoForaDoMes";
         public const string Acerto = "acerto";
         public const string Erro = "erro";
@@ -145,6 +148,10 @@ public static class SaidaConsole
 
     public static string Linha(TransacaoAvaliada transacao)
     {
+        JsonNode[] limiares = transacao.LimiaresVinculoAutomatico
+            .Select(limiar => (JsonNode)limiar.Name)
+            .ToArray();
+
         JsonObject linha = new()
         {
             [Campos.Tipo] = Tipos.TransacaoAvaliada,
@@ -152,6 +159,7 @@ public static class SaidaConsole
             [Campos.IdDespesaEsperada] = transacao.IdDespesaEsperada?.Value,
             [Campos.IdDespesaSugerida] = transacao.IdDespesaSugerida?.Value,
             [Campos.Confianca] = transacao.Confianca?.Name,
+            [Campos.LimiaresVinculoAutomatico] = new JsonArray(limiares),
             [Campos.Grupo] = transacao.Grupo.Name,
             [Campos.Resultado] = transacao.Resultado.Name,
             [Campos.ApenasDocumento] = transacao.ApenasDocumento,
@@ -166,6 +174,14 @@ public static class SaidaConsole
         foreach ((NivelConfianca nivel, ContagemAvaliacao contagem) in relatorio.PorConfianca.OrderBy(parNivel => parNivel.Key))
             porConfianca[nivel.Name] = Contagem(contagem);
 
+        JsonObject porLimiarVinculoAutomatico = new();
+        foreach ((NivelConfianca limiar, ContagemAvaliacao contagem) in relatorio.PorLimiarVinculoAutomatico.OrderBy(parLimiar => parLimiar.Key))
+        {
+            JsonObject contagemLimiarVinculoAutomatico = Contagem(contagem);
+            contagemLimiarVinculoAutomatico[Campos.TaxaSugestoesErradas] = contagem.TaxaSugestoesErradas;
+            porLimiarVinculoAutomatico[limiar.Name] = contagemLimiarVinculoAutomatico;
+        }
+
         JsonObject linha = new()
         {
             [Campos.Tipo] = Tipos.Avaliacao,
@@ -174,6 +190,7 @@ public static class SaidaConsole
             [Campos.SemVinculo] = Contagem(relatorio.SemVinculo),
             [Campos.ForaDoMes] = Contagem(relatorio.ForaDoMes),
             [Campos.PorConfianca] = porConfianca,
+            [Campos.PorLimiarVinculoAutomatico] = porLimiarVinculoAutomatico,
             [Campos.ApenasDocumento] = Contagem(relatorio.ApenasDocumento),
             [Campos.TaxaAcertoApenasDocumento] = relatorio.ApenasDocumento.TaxaAcerto,
             [Campos.DespesasComTransacaoForaDoMes] = relatorio.QuantidadeDespesasComTransacaoForaDoMes,

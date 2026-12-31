@@ -8,6 +8,10 @@ namespace ControleFinanceiro.Agente.Avaliacao;
 /// <param name="IdDespesaEsperada">A despesa do gabarito, ou nulo quando não há par.</param>
 /// <param name="IdDespesaSugerida">A despesa que o agente sugeriu, ou nulo quando ele não sugeriu.</param>
 /// <param name="Confianca">A confiança da sugestão, ou nulo quando ele não sugeriu.</param>
+/// <param name="LimiaresVinculoAutomatico">
+/// Os limiares com que o agente mandaria gravar a sugestão sem perguntar. Vazio sem sugestão, com alternativa ou com
+/// confiança baixa.
+/// </param>
 /// <param name="ApenasDocumento">O par do gabarito tem a transação ligada ao beneficiário apenas pelo documento.</param>
 public sealed record TransacaoAvaliada(
     IdTransacao IdTransacao,
@@ -15,5 +19,6 @@ public sealed record TransacaoAvaliada(
     IdDespesa? IdDespesaEsperada,
     IdDespesa? IdDespesaSugerida,
     NivelConfianca? Confianca,
+    IReadOnlyList<NivelConfianca> LimiaresVinculoAutomatico,
     ResultadoAvaliacao Resultado,
     bool ApenasDocumento);
