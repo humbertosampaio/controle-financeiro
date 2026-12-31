@@ -122,8 +122,8 @@ public sealed class DespesaParcelada : Despesa, IDespesaDoCartao
     /// </summary>
     protected override Maybe<IdTransacao> TransacaoVinculada => Maybe<IdTransacao>.None;
 
-    /// <summary>Sempre vazio: a saída paga a fatura, e não a parcela.</summary>
-    public override IReadOnlyList<Pagamento> PagamentosRealizadosPor(IdTransacao idTransacao) => [];
+    /// <summary>Sempre nada: a saída paga a fatura, e não a parcela.</summary>
+    public override Maybe<Pagamento> PagamentoRealizadoPor(IdTransacao idTransacao) => Maybe<Pagamento>.None;
 
     /// <param name="numero">Um número até o total de parcelas da compra.</param>
     private ParcelaDespesa ParcelaNumero(int numero) => _parcelas.First(p => p.NumeroParcela == numero);

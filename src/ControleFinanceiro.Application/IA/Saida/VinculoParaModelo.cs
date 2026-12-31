@@ -80,7 +80,7 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
     public static VinculoParaModelo De(Transacao transacao, Despesa despesa, PagamentosFaturas pagamentosFaturas, bool refazVinculoDesfeito)
     {
         Maybe<Pagamento> cobrado = despesa.PagamentoCobradoPor(transacao.Id);
-        MesReferencia mes = (cobrado.HasValue ? cobrado : despesa.PagamentosRealizadosPor(transacao.Id).TryFirst())
+        MesReferencia mes = (cobrado.HasValue ? cobrado : despesa.PagamentoRealizadoPor(transacao.Id))
             .GetValueOrThrow(new ArgumentException("A transação não cobrou nem pagou nenhum pagamento da despesa.", nameof(despesa)))
             .MesReferencia;
 

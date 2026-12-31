@@ -132,15 +132,18 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// </summary>
     public abstract Maybe<Pagamento> PagamentoCobradoPor(IdTransacao idTransacao);
 
-    /// <summary>Os pagamentos desta despesa que a transação realizou, vazio quando ela não pagou nenhum.</summary>
-    public abstract IReadOnlyList<Pagamento> PagamentosRealizadosPor(IdTransacao idTransacao);
+    /// <summary>
+    /// O pagamento desta despesa que a transação realizou, ou nada quando ela não o pagou. Só a simples é paga por uma
+    /// transação: a saída que paga a fatura não é guardada na despesa do cartão.
+    /// </summary>
+    public abstract Maybe<Pagamento> PagamentoRealizadoPor(IdTransacao idTransacao);
 
     /// <summary>
     /// Verdadeiro quando a transação pagou um pagamento desta despesa ou, sendo compra do cartão, a cobrou. A saída que pagou
     /// a fatura não conta: quem a guarda é o <see cref="PagamentosFatura.PagamentoFatura"/>.
     /// </summary>
     public bool UsaTransacao(IdTransacao idTransacao) =>
-        PagamentosRealizadosPor(idTransacao).Count > 0 || PagamentoCobradoPor(idTransacao).HasValue;
+        PagamentoRealizadoPor(idTransacao).HasValue || PagamentoCobradoPor(idTransacao).HasValue;
 
     /// <summary>
     /// Verdadeiro quando o pagamento do mês está pendente e nenhuma compra do cartão o cobrou: falta a transação dela
@@ -219,7 +222,7 @@ public abstract class Despesa : AggregateRoot<IdDespesa>, IPertenceAoUsuario
     /// <summary>Verdadeiro quando a transação pagou ou cobrou o pagamento desta despesa que cai no mês.</summary>
     private bool UsaTransacaoNoMes(IdTransacao idTransacao, MesReferencia mesReferencia)
     {
-        return PagamentosRealizadosPor(idTransacao).Any(p => p.MesReferencia == mesReferencia)
+        return PagamentoRealizadoPor(idTransacao).Where(p => p.MesReferencia == mesReferencia).HasValue
             || PagamentoCobradoPor(idTransacao).Where(p => p.MesReferencia == mesReferencia).HasValue;
     }
 

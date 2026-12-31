@@ -71,7 +71,7 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
         vinculo.Transacao.Id.Should().Be(saida.Id.Value);
         vinculo.Despesa.Id.Should().Be(despesa.Id.Value);
         Despesa gravada = await _banco.LerDespesaAsync(despesa);
-        gravada.PagamentosRealizadosPor(saida.Id).Should().ContainSingle().Which.MesReferencia.Should().Be(saida.MesDespesa);
+        gravada.PagamentoRealizadoPor(saida.Id).Value.MesReferencia.Should().Be(saida.MesDespesa);
         gravada.VinculoEhAutomatico(saida.Id).Should().BeTrue();
         VinculoAutomatico registro = gravada.VinculosAutomaticos.Should().ContainSingle().Which;
         registro.IdTransacao.Should().Be(saida.Id);
