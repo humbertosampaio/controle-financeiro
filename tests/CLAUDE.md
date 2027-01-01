@@ -19,7 +19,7 @@ As convenções de C# de `src/CLAUDE.md`, importado acima, valem também aqui, m
 | Customização de request | na pasta do teste do endpoint, registrada no `ApiFixture` | `fixture.Register((Entidade e) => new XRequest { ... })` |
 | Tradução da Pluggy | `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests/` | objetos do SDK montados em memória, sem Docker |
 
-O atributo da tabela é o mais completo do alvo: use [o mais simples que dê conta](../docs/testes-com-autofixture.md#use-o-atributo-mais-simples-que-dê-conta). Leia dois testes vizinhos antes do primeiro. `Result` se verifica com `result.Should().Succeed()` / `.Fail()` (CSharpFunctionalExtensions.FluentAssertions).
+O atributo da tabela é o mais completo do alvo: use [o mais simples que dê conta](../docs/testes-com-autofixture.md#use-o-atributo-mais-simples-que-dê-conta). Leia dois testes vizinhos antes do primeiro. `Result` se verifica com `result.Should().Succeed()` / `.Fail()` (CSharpFunctionalExtensions.FluentAssertions). A cadeia de assert quebra a linha só antes de cada `.Which`, e não a cada chamada.
 
 **Orquestração e chamada externa só na integração**, ponderada pelo custo-benefício ([guia](../docs/testes-com-autofixture.md#orquestração-e-chamada-externa)): a unidade fica com a regra de domínio e a tradução pura.
 
