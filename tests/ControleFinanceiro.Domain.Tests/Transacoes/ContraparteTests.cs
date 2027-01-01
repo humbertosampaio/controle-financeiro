@@ -1,5 +1,6 @@
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
 namespace ControleFinanceiro.Domain.Tests.Transacoes;
@@ -102,5 +103,48 @@ public sealed class ContraparteTests
     public void Equals_Quando_TextosDiferentes_Deve_SerDiferente(TextoObrigatorio texto, TextoObrigatorio outroTexto)
     {
         Contraparte.DoTexto(texto).Should().NotBe(Contraparte.DoTexto(outroTexto));
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterEvidenciaContaPropria_Quando_MesmaTitularidadeNoBanco_Deve_SerComprovada(TextoObrigatorio texto, Banco banco)
+    {
+        Contraparte contraparte = Contraparte.DeMesmaTitularidade(texto, banco.Ispb);
+
+        contraparte.ObterEvidenciaContaPropria(banco).Should().Be(EvidenciaContaPropria.Comprovada);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterEvidenciaContaPropria_Quando_MesmaTitularidadeEmOutroBanco_Deve_SerContraditoria(
+        TextoObrigatorio texto,
+        Banco banco,
+        Ispb outroIspb)
+    {
+        Contraparte contraparte = Contraparte.DeMesmaTitularidade(texto, outroIspb);
+
+        contraparte.ObterEvidenciaContaPropria(banco).Should().Be(EvidenciaContaPropria.Contraditoria);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterEvidenciaContaPropria_Quando_OutraTitularidade_Deve_SerContraditoria(TextoObrigatorio texto, Banco banco)
+    {
+        Contraparte contraparte = Contraparte.DeOutraTitularidade(texto);
+
+        contraparte.ObterEvidenciaContaPropria(banco).Should().Be(EvidenciaContaPropria.Contraditoria);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterEvidenciaContaPropria_Quando_ApenasOTexto_Deve_SerTitularidadeNaoInformada(TextoObrigatorio texto, Banco banco)
+    {
+        Contraparte contraparte = Contraparte.DoTexto(texto);
+
+        contraparte.ObterEvidenciaContaPropria(banco).Should().Be(EvidenciaContaPropria.TitularidadeNaoInformada);
+    }
+
+    [Theory, DomainAutoData]
+    public void ObterEvidenciaContaPropria_Quando_MesmaTitularidadeSemIspb_Deve_SerBancoNaoInformado(TextoObrigatorio texto, Banco banco)
+    {
+        Contraparte contraparte = Contraparte.DeMesmaTitularidade(texto, ispb: null);
+
+        contraparte.ObterEvidenciaContaPropria(banco).Should().Be(EvidenciaContaPropria.BancoNaoInformado);
     }
 }
