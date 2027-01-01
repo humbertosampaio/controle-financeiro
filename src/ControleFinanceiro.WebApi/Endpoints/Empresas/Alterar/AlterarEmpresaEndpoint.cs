@@ -35,6 +35,10 @@ public sealed class AlterarEmpresaEndpoint : Endpoint<AlterarEmpresaRequest>
     public override void Configure()
     {
         Put("empresas/{idEmpresa}");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict)
+            .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity));
     }
 
     public override async Task HandleAsync(AlterarEmpresaRequest req, CancellationToken ct)

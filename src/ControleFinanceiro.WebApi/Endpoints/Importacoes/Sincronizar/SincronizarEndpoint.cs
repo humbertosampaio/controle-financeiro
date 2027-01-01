@@ -28,6 +28,10 @@ public sealed class SincronizarEndpoint : Endpoint<SincronizarRequest, Sincroniz
     public override void Configure()
     {
         Post("sincronizacoes");
+        Description(rota => rota
+            .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblemDetails(StatusCodes.Status502BadGateway)
+            .ProducesProblemDetails(StatusCodes.Status503ServiceUnavailable));
     }
 
     public override async Task HandleAsync(SincronizarRequest req, CancellationToken ct)
