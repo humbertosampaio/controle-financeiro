@@ -76,3 +76,9 @@ Content-Type: application/json
 }
 
 ###
+
+# Troque o id do beneficiário. A categoria continua existindo.
+DELETE {{ControleFinanceiro.WebApi_HostAddress}}/api/beneficiarios/00000000-0000-0000-0000-000000000000/associacao-categoria
+Id-Usuario: {{IdUsuario}}
+
+###
