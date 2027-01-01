@@ -28,6 +28,9 @@ public sealed class CadastrarLoteBeneficiariosEndpoint : Endpoint<CadastrarLoteB
     public override void Configure()
     {
         Post("beneficiarios/lote");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict));
     }
 
     public override async Task HandleAsync(CadastrarLoteBeneficiariosRequest req, CancellationToken ct)

@@ -24,6 +24,7 @@ public sealed class RemoverAliasBeneficiarioEndpoint : Endpoint<RemoverAliasBene
     public override void Configure()
     {
         Post("beneficiarios/{idBeneficiario}/aliases/remocao");
+        Description(rota => rota.Produces(StatusCodes.Status404NotFound));
     }
 
     public override async Task HandleAsync(RemoverAliasBeneficiarioRequest req, CancellationToken ct)
