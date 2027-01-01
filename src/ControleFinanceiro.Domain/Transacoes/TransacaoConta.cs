@@ -9,8 +9,8 @@ namespace ControleFinanceiro.Domain.Transacoes;
 public sealed class TransacaoConta : Transacao
 {
     /// <summary>Quantos dias corridos podem separar a saída e a entrada de uma transferência, para cada lado.</summary>
-    /// <remarks>Cobre a saída da sexta que o outro banco lança na segunda.</remarks>
-    private const int ToleranciaDiasTransferenciaPropria = 3;
+    /// <remarks>Cobre o fim de semana emendado com feriado, até o Carnaval: a saída da sexta que o outro banco lança na quarta.</remarks>
+    private const int ToleranciaDiasTransferenciaPropria = 5;
 
     public IdConta IdConta { get; private set; }
 

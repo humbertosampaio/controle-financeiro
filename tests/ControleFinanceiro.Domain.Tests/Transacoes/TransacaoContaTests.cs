@@ -95,9 +95,9 @@ public sealed class TransacaoContaTests
     }
 
     [Theory]
-    [InlineUsuarioUnicoAutoData(-3)]
+    [InlineUsuarioUnicoAutoData(-5)]
     [InlineUsuarioUnicoAutoData(0)]
-    [InlineUsuarioUnicoAutoData(3)]
+    [InlineUsuarioUnicoAutoData(5)]
     public void PodeSerTransferenciaPropriaPara_Quando_EntradaDeOutraContaEmDataProxima_Deve_SerVerdadeiro(
         int diasDepois,
         TransacoesDeTeste transacoes,
@@ -124,8 +124,8 @@ public sealed class TransacaoContaTests
     }
 
     [Theory]
-    [InlineUsuarioUnicoAutoData(-4)]
-    [InlineUsuarioUnicoAutoData(4)]
+    [InlineUsuarioUnicoAutoData(-6)]
+    [InlineUsuarioUnicoAutoData(6)]
     public void PodeSerTransferenciaPropriaPara_Quando_ForaDaTolerancia_Deve_SerFalso(
         int diasDepois,
         TransacoesDeTeste transacoes,
