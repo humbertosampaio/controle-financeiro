@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
@@ -89,6 +90,48 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         await _api.SincronizarEProcessarAsync(idUsuario);
 
         await ConferirTransferenciaUnicaAsync(saida);
+    }
+
+    // As linhas geradas não trazem a titularidade: o valor e a data iguais não bastam.
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_BancosNaoInformamATitularidade_Deve_NaoGravarTransferencia(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino)
+    {
+        LancamentoConta saida = origem.Saida;
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderDuasConexoesAsync(
+            origem.ComSaida(saida),
+            destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0)));
+
+        await _api.SincronizarEProcessarAsync(idUsuario);
+
+        (await ObterTransacoesContaAsync(saida)).Should().HaveCount(2)
+            .And.OnlyContain(t => t.Contraparte.Titularidade == Titularidade.NaoInformada);
+        (await _api.ObterTransferenciasAsync()).Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_DuasTransferenciasIguaisNoMesmoDia_Deve_GravarUmaParaCadaSaida(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino)
+    {
+        LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
+        LancamentoConta entrada = origem.MontarEntradaTransferencia(saida, diasDepois: 0);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderDuasConexoesAsync(origem.ComSaidas(saida, saida), destino.ComEntradas(entrada, entrada));
+
+        await _api.SincronizarEProcessarAsync(idUsuario);
+
+        List<TransacaoConta> transacoes = await ObterTransacoesContaAsync(saida);
+        IEnumerable<IdTransacao> idsSaidas = transacoes.Where(t => t.EhSaida).Select(t => t.Id);
+        IEnumerable<IdTransacao> idsEntradas = transacoes.Where(t => t.EhEntrada).Select(t => t.Id);
+        List<TransferenciaPropria> transferencias = await _api.ObterTransferenciasAsync();
+        transferencias.Should().HaveCount(2);
+        transferencias.Select(t => t.IdSaida).Should().BeEquivalentTo(idsSaidas);
+        transferencias.Select(t => t.IdEntrada).Should().BeEquivalentTo(idsEntradas);
     }
 
     [Theory, ApiAutoData]
