@@ -7,8 +7,8 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Transferencias.ListarDoMes;
 
 /// <summary>
-/// As transferências entre contas próprias do usuário num mês, as vigentes separadas dos candidatos que a regra não decide
-/// sozinha. O mês é o da saída: a entrada pode cair no mês vizinho.
+/// As transferências entre contas próprias do usuário num mês: as vigentes, os candidatos que a regra não decide sozinha e as
+/// que o usuário desfez. O mês é o da saída: a entrada pode cair no mês vizinho.
 /// </summary>
 public sealed class ListarTransferenciasPropriasDoMesEndpoint
     : Endpoint<ListarTransferenciasPropriasDoMesRequest, ListarTransferenciasPropriasDoMesResponse>
@@ -35,24 +35,24 @@ public sealed class ListarTransferenciasPropriasDoMesEndpoint
     public override async Task HandleAsync(ListarTransferenciasPropriasDoMesRequest req, CancellationToken ct)
     {
         MesReferencia mesReferencia = (MesReferencia)(req.Mes, req.Ano);
-
-        await Send.OkAsync(
-            new ListarTransferenciasPropriasDoMesResponse(
-                await ListarVigentesAsync(mesReferencia, ct),
-                await ListarCandidatosInconclusivosAsync(mesReferencia, ct)),
-            ct);
-    }
-
-    private async Task<ListarTransferenciasPropriasDoMesResponse.TransferenciaPropria[]> ListarVigentesAsync(
-        MesReferencia mesReferencia,
-        CancellationToken ct)
-    {
         TransferenciasProprias transferencias = await _transferenciaPropriaRepository.ListarAsync(ct);
         IReadOnlyList<TransacaoConta> transacoesConta = await _transacaoContaRepository.ListarAsync(ct);
         Dictionary<IdTransacao, TransacaoConta> transacoesPorId = transacoesConta.ToDictionary(t => t.Id);
 
+        await Send.OkAsync(
+            new ListarTransferenciasPropriasDoMesResponse(
+                LerTransferenciasMes(transferencias.Where(t => t.EhVigente), transacoesPorId, mesReferencia),
+                await ListarCandidatosInconclusivosAsync(mesReferencia, ct),
+                LerTransferenciasMes(transferencias.Desfeitas, transacoesPorId, mesReferencia)),
+            ct);
+    }
+
+    private static ListarTransferenciasPropriasDoMesResponse.TransferenciaPropria[] LerTransferenciasMes(
+        IEnumerable<TransferenciaPropria> transferencias,
+        Dictionary<IdTransacao, TransacaoConta> transacoesPorId,
+        MesReferencia mesReferencia)
+    {
         return transferencias
-            .Where(t => t.EhVigente)
             .Select(t => (t.Id, Saida: transacoesPorId[t.IdSaida], Entrada: transacoesPorId[t.IdEntrada]))
             .Where(t => mesReferencia.Contem(t.Saida.Data))
             .OrderBy(t => t.Saida.Data)

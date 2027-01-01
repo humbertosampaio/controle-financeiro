@@ -4,9 +4,11 @@ namespace ControleFinanceiro.WebApi.Endpoints.Transferencias.ListarDoMes;
 
 /// <param name="TransferenciasProprias">As transferências vigentes, pela data da saída e da entrada.</param>
 /// <param name="Candidatos">Os pares possíveis que a regra não decide sozinha, na mesma ordem.</param>
+/// <param name="Desfeitas">As transferências que o usuário desfez e pode refazer, na mesma ordem.</param>
 public sealed record class ListarTransferenciasPropriasDoMesResponse(
     IReadOnlyList<ListarTransferenciasPropriasDoMesResponse.TransferenciaPropria> TransferenciasProprias,
-    IReadOnlyList<ListarTransferenciasPropriasDoMesResponse.Candidato> Candidatos)
+    IReadOnlyList<ListarTransferenciasPropriasDoMesResponse.Candidato> Candidatos,
+    IReadOnlyList<ListarTransferenciasPropriasDoMesResponse.TransferenciaPropria> Desfeitas)
 {
     /// <param name="Valor">O valor transferido, sem sinal: o mesmo nas duas transações.</param>
     public sealed record class TransferenciaPropria(
