@@ -32,6 +32,7 @@ public sealed class ListarComprasCandidatasEndpoint : Endpoint<ListarComprasCand
     public override void Configure()
     {
         Get("despesas-recorrentes/{idDespesaRecorrente}/compras-candidatas");
+        Description(rota => rota.Produces(StatusCodes.Status404NotFound));
     }
 
     public override async Task HandleAsync(ListarComprasCandidatasRequest req, CancellationToken ct)

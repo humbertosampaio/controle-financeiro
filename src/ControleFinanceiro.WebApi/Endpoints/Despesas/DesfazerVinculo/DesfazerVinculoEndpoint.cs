@@ -36,6 +36,9 @@ public sealed class DesfazerVinculoEndpoint : Endpoint<DesfazerVinculoRequest>
     public override void Configure()
     {
         Delete("despesas/{idDespesa}/vinculos/{idTransacao}");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict));
     }
 
     public override async Task HandleAsync(DesfazerVinculoRequest req, CancellationToken ct)

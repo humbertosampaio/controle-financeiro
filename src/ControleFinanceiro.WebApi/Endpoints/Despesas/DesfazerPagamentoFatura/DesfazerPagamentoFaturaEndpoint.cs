@@ -25,6 +25,7 @@ public sealed class DesfazerPagamentoFaturaEndpoint : Endpoint<DesfazerPagamento
     public override void Configure()
     {
         Delete("despesas/pagamentos-fatura/{idTransacao}");
+        Description(rota => rota.Produces(StatusCodes.Status404NotFound));
     }
 
     public override async Task HandleAsync(DesfazerPagamentoFaturaRequest req, CancellationToken ct)
