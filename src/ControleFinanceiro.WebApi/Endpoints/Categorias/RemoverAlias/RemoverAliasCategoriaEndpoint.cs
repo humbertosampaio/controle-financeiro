@@ -24,6 +24,7 @@ public sealed class RemoverAliasCategoriaEndpoint : Endpoint<RemoverAliasCategor
     public override void Configure()
     {
         Post("categorias/{idCategoria}/aliases/remocao");
+        Description(rota => rota.Produces(StatusCodes.Status404NotFound));
     }
 
     public override async Task HandleAsync(RemoverAliasCategoriaRequest req, CancellationToken ct)
