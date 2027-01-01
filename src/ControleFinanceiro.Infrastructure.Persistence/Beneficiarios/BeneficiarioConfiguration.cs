@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -27,6 +28,16 @@ internal sealed class BeneficiarioConfiguration : IEntityTypeConfiguration<Benef
             .WithMany()
             .HasForeignKey(b => b.IdUsuario)
             .OnDelete(DeleteBehavior.Cascade);
+
+        entity.Property(b => b.IdCategoria)
+            .HasColumnName("id_categoria");
+
+        // NoAction, e não Restrict: a FK só é conferida no fim do comando, quando a exclusão do usuário, em cascata, já
+        // apagou o beneficiário e a categoria.
+        entity.HasOne<CategoriaDespesa>()
+            .WithMany()
+            .HasForeignKey(b => b.IdCategoria)
+            .OnDelete(DeleteBehavior.NoAction);
 
         entity.OwnsMany(b => b.Aliases, aliases =>
         {

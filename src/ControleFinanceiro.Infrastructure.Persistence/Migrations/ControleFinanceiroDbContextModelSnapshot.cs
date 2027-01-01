@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231182959_TitularidadeContraparte";
+    public override string LastMigrationId => "20270101043200_CategoriaBeneficiario";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -34,6 +34,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<Guid?>("IdCategoria")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id_categoria");
+
                 b.Property<Guid>("IdUsuario")
                     .HasColumnType("uuid")
                     .HasColumnName("id_usuario");
@@ -44,6 +48,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("nome");
 
                 b.HasKey("Id");
+
+                b.HasIndex("IdCategoria");
 
                 b.HasIndex("IdUsuario");
 
@@ -1203,6 +1209,11 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Beneficiarios.Beneficiario", b =>
             {
+                b.HasOne("ControleFinanceiro.Domain.Categorias.CategoriaDespesa", null)
+                    .WithMany()
+                    .HasForeignKey("IdCategoria")
+                    .OnDelete(DeleteBehavior.NoAction);
+
                 b.HasOne("ControleFinanceiro.Domain.Usuarios.Usuario", null)
                     .WithMany()
                     .HasForeignKey("IdUsuario")
