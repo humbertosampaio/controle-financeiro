@@ -1,12 +1,12 @@
 # Convenções de C#
 
-Valem para todo o código de `src/` e, salvo onde está escrito "só em `src/`", também para o de `tests/`. Código novo segue as regras, e o existente só muda quando for tocado.
+Valem para o código de `src/` e, salvo onde diz "só em `src/`", para o de `tests/`. Código novo as segue; o existente só muda quando tocado.
 
 O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (using sem uso) e o CA1851 (enumeração múltipla no mesmo método); o texto de cada uma fica no [catálogo dos analisadores](ControleFinanceiro.Analyzers/README.md). O resto o `revisor-convencoes` cobra.
 
 ## Nomes
 
-- **Um termo por conceito.** Antes de nomear, veja como o código e o `docs/modelo-de-dominio.md` já chamam o conceito ou a operação parecida, e escolha o termo que deixa o conjunto coerente. O existente não vence por já estar lá: se não é o melhor, ou ficou específico demais ao lado do novo, renomeie-o, em commit próprio. O escolhido vale em todas as camadas, mesmo que a issue ou o plano tragam outro: `DesfazerVinculo`, como `DesfazerPagamento`, e não `Desvincular`.
+- **Um termo por conceito.** Veja antes como o código e o `docs/modelo-de-dominio.md` já chamam o conceito ou a operação parecida, e escolha o termo que deixa o conjunto coerente. O existente não vence por já estar lá: se não é o melhor ou ficou específico demais ao lado do novo, renomeie-o em commit próprio. O escolhido vale em todas as camadas, mesmo contra a issue ou o plano. O contrário de uma operação é o verbo próprio, se houver (`Desassociar`), e `Desfazer` com o nome, se não (`DesfazerPagamento`).
 - **Sem preposição (preferência).** O identificador junta os substantivos direto, sem "do", "da" ou "de", nem `DoUsuario` (tudo é dele): `PagamentoFaturaAnterior`. Nome de teste fica de fora. A que diz o papel do argumento fica, e entra quando a chamada não o mostra: `ReprojetarPara(data)`, `ConferirTotalCom(totalGravado)`.
 - **O nome diz o que guarda.** O nome que qualifica um objeto leva o tipo: `cartaoOutroUsuario`, e não `outroUsuario`. Tipo, membro e variável levam o conceito inteiro e se entendem sem o `<summary>`: `CandidatoPagamentoFaturaUnico`, e não `CandidatoUnico`. O `bool` leva verbo: `TransacaoAguardaVinculo`, e não `TransacaoLivre`. O "só" vira "Apenas" (`ApenasDocumento`).
 - **Método começa por verbo**: `ObterVencimentoNoMes`, e não `VencimentoDa`.

@@ -44,8 +44,8 @@ internal sealed class DespesaRecorrenteConfiguration : IEntityTypeConfiguration<
         entity.Property(d => d.IdBeneficiario)
             .HasColumnName("id_beneficiario");
 
-        // NoAction, e não Restrict: no Postgres, o Restrict confere na hora e quebraria a exclusão em cascata do usuário,
-        // que apaga o beneficiário, a categoria, o cartão e as recorrentes no mesmo comando.
+        // NoAction, e não Restrict: a FK só é conferida no fim do comando, quando a exclusão do usuário, em cascata, já
+        // apagou o beneficiário, a categoria, o cartão e as recorrentes.
         entity.HasOne<Beneficiario>()
             .WithMany()
             .HasForeignKey(d => d.IdBeneficiario)

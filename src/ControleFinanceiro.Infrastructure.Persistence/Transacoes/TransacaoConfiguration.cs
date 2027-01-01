@@ -68,8 +68,8 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
         entity.Property(t => t.IdImportacao)
             .HasColumnName("id_importacao");
 
-        // NoAction, e não Restrict: no Postgres, o Restrict confere na hora e quebraria a exclusão em cascata do usuário,
-        // que apaga as importações e as transações no mesmo comando.
+        // NoAction, e não Restrict: a FK só é conferida no fim do comando, quando a exclusão do usuário, em cascata, já
+        // apagou as importações e as transações.
         entity.HasOne<Importacao>()
             .WithMany()
             .HasForeignKey(t => t.IdImportacao)

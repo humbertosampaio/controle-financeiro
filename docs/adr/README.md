@@ -41,3 +41,4 @@ O repositório é público. A ADR descreve estrutura e regra: nada de valores, n
 ## Índice
 
 - [0001 — A transferência própria é reconhecida pelo titular e pelo banco das duas pontas](0001-transferencia-propria-pelo-titular-e-pelo-banco.md)
+- [0002 — Remover um valor opcional é um DELETE, e não um PATCH com nulo](0002-remover-valor-opcional-por-delete.md)

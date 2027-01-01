@@ -34,8 +34,8 @@ internal sealed class PagamentoFaturaConfiguration : IEntityTypeConfiguration<Pa
             .HasForeignKey(p => p.IdUsuario)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // NoAction, e não Restrict: no Postgres, o Restrict confere na hora e quebraria a exclusão em cascata do usuário,
-        // que apaga as transações e os pagamentos no mesmo comando.
+        // NoAction, e não Restrict: a FK só é conferida no fim do comando, quando a exclusão do usuário, em cascata, já
+        // apagou as transações e os pagamentos.
         entity.HasOne<TransacaoConta>()
             .WithMany()
             .HasForeignKey(p => p.IdSaida)

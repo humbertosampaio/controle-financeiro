@@ -4,6 +4,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.WebApi.Endpoints.Categorias;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 
@@ -55,7 +56,7 @@ public sealed class AlterarDespesaRecorrenteEndpoint : Endpoint<AlterarDespesaRe
             : Maybe<CategoriaDespesa>.None;
         if (req.IdCategoria is not null && categoria.HasNoValue)
         {
-            AddError(r => r.IdCategoria, MensagensDespesaRecorrente.CategoriaNaoEncontrada);
+            AddError(r => r.IdCategoria, MensagensCategoria.CategoriaNaoEncontrada);
             await Send.ErrorsAsync(StatusCodes.Status422UnprocessableEntity, ct);
             return;
         }

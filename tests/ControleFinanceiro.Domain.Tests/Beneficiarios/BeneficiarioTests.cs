@@ -1,6 +1,9 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Categorias;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 
@@ -61,6 +64,28 @@ public sealed class BeneficiarioTests
 
         beneficiario.Nome.Should().Be(nome);
         beneficiario.Aliases.Should().Equal(antes);
+    }
+
+    [Theory, DomainAutoData]
+    public void DesassociarCategoria_Quando_Definida_Deve_Desassociar(
+        [Frozen] IdUsuario idUsuario,
+        Beneficiario beneficiario,
+        CategoriaDespesa categoria)
+    {
+        beneficiario.IdUsuario.Should().Be(idUsuario);
+        AlteracaoCategoriaBeneficiarioService.Alterar(beneficiario, categoria);
+
+        beneficiario.DesassociarCategoria();
+
+        beneficiario.IdCategoria.Should().BeNull();
+    }
+
+    [Theory, DomainAutoData]
+    public void DesassociarCategoria_Quando_NaoDefinida_Deve_ContinuarSemCategoria(Beneficiario beneficiario)
+    {
+        beneficiario.DesassociarCategoria();
+
+        beneficiario.IdCategoria.Should().BeNull();
     }
 
     [Theory, TextoSemDocumentoAutoData]

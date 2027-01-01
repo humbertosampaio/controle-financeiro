@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Beneficiarios.Eventos;
+using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
@@ -19,6 +20,10 @@ public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsu
 {
     public IdUsuario IdUsuario { get; private set; }
     public TextoObrigatorio Nome { get; private set; } = null!;
+
+    /// <summary>A categoria que o usuário associou a ele, ou nula sem uma associada.</summary>
+    public IdCategoriaDespesa? IdCategoria { get; private set; }
+
     private readonly List<AliasBeneficiario> _aliases = [];
     public IReadOnlyList<AliasBeneficiario> Aliases => _aliases.AsReadOnly();
 
@@ -59,6 +64,15 @@ public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsu
     public void RemoverAlias(Alias alias) => _aliases.RemoveAll(a => a.Alias == alias);
 
     public void Renomear(TextoObrigatorio nome) => Nome = nome;
+
+    /// <remarks>
+    /// Interno pois só o <see cref="Services.AlteracaoCategoriaBeneficiarioService"/>, que recebe a categoria, confere que ela
+    /// é do mesmo usuário.
+    /// </remarks>
+    internal void AlterarCategoria(IdCategoriaDespesa idCategoria) => IdCategoria = idCategoria;
+
+    /// <summary>A categoria continua existindo. Sem categoria definida, não muda nada.</summary>
+    public void DesassociarCategoria() => IdCategoria = null;
 
     /// <summary>
     /// Verdadeiro quando o alias é um dos do beneficiário. O alias nulo, do lançamento cujo texto não serve de alias, não é

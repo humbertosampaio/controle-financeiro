@@ -1,6 +1,10 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Beneficiarios;
+using ControleFinanceiro.Domain.Categorias;
+using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using ControleFinanceiro.Tests.Shared.Respostas;
@@ -11,8 +15,15 @@ namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
 public sealed class BeneficiarioParaModeloTests
 {
     [Theory, DomainAutoData]
-    public void Serializar_Deve_TerSomenteOsCamposPermitidos(Beneficiario beneficiario)
+    public void Serializar_Deve_TerSomenteOsCamposPermitidos(
+        [Frozen] IdUsuario idUsuario,
+        Beneficiario beneficiario,
+        CategoriaDespesa categoria)
     {
+        beneficiario.IdUsuario.Should().Be(idUsuario);
+        // A serialização omite nulos: sem a categoria definida, o teste não pegaria o vazamento dela.
+        AlteracaoCategoriaBeneficiarioService.Alterar(beneficiario, categoria);
+
         JsonObject json = beneficiario.ParaModelo().Serializar();
 
         json.Select(campo => campo.Key).Should().BeEquivalentTo("nome", "aliases");
