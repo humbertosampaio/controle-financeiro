@@ -73,13 +73,16 @@ internal sealed class VinculoDeTeste
     }
 
     /// <summary>
-    /// Uma saída da conta que o usuário do servidor enviou para a conta dele num banco qualquer, com o nome dele na
-    /// contraparte, como a <see cref="GravarTransferenciaPropriaAsync"/> exige.
+    /// Uma saída da conta que o usuário do servidor enviou para a conta dele num banco qualquer, com ele como contraparte,
+    /// como a <see cref="GravarTransferenciaPropriaAsync"/> exige.
     /// </summary>
     public LancamentoConta MontarSaidaTransferencia(IFixture fixture)
     {
-        LancamentoConta saida = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();
-        return saida.ComTextos(saida.Descricao, _servidor.Usuario.Nome).ComContrapartePropriaEm(fixture.Create<Banco>());
+        return fixture
+            .Create<LancamentoConta>()
+            .SemCategoria()
+            .ComoSaida()
+            .ComContrapartePropriaEm(fixture.Create<Banco>());
     }
 
     /// <summary>

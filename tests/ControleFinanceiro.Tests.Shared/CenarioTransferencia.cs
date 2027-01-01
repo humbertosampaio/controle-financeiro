@@ -3,7 +3,6 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
@@ -38,13 +37,6 @@ public sealed class CenarioTransferencia
         ContaDestino = contaDestino;
         Transferencias = new TransferenciasProprias(usuario.Id, transferencias: []);
     }
-
-    /// <summary>A mesma linha com o nome do usuário no texto.</summary>
-    public LancamentoConta Nomear(LancamentoConta linha) =>
-        linha.ComTextos((TextoObrigatorio)$"PIX {_usuario.Nome}", linha.Contraparte.Texto);
-
-    /// <summary>A mesma linha com o nome do usuário apenas na contraparte.</summary>
-    public LancamentoConta NomearContraparte(LancamentoConta linha) => linha.ComTextos(linha.Descricao, _usuario.Nome);
 
     /// <summary>Importa a linha como saída da conta de origem, com o usuário na conta de destino como contraparte.</summary>
     public TransacaoConta Enviar(LancamentoConta linha) =>
@@ -98,7 +90,7 @@ public sealed class CenarioTransferencia
     public IReadOnlyList<CandidatoTransferenciaPropria> Apontar(EmpresasUsuario empresasUsuario) =>
         Apontar(despesasPagas: [], CriarSemPagamentos(), empresasUsuario);
 
-    /// <summary>A transação já importada com o id, como uma ponta da transferência.</summary>
+    /// <summary>A transação já importada com o id, como a saída ou a entrada da transferência.</summary>
     public TransacaoConta ObterTransacao(IdTransacao idTransacao) => _importadas.Single(t => t.Id == idTransacao);
 
     private IReadOnlyList<CandidatoTransferenciaPropria> Apontar(
