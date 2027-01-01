@@ -7,6 +7,7 @@ using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Contas.Adicionar;
 
+/// <summary>Cadastra uma conta bancária do usuário. O final que ele já tem no mesmo banco responde 409.</summary>
 public sealed class AdicionarContaEndpoint : Endpoint<AdicionarContaRequest, AdicionarContaResponse, AdicionarContaMapper>
 {
     private readonly IContaRepository _contaRepository;

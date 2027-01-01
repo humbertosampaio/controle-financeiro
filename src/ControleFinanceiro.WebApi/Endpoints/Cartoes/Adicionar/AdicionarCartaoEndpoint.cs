@@ -7,6 +7,10 @@ using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Cartoes.Adicionar;
 
+/// <summary>
+/// Cadastra um cartão do usuário. O final que ele já tem no mesmo banco responde 409. O cartão cadastrado como principal
+/// substitui o principal vigente do banco.
+/// </summary>
 public sealed class AdicionarCartaoEndpoint : Endpoint<AdicionarCartaoRequest, AdicionarCartaoResponse, AdicionarCartaoMapper>
 {
     private readonly ICartaoRepository _cartaoRepository;
