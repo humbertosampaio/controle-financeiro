@@ -52,7 +52,7 @@ Leitura ampla (procurar em muitos arquivos, entender uma área) vai para um suba
 
 O fechamento revisa o PR inteiro uma vez, com os revisores divididos por foco ([`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md)):
 
-1. **Rebase sobre a `main` e gates antes de qualquer revisor**, para a rodada revisar a versão que vai entrar: build, testes, integração afetada, modelo do EF, harness, varredura e checagens rápidas no diff.
+1. **Rebase sobre a `main`, ou sobre a branch de outro PR que entra antes, e gates antes de qualquer revisor**, para a rodada revisar a versão que vai entrar: build, testes, integração afetada, modelo do EF, harness, varredura e checagens rápidas no diff.
 2. **Revisão das instruções** que valem para o diff, para o que mudar nelas entrar na rodada.
 3. **Uma rodada, em paralelo**: comportamento, testes, domínio, convenções e privacidade, conforme o diff; o comportamento cobre também o fluxo das instruções e dos scripts do harness. Cada revisor recebe só o repositório, a branch, o foco e o **Entendimento** (o que a mudança deve fazer, tirado do Objetivo e dos critérios de pronto), sabe que é a única revisão do foco e presta contas do que leu na **Cobertura**.
 4. **Consolidação**: repetidos viram um achado; arquivo não lido sem motivo ganha um revisor extra na mesma rodada; a suspeita não confirmada fica, com confiança baixa.

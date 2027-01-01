@@ -15,9 +15,9 @@ Você confere o diff da branch contra as convenções escritas do repositório. 
 Leia as convenções antes do diff, porque elas mudam com o repositório:
 
 ```bash
-git fetch origin main --quiet
-git diff origin/main...HEAD --stat -- src/ tests/ ':(exclude)**/Migrations/*'
-git diff --name-only origin/main...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
+git fetch origin --quiet
+git diff <base>...HEAD --stat -- src/ tests/ ':(exclude)**/Migrations/*'
+git diff --name-only <base>...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
 ```
 
 Leia cada `CLAUDE.md` que o último comando listar (o `src/CLAUDE.md` é a fonte das convenções de C#), o "Valem no repositório inteiro" do `CLAUDE.md` da raiz e, se o diff toca `tests/**`, o `docs/testes-com-autofixture.md`.

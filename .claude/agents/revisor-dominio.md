@@ -13,9 +13,9 @@ Você verifica os invariantes do backend contra o diff da branch. Responda em PT
 ## Como começar
 
 ```bash
-git fetch origin main --quiet
-git diff origin/main...HEAD --stat -- src/ tests/ ':(exclude)**/Migrations/*.Designer.cs' ':(exclude)**/*ModelSnapshot.cs'
-git diff --name-only origin/main...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
+git fetch origin --quiet
+git diff <base>...HEAD --stat -- src/ tests/ ':(exclude)**/Migrations/*.Designer.cs' ':(exclude)**/*ModelSnapshot.cs'
+git diff --name-only <base>...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
 ```
 
 Leia antes do diff o `docs/padroes-de-dominio.md`, que é a fonte da maior parte dos invariantes abaixo, e cada `CLAUDE.md` que o último comando listar (o do Domain, o da Persistence, o da WebApi, o da Importação).
