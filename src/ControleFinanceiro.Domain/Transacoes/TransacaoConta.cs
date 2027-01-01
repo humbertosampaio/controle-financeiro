@@ -63,11 +63,17 @@ public sealed class TransacaoConta : Transacao
             && Contraparte.TemMesmaTitularidadeEBancoQue(outra.Contraparte);
     }
 
-    private bool EhDeOutraContaQue(TransacaoConta outra) => IdConta != outra.IdConta;
+    /// <summary>Quantos dias separam as duas datas, seja qual for a primeira.</summary>
+    public int ContarDiasEntre(TransacaoConta outra) => Math.Abs(Data.DayNumber - outra.Data.DayNumber);
 
-    /// <summary>Verdadeiro até <see cref="ToleranciaDiasTransferenciaPropria"/> dias antes ou depois, com as duas pontas.</summary>
-    private bool OcorreuEmDataProximaDe(TransacaoConta outra) =>
-        Math.Abs(Data.DayNumber - outra.Data.DayNumber) <= ToleranciaDiasTransferenciaPropria;
+    /// <summary>
+    /// Verdadeiro quando as datas são próximas o bastante para uma transferência: até
+    /// <see cref="ToleranciaDiasTransferenciaPropria"/> dias antes ou depois, com as duas pontas.
+    /// </summary>
+    public bool OcorreuEmDataProximaDe(TransacaoConta outra) =>
+        ContarDiasEntre(outra) <= ToleranciaDiasTransferenciaPropria;
+
+    private bool EhDeOutraContaQue(TransacaoConta outra) => IdConta != outra.IdConta;
 
     /// <remarks>
     /// Interno pois a <paramref name="chave"/> precisa vir de <see cref="ChaveDeduplicacao.CalcularLote(Shared.ValueObjects.Banco, Contas.IdConta, IEnumerable{IdentidadeLancamento})"/>, com a mesma conta e o lote do
