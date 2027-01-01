@@ -8,7 +8,7 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Transferencias;
 
 internal sealed class TransferenciaPropriaConfiguration : IEntityTypeConfiguration<TransferenciaPropria>
 {
-    /// <summary>O filtro dos índices únicos de cada ponta: a desfeita libera as transações dela.</summary>
+    /// <summary>O filtro dos índices únicos da saída e da entrada: a desfeita libera as transações dela.</summary>
     private const string FiltroVigentes = "NOT desfeita";
 
     public void Configure(EntityTypeBuilder<TransferenciaPropria> entity)

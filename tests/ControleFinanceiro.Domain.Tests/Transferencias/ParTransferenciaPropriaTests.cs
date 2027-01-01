@@ -8,7 +8,7 @@ namespace ControleFinanceiro.Domain.Tests.Transferencias;
 public sealed class ParTransferenciaPropriaTests
 {
     [Theory, DomainAutoData]
-    public void Criar_Quando_PontasDiferentes_Deve_GuardarCadaUma(IdTransacao idSaida, IdTransacao idEntrada)
+    public void Criar_Quando_TransacoesDiferentes_Deve_GuardarCadaUma(IdTransacao idSaida, IdTransacao idEntrada)
     {
         Result<ParTransferenciaPropria> result = ParTransferenciaPropria.Criar(idSaida, idEntrada);
 
@@ -18,7 +18,7 @@ public sealed class ParTransferenciaPropriaTests
     }
 
     [Theory, DomainAutoData]
-    public void Criar_Quando_MesmaTransacaoNasDuasPontas_Deve_Falhar(IdTransacao idTransacao)
+    public void Criar_Quando_SaidaEEntradaSaoAMesmaTransacao_Deve_Falhar(IdTransacao idTransacao)
     {
         Result<ParTransferenciaPropria> result = ParTransferenciaPropria.Criar(idTransacao, idTransacao);
 
@@ -26,7 +26,7 @@ public sealed class ParTransferenciaPropriaTests
     }
 
     [Theory, DomainAutoData]
-    public void Igualdade_Quando_MesmasPontas_Deve_SerIgual(IdTransacao idSaida, IdTransacao idEntrada)
+    public void Igualdade_Quando_MesmaSaidaEEntrada_Deve_SerIgual(IdTransacao idSaida, IdTransacao idEntrada)
     {
         ParTransferenciaPropria par = ParTransferenciaPropria.Criar(idSaida, idEntrada).Value;
         ParTransferenciaPropria outroPar = ParTransferenciaPropria.Criar(idSaida, idEntrada).Value;
@@ -35,7 +35,7 @@ public sealed class ParTransferenciaPropriaTests
     }
 
     [Theory, DomainAutoData]
-    public void Igualdade_Quando_PontasInvertidas_Deve_SerDiferente(IdTransacao idSaida, IdTransacao idEntrada)
+    public void Igualdade_Quando_SaidaEEntradaInvertidas_Deve_SerDiferente(IdTransacao idSaida, IdTransacao idEntrada)
     {
         ParTransferenciaPropria par = ParTransferenciaPropria.Criar(idSaida, idEntrada).Value;
         ParTransferenciaPropria parInvertido = ParTransferenciaPropria.Criar(idEntrada, idSaida).Value;
@@ -44,7 +44,7 @@ public sealed class ParTransferenciaPropriaTests
     }
 
     [Theory, DomainAutoData]
-    public void Igualdade_Quando_ApenasUmaPontaIgual_Deve_SerDiferente(IdTransacao idSaida, IdTransacao idEntrada, IdTransacao idOutraTransacao)
+    public void Igualdade_Quando_ApenasUmaTransacaoIgual_Deve_SerDiferente(IdTransacao idSaida, IdTransacao idEntrada, IdTransacao idOutraTransacao)
     {
         ParTransferenciaPropria par = ParTransferenciaPropria.Criar(idSaida, idEntrada).Value;
 

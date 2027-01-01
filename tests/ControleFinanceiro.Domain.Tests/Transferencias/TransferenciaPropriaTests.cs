@@ -10,7 +10,7 @@ namespace ControleFinanceiro.Domain.Tests.Transferencias;
 public sealed class TransferenciaPropriaTests
 {
     [Theory, TransferenciaAutoData]
-    public void UsaTransacao_Quando_Vigente_Deve_SerVerdadeiroNasDuasPontas(CenarioTransferencia cenario, LancamentoConta linha)
+    public void UsaTransacao_Quando_Vigente_Deve_SerVerdadeiroNaSaidaENaEntrada(CenarioTransferencia cenario, LancamentoConta linha)
     {
         TransferenciaPropria sut = cenario.Transferir(linha);
 
@@ -27,7 +27,7 @@ public sealed class TransferenciaPropriaTests
     }
 
     [Theory, TransferenciaAutoData]
-    public void Desfazer_Quando_Vigente_Deve_LiberarAsPontasEManterOPar(CenarioTransferencia cenario, LancamentoConta linha)
+    public void Desfazer_Quando_Vigente_Deve_LiberarAsTransacoesEManterOPar(CenarioTransferencia cenario, LancamentoConta linha)
     {
         TransferenciaPropria sut = cenario.Transferir(linha);
         ParTransferenciaPropria par = sut.Par;

@@ -76,7 +76,7 @@ public sealed class TransferenciasPropriasTests
     }
 
     [Theory, TransferenciaAutoData]
-    public void ObterDaTransacao_Quando_Vigente_Deve_AcharPelasDuasPontas(CenarioTransferencia cenario, LancamentoConta linha)
+    public void ObterDaTransacao_Quando_Vigente_Deve_AcharPelaSaidaEPelaEntrada(CenarioTransferencia cenario, LancamentoConta linha)
     {
         TransferenciaPropria transferencia = cenario.Transferir(linha);
         TransferenciasProprias sut = cenario.Transferencias;

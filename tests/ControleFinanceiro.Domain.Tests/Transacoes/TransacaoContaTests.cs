@@ -187,7 +187,7 @@ public sealed class TransacaoContaTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void PodeSerTransferenciaPropriaPara_Quando_PontasInvertidas_Deve_SerFalso(
+    public void PodeSerTransferenciaPropriaPara_Quando_SaidaEEntradaInvertidas_Deve_SerFalso(
         TransacoesDeTeste transacoes,
         ContaBancaria outraConta,
         LancamentoConta lancamento)
