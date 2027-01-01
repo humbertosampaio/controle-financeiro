@@ -11,8 +11,9 @@ namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.Alterar;
 
 /// <summary>
 /// Altera o nome e a categoria de um beneficiário do usuário, juntos ou sozinhos. O campo ausente ou nulo não altera nada:
-/// para desassociar a categoria, use o DELETE da associação. A categoria que não é do usuário responde 422, e nada muda. Os
-/// aliases ficam, e o nome pode repetir o de outro beneficiário: a busca casa só com eles.
+/// para desassociar a categoria, use o DELETE da associação. A categoria nova passa a valer para as despesas dele sem categoria
+/// própria, inclusive as já gravadas. A que não é do usuário responde 422, e nada muda. Os aliases ficam, e o nome pode repetir
+/// o de outro beneficiário: a busca casa só com eles.
 /// </summary>
 public sealed class AlterarBeneficiarioEndpoint : Endpoint<AlterarBeneficiarioRequest>
 {

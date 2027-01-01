@@ -11,7 +11,6 @@ using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
 using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.Alterar;
 
@@ -42,7 +41,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         DespesaSimples despesa = await _api.GravarPrevistaSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, despesa.Id.Value, requisicao with { IdCategoria = idCategoria });
+        using HttpResponseMessage resposta = await _api.AlterarDespesaAsync(idUsuario, despesa.Id.Value, requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await resposta.CamposComErroAsync()).Should().Equal("idCategoria");
@@ -60,7 +59,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         DespesaParcelada original = (await _api.ObterParceladasAsync()).Single();
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, original.Id.Value, requisicao with { IdCategoria = idCategoria });
+        using HttpResponseMessage resposta = await _api.AlterarDespesaAsync(idUsuario, original.Id.Value, requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         DespesaParcelada gravada = (await _api.ObterParceladasAsync()).Single();
@@ -78,7 +77,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, idInexistente, requisicao with { IdCategoria = idCategoria });
+        using HttpResponseMessage resposta = await _api.AlterarDespesaAsync(idUsuario, idInexistente, requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -96,7 +95,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         DespesaSimples prevista = await _api.PreverSimplesAsync(idUsuario, beneficiarios, recorrente, mes);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, prevista.Id.Value, requisicao with { IdCategoria = idCategoria });
+        using HttpResponseMessage resposta = await _api.AlterarDespesaAsync(idUsuario, prevista.Id.Value, requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -114,7 +113,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         Guid idCategoria = (await _api.CadastrarCategoriasAsync(idUsuario, categorias))[0];
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, doOutro.Id.Value, requisicao with { IdCategoria = idCategoria });
+        using HttpResponseMessage resposta = await _api.AlterarDespesaAsync(idUsuario, doOutro.Id.Value, requisicao with { IdCategoria = idCategoria });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _api.ObterParceladasAsync()).Single().IdCategoria.Should().Be(doOutro.IdCategoria);
@@ -129,7 +128,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada original = (await _api.ObterParceladasAsync()).Single();
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, original.Id.Value, requisicao);
+        using HttpResponseMessage resposta = await _api.AlterarDespesaAsync(idUsuario, original.Id.Value, requisicao);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _api.ObterParceladasAsync()).Single().IdCategoria.Should().Be(original.IdCategoria);
@@ -148,7 +147,7 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
         Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
         DespesaParcelada original = (await _api.ObterParceladasAsync()).Single();
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, original.Id.Value, requisicao with { IdCategoria = idCategoriaDoOutro });
+        using HttpResponseMessage resposta = await _api.AlterarDespesaAsync(idUsuario, original.Id.Value, requisicao with { IdCategoria = idCategoriaDoOutro });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _api.ObterParceladasAsync()).Single().IdCategoria.Should().Be(original.IdCategoria);
@@ -159,16 +158,9 @@ public sealed class AlterarDespesaEndpointTests : IAsyncLifetime
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
 
-        using HttpResponseMessage resposta = await AlterarAsync(idUsuario, Guid.Empty, new AlterarDespesaRequest { IdCategoria = Guid.Empty });
+        using HttpResponseMessage resposta = await _api.AlterarDespesaAsync(idUsuario, Guid.Empty, new AlterarDespesaRequest { IdCategoria = Guid.Empty });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await resposta.CamposComErroAsync()).Should().BeEquivalentTo("idDespesa", "idCategoria");
-    }
-
-    private Task<HttpResponseMessage> AlterarAsync(Guid idUsuario, Guid idDespesa, AlterarDespesaRequest requisicao)
-    {
-        return _api.CriarCliente(idUsuario).PatchAsJsonAsync(
-            new Uri($"/api/despesas/{idDespesa}", UriKind.Relative),
-            requisicao);
     }
 }

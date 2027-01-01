@@ -13,9 +13,9 @@ Você confere se os testes da branch fariam falhar uma mudança errada no compor
 ## Como começar
 
 ```bash
-git fetch origin main --quiet
-git diff origin/main...HEAD --stat -- src/ tests/ ':(exclude)**/Migrations/*'
-git diff --name-only origin/main...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
+git fetch origin --quiet
+git diff <base>...HEAD --stat -- src/ tests/ ':(exclude)**/Migrations/*'
+git diff --name-only <base>...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
 ```
 
 Leia antes do diff o `docs/testes-com-autofixture.md` (em especial "O que cobrir", "Orquestração e chamada externa" e "O que vai para a integração") e cada `CLAUDE.md` que o último comando listar, inclusive o `tests/CLAUDE.md`.

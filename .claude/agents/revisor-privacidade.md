@@ -13,10 +13,10 @@ Este repositório lida com os dados financeiros reais do dono. O risco principal
 ## Como começar
 
 ```bash
-git fetch origin main --quiet
-git diff origin/main...HEAD --stat
-git diff origin/main...HEAD --name-only
-git diff --name-only origin/main...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
+git fetch origin --quiet
+git diff <base>...HEAD --stat
+git diff <base>...HEAD --name-only
+git diff --name-only <base>...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
 ```
 
 Leia cada `CLAUDE.md` que o último comando listar: eles dizem as regras de cada camada (validação na borda, isolamento por usuário).
@@ -30,7 +30,7 @@ O brief não traz o plano: o que pede justificativa ou decisão registrada (iten
 ### 1. Dado financeiro real no repositório (CRÍTICO)
 - Qualquer arquivo de `dados/`, ou `*.ofx`/`*.csv`/`*.xlsx`/`*.dump`/`*.backup` em qualquer pasta, ou `*.sql` fora de `desenvolvimento-local/` (lá, só script sem dado).
 - Dado de teste que parece real: nome completo de pessoa, número de agência ou conta, CPF/CNPJ, ids longos com cara de gerados pelo banco ou pela Pluggy, nomes de estabelecimento que batem com `dados/`. Compare só o necessário para confirmar, e no relatório **não reproduza o valor encontrado**: diga arquivo, linha e o tipo de dado.
-- Dado real colado em comentário, teste, docs, mensagem de commit (`git log origin/main..HEAD`) ou exemplo `.http`.
+- Dado real colado em comentário, teste, docs, mensagem de commit (`git log <base>..HEAD`) ou exemplo `.http`.
 
 ### 2. Secret no repositório (CRÍTICO)
 Chave da Anthropic (`sk-ant-`), token do GitHub (`ghp_`, `gho_`, `github_pat_`), `clientSecret` da Pluggy, senha em connection string ou em `appsettings*.json`, chave privada. O lugar certo é User Secrets.

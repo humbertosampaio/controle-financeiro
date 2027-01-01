@@ -6,8 +6,8 @@ using FastEndpoints;
 namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.DesassociarCategoria;
 
 /// <summary>
-/// Desassocia a categoria do beneficiário. A categoria continua existindo. O beneficiário sem categoria responde 204 sem mudar
-/// nada.
+/// Desassocia a categoria do beneficiário. As despesas dele sem categoria própria deixam de mostrá-la, inclusive as já
+/// gravadas. A categoria continua existindo. O beneficiário sem categoria responde 204 sem mudar nada.
 /// </summary>
 public sealed class DesassociarCategoriaBeneficiarioEndpoint : Endpoint<DesassociarCategoriaBeneficiarioRequest>
 {

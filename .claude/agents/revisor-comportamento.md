@@ -13,9 +13,9 @@ Você confere se o código faz o que o **Entendimento** do brief diz, e só isso
 ## Como começar
 
 ```bash
-git fetch origin main --quiet
-git diff origin/main...HEAD --stat -- src/ ':(exclude)**/Migrations/*.Designer.cs' ':(exclude)**/*ModelSnapshot.cs'
-git diff --name-only origin/main...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
+git fetch origin --quiet
+git diff <base>...HEAD --stat -- src/ ':(exclude)**/Migrations/*.Designer.cs' ':(exclude)**/*ModelSnapshot.cs'
+git diff --name-only <base>...HEAD | node scripts/harness/claude-md-aplicaveis.mjs
 ```
 
 Leia cada `CLAUDE.md` que o último comando listar: eles dizem o contrato de cada camada. Se o diff toca o servidor MCP ou o agente, leia também o `docs/servidor-mcp.md` ou o `docs/agente-conciliacao.md`.

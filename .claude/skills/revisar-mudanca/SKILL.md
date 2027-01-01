@@ -5,39 +5,48 @@ description: Fecha a branch do controle-financeiro antes do PR — gates mecâni
 
 # revisar-mudanca
 
-Leva uma branch de "etapas implementadas" a "PR mesclado", numa sessão própria de fechamento, uma por PR; tarefa sem plano pode fechar na sessão que a implementou. Gates mecânicos primeiro (baratos e objetivos), revisores depois (caros e contextuais): não adianta pedir revisão de código que não compila. Os revisores rodam **uma vez só**, cada um no seu foco; o que vem depois deles é decisão, correção e a conferência só das correções, e não uma rodada nova.
+Leva uma branch de "etapas implementadas" a "PR mesclado", numa sessão própria de fechamento, uma por PR; tarefa sem plano pode fechar na sessão que a implementou. Gates mecânicos primeiro (baratos e objetivos), revisores depois (caros e contextuais): não adianta pedir revisão de código que não compila. Os revisores rodam **uma vez só**, cada um no seu foco, fora os casos do [Estado do fechamento](#estado-do-fechamento); o que vem depois deles é decisão, correção e a conferência só das correções, e não uma rodada nova.
 
 ## Argumentos
 
-`<n> orquestradora <id>`:
+`<n> base <branch> orquestradora <id>`:
 
 - `<n>`: a issue que o PR fecha (a sub-issue, quando houver). Valide que é numérico antes de usá-lo em comando. Sem ele, tire-o do nome da branch.
+- `base <branch>`: a branch de outro PR aberto, que entra antes deste na `main` ([Base num PR aberto](#base-num-pr-aberto)). Sem ela, a base é a `origin/main`.
 - `orquestradora <id>`: o id `local_…` da sessão que recebe o relatório. A palavra `startedBy` no lugar do id quer dizer a sessão que iniciou esta: o campo `startedBy` desta sessão em `mcp__ccd_session_mgmt__list_sessions` com `linked: true`. Sem orquestradora, o relatório vai no chat.
 
 ## Estado do fechamento
 
 Esta seção é a fonte do estado do fechamento: o caminho de toda mudança depois da rodada, quando o relatório (passo 12) é gravado e como se retoma. Os passos daqui e a [`abrir-pr`](../abrir-pr/SKILL.md) remetem a ela.
 
-A **ponta conferida** é a última cujo conteúdo passou pela rodada (passo 5) ou pelo `revisor-correcoes`, ou que chegou de uma dessas por uma linha da tabela que não muda o diff da branch. O relatório grava o passo atual, a ponta conferida, a cobertura e o "Não verificado" de cada revisor, os achados (decididos ou pendentes), o ok do dono e o PR sempre que um deles muda: antes da rodada e à resposta de cada revisor (passo 5), ao fim da consolidação (passo 6), depois de cada decisão do dono, ao fim de cada linha da tabela, ao abrir o PR, no merge e ao receber o aviso de contexto.
+A **ponta conferida** é a última cujo conteúdo passou pela rodada (passo 5) ou pelo `revisor-correcoes`, ou que chegou de uma dessas por uma linha da tabela que não muda o diff da branch. O relatório grava o passo atual, a base, a ponta conferida, a cobertura e o "Não verificado" de cada revisor, os achados (decididos ou pendentes), o ok do dono e o PR sempre que um deles muda: antes da rodada e à resposta de cada revisor (passo 5), ao fim da consolidação (passo 6), depois de cada decisão do dono, ao fim de cada linha da tabela, ao abrir o PR, no merge e ao receber o aviso de contexto.
 
 | Mudança depois da rodada | Caminho | Ponta gravada como conferida |
 |---|---|---|
 | Correção de achado (decidida pelo dono ou trivial, passo 7), de CI vermelho ou de comentário do PR; refino aprovado (passo 10); mudança solta que o dono aceita | commit como no passo 8; gates (passos 2 e 3) e `revisor-correcoes` com o brief do passo 9, a ponta conferida como revisada e, por item, `<achado, CI ou mudança> — Decisão: <o decidido>`; o que ele apontar volta a esta linha | a ponta nova, depois da conferência |
 | Autosquash e divisão de commits | `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash --keep-base origin/main` (o `--keep-base` não troca a base), ou a divisão. Mensagem a trocar (passo 8) pede `reword` no lugar do `pick` do commit de origem, com o `GIT_SEQUENCE_EDITOR` e o `GIT_EDITOR` em scripts, e se confere no `git log origin/main..HEAD`, porque o diff não a mostra. Conflito se resolve para que `git diff <ponta conferida> HEAD` fique vazio, e a diferença que sobrar vai ao dono. Cada commit dobrado tem de compilar: a declaração e o uso renomeados vão no mesmo commit | a ponta nova, com esse diff vazio |
-| Atualização com a `main` ([`abrir-pr` §3](../abrir-pr/SKILL.md#3-atualizar-com-a-main)), com ou sem PR aberto | `git rebase origin/main` e gates (passos 2 e 3); commits novos da `main` que tocam os arquivos do diff invalidam a rodada: volte ao passo 1, sobre a branch rebaseada | a ponta rebaseada, quando os commits novos não tocam o diff |
+| Atualização com a `main` ([`abrir-pr` §3](../abrir-pr/SKILL.md#3-atualizar-com-a-main)) ou com a [base num PR aberto](#base-num-pr-aberto), com ou sem PR desta branch | `git rebase origin/main` e gates (passos 2 e 3). Commits novos da base que tocam os arquivos do diff: se o rebase saiu sem conflito, rode de novo só os revisores que a tabela do passo 1 pede para os arquivos em comum, com o brief do passo 5 e só esses arquivos no Foco; grave o relatório como `parado em revisão dos arquivos em comum`, com essa revisão à parte na seção Rodada, antes de lançá-los e a cada resposta, e siga com os achados do passo 6 em diante; com conflito, volte ao passo 1, sobre a branch rebaseada | a ponta rebaseada, quando os commits novos não tocam o diff ou depois dessa revisão dos arquivos em comum |
 
 Depois de reescrever a branch já publicada, o push usa `--force-with-lease`; com o PR aberto, o caminho volta à espera do CI ([`abrir-pr` §7](../abrir-pr/SKILL.md#7-esperar-o-ci-e-fazer-o-merge)), sem `gh pr create`.
 
-**Retomar.** Se `.claude/relatorios/<n>-fechamento.md` diz `parado em <passo>` (um passo da `abrir-pr` se escreve `abrir-pr §<k>`), não rode a rodada de novo: leia o relatório e retome do passo em que ele parou; se foi o 5, lance só os revisores sem resposta gravada. Recomece do passo 1 se ele parou antes do passo 5, se a `main` andou e os commits novos dela tocam os arquivos do diff, ou se `git log <ponta conferida>..HEAD` traz commit fora da tabela; commit da primeira linha ainda não conferido vai à conferência, sem recomeçar. Ponta conferida que não é ancestral de `HEAD` (reescrita sem registro) vale se `git diff <ponta conferida> HEAD` estiver vazio, e o `HEAD` é gravado como conferida. Com o PR aberto, a retomada nunca recomeça a `abrir-pr` pelo push da §4 nem pelo `gh pr create`: segue a tabela e volta à §7.
+### Base num PR aberto
+
+Com o argumento `base <branch>`, ou quando o dono mandar esperar outro PR, a base é a `origin/<branch>` dele, e não a `origin/main`: rebaseie sobre ela e use-a no lugar de `origin/main` em todos os comandos do fechamento e no `Base:` do brief. Grave no relatório a base e o hash completo da ponta dela a cada rebase. Na retomada, vale a base do relatório, e não a do argumento; se o PR dela já entrou na `main`, siga o que vale depois do merge.
+
+O push espera o merge desse PR ([`abrir-pr` §3](../abrir-pr/SKILL.md#3-atualizar-com-a-main)). Se a branch dele mudar antes, rebaseie de novo e siga a linha da atualização com a `main`. Depois do merge, a base volta a ser a `origin/main`, pela mesma linha. Nos dois casos, busque antes a ponta nova (`git fetch origin --quiet`) e use `git rebase --onto <base> <hash gravado da base>`, que leva só os commits desta branch mesmo que a outra tenha sido reescrita (autosquash, rebase).
+
+### Retomar
+
+Se `.claude/relatorios/<n>-fechamento.md` diz `parado em <passo>` (um passo da `abrir-pr` se escreve `abrir-pr §<k>`), não rode a rodada de novo: leia o relatório e retome do passo em que ele parou; se foi o 5 ou a revisão dos arquivos em comum, lance só os revisores sem resposta gravada naquela revisão. Recomece do passo 1 se ele parou antes do passo 5 ou se `git log <ponta conferida>..HEAD` traz commit fora da tabela; se a base andou, siga a linha da atualização com a `main`; commit da primeira linha ainda não conferido vai à conferência, sem recomeçar. Ponta conferida que não é ancestral de `HEAD` (reescrita sem registro) vale se `git diff <ponta conferida> HEAD` estiver vazio, e o `HEAD` é gravado como conferida. Com o PR aberto, a retomada nunca recomeça a `abrir-pr` pelo push da §4 nem pelo `gh pr create`: segue a tabela e volta à §7.
 
 O [aviso de contexto](../../../docs/harness.md#aviso-de-contexto) do harness não para o fechamento: ponha em dia o relatório do passo 12, com a ponta conferida e todos os achados, decididos ou pendentes, e continue. Depois de uma compactação, releia o que o hook pede e siga do passo gravado, como na retomada.
 
 ## 1. O que mudou e o Entendimento
 
-A rodada revisa a versão que vai entrar na `main`, por isso a branch é rebaseada sobre ela antes de tudo (o guardrail pede confirmação; conflito como na [`abrir-pr` §3](../abrir-pr/SKILL.md#3-atualizar-com-a-main)):
+A rodada revisa a versão que vai entrar na `main`, por isso a branch é rebaseada sobre ela, ou sobre a [base num PR aberto](#base-num-pr-aberto), antes de tudo (o guardrail pede confirmação; conflito como na [`abrir-pr` §3](../abrir-pr/SKILL.md#3-atualizar-com-a-main)):
 
 ```bash
-git fetch origin main --quiet
+git fetch origin --quiet
 git rebase origin/main
 git diff origin/main...HEAD --stat
 ```
@@ -153,8 +162,8 @@ O brief de cada revisor é mínimo, e só isto:
 
 ```
 Repositório: <caminho da pasta>
-Branch: <branch>   Base: origin/main
-Foco: <o do agente; com divisão, os arquivos do grupo>
+Branch: <branch>   Base: <origin/main, ou a base num PR aberto>
+Foco: <o do agente; com divisão ou na revisão dos arquivos em comum, os arquivos>
 Entendimento: <o do passo 1>
 ```
 
@@ -163,7 +172,7 @@ Nada de decisões, desvios, justificativas nem resumo do que foi feito: o reviso
 ## 6. Consolidar
 
 - **Repetidos**: o mesmo problema no mesmo `arquivo:linha`, apontado por mais de um foco, vira um achado só, citando os focos.
-- **Cobertura**: confira a tabela de cada revisor. Arquivo do foco dele que ficou "não lido" ou "parcial" sem motivo aceitável ganha um revisor extra do mesmo foco, só para esses arquivos, ainda nesta rodada. "Fora do foco", "fora do grupo" (na rodada dividida) e arquivo gerado são motivos aceitáveis.
+- **Cobertura**: confira a tabela de cada revisor. Arquivo do foco dele que ficou "não lido" ou "parcial" sem motivo aceitável ganha um revisor extra do mesmo foco, só para esses arquivos, ainda nesta rodada. "Fora do foco", "fora do grupo" (na rodada dividida ou na revisão dos arquivos em comum) e arquivo gerado são motivos aceitáveis.
 - **Confiança baixa**: fica na lista, com o que faltou para confirmar. Confirme você, se der com uma leitura ou um comando; senão, ela vai ao dono como está.
 - **Não verificado**: junte as seções dos revisores; vai para o resultado do passo 11.
 
@@ -245,11 +254,15 @@ Grave o relatório em `.claude/relatorios/<n>-fechamento.md` (a pasta está no `
 ## PR
 ok do dono: <sim | não>; PR <nenhum | #<p> aberto | #<p> merge <hash>>; commits como entraram na `main` (depois do merge): <hash curto e assunto, um por linha>
 
+## Base
+<origin/main | origin/<branch>, do PR #<p>>, na ponta <hash completo>
+
 ## Ponta conferida
 <a do [Estado do fechamento](#estado-do-fechamento); a do passo 5, até a primeira conferência>
 
 ## Rodada
 <um revisor por linha: os arquivos do foco parciais ou não lidos, com o motivo, e o "Não verificado" dele; ou "sem resposta">
+<revisão dos arquivos em comum, se houve: a base e o hash, os arquivos, os revisores pedidos e a resposta de cada um, na mesma forma>
 
 ## Achados
 <n>. <arquivo:linha> — <título e problema> — <foco> — <decisão | pendente> — <quem decidiu: sessão (trivial) | dono>

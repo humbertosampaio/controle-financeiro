@@ -34,10 +34,20 @@ Com o PR já aberto, a correção também vai como fixup. O fixup, a divisão de
 
 ## 3. Atualizar com a `main`
 
+Com a [base num PR aberto](../revisar-mudanca/SKILL.md#base-num-pr-aberto), espere antes o merge dele, em segundo plano, com o relatório em `parado em abrir-pr §3`:
+
+```bash
+until e=$(gh pr view <p> --json state,headRefOid --jq '.state + " " + .headRefOid') && [ "$e" != "OPEN <hash completo gravado da base>" ]; do sleep 60; done; echo "$e"
+```
+
+- `OPEN` com outro hash: a branch dele mudou. Atualize como na seção da base e volte a esperar.
+- `CLOSED`, sem merge: leve ao dono.
+- `MERGED`: a base volta a ser a `origin/main`. Siga abaixo, com o `git rebase --onto` da seção da base no lugar do `git rebase origin/main`.
+
 Sempre, antes do push: outro PR pode ter entrado na `main` enquanto a branch era feita, e o PR tem de ser revisado e testado sobre a `main` que ele vai encontrar.
 
 ```bash
-git fetch origin main --quiet
+git fetch origin --quiet
 git log --oneline HEAD..origin/main
 ```
 

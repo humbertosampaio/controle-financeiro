@@ -37,7 +37,7 @@ Antes da primeira sessão filha, nenhum dos dois existe: passe no prompt a palav
 
 A tabela da Execução diz a situação de cada etapa. A próxima é a primeira `pendente` cuja sub-issue não depende de outra fora da `main` (seção "Depende de"). Outra issue em andamento no checkout, ou um arquivo em comum com ela, não bloqueia a etapa: se a issue puder seguir num worktree e o conflito esperado no merge for pequeno, siga, e só espere quando o conflito esperado for grande (o mesmo trecho reescrito pelas duas, uma migration concorrente). Se esta sessão estiver no checkout ocupado por outra issue, passe a vez (seção 9) para uma orquestradora num worktree próprio. Uma etapa ou um fechamento `em andamento`, com o relatório ausente ou também `em andamento`, é de uma sessão que ainda trabalha, ou que parou: confira em `list_sessions` (`linked: true`) antes de iniciar outra para ela. A etapa cuja sessão parou, ou relatada como `parada no passo <X>`, volta a `pendente`, com os commits que já tem, e a sessão nova retoma do primeiro passo sem commit.
 
-Quando todas as etapas de uma sub-issue estão `concluída`, a próxima é o **fechamento** dela.
+Quando todas as etapas de uma sub-issue estão `concluída`, a próxima é o **fechamento** dela, depois de conferir os outros fechamentos em andamento (seção 8).
 
 ## 4. Antes de cada etapa, o que está em aberto
 
@@ -60,7 +60,7 @@ Uma de cada vez: as etapas de uma sub-issue na mesma branch, e todas as sessões
 - `title`: `#<m> etapa <k>/<total de etapas>, passos <p>-<total de passos>/<total de passos>` ou `#<m> fechamento`, também no cartão. O intervalo são os passos que a sessão vai fazer, e o número depois da barra é sempre o total: `#352 etapa 2/3, passos 1-4/4` no começo, `#352 etapa 1/3, passos 2-5/5` na retomada, `#352 etapa 1/3, passo 5/5` quando só falta o último e `#352 etapa 1/3, gates` quando os passos acabaram e faltam só os gates e o relatório. O total de etapas é o da sub-issue, com as acrescentadas depois do plano;
 - `prompt`, e nada além dele:
   - etapa: `/implementar-issue <m> etapa <k> orquestradora <id>`;
-  - fechamento: `/revisar-mudanca <m> orquestradora <id>`;
+  - fechamento: `/revisar-mudanca <m> orquestradora <id>`, ou `/revisar-mudanca <m> base <branch> orquestradora <id>` quando ele parte do PR de outro (seção 8);
 - `background`: uma frase fixa, sem resumo do plano: "Etapa <k> da issue #<m>, conduzida pela orquestradora da issue #<n>; o briefing está publicado no GitHub, no plano e na sub-issue."
 
 Se faltar à sessão algo para trabalhar, a falta é do plano: corrija a Execução ou peça ao dono a resposta, nunca complete pelo prompt.
@@ -117,6 +117,16 @@ A Execução (respostas e desvios) descreve só estrutura e regra: nunca valores
 
 ## 8. Fechamento e PR
 
+Dois fechamentos ao mesmo tempo que mudam o mesmo arquivo fazem o segundo revisar de novo. Antes de iniciar um, procure em `list_sessions` (sem `linked`, para ver as de outras orquestradoras) as sessões `#<x> fechamento` cuja branch ainda não está na `main`, e compare cada uma com a desta sub-issue:
+
+```bash
+git diff --name-only origin/main...<branch>
+git merge-tree --write-tree <branch desta> <branch da outra>
+```
+
+- **Nenhum arquivo em comum e merge sem conflito:** inicie.
+- **Senão:** espere o PR da outra ser aberto e inicie com a branch dele como base (`base <branch>` no prompt, seção 5). Registre a espera na Situação e acompanhe em segundo plano (`gh pr list --head <branch da outra> --state all --json number,state`); se ele já entrou na `main`, inicie sem `base`. Se a outra estiver parada sem previsão, pergunte ao dono qual entra primeiro.
+
 O relatório do fechamento fica em `.claude/relatorios/<m>-fechamento.md`. Com o fechamento concluído, confira o merge por saída curta:
 
 ```bash
@@ -125,7 +135,7 @@ gh pr view <p> --json state,mergeCommit --jq '.state, .mergeCommit.oid'
 
 Com `MERGED` e o hash do relatório, marque o fechamento na Execução, troque os commits das etapas pelos que o relatório lista como entraram na `main` (casando pelo assunto), acrescente aos Desvios os que ele traz, registre os commits da seção Refino dele, arquive a sessão de fechamento como na seção 6 e siga para a próxima sub-issue.
 
-O fechamento `parado em <passo>` quase sempre só está esperando: a sessão grava esse título também enquanto trabalha e enquanto o dono não decide os achados ou não dá o ok do PR. Enquanto ela existir em `list_sessions` (`linked: true`) sem estar arquivada, não inicie outra, que disputaria a mesma branch; se ela parou por outro motivo, leve-o ao dono. Só com a sessão encerrada inicie outra de fechamento como na seção 5, com o mesmo prompt: ela retoma pelo relatório, como no [Estado do fechamento](../revisar-mudanca/SKILL.md#estado-do-fechamento).
+O fechamento `parado em <passo>` quase sempre só está esperando: a sessão grava esse título também enquanto trabalha e enquanto o dono não decide os achados ou não dá o ok do PR. Enquanto ela existir em `list_sessions` (`linked: true`) sem estar arquivada, não inicie outra, que disputaria a mesma branch; se ela parou por outro motivo, leve-o ao dono. Só com a sessão encerrada inicie outra de fechamento como na seção 5, com o mesmo prompt, inclusive a `base`: ela retoma pelo relatório, como no [Estado do fechamento](../revisar-mudanca/SKILL.md#estado-do-fechamento).
 
 ## 9. Passar a vez
 

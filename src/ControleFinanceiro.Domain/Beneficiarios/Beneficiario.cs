@@ -21,7 +21,7 @@ public sealed class Beneficiario : AggregateRoot<IdBeneficiario>, IPertenceAoUsu
     public IdUsuario IdUsuario { get; private set; }
     public TextoObrigatorio Nome { get; private set; } = null!;
 
-    /// <summary>A categoria que o usuário associou a ele, ou nula sem uma associada.</summary>
+    /// <summary>A categoria do que foi pago a ele e não tem categoria própria. O usuário a define; sem isso, é nula.</summary>
     public IdCategoriaDespesa? IdCategoria { get; private set; }
 
     private readonly List<AliasBeneficiario> _aliases = [];
