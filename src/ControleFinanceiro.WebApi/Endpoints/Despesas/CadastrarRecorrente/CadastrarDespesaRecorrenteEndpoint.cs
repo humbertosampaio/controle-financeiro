@@ -7,6 +7,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.WebApi.Endpoints.Categorias;
 using CSharpFunctionalExtensions;
 using FastEndpoints;
 using Microsoft.Extensions.Options;
@@ -64,7 +65,7 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
             AddError(r => r.IdBeneficiario, "O beneficiário não está entre os do usuário");
 
         if (categoria.HasNoValue)
-            AddError(r => r.IdCategoria, MensagensDespesaRecorrente.CategoriaNaoEncontrada);
+            AddError(r => r.IdCategoria, MensagensCategoria.CategoriaNaoEncontrada);
 
         if (req.IdCartao is not null && cartao.HasNoValue)
             AddError(r => r.IdCartao, "O cartão não está entre os do usuário");
