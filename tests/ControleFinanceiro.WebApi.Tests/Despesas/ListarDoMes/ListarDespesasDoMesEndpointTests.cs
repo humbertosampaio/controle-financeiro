@@ -7,6 +7,7 @@ using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Cartoes.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Cartoes.AlterarCicloFatura;
+using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.AlterarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
@@ -14,6 +15,7 @@ using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
+using ControleFinanceiro.WebApi.Tests.Beneficiarios;
 using ControleFinanceiro.WebApi.Tests.Cartoes.AlterarCicloFatura;
 using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
 using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
@@ -435,6 +437,59 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Get_Quando_CategoriaDoBeneficiarioMuda_Deve_MudarADaCompraJaImportada(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarLoteCategoriasRequest categorias)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        IReadOnlyList<Guid> idsCategorias = await _api.CadastrarCategoriasAsync(idUsuario, categorias);
+
+        Guid? idCategoriaInicial = await ObterIdCategoriaListadaAsync(idUsuario, despesa, despesa.MesReferencia);
+        await _api.AlterarCategoriaBeneficiarioAsync(idUsuario, despesa.IdBeneficiario.Value, idsCategorias[0]);
+        Guid? idCategoriaDefinida = await ObterIdCategoriaListadaAsync(idUsuario, despesa, despesa.MesReferencia);
+        await _api.AlterarCategoriaBeneficiarioAsync(idUsuario, despesa.IdBeneficiario.Value, idsCategorias[1]);
+        Guid? idCategoriaTrocada = await ObterIdCategoriaListadaAsync(idUsuario, despesa, despesa.MesReferencia);
+
+        idCategoriaInicial.Should().BeNull();
+        idCategoriaDefinida.Should().Be(idsCategorias[0]);
+        idCategoriaTrocada.Should().Be(idsCategorias[1]);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_ParceladaSemCategoria_Deve_TrazerADoBeneficiario(CadastrarUsuarioRequest cadastro, FaturaDeTeste fatura)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaParcelada parcelada = (await _api.ObterParceladasAsync()).Single();
+        Guid idCategoria = await _api.ObterIdCategoriaOutrosAsync(idUsuario);
+        await _api.AlterarCategoriaBeneficiarioAsync(idUsuario, parcelada.IdBeneficiario.Value, idCategoria);
+
+        Guid? idCategoriaPrimeiraParcela = await ObterIdCategoriaListadaAsync(idUsuario, parcelada, parcelada.Parcelas[0].MesReferencia);
+        Guid? idCategoriaUltimaParcela = await ObterIdCategoriaListadaAsync(idUsuario, parcelada, parcelada.Parcelas[^1].MesReferencia);
+
+        idCategoriaPrimeiraParcela.Should().Be(idCategoria);
+        idCategoriaUltimaParcela.Should().Be(idCategoria);
+    }
+
+    [Theory, ApiAutoData]
+    public async Task Get_Quando_DespesaEBeneficiarioTemCategoria_Deve_TrazerADaDespesa(
+        CadastrarUsuarioRequest cadastro,
+        FaturaDeTeste fatura,
+        CadastrarLoteCategoriasRequest categorias)
+    {
+        Guid idUsuario = await _api.CadastrarEImportarFaturaAsync(cadastro, fatura);
+        DespesaAdiada despesa = await _api.ObterAdiadaDaCompraAsync(idUsuario, fatura.CompraAVista);
+        IReadOnlyList<Guid> idsCategorias = await _api.CadastrarCategoriasAsync(idUsuario, categorias);
+        await _api.AlterarCategoriaDespesaAsync(idUsuario, despesa.Id.Value, idsCategorias[0]);
+        await _api.AlterarCategoriaBeneficiarioAsync(idUsuario, despesa.IdBeneficiario.Value, idsCategorias[1]);
+
+        Guid? idCategoriaListada = await ObterIdCategoriaListadaAsync(idUsuario, despesa, despesa.MesReferencia);
+
+        idCategoriaListada.Should().Be(idsCategorias[0]);
+    }
+
+    [Theory, ApiAutoData]
     public async Task Get_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest cadastro)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
@@ -462,6 +517,13 @@ public sealed class ListarDespesasDoMesEndpointTests : IAsyncLifetime
         despesa.DataPagamentoProjetada.Should().Be(parcelaMes.MesReferencia.Inicio.AddDays(fatura.Vencimento.Value.Day - 1));
 
         return despesa;
+    }
+
+    private async Task<Guid?> ObterIdCategoriaListadaAsync(Guid idUsuario, Despesa despesa, MesReferencia mes)
+    {
+        IReadOnlyList<ListarDespesasDoMesResponse.Despesa> despesas = await _api.ListarDespesasMesAsync(idUsuario, mes);
+
+        return despesas.Should().ContainSingle(d => d.Id == despesa.Id.Value).Subject.IdCategoria;
     }
 
     /// <summary>A única despesa que a listagem do mês traz.</summary>

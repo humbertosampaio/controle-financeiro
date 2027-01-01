@@ -16,6 +16,7 @@ public sealed record class ListarDespesasDoMesResponse(IReadOnlyList<ListarDespe
     /// despesa avulsa: a que ainda espera o vínculo fica de fora. Na despesa só prevista, a compra se confirma pela rota da ligação;
     /// na já gravada, essa rota a recusa, porque daria duas despesas da recorrente no mês, e a compra continua avulsa.
     /// </param>
+    /// <param name="IdCategoria">A própria da despesa ou, sem ela, a do beneficiário; nula quando nenhum dos dois tem.</param>
     /// <param name="FormaPagamento">
     /// O código da forma de pagamento: o do <see cref="FormaPagamento.Pix"/>, do <see cref="FormaPagamento.Credito"/> ou do
     /// <see cref="FormaPagamento.Boleto"/>.
