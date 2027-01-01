@@ -10,6 +10,9 @@ namespace ControleFinanceiro.Domain.Transferencias;
 /// </summary>
 public sealed class TransferenciasProprias : ColecaoUsuario<TransferenciaPropria, IdTransferenciaPropria>
 {
+    /// <summary>As que o usuário desfez: ele já respondeu que aqueles pares não são transferência.</summary>
+    public IReadOnlyList<TransferenciaPropria> Desfeitas => Itens.Where(t => t.FoiDesfeita).ToArray();
+
     /// <summary>Confere que as transferências são do usuário e que nenhuma transação está em duas vigentes.</summary>
     /// <param name="transferencias">Todas as transferências do usuário, inclusive as desfeitas.</param>
     /// <exception cref="ArgumentException">

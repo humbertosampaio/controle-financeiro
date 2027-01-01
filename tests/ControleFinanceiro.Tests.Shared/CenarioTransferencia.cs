@@ -11,23 +11,29 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Tests.Shared;
 
 /// <summary>
-/// As transações de duas contas de um usuário, as transferências dele e o <see cref="CandidatosTransferenciaPropriaService"/>
+/// As transações das contas de um usuário, as transferências dele e o <see cref="CandidatosTransferenciaPropriaService"/>
 /// sobre elas. A mesma linha enviada e recebida é a mesma transferência, vista pelos dois bancos.
 /// </summary>
 public sealed class CenarioTransferencia
 {
     private readonly Usuario _usuario;
-    private readonly TransacoesDeTeste _contaOrigem;
-    private readonly TransacoesDeTeste _contaDestino;
+    private readonly TransacoesDeTeste _transacoes;
+    private readonly ContaBancaria _contaOrigem;
+    private readonly ContaBancaria _contaDestino;
     private readonly List<TransacaoConta> _importadas = [];
 
     public TransferenciasProprias Transferencias { get; }
 
-    public CenarioTransferencia(Usuario usuario, TransacoesDeTeste contaOrigem, ContaBancaria contaDestino)
+    /// <summary>As contas do usuário: a de origem e a de destino.</summary>
+    public ContasUsuario Contas { get; }
+
+    public CenarioTransferencia(Usuario usuario, TransacoesDeTeste transacoes, ContaBancaria contaOrigem, ContaBancaria contaDestino)
     {
         _usuario = usuario;
+        _transacoes = transacoes;
         _contaOrigem = contaOrigem;
-        _contaDestino = contaOrigem.CopiarParaConta(contaDestino);
+        _contaDestino = contaDestino;
+        Contas = new ContasUsuario(usuario.Id, [contaOrigem, contaDestino]);
         Transferencias = new TransferenciasProprias(usuario.Id, transferencias: []);
     }
 
@@ -40,10 +46,10 @@ public sealed class CenarioTransferencia
 
     /// <summary>Importa a linha como saída da conta de origem, com o usuário na conta de destino como contraparte.</summary>
     public TransacaoConta Enviar(LancamentoConta linha) =>
-        Guardar(_contaOrigem.DaConta(MontarSaida(linha).ComContrapartePropriaEm(_contaDestino.BancoConta)));
+        Importar(_contaOrigem, MontarSaida(linha).ComContrapartePropriaEm(_contaDestino.Banco));
 
     /// <summary>Importa a linha, com o valor dela, na conta de destino, a que recebe as transferências.</summary>
-    public TransacaoConta ImportarNaContaDestino(LancamentoConta linha) => Guardar(_contaDestino.DaConta(linha));
+    public TransacaoConta ImportarNaContaDestino(LancamentoConta linha) => Importar(_contaDestino, linha);
 
     /// <summary>
     /// Importa, na conta de destino, a entrada da linha enviada, na mesma data, com o usuário na conta de origem como
@@ -55,15 +61,14 @@ public sealed class CenarioTransferencia
     public TransacaoConta Receber(LancamentoConta linha, int diasDepois)
     {
         LancamentoConta entrada = MontarSaida(linha).MontarEntradaTransferencia(diasDepois);
-        return Guardar(_contaDestino.DaConta(entrada.ComContrapartePropriaEm(_contaOrigem.BancoConta)));
+        return Importar(_contaDestino, entrada.ComContrapartePropriaEm(_contaOrigem.Banco));
     }
 
-    /// <summary>Envia e recebe a linha com o nome do usuário, e registra a transferência, a única conclusiva.</summary>
+    /// <summary>Envia e recebe a linha, e registra a transferência, a única conclusiva.</summary>
     public TransferenciaPropria Transferir(LancamentoConta linha)
     {
-        LancamentoConta linhaComNome = Nomear(linha);
-        Enviar(linhaComNome);
-        Receber(linhaComNome);
+        Enviar(linha);
+        Receber(linha);
 
         return Transferencias.RegistrarConclusivas(Apontar()).Single();
     }
@@ -86,7 +91,7 @@ public sealed class CenarioTransferencia
         EmpresasUsuario empresasUsuario)
     {
         return CandidatosTransferenciaPropriaService.Apontar(
-            _usuario,
+            Contas,
             _importadas,
             despesasPagas,
             pagamentosFaturas,
@@ -100,8 +105,9 @@ public sealed class CenarioTransferencia
 
     private static LancamentoConta MontarSaida(LancamentoConta linha) => linha.SemCategoria().ComoSaida();
 
-    private TransacaoConta Guardar(TransacaoConta transacao)
+    private TransacaoConta Importar(ContaBancaria conta, LancamentoConta linha)
     {
+        TransacaoConta transacao = _transacoes.CopiarParaConta(conta).DaConta(linha);
         _importadas.Add(transacao);
         return transacao;
     }

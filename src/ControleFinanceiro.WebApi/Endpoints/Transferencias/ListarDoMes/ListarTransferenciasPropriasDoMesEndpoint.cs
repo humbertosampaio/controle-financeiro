@@ -81,8 +81,8 @@ public sealed class ListarTransferenciasPropriasDoMesEndpoint
                 Ler(c.Saida),
                 Ler(c.Entrada),
                 c.Candidato.EhParUnico,
-                c.Candidato.SaidaMencionaUsuario,
-                c.Candidato.EntradaMencionaUsuario,
+                c.Candidato.Prova.EvidenciaSaida,
+                c.Candidato.Prova.EvidenciaEntrada,
                 c.Candidato.TemMesmaData))
             .ToArray();
     }

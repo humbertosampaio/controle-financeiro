@@ -93,7 +93,8 @@ internal sealed class VinculoDeTeste
         DomainFixture fixtureDestino = new();
         fixtureDestino.Inject(saida.IdUsuario);
         ContaBancaria contaOrigem = await ObterContaAsync((TransacaoConta)saida);
-        fixtureDestino.Inject(MontarContaDestino(fixtureDestino, contaOrigem, saida.Contraparte));
+        ContaBancaria contaDestino = MontarContaDestino(fixtureDestino, contaOrigem, saida.Contraparte);
+        fixtureDestino.Inject(contaDestino);
         LancamentoConta linhaEntrada = fixtureDestino
             .Create<LancamentoConta>()
             .SemCategoria()
@@ -104,7 +105,7 @@ internal sealed class VinculoDeTeste
         TransferenciasProprias transferencias = new(saida.IdUsuario, transferencias: []);
         TransferenciaPropria transferencia = transferencias
             .RegistrarConclusivas(CandidatosTransferenciaPropriaService.Apontar(
-                _servidor.Usuario,
+                new ContasUsuario(saida.IdUsuario, [contaOrigem, contaDestino]),
                 [(TransacaoConta)saida, (TransacaoConta)entrada],
                 despesasPagas: [],
                 new PagamentosFaturas(saida.IdUsuario, pagamentos: []),
