@@ -97,6 +97,8 @@ Num passo que escreve lógica, de qualquer camada, depois de os testes passarem 
 - confira o lugar de cada lógica pela ordem de lá (value object, entidade, agregado, serviço de domínio e só então app service), considerando em cada degrau um tipo existente e um conceito novo, sem forçar: leve-a ao lugar mais fundo em que ela cabe de fato. No serviço de domínio, releia cada método que o passo escreveu, público ou privado, contra os sinais listados lá. Um membro que o plano não previa entra na lista de desvios;
 - num serviço criado ou alterado, de qualquer camada, conte as responsabilidades dele: com mais de uma, proponha ao dono um serviço por responsabilidade, mesmo que o plano tenha previsto um só, como na seção 4.
 
+Em todo passo que cria um nome (tipo, membro, coluna, helper de teste), antes de mostrar o passo, releia cada nome novo como quem só vê a chamada, sem o `<summary>`, inclusive o que veio do plano: ele diz do que trata, não sugere uma relação que não existe e usa um termo do negócio ("Nomes", no `src/CLAUDE.md`). `EvidenciaContraparte` não dizia evidência de quê, e `EhEquivalenteA` sugeria igualdade entre dois movimentos distintos.
+
 ## 4. Quando o plano não fecha com o código
 
 O plano pode errar: um arquivo que não é como ele supôs, uma decisão que o código torna impossível, um caso que ele não previu. Nesses casos, **pergunte no chat, não improvise**:

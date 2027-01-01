@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.PagamentosFatura;
@@ -9,14 +10,15 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Domain.Services;
 
 /// <summary>
-/// Aponta todo par de saída e entrada que pode ser a mesma transferência entre contas do usuário
-/// (<see cref="TransacaoConta.PodeSerTransferenciaPropriaPara"/>), sem gravar nada. Ficam de fora a saída que já pagou uma despesa
-/// ou uma fatura, a ponta de uma transferência vigente, a transação de uma empresa do usuário, mesmo com o nome dele no texto,
-/// e o par que ele desfez, que por isso também não contam no empate. O par empatado é apontado, e o
-/// <see cref="CandidatoTransferenciaPropria.EhParUnico"/> diz que ele empata.
+/// Aponta os pares de saída e entrada que podem ser a mesma transferência entre contas do usuário
+/// (<see cref="TransacaoConta.PodeSerTransferenciaPropriaPara"/>), sem gravar nada, e diz quais são conclusivos
+/// (<see cref="ParesTransferenciaPropriaConclusivos"/>). Ficam de fora a transação em uso ou de uma empresa do usuário, o par em que
+/// uma contraparte prova que a outra conta não é aquela, o par com os mesmos dados de um que o usuário desfez e o que
+/// disputa uma transação com um conclusivo.
 /// </summary>
 public static class CandidatosTransferenciaPropriaService
 {
+    /// <param name="contasUsuario">Todas as contas do usuário, que dizem o banco de cada transação.</param>
     /// <param name="transacoesConta">As transações de todas as contas do usuário: sem uma delas, o empate não aparece.</param>
     /// <param name="despesasPagas">As despesas que alguma das saídas já pagou.</param>
     /// <param name="pagamentosFaturas">Todos os pagamentos de fatura do usuário.</param>
@@ -24,45 +26,81 @@ public static class CandidatosTransferenciaPropriaService
     /// <param name="empresasUsuario">Todas as empresas do usuário.</param>
     /// <exception cref="ArgumentException">Quando um item das listas é de outro usuário: é bug de quem chama.</exception>
     public static IReadOnlyList<CandidatoTransferenciaPropria> Apontar(
-        Usuario usuario,
+        ContasUsuario contasUsuario,
         IReadOnlyCollection<TransacaoConta> transacoesConta,
         IReadOnlyCollection<Despesa> despesasPagas,
         PagamentosFaturas pagamentosFaturas,
         TransferenciasProprias transferencias,
         EmpresasUsuario empresasUsuario)
     {
-        transacoesConta.ConferirDono(usuario.Id, nameof(transacoesConta));
-        despesasPagas.ConferirDono(usuario.Id, nameof(despesasPagas));
-        pagamentosFaturas.ConferirDono(usuario.Id, nameof(pagamentosFaturas));
-        transferencias.ConferirDono(usuario.Id, nameof(transferencias));
-        empresasUsuario.ConferirDono(usuario.Id, nameof(empresasUsuario));
+        IdUsuario idUsuario = contasUsuario.IdUsuario;
+        transacoesConta.ConferirDono(idUsuario, nameof(transacoesConta));
+        despesasPagas.ConferirDono(idUsuario, nameof(despesasPagas));
+        pagamentosFaturas.ConferirDono(idUsuario, nameof(pagamentosFaturas));
+        transferencias.ConferirDono(idUsuario, nameof(transferencias));
+        empresasUsuario.ConferirDono(idUsuario, nameof(empresasUsuario));
 
         TransacaoConta[] transacoesLivres = transacoesConta
             .Where(transacao => !UsoTransacaoService.EstaEmUso(transacao, despesasPagas, pagamentosFaturas, transferencias))
             .Where(transacao => ReconhecimentoEmpresaService.Reconhecer(transacao, empresasUsuario).HasNoValue)
             .ToArray();
+        ParPossivelTransferenciaPropria[] paresDesfeitos = ListarParesDesfeitos(transferencias, transacoesConta, contasUsuario);
 
-        (TransacaoConta Saida, TransacaoConta Entrada)[] paresPossiveis = transacoesLivres
+        ParPossivelTransferenciaPropria[] paresPossiveis = transacoesLivres
             .Where(transacao => transacao.EhSaida)
             .SelectMany(saida => transacoesLivres
                 .Where(saida.PodeSerTransferenciaPropriaPara)
-                .Select(entrada => (Saida: saida, Entrada: entrada)))
-            .Where(par => !transferencias.FoiDesfeita(MontarPar(par.Saida, par.Entrada)))
+                .Select(entrada => MontarPar(saida, entrada, contasUsuario)))
+            .Where(par => !par.Prova.EhContraditoria)
             .ToArray();
+        ParesTransferenciaPropriaConclusivos paresConclusivos = new(paresPossiveis, paresDesfeitos);
 
-        ParesUnicos<TransacaoConta, TransacaoConta> paresUnicos = new(paresPossiveis);
+        return MontarCandidatos(
+            idUsuario,
+            paresPossiveis
+                .Where(par => !par.TemMesmosDadosQueAlgum(paresDesfeitos))
+                .Where(par => !paresConclusivos.DisputaTransacaoCom(par))
+                .ToArray(),
+            paresConclusivos);
+    }
 
-        return paresPossiveis
-            .Select(par => new CandidatoTransferenciaPropria(
-                usuario.Id,
-                MontarPar(par.Saida, par.Entrada),
-                ehParUnico: paresUnicos.Contains(par),
-                saidaMencionaUsuario: usuario.EhMencionadoEm(par.Saida.DescricaoEContraparteSemDocumentos),
-                entradaMencionaUsuario: usuario.EhMencionadoEm(par.Entrada.DescricaoEContraparteSemDocumentos),
-                temMesmaData: par.Saida.Data == par.Entrada.Data))
+    private static ParPossivelTransferenciaPropria[] ListarParesDesfeitos(
+        TransferenciasProprias transferencias,
+        IReadOnlyCollection<TransacaoConta> transacoesConta,
+        ContasUsuario contasUsuario)
+    {
+        Dictionary<IdTransacao, TransacaoConta> transacoesPorId = transacoesConta.ToDictionary(transacao => transacao.Id);
+
+        return transferencias.Desfeitas
+            .Select(desfeita => MontarPar(transacoesPorId[desfeita.IdSaida], transacoesPorId[desfeita.IdEntrada], contasUsuario))
             .ToArray();
     }
 
-    private static ParTransferenciaPropria MontarPar(TransacaoConta saida, TransacaoConta entrada) =>
-        ParTransferenciaPropria.Criar(saida.Id, entrada.Id).Value;
+    /// <summary>A contraparte de cada transação é conferida com o banco da conta da outra.</summary>
+    private static ParPossivelTransferenciaPropria MontarPar(TransacaoConta saida, TransacaoConta entrada, ContasUsuario contasUsuario)
+    {
+        ProvaTransferenciaPropria prova = new(
+            saida.Contraparte.ObterEvidenciaContaPropria(contasUsuario[entrada.IdConta].Banco),
+            entrada.Contraparte.ObterEvidenciaContaPropria(contasUsuario[saida.IdConta].Banco));
+
+        return new ParPossivelTransferenciaPropria(saida, entrada, prova);
+    }
+
+    private static CandidatoTransferenciaPropria[] MontarCandidatos(
+        IdUsuario idUsuario,
+        ParPossivelTransferenciaPropria[] pares,
+        ParesTransferenciaPropriaConclusivos paresConclusivos)
+    {
+        ParesUnicos<TransacaoConta, TransacaoConta> paresUnicos = new(pares.Select(par => (par.Saida, par.Entrada)));
+
+        return pares
+            .Select(par => new CandidatoTransferenciaPropria(
+                idUsuario,
+                par.ObterParTransferenciaPropria(),
+                ehConclusivo: paresConclusivos.Contains(par),
+                ehParUnico: paresUnicos.Contains((par.Saida, par.Entrada)),
+                par.Prova,
+                par.TemMesmaData))
+            .ToArray();
+    }
 }

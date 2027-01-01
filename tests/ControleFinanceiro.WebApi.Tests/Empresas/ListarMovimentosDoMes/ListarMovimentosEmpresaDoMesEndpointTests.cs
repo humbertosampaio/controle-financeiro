@@ -123,15 +123,14 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
-    public async Task Get_Quando_TransferenciaPropriaVigente_Deve_TrazerAsDuasPontasEmUso(
+    public async Task Get_Quando_TransferenciaPropriaVigente_Deve_TrazerASaidaEAEntradaEmUso(
         CadastrarUsuarioRequest cadastro,
         CadastrarEmpresaRequest empresa,
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
         TransferenciaPropria transferencia = await _api.CadastrarETransferirAsync(cadastro, origem, destino);
-        string textoTransferencia = origem.MontarSaidaTransferencia(cadastro).Descricao;
-        await _api.CadastrarEmpresaAsync(transferencia.IdUsuario.Value, empresa with { Aliases = [textoTransferencia] });
+        await _api.CadastrarEmpresaAsync(transferencia.IdUsuario.Value, empresa with { Aliases = [origem.Saida.Descricao] });
 
         ListarMovimentosEmpresaDoMesResponse corpo = await _api.ListarMovimentosEmpresaComSucessoAsync(transferencia.IdUsuario.Value, origem.Saida.Data);
 

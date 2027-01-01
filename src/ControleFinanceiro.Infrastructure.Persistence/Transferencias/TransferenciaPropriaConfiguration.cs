@@ -8,13 +8,13 @@ namespace ControleFinanceiro.Infrastructure.Persistence.Transferencias;
 
 internal sealed class TransferenciaPropriaConfiguration : IEntityTypeConfiguration<TransferenciaPropria>
 {
-    /// <summary>O filtro dos índices únicos de cada ponta: a desfeita libera as transações dela.</summary>
+    /// <summary>O filtro dos índices únicos da saída e da entrada: a desfeita libera as transações dela.</summary>
     private const string FiltroVigentes = "NOT desfeita";
 
     public void Configure(EntityTypeBuilder<TransferenciaPropria> entity)
     {
         entity.ToTable("transferencias_proprias", tabela =>
-            tabela.HasCheckConstraint("CK_transferencias_proprias_pontas", "id_transacao_saida <> id_transacao_entrada"));
+            tabela.HasCheckConstraint("CK_transferencias_proprias_saida_entrada", "id_transacao_saida <> id_transacao_entrada"));
 
         entity.HasKey(t => t.Id);
 

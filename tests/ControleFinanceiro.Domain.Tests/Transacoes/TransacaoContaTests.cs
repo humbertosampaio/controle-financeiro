@@ -95,9 +95,9 @@ public sealed class TransacaoContaTests
     }
 
     [Theory]
-    [InlineUsuarioUnicoAutoData(-3)]
+    [InlineUsuarioUnicoAutoData(-5)]
     [InlineUsuarioUnicoAutoData(0)]
-    [InlineUsuarioUnicoAutoData(3)]
+    [InlineUsuarioUnicoAutoData(5)]
     public void PodeSerTransferenciaPropriaPara_Quando_EntradaDeOutraContaEmDataProxima_Deve_SerVerdadeiro(
         int diasDepois,
         TransacoesDeTeste transacoes,
@@ -124,8 +124,8 @@ public sealed class TransacaoContaTests
     }
 
     [Theory]
-    [InlineUsuarioUnicoAutoData(-4)]
-    [InlineUsuarioUnicoAutoData(4)]
+    [InlineUsuarioUnicoAutoData(-6)]
+    [InlineUsuarioUnicoAutoData(6)]
     public void PodeSerTransferenciaPropriaPara_Quando_ForaDaTolerancia_Deve_SerFalso(
         int diasDepois,
         TransacoesDeTeste transacoes,
@@ -187,7 +187,7 @@ public sealed class TransacaoContaTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void PodeSerTransferenciaPropriaPara_Quando_PontasInvertidas_Deve_SerFalso(
+    public void PodeSerTransferenciaPropriaPara_Quando_SaidaEEntradaInvertidas_Deve_SerFalso(
         TransacoesDeTeste transacoes,
         ContaBancaria outraConta,
         LancamentoConta lancamento)
@@ -220,5 +220,85 @@ public sealed class TransacaoContaTests
         TransacaoConta transacao = transacoes.SaidaDaConta(lancamento, "PIX ENVIADO", contraparte: null);
 
         transacao.MencionaCnpj(cnpj).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TemMesmosDadosQue_Quando_OutrosTextosHoraEIdentidade_Deve_SerVerdadeiro(
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento,
+        Contraparte contraparte,
+        TextoObrigatorio outraDescricao,
+        TextoObrigatorio outroTexto,
+        TimeOnly outraHora,
+        IdentidadeLancamento outraIdentidade)
+    {
+        LancamentoConta linha = lancamento.SemCategoria().ComContraparte(contraparte);
+        LancamentoConta outraLinha = linha
+            .ComTextos(outraDescricao, contraparte: null)
+            .ComContraparte(Contraparte.DeMesmaTitularidade(outroTexto, contraparte.Ispb))
+            .ComHora(outraHora)
+            .ComIdentidade(outraIdentidade);
+
+        transacoes.DaConta(linha).TemMesmosDadosQue(transacoes.DaConta(outraLinha)).Should().BeTrue();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TemMesmosDadosQue_Quando_OutraConta_Deve_SerFalso(TransacoesDeTeste transacoes, ContaBancaria outraConta, LancamentoConta lancamento)
+    {
+        LancamentoConta linha = lancamento.SemCategoria();
+
+        transacoes.DaConta(linha).TemMesmosDadosQue(transacoes.CopiarParaConta(outraConta).DaConta(linha)).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TemMesmosDadosQue_Quando_OutraData_Deve_SerFalso(TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    {
+        LancamentoConta linha = lancamento.SemCategoria();
+        LancamentoConta noDiaSeguinte = linha.NaContaComValor(linha.Data.AddDays(1), linha.Valor);
+
+        transacoes.DaConta(linha).TemMesmosDadosQue(transacoes.DaConta(noDiaSeguinte)).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TemMesmosDadosQue_Quando_OutroValorDeMesmoSinal_Deve_SerFalso(TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    {
+        LancamentoConta saida = lancamento.SemCategoria().ComoSaida();
+        LancamentoConta comUmCentavoAMais = saida.NaContaComValor(saida.Data, saida.Valor - 0.01m);
+
+        transacoes.DaConta(saida).TemMesmosDadosQue(transacoes.DaConta(comUmCentavoAMais)).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TemMesmosDadosQue_Quando_SinalInvertido_Deve_SerFalso(TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    {
+        LancamentoConta saida = lancamento.SemCategoria().ComoSaida();
+        LancamentoConta entrada = saida.MontarEntradaTransferencia(diasDepois: 0);
+
+        transacoes.DaConta(saida).TemMesmosDadosQue(transacoes.DaConta(entrada)).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TemMesmosDadosQue_Quando_ContraparteDeOutraTitularidade_Deve_SerFalso(
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento,
+        TextoObrigatorio texto)
+    {
+        LancamentoConta linha = lancamento.SemCategoria().ComContraparte(Contraparte.DoTexto(texto));
+        LancamentoConta deOutraTitularidade = linha.ComContraparte(Contraparte.DeOutraTitularidade(texto));
+
+        transacoes.DaConta(linha).TemMesmosDadosQue(transacoes.DaConta(deOutraTitularidade)).Should().BeFalse();
+    }
+
+    [Theory, UsuarioUnicoAutoData]
+    public void TemMesmosDadosQue_Quando_ContraparteDeOutroBanco_Deve_SerFalso(
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento,
+        Contraparte contraparte,
+        Ispb outroIspb)
+    {
+        LancamentoConta linha = lancamento.SemCategoria().ComContraparte(contraparte);
+        LancamentoConta deOutroBanco = linha.ComContraparte(Contraparte.DeMesmaTitularidade(contraparte.Texto, outroIspb));
+
+        transacoes.DaConta(linha).TemMesmosDadosQue(transacoes.DaConta(deOutroBanco)).Should().BeFalse();
     }
 }

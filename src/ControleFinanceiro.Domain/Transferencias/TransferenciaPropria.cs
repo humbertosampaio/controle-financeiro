@@ -31,7 +31,7 @@ public sealed class TransferenciaPropria : AggregateRoot<IdTransferenciaPropria>
 
     public bool EhVigente => !FoiDesfeita;
 
-    /// <summary>As duas pontas da transferência, vigente ou desfeita.</summary>
+    /// <summary>A saída e a entrada da transferência, vigente ou desfeita.</summary>
     public ParTransferenciaPropria Par => ParTransferenciaPropria.Criar(IdSaida, IdEntrada).Value;
 
     private TransferenciaPropria()
@@ -53,7 +53,7 @@ public sealed class TransferenciaPropria : AggregateRoot<IdTransferenciaPropria>
     internal static TransferenciaPropria Criar(IdUsuario idUsuario, ParTransferenciaPropria par) =>
         new(IdTransferenciaPropria.FromNewVersion7Guid(), idUsuario, par);
 
-    /// <summary>Verdadeiro quando a transação é uma das pontas da transferência vigente. A desfeita não usa nenhuma.</summary>
+    /// <summary>Verdadeiro quando a transação é a saída ou a entrada da transferência vigente. A desfeita não usa nenhuma.</summary>
     public bool UsaTransacao(IdTransacao idTransacao) => EhVigente && Par.Contem(idTransacao);
 
     /// <summary>

@@ -1,4 +1,5 @@
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Transferencias;
 
 namespace ControleFinanceiro.Domain.Transacoes;
 
@@ -52,6 +53,27 @@ public sealed class Contraparte : ValueObject
     public static Contraparte DeMesmaTitularidade(TextoObrigatorio? texto, Ispb? ispb) => new(texto, Titularidade.Mesma, ispb);
 
     public static Contraparte DeOutraTitularidade(TextoObrigatorio? texto) => new(texto, Titularidade.Outra, ispb: null);
+
+    /// <summary>O que se sabe de a contraparte ser uma conta do próprio titular no <paramref name="banco"/>.</summary>
+    public EvidenciaContaPropria ObterEvidenciaContaPropria(Banco banco)
+    {
+        if (Titularidade == Titularidade.NaoInformada)
+            return EvidenciaContaPropria.TitularidadeNaoInformada;
+
+        if (Titularidade == Titularidade.Outra)
+            return EvidenciaContaPropria.Contraditoria;
+
+        if (Ispb is null)
+            return EvidenciaContaPropria.BancoNaoInformado;
+
+        return Ispb == banco.Ispb ? EvidenciaContaPropria.Comprovada : EvidenciaContaPropria.Contraditoria;
+    }
+
+    /// <summary>
+    /// Verdadeiro quando a fonte diz o mesmo das duas, inclusive quando não informa a titularidade ou o banco de nenhuma. O texto
+    /// não conta, porque o banco pode escrevê-lo de outro jeito em cada lançamento.
+    /// </summary>
+    public bool TemMesmaTitularidadeEBancoQue(Contraparte outra) => Titularidade == outra.Titularidade && Ispb == outra.Ispb;
 
     protected override IEnumerable<object?> GetEqualityComponents()
     {

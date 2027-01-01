@@ -1,12 +1,10 @@
-using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
-using ControleFinanceiro.Domain.Usuarios;
-using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Application.Transferencias;
 
@@ -17,8 +15,7 @@ namespace ControleFinanceiro.Application.Transferencias;
 /// </summary>
 public sealed class CandidatosTransferenciaPropriaAppService
 {
-    private readonly IUsuarioAtual _usuarioAtual;
-    private readonly IUsuarioRepository _usuarioRepository;
+    private readonly IContaRepository _contaRepository;
     private readonly ITransacaoContaRepository _transacaoContaRepository;
     private readonly IDespesaRepository _despesaRepository;
     private readonly IPagamentoFaturaRepository _pagamentoFaturaRepository;
@@ -26,16 +23,14 @@ public sealed class CandidatosTransferenciaPropriaAppService
     private readonly IEmpresaRepository _empresaRepository;
 
     public CandidatosTransferenciaPropriaAppService(
-        IUsuarioAtual usuarioAtual,
-        IUsuarioRepository usuarioRepository,
+        IContaRepository contaRepository,
         ITransacaoContaRepository transacaoContaRepository,
         IDespesaRepository despesaRepository,
         IPagamentoFaturaRepository pagamentoFaturaRepository,
         ITransferenciaPropriaRepository transferenciaPropriaRepository,
         IEmpresaRepository empresaRepository)
     {
-        _usuarioAtual = usuarioAtual;
-        _usuarioRepository = usuarioRepository;
+        _contaRepository = contaRepository;
         _transacaoContaRepository = transacaoContaRepository;
         _despesaRepository = despesaRepository;
         _pagamentoFaturaRepository = pagamentoFaturaRepository;
@@ -43,13 +38,10 @@ public sealed class CandidatosTransferenciaPropriaAppService
         _empresaRepository = empresaRepository;
     }
 
-    /// <summary>Todo par possível, conclusivo ou não.</summary>
-    /// <exception cref="InvalidOperationException">
-    /// Quando o usuário atual não existe: é bug, porque nenhuma operação apaga usuário.
-    /// </exception>
+    /// <summary>Os candidatos que o <see cref="CandidatosTransferenciaPropriaService"/> aponta, conclusivos ou não.</summary>
     public async Task<IReadOnlyList<CandidatoTransferenciaPropriaDto>> ListarAsync(CancellationToken ct)
     {
-        Maybe<Usuario> usuario = await _usuarioRepository.ObterPorIdAsync(_usuarioAtual.Id, ct);
+        ContasUsuario contasUsuario = await _contaRepository.ListarAsync(ct);
         IReadOnlyList<TransacaoConta> transacoesConta = await _transacaoContaRepository.ListarAsync(ct);
         IdTransacao[] idsSaidas = transacoesConta.Where(t => t.EhSaida).Select(t => t.Id).ToArray();
         IReadOnlyList<Despesa> despesasPagas = await _despesaRepository.ListarPagasPorAsync(idsSaidas, ct);
@@ -61,7 +53,7 @@ public sealed class CandidatosTransferenciaPropriaAppService
 
         return CandidatosTransferenciaPropriaService
             .Apontar(
-                usuario.GetValueOrThrow(new InvalidOperationException("O usuário atual não existe.")),
+                contasUsuario,
                 transacoesConta,
                 despesasPagas,
                 pagamentosFaturas,

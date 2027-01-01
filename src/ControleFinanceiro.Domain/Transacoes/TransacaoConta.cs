@@ -9,8 +9,8 @@ namespace ControleFinanceiro.Domain.Transacoes;
 public sealed class TransacaoConta : Transacao
 {
     /// <summary>Quantos dias corridos podem separar a saída e a entrada de uma transferência, para cada lado.</summary>
-    /// <remarks>Cobre a saída da sexta que o outro banco lança na segunda.</remarks>
-    private const int ToleranciaDiasTransferenciaPropria = 3;
+    /// <remarks>Cobre o fim de semana emendado com feriado, até o Carnaval: a saída da sexta que o outro banco lança na quarta.</remarks>
+    private const int ToleranciaDiasTransferenciaPropria = 5;
 
     public IdConta IdConta { get; private set; }
 
@@ -50,11 +50,30 @@ public sealed class TransacaoConta : Transacao
             && OcorreuEmDataProximaDe(entrada);
     }
 
-    private bool EhDeOutraContaQue(TransacaoConta outra) => IdConta != outra.IdConta;
+    /// <summary>
+    /// Verdadeiro quando as duas têm a mesma conta, data e valor, com sinal, e a contraparte da mesma titularidade e do mesmo
+    /// banco. A hora e os textos não contam. Podem ser dois movimentos, como duas transferências de mesmo valor no mesmo dia, e
+    /// a transação tem os mesmos dados que ela própria.
+    /// </summary>
+    public bool TemMesmosDadosQue(TransacaoConta outra)
+    {
+        return IdConta == outra.IdConta
+            && Data == outra.Data
+            && Valor == outra.Valor
+            && Contraparte.TemMesmaTitularidadeEBancoQue(outra.Contraparte);
+    }
 
-    /// <summary>Verdadeiro até <see cref="ToleranciaDiasTransferenciaPropria"/> dias antes ou depois, com as duas pontas.</summary>
-    private bool OcorreuEmDataProximaDe(TransacaoConta outra) =>
-        Math.Abs(Data.DayNumber - outra.Data.DayNumber) <= ToleranciaDiasTransferenciaPropria;
+    /// <summary>Quantos dias separam as duas datas, seja qual for a primeira.</summary>
+    public int ContarDiasEntre(TransacaoConta outra) => Math.Abs(Data.DayNumber - outra.Data.DayNumber);
+
+    /// <summary>
+    /// Verdadeiro quando as datas são próximas o bastante para uma transferência: até
+    /// <see cref="ToleranciaDiasTransferenciaPropria"/> dias antes ou depois, com as duas pontas.
+    /// </summary>
+    public bool OcorreuEmDataProximaDe(TransacaoConta outra) =>
+        ContarDiasEntre(outra) <= ToleranciaDiasTransferenciaPropria;
+
+    private bool EhDeOutraContaQue(TransacaoConta outra) => IdConta != outra.IdConta;
 
     /// <remarks>
     /// Interno pois a <paramref name="chave"/> precisa vir de <see cref="ChaveDeduplicacao.CalcularLote(Shared.ValueObjects.Banco, Contas.IdConta, IEnumerable{IdentidadeLancamento})"/>, com a mesma conta e o lote do

@@ -6,8 +6,8 @@ namespace ControleFinanceiro.Application.Transferencias.Eventos;
 
 /// <summary>
 /// Identifica as transferências entre contas próprias depois de cada extrato importado, pelo
-/// <see cref="IdentificacaoTransferenciasPropriasAppService"/>. Olha todas as contas, e não só a do evento, porque a outra ponta
-/// pode ter chegado em outra importação. O log leva só as contagens.
+/// <see cref="IdentificacaoTransferenciasPropriasAppService"/>. Olha todas as contas, e não só a do evento, porque a outra
+/// transação do par pode ter chegado em outra importação. O log leva só as contagens.
 /// </summary>
 public sealed class IdentificacaoTransferenciasPropriasEventHandler : IEventHandler<ExtratoContaImportadoEvent>
 {

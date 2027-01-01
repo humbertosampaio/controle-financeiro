@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
@@ -25,9 +26,9 @@ public sealed class TransferenciasPropriasTests
     [Theory, TransferenciaAutoData]
     public void Construtor_Quando_SaidaEmDuasVigentes_Deve_LancarExcecao(CenarioTransferencia cenario, Usuario usuario, LancamentoConta linha)
     {
-        TransacaoConta saida = cenario.Enviar(cenario.Nomear(linha));
-        TransferenciaPropria transferencia = Registrar(usuario, saida, cenario.Receber(linha));
-        TransferenciaPropria transferenciaMesmaSaida = Registrar(usuario, saida, cenario.Receber(linha));
+        TransacaoConta saida = cenario.Enviar(linha);
+        TransferenciaPropria transferencia = Registrar(cenario.Contas, saida, cenario.Receber(linha));
+        TransferenciaPropria transferenciaMesmaSaida = Registrar(cenario.Contas, saida, cenario.Receber(linha));
 
         Action act = () => _ = new TransferenciasProprias(usuario.Id, [transferencia, transferenciaMesmaSaida]);
 
@@ -39,10 +40,9 @@ public sealed class TransferenciasPropriasTests
     [Theory, TransferenciaAutoData]
     public void Construtor_Quando_EntradaEmDuasVigentes_Deve_LancarExcecao(CenarioTransferencia cenario, Usuario usuario, LancamentoConta linha)
     {
-        LancamentoConta linhaComNome = cenario.Nomear(linha);
         TransacaoConta entrada = cenario.Receber(linha);
-        TransferenciaPropria transferencia = Registrar(usuario, cenario.Enviar(linhaComNome), entrada);
-        TransferenciaPropria transferenciaMesmaEntrada = Registrar(usuario, cenario.Enviar(linhaComNome), entrada);
+        TransferenciaPropria transferencia = Registrar(cenario.Contas, cenario.Enviar(linha), entrada);
+        TransferenciaPropria transferenciaMesmaEntrada = Registrar(cenario.Contas, cenario.Enviar(linha), entrada);
 
         Action act = () => _ = new TransferenciasProprias(usuario.Id, [transferencia, transferenciaMesmaEntrada]);
 
@@ -56,7 +56,7 @@ public sealed class TransferenciasPropriasTests
     {
         TransferenciaPropria transferenciaDesfeita = cenario.Transferir(linha);
         transferenciaDesfeita.Desfazer().Should().Succeed();
-        cenario.Receber(linha);
+        cenario.Receber(linha, diasDepois: 1);
         TransferenciaPropria transferenciaVigente = cenario.Transferencias.RegistrarConclusivas(cenario.Apontar()).Single();
 
         TransferenciasProprias sut = new(usuario.Id, [transferenciaDesfeita, transferenciaVigente]);
@@ -76,7 +76,7 @@ public sealed class TransferenciasPropriasTests
     }
 
     [Theory, TransferenciaAutoData]
-    public void ObterDaTransacao_Quando_Vigente_Deve_AcharPelasDuasPontas(CenarioTransferencia cenario, LancamentoConta linha)
+    public void ObterDaTransacao_Quando_Vigente_Deve_AcharPelaSaidaEPelaEntrada(CenarioTransferencia cenario, LancamentoConta linha)
     {
         TransferenciaPropria transferencia = cenario.Transferir(linha);
         TransferenciasProprias sut = cenario.Transferencias;
@@ -121,9 +121,8 @@ public sealed class TransferenciasPropriasTests
         Usuario usuario,
         LancamentoConta linha)
     {
-        LancamentoConta linhaComNome = cenario.Nomear(linha);
-        TransacaoConta saida = cenario.Enviar(linhaComNome);
-        TransacaoConta entrada = cenario.Receber(linhaComNome);
+        TransacaoConta saida = cenario.Enviar(linha);
+        TransacaoConta entrada = cenario.Receber(linha);
         TransferenciasProprias sut = cenario.Transferencias;
 
         IReadOnlyList<TransferenciaPropria> result = sut.RegistrarConclusivas(cenario.Apontar());
@@ -137,10 +136,10 @@ public sealed class TransferenciasPropriasTests
     }
 
     [Theory, TransferenciaAutoData]
-    public void RegistrarConclusivas_Quando_SaidaSemNome_Deve_NaoCriar(CenarioTransferencia cenario, LancamentoConta linha)
+    public void RegistrarConclusivas_Quando_EntradaSemTitularidade_Deve_NaoCriar(CenarioTransferencia cenario, LancamentoConta linha)
     {
         cenario.Enviar(linha);
-        cenario.Receber(linha);
+        cenario.Receber(linha, Contraparte.DoTexto(texto: null));
         TransferenciasProprias sut = cenario.Transferencias;
 
         sut.RegistrarConclusivas(cenario.Apontar()).Should().BeEmpty();
@@ -150,10 +149,9 @@ public sealed class TransferenciasPropriasTests
     [Theory, TransferenciaAutoData]
     public void RegistrarConclusivas_Quando_Empate_Deve_NaoCriar(CenarioTransferencia cenario, LancamentoConta linha)
     {
-        LancamentoConta linhaComNome = cenario.Nomear(linha);
-        cenario.Enviar(linhaComNome);
-        cenario.Receber(linhaComNome);
-        cenario.Receber(linhaComNome);
+        cenario.Enviar(linha);
+        cenario.Receber(linha);
+        cenario.Receber(linha);
         TransferenciasProprias sut = cenario.Transferencias;
 
         sut.RegistrarConclusivas(cenario.Apontar()).Should().BeEmpty();
@@ -163,30 +161,29 @@ public sealed class TransferenciasPropriasTests
     [Theory, TransferenciaAutoData]
     public void RegistrarConclusivas_Quando_ApenasSaidaOcupada_Deve_LancarExcecao(CenarioTransferencia cenario, Usuario usuario, LancamentoConta linha)
     {
-        TransacaoConta saida = cenario.Enviar(cenario.Nomear(linha));
-        TransferenciasProprias sut = new(usuario.Id, [Registrar(usuario, saida, cenario.Receber(linha))]);
-        IReadOnlyList<CandidatoTransferenciaPropria> candidatos = Apontar(usuario, saida, cenario.Receber(linha));
+        TransacaoConta saida = cenario.Enviar(linha);
+        TransferenciasProprias sut = new(usuario.Id, [Registrar(cenario.Contas, saida, cenario.Receber(linha))]);
+        IReadOnlyList<CandidatoTransferenciaPropria> candidatos = Apontar(cenario.Contas, saida, cenario.Receber(linha));
 
         Action act = () => sut.RegistrarConclusivas(candidatos);
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("candidatos")
-            .WithMessage("Uma ponta do candidato já está numa transferência vigente.*");
+            .WithMessage("Uma transação do candidato já está numa transferência vigente.*");
     }
 
     [Theory, TransferenciaAutoData]
     public void RegistrarConclusivas_Quando_ApenasEntradaOcupada_Deve_LancarExcecao(CenarioTransferencia cenario, Usuario usuario, LancamentoConta linha)
     {
-        LancamentoConta linhaComNome = cenario.Nomear(linha);
         TransacaoConta entrada = cenario.Receber(linha);
-        TransferenciasProprias sut = new(usuario.Id, [Registrar(usuario, cenario.Enviar(linhaComNome), entrada)]);
-        IReadOnlyList<CandidatoTransferenciaPropria> candidatos = Apontar(usuario, cenario.Enviar(linhaComNome), entrada);
+        TransferenciasProprias sut = new(usuario.Id, [Registrar(cenario.Contas, cenario.Enviar(linha), entrada)]);
+        IReadOnlyList<CandidatoTransferenciaPropria> candidatos = Apontar(cenario.Contas, cenario.Enviar(linha), entrada);
 
         Action act = () => sut.RegistrarConclusivas(candidatos);
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("candidatos")
-            .WithMessage("Uma ponta do candidato já está numa transferência vigente.*");
+            .WithMessage("Uma transação do candidato já está numa transferência vigente.*");
     }
 
     [Theory, TransferenciaAutoData]
@@ -204,9 +201,8 @@ public sealed class TransferenciasPropriasTests
     [Theory, TransferenciaAutoData]
     public void RegistrarConclusivas_Quando_ParJaDesfeito_Deve_LancarExcecao(CenarioTransferencia cenario, LancamentoConta linha)
     {
-        LancamentoConta linhaComNome = cenario.Nomear(linha);
-        cenario.Enviar(linhaComNome);
-        cenario.Receber(linhaComNome);
+        cenario.Enviar(linha);
+        cenario.Receber(linha);
         IReadOnlyList<CandidatoTransferenciaPropria> candidatos = cenario.Apontar();
         cenario.Transferencias.RegistrarConclusivas(candidatos).Single().Desfazer().Should().Succeed();
 
@@ -218,22 +214,22 @@ public sealed class TransferenciasPropriasTests
     }
 
     /// <summary>A transferência entre as duas, como se o usuário não tivesse outra.</summary>
-    private static TransferenciaPropria Registrar(Usuario usuario, TransacaoConta saida, TransacaoConta entrada)
+    private static TransferenciaPropria Registrar(ContasUsuario contas, TransacaoConta saida, TransacaoConta entrada)
     {
-        return new TransferenciasProprias(usuario.Id, transferencias: [])
-            .RegistrarConclusivas(Apontar(usuario, saida, entrada))
+        return new TransferenciasProprias(contas.IdUsuario, transferencias: [])
+            .RegistrarConclusivas(Apontar(contas, saida, entrada))
             .Single();
     }
 
     /// <summary>O candidato entre as duas, apontado sem ver as outras transações nem as transferências do usuário.</summary>
-    private static IReadOnlyList<CandidatoTransferenciaPropria> Apontar(Usuario usuario, TransacaoConta saida, TransacaoConta entrada)
+    private static IReadOnlyList<CandidatoTransferenciaPropria> Apontar(ContasUsuario contas, TransacaoConta saida, TransacaoConta entrada)
     {
         return CandidatosTransferenciaPropriaService.Apontar(
-            usuario,
+            contas,
             [saida, entrada],
             despesasPagas: [],
-            new PagamentosFaturas(usuario.Id, pagamentos: []),
-            new TransferenciasProprias(usuario.Id, transferencias: []),
-            new EmpresasUsuario(usuario.Id, empresas: []));
+            new PagamentosFaturas(contas.IdUsuario, pagamentos: []),
+            new TransferenciasProprias(contas.IdUsuario, transferencias: []),
+            new EmpresasUsuario(contas.IdUsuario, empresas: []));
     }
 }

@@ -2,6 +2,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
@@ -17,8 +18,7 @@ using ControleFinanceiro.WebApi.Tests.Transferencias;
 namespace ControleFinanceiro.WebApi.Tests.Eventos;
 
 /// <summary>
-/// A transferência entre duas contas do usuário, com o nome dele na saída, gravada quando o worker trata a mensagem da
-/// importação de cada extrato.
+/// A transferência entre duas contas do usuário, gravada quando o worker trata a mensagem da importação de cada extrato.
 /// </summary>
 [Collection(ApiCollection.Nome)]
 public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
@@ -40,9 +40,9 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
         Extrato extratoOrigem = origem.ComSaida(saida);
-        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Extrato extratoDestino = destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoOrigem);
         await _api.SincronizarEProcessarAsync(idUsuario);
@@ -60,9 +60,9 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
         Extrato extratoOrigem = origem.ComSaida(saida);
-        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Extrato extratoDestino = destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoDestino);
         await _api.SincronizarEProcessarAsync(idUsuario);
@@ -80,16 +80,58 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderDuasConexoesAsync(
             origem.ComSaida(saida),
-            destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0)));
+            destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0)));
         await _api.SincronizarEProcessarAsync(idUsuario);
 
         await _api.SincronizarEProcessarAsync(idUsuario);
 
         await ConferirTransferenciaUnicaAsync(saida);
+    }
+
+    // As linhas geradas não trazem a titularidade: o valor e a data iguais não bastam.
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_BancosNaoInformamATitularidade_Deve_NaoGravarTransferencia(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino)
+    {
+        LancamentoConta saida = origem.Saida;
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderDuasConexoesAsync(
+            origem.ComSaida(saida),
+            destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0)));
+
+        await _api.SincronizarEProcessarAsync(idUsuario);
+
+        (await ObterTransacoesContaAsync(saida)).Should().HaveCount(2)
+            .And.OnlyContain(t => t.Contraparte.Titularidade == Titularidade.NaoInformada);
+        (await _api.ObterTransferenciasAsync()).Should().BeEmpty();
+    }
+
+    [Theory, ApiAutoData]
+    public async Task ProcessarOutbox_Quando_DuasTransferenciasIguaisNoMesmoDia_Deve_GravarUmaParaCadaSaida(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste origem,
+        ExtratoDeTeste destino)
+    {
+        LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
+        LancamentoConta entrada = origem.MontarEntradaTransferencia(saida, diasDepois: 0);
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        await _api.ResponderDuasConexoesAsync(origem.ComSaidas(saida, saida), destino.ComEntradas(entrada, entrada));
+
+        await _api.SincronizarEProcessarAsync(idUsuario);
+
+        List<TransacaoConta> transacoes = await ObterTransacoesContaAsync(saida);
+        IEnumerable<IdTransacao> idsSaidas = transacoes.Where(t => t.EhSaida).Select(t => t.Id);
+        IEnumerable<IdTransacao> idsEntradas = transacoes.Where(t => t.EhEntrada).Select(t => t.Id);
+        List<TransferenciaPropria> transferencias = await _api.ObterTransferenciasAsync();
+        transferencias.Should().HaveCount(2);
+        transferencias.Select(t => t.IdSaida).Should().BeEquivalentTo(idsSaidas);
+        transferencias.Select(t => t.IdEntrada).Should().BeEquivalentTo(idsEntradas);
     }
 
     [Theory, ApiAutoData]
@@ -101,9 +143,9 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         CadastrarDespesaRecorrenteRequest recorrente,
         MesReferencia mes)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
         Extrato extratoOrigem = origem.ComSaida(saida);
-        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Extrato extratoDestino = destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoOrigem);
         await _api.SincronizarEProcessarAsync(idUsuario);
@@ -126,9 +168,9 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         FaturaDeTeste fatura,
         PagarFaturaRequest requisicao)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
         Extrato extratoOrigem = origem.ComSaida(saida);
-        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Extrato extratoDestino = destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoOrigem);
         await _api.SincronizarEProcessarAsync(idUsuario);
@@ -144,7 +186,7 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         (await _api.ObterTransferenciasAsync()).Should().BeEmpty();
     }
 
-    /// <summary>As duas pontas da transferência, que têm a mesma descrição.</summary>
+    /// <summary>A saída e a entrada da transferência, que têm a mesma descrição.</summary>
     private async Task<List<TransacaoConta>> ObterTransacoesContaAsync(LancamentoConta saida)
     {
         return (await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>()))
@@ -153,12 +195,12 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
 
     private async Task ConferirTransferenciaUnicaAsync(LancamentoConta saida)
     {
-        List<TransacaoConta> pontas = await ObterTransacoesContaAsync(saida);
+        List<TransacaoConta> transacoes = await ObterTransacoesContaAsync(saida);
 
         (await _api.ObterTransferenciasAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            IdSaida = pontas.Single(t => t.EhSaida).Id,
-            IdEntrada = pontas.Single(t => !t.EhSaida).Id,
+            IdSaida = transacoes.Single(t => t.EhSaida).Id,
+            IdEntrada = transacoes.Single(t => !t.EhSaida).Id,
             EhVigente = true,
         });
     }

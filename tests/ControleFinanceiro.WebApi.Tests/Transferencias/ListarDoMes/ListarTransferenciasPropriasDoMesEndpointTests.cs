@@ -55,11 +55,11 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderDuasConexoesAsync(
             origem.ComSaida(saida),
-            destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0)));
+            destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0)));
         await _api.SincronizarComSucessoAsync(idUsuario);
 
         ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(idUsuario, saida.Data);
@@ -72,21 +72,22 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         (await _api.ObterTransferenciasAsync()).Should().ContainSingle();
     }
 
-    // O nome só na entrada não basta para a regra decidir.
+    // A saída sem o banco e a entrada sem a titularidade: a resposta diz o que faltou em cada uma.
     [Theory, ApiAutoData]
-    public async Task Get_Quando_ApenasAEntradaMencionaUsuario_Deve_TrazerComoCandidatoComOsFatos(
+    public async Task Get_Quando_FaltaDadoNaSaidaENaEntrada_Deve_TrazerComoCandidatoComOsFatos(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste origem,
-        ExtratoDeTeste destino)
+        ExtratoDeTeste destino,
+        LancamentoConta lancamentoVespera)
     {
-        LancamentoConta entradaComNome = origem.Saida
-            .MontarEntradaTransferencia(diasDepois: -1)
-            .ComTextos((TextoObrigatorio)$"PIX {cadastro.Nome}", contraparte: null);
+        LancamentoConta saidaSemBanco = origem.Saida.ComContraparte(Contraparte.DeMesmaTitularidade(origem.Saida.Contraparte.Texto, ispb: null));
+        LancamentoConta entradaSemTitularidade = lancamentoVespera
+            .NaContaComValor(saidaSemBanco.Data.AddDays(-1), decimal.Abs(saidaSemBanco.Valor));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
-        await _api.ResponderDuasConexoesAsync(origem.Completo(), destino.ComEntrada(entradaComNome));
+        await _api.ResponderDuasConexoesAsync(origem.ComSaida(saidaSemBanco), destino.ComEntrada(entradaSemTitularidade));
         await _api.SincronizarEProcessarAsync(idUsuario);
-        TransacaoConta saida = (TransacaoConta)await _api.ObterTransacaoAsync(idUsuario, origem.Saida);
-        TransacaoConta entrada = (TransacaoConta)await _api.ObterTransacaoAsync(idUsuario, entradaComNome);
+        TransacaoConta saida = (TransacaoConta)await _api.ObterTransacaoAsync(idUsuario, saidaSemBanco);
+        TransacaoConta entrada = (TransacaoConta)await _api.ObterTransacaoAsync(idUsuario, entradaSemTitularidade);
 
         ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(idUsuario, saida.Data);
 
@@ -96,8 +97,8 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
             MontarEsperada(saida),
             MontarEsperada(entrada),
             EhParUnico: true,
-            SaidaMencionaUsuario: false,
-            EntradaMencionaUsuario: true,
+            EvidenciaSaida: EvidenciaContaPropria.BancoNaoInformado,
+            EvidenciaEntrada: EvidenciaContaPropria.TitularidadeNaoInformada,
             TemMesmaData: false));
     }
 
@@ -109,16 +110,16 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         LancamentoConta lancamentoMesmaData,
         LancamentoConta lancamentoVespera)
     {
-        LancamentoConta saidaComNome = origem.MontarSaidaTransferencia(cadastro);
-        decimal valor = decimal.Abs(saidaComNome.Valor);
-        LancamentoConta entradaMesmaData = lancamentoMesmaData.NaContaComValor(saidaComNome.Data, valor);
-        LancamentoConta entradaVespera = lancamentoVespera.NaContaComValor(saidaComNome.Data.AddDays(-1), valor);
+        LancamentoConta saidaComprovada = origem.MontarSaidaTransferencia(destino);
+        decimal valor = decimal.Abs(saidaComprovada.Valor);
+        LancamentoConta entradaMesmaData = lancamentoMesmaData.NaContaComValor(saidaComprovada.Data, valor);
+        LancamentoConta entradaVespera = lancamentoVespera.NaContaComValor(saidaComprovada.Data.AddDays(-1), valor);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderDuasConexoesAsync(
-            origem.ComSaida(saidaComNome),
+            origem.ComSaida(saidaComprovada),
             destino.ComEntradas(entradaMesmaData, entradaVespera));
         await _api.SincronizarEProcessarAsync(idUsuario);
-        TransacaoConta saida = (TransacaoConta)await _api.ObterTransacaoAsync(idUsuario, saidaComNome);
+        TransacaoConta saida = (TransacaoConta)await _api.ObterTransacaoAsync(idUsuario, saidaComprovada);
         TransacaoConta transacaoMesmaData = (TransacaoConta)await _api.ObterTransacaoAsync(idUsuario, entradaMesmaData);
         TransacaoConta transacaoVespera = (TransacaoConta)await _api.ObterTransacaoAsync(idUsuario, entradaVespera);
 
@@ -131,16 +132,16 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
                 MontarEsperada(saida),
                 MontarEsperada(transacaoVespera),
                 EhParUnico: false,
-                SaidaMencionaUsuario: true,
-                EntradaMencionaUsuario: false,
+                EvidenciaSaida: EvidenciaContaPropria.Comprovada,
+                EvidenciaEntrada: EvidenciaContaPropria.TitularidadeNaoInformada,
                 TemMesmaData: false),
             new ListarTransferenciasPropriasDoMesResponse.Candidato(
                 saida.ValorAbsoluto,
                 MontarEsperada(saida),
                 MontarEsperada(transacaoMesmaData),
                 EhParUnico: false,
-                SaidaMencionaUsuario: true,
-                EntradaMencionaUsuario: false,
+                EvidenciaSaida: EvidenciaContaPropria.Comprovada,
+                EvidenciaEntrada: EvidenciaContaPropria.TitularidadeNaoInformada,
                 TemMesmaData: true));
     }
 
@@ -172,11 +173,11 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         ExtratoDeTeste destino)
     {
         MesReferencia mesSaida = origem.Saida.Data;
-        LancamentoConta saidaPrimeiroDia = origem.MontarSaidaTransferencia(cadastro).NaContaComValor(mesSaida.Inicio, origem.Saida.Valor);
+        LancamentoConta saidaPrimeiroDia = origem.MontarSaidaTransferencia(destino).NaContaComValor(mesSaida.Inicio, origem.Saida.Valor);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderDuasConexoesAsync(
             origem.ComSaida(saidaPrimeiroDia),
-            destino.ComEntrada(saidaPrimeiroDia.MontarEntradaTransferencia(diasDepois: -1)));
+            destino.ComEntrada(origem.MontarEntradaTransferencia(saidaPrimeiroDia, diasDepois: -1)));
         await _api.SincronizarEProcessarAsync(idUsuario);
 
         ListarTransferenciasPropriasDoMesResponse corpoMesSaida = await ListarComSucessoAsync(idUsuario, mesSaida);
@@ -219,21 +220,21 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
 
     // Sem a empresa, o par seria conclusivo, e o worker o gravaria.
     [Theory, ApiAutoData]
-    public async Task Get_Quando_SaidaParaEmpresaComNomeDoUsuario_Deve_NaoTrazerNemComoCandidato(
+    public async Task Get_Quando_SaidaParaEmpresaDoUsuario_Deve_NaoTrazerNemComoCandidato(
         CadastrarUsuarioRequest cadastro,
         CadastrarEmpresaRequest empresa,
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saidaComNome = origem.MontarSaidaTransferencia(cadastro);
-        LancamentoConta saidaEmpresa = saidaComNome.ComTextos(
-            (TextoObrigatorio)$"{saidaComNome.Descricao} {empresa.Cnpj}",
-            contraparte: null);
+        LancamentoConta saidaComprovada = origem.MontarSaidaTransferencia(destino);
+        LancamentoConta saidaEmpresa = saidaComprovada
+            .ComTextos((TextoObrigatorio)$"{saidaComprovada.Descricao} {empresa.Cnpj}", contraparte: null)
+            .ComContrapartePropriaEm(destino.Banco);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.CadastrarEmpresaAsync(idUsuario, empresa);
         await _api.ResponderDuasConexoesAsync(
             origem.ComSaida(saidaEmpresa),
-            destino.ComEntrada(saidaComNome.MontarEntradaTransferencia(diasDepois: 0)));
+            destino.ComEntrada(origem.MontarEntradaTransferencia(saidaComprovada, diasDepois: 0)));
         await _api.SincronizarEProcessarAsync(idUsuario);
 
         ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(idUsuario, saidaEmpresa.Data);

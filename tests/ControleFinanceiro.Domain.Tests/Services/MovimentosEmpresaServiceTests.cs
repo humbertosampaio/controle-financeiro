@@ -92,7 +92,7 @@ public sealed class MovimentosEmpresaServiceTests
         TransacaoConta entrada = cenario.ObterTransacao(transferencia.IdEntrada);
         DevolucaoAporteService.Registrar(empresa.MontarEmpresasUsuario(), entrada).Should().Succeed();
 
-        IReadOnlyList<MovimentoEmpresa> result = ListarPontas(empresa, cenario, transferencia);
+        IReadOnlyList<MovimentoEmpresa> result = ListarSaidaEEntrada(empresa, cenario, transferencia);
 
         result.Select(m => m.Tipo).Should().Equal(TipoMovimentoEmpresa.EmUso, TipoMovimentoEmpresa.EmUso);
     }
@@ -138,14 +138,14 @@ public sealed class MovimentosEmpresaServiceTests
     }
 
     [Theory, TransferenciaAutoData]
-    public void Listar_Quando_TransferenciaVigente_Deve_TerAsDuasPontasEmUso(
+    public void Listar_Quando_TransferenciaVigente_Deve_TerASaidaEAEntradaEmUso(
         Empresa empresa,
         CenarioTransferencia cenario,
         LancamentoConta linha)
     {
         TransferenciaPropria transferencia = cenario.Transferir(empresa.MontarLinhaComCnpj(linha));
 
-        IReadOnlyList<MovimentoEmpresa> result = ListarPontas(empresa, cenario, transferencia);
+        IReadOnlyList<MovimentoEmpresa> result = ListarSaidaEEntrada(empresa, cenario, transferencia);
 
         result.Select(m => m.Tipo).Should().Equal(TipoMovimentoEmpresa.EmUso, TipoMovimentoEmpresa.EmUso);
     }
@@ -159,7 +159,7 @@ public sealed class MovimentosEmpresaServiceTests
         TransferenciaPropria transferencia = cenario.Transferir(empresa.MontarLinhaComCnpj(linha));
         transferencia.Desfazer().Should().Succeed();
 
-        IReadOnlyList<MovimentoEmpresa> result = ListarPontas(empresa, cenario, transferencia);
+        IReadOnlyList<MovimentoEmpresa> result = ListarSaidaEEntrada(empresa, cenario, transferencia);
 
         result.Select(m => m.Tipo).Should().Equal(TipoMovimentoEmpresa.Aporte, TipoMovimentoEmpresa.Renda);
     }
@@ -262,7 +262,7 @@ public sealed class MovimentosEmpresaServiceTests
     }
 
     /// <summary>Os movimentos da saída e da entrada da transferência, nessa ordem.</summary>
-    private static IReadOnlyList<MovimentoEmpresa> ListarPontas(
+    private static IReadOnlyList<MovimentoEmpresa> ListarSaidaEEntrada(
         Empresa empresa,
         CenarioTransferencia cenario,
         TransferenciaPropria transferencia)

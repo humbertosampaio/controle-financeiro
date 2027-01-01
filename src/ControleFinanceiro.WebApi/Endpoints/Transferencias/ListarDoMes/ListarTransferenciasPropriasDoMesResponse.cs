@@ -1,3 +1,5 @@
+using ControleFinanceiro.Domain.Transferencias;
+
 namespace ControleFinanceiro.WebApi.Endpoints.Transferencias.ListarDoMes;
 
 /// <param name="TransferenciasProprias">As transferências vigentes, pela data da saída e da entrada.</param>
@@ -16,16 +18,20 @@ public sealed record class ListarTransferenciasPropriasDoMesResponse(
     /// <summary>Os quatro fatos dizem por que a regra não decidiu o par.</summary>
     /// <param name="Valor">O valor das duas transações, sem sinal.</param>
     /// <param name="EhParUnico">Falso quando uma das duas transações também pode formar par com outra.</param>
-    /// <param name="SaidaMencionaUsuario">Se o texto da saída traz o nome do usuário.</param>
-    /// <param name="EntradaMencionaUsuario">Se o texto da entrada traz o nome do usuário.</param>
+    /// <param name="EvidenciaSaida">
+    /// O código do que a contraparte da saída diz da conta da entrada: o da <see cref="EvidenciaContaPropria.Comprovada"/>, da
+    /// <see cref="EvidenciaContaPropria.TitularidadeNaoInformada"/> ou do <see cref="EvidenciaContaPropria.BancoNaoInformado"/>.
+    /// O par com a contraditória não é candidato.
+    /// </param>
+    /// <param name="EvidenciaEntrada">O mesmo, do que a contraparte da entrada diz da conta da saída.</param>
     /// <param name="TemMesmaData">Se as duas transações têm a mesma data.</param>
     public sealed record class Candidato(
         decimal Valor,
         ListarTransferenciasPropriasDoMesResponse.Transacao Saida,
         ListarTransferenciasPropriasDoMesResponse.Transacao Entrada,
         bool EhParUnico,
-        bool SaidaMencionaUsuario,
-        bool EntradaMencionaUsuario,
+        int EvidenciaSaida,
+        int EvidenciaEntrada,
         bool TemMesmaData);
 
     /// <param name="Contraparte">Só quando o banco a informa.</param>

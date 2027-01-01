@@ -1,10 +1,16 @@
 # 0001 — A transferência própria é reconhecida pelo titular e pelo banco das duas pontas
 
-- **Situação:** Aceita; a implementação está na #423
+- **Situação:** Aceita; a regra do par está em vigor desde a #427, e refazer a desfeita (item 7) fica para a #428
 - **Data:** 2026-12-31
 - **Decidida por:** dono do repositório, com o Claude na análise
 - **Relacionadas:** #11 (a regra original), #29 (validação da Pluggy), #255 (o leitor da Pluggy), #22 (fechada por esta decisão), #363 (as empresas do usuário)
 - **Modelo:** as regras em vigor estão em [modelo-de-dominio.md](../modelo-de-dominio.md)
+
+> **Nota de 2027-01-01 (#427).** A implementação mudou ou deixou mais precisos três pontos da decisão:
+>
+> 1. O empate equilibrado (item 4) é decidido pela proximidade das datas: vence a combinação com a menor soma dos dias entre a saída e a entrada de cada par. Se outra combinação empata na soma e descreve outros movimentos, os pares continuam candidatos. É o que acontece na mesma data com duas contas de cada lado; com as saídas, ou as entradas, todas de uma conta só, qualquer combinação descreve os mesmos movimentos, e eles são registrados.
+> 2. O par com os mesmos dados de um desfeito (item 7), a mesma conta, data, valor e contraparte de cada lado, não é registrado nem listado como candidato. Sem isso, desfazer as transferências de um empate faria a regra registrar os pares cruzados. Pelo mesmo motivo, o par desfeito continua na disputa do item 1, sem ser registrado: desfazer duas transferências de dias vizinhos também não registra as cruzadas.
+> 3. O par possível (item 3) aceita até 5 dias corridos entre as datas, e não 3, para cobrir o fim de semana emendado com feriado. O temor de aumentar os empates perdeu força com a prova das contrapartes e o desempate pelas datas.
 
 ## Em resumo
 

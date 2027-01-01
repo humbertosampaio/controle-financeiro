@@ -1,4 +1,3 @@
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Tests.Shared;
@@ -15,9 +14,17 @@ internal static class TransferenciaExtensions
 {
     extension(ExtratoDeTeste origem)
     {
-        /// <summary>A saída do extrato com o nome do usuário no texto, como o Pix para outra conta dele.</summary>
-        public LancamentoConta MontarSaidaTransferencia(CadastrarUsuarioRequest cadastro) =>
-            origem.Saida.ComTextos((TextoObrigatorio)$"PIX {cadastro.Nome}", contraparte: null);
+        /// <summary>
+        /// A saída do extrato como o Pix do usuário para a conta dele no <paramref name="destino"/>, com ele como contraparte.
+        /// </summary>
+        public LancamentoConta MontarSaidaTransferencia(ExtratoDeTeste destino) => origem.Saida.ComContrapartePropriaEm(destino.Banco);
+
+        /// <summary>
+        /// A entrada da transferência que saiu do extrato, como o outro banco a lança, tantos dias depois (negativo, antes), com
+        /// o usuário como contraparte.
+        /// </summary>
+        public LancamentoConta MontarEntradaTransferencia(LancamentoConta saida, int diasDepois) =>
+            saida.MontarEntradaTransferencia(diasDepois).ComContrapartePropriaEm(origem.Banco);
     }
 
     extension(ApiComPostgresFixture api)
@@ -31,19 +38,19 @@ internal static class TransferenciaExtensions
         }
 
         /// <summary>
-        /// Cadastra o usuário e importa a saída com o nome dele e a entrada do mesmo dia na outra conta: o par conclusivo,
-        /// gravado como a única transferência.
+        /// Cadastra o usuário e importa a saída e a entrada do mesmo dia na outra conta, cada uma com ele como contraparte: o par
+        /// conclusivo, gravado como a única transferência.
         /// </summary>
         public async Task<TransferenciaPropria> CadastrarETransferirAsync(
             CadastrarUsuarioRequest cadastro,
             ExtratoDeTeste origem,
             ExtratoDeTeste destino)
         {
-            LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+            LancamentoConta saida = origem.MontarSaidaTransferencia(destino);
             Guid idUsuario = await api.CadastrarUsuarioAsync(cadastro);
             await api.ResponderDuasConexoesAsync(
                 origem.ComSaida(saida),
-                destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0)));
+                destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0)));
             await api.SincronizarEProcessarAsync(idUsuario);
 
             return (await api.ObterTransferenciasAsync()).Should().ContainSingle().Subject;
