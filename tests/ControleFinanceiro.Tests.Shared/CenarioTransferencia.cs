@@ -19,21 +19,23 @@ public sealed class CenarioTransferencia
     private readonly Usuario _usuario;
     private readonly TransacoesDeTeste _transacoes;
     private readonly ContaBancaria _contaOrigem;
-    private readonly ContaBancaria _contaDestino;
+    private readonly List<ContaBancaria> _outrasContas = [];
     private readonly List<TransacaoConta> _importadas = [];
+
+    /// <summary>A conta que recebe as transferências.</summary>
+    public ContaBancaria ContaDestino { get; }
 
     public TransferenciasProprias Transferencias { get; }
 
-    /// <summary>As contas do usuário: a de origem e a de destino.</summary>
-    public ContasUsuario Contas { get; }
+    /// <summary>A conta de origem, a de destino e as outras em que o teste importou uma transação.</summary>
+    public ContasUsuario Contas => new(_usuario.Id, [_contaOrigem, ContaDestino, .. _outrasContas]);
 
     public CenarioTransferencia(Usuario usuario, TransacoesDeTeste transacoes, ContaBancaria contaOrigem, ContaBancaria contaDestino)
     {
         _usuario = usuario;
         _transacoes = transacoes;
         _contaOrigem = contaOrigem;
-        _contaDestino = contaDestino;
-        Contas = new ContasUsuario(usuario.Id, [contaOrigem, contaDestino]);
+        ContaDestino = contaDestino;
         Transferencias = new TransferenciasProprias(usuario.Id, transferencias: []);
     }
 
@@ -46,10 +48,14 @@ public sealed class CenarioTransferencia
 
     /// <summary>Importa a linha como saída da conta de origem, com o usuário na conta de destino como contraparte.</summary>
     public TransacaoConta Enviar(LancamentoConta linha) =>
-        Importar(_contaOrigem, MontarSaida(linha).ComContrapartePropriaEm(_contaDestino.Banco));
+        Importar(_contaOrigem, MontarSaida(linha).ComContrapartePropriaEm(ContaDestino.Banco));
+
+    /// <summary>Como o outro, com a contraparte do caso no lugar da que comprova a transferência.</summary>
+    public TransacaoConta Enviar(LancamentoConta linha, Contraparte contraparte) =>
+        Importar(_contaOrigem, MontarSaida(linha).ComContraparte(contraparte));
 
     /// <summary>Importa a linha, com o valor dela, na conta de destino, a que recebe as transferências.</summary>
-    public TransacaoConta ImportarNaContaDestino(LancamentoConta linha) => Importar(_contaDestino, linha);
+    public TransacaoConta ImportarNaContaDestino(LancamentoConta linha) => Importar(ContaDestino, linha);
 
     /// <summary>
     /// Importa, na conta de destino, a entrada da linha enviada, na mesma data, com o usuário na conta de origem como
@@ -60,8 +66,18 @@ public sealed class CenarioTransferencia
     /// <summary>Como o outro, com a entrada tantos dias depois da linha enviada.</summary>
     public TransacaoConta Receber(LancamentoConta linha, int diasDepois)
     {
-        LancamentoConta entrada = MontarSaida(linha).MontarEntradaTransferencia(diasDepois);
-        return Importar(_contaDestino, entrada.ComContrapartePropriaEm(_contaOrigem.Banco));
+        return Importar(ContaDestino, MontarEntradaComprovada(linha, diasDepois));
+    }
+
+    /// <summary>Como o outro, na mesma data, com a contraparte do caso no lugar da que comprova a transferência.</summary>
+    public TransacaoConta Receber(LancamentoConta linha, Contraparte contraparte) =>
+        Importar(ContaDestino, MontarEntradaComprovada(linha, diasDepois: 0).ComContraparte(contraparte));
+
+    /// <summary>Como o <see cref="Receber(LancamentoConta)"/>, em outra conta do usuário, que passa a ser uma das dele.</summary>
+    public TransacaoConta ReceberEm(ContaBancaria outraConta, LancamentoConta linha)
+    {
+        _outrasContas.Add(outraConta);
+        return Importar(outraConta, MontarEntradaComprovada(linha, diasDepois: 0));
     }
 
     /// <summary>Envia e recebe a linha, e registra a transferência, a única conclusiva.</summary>
@@ -102,6 +118,9 @@ public sealed class CenarioTransferencia
     private PagamentosFaturas CriarSemPagamentos() => new(_usuario.Id, pagamentos: []);
 
     private EmpresasUsuario CriarSemEmpresas() => new(_usuario.Id, empresas: []);
+
+    private LancamentoConta MontarEntradaComprovada(LancamentoConta linha, int diasDepois) =>
+        MontarSaida(linha).MontarEntradaTransferencia(diasDepois).ComContrapartePropriaEm(_contaOrigem.Banco);
 
     private static LancamentoConta MontarSaida(LancamentoConta linha) => linha.SemCategoria().ComoSaida();
 

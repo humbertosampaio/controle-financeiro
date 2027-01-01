@@ -138,8 +138,8 @@ public sealed class TransferenciasPropriasTests
     [Theory, TransferenciaAutoData]
     public void RegistrarConclusivas_Quando_EntradaSemTitularidade_Deve_NaoCriar(CenarioTransferencia cenario, LancamentoConta linha)
     {
-        TransacaoConta saida = cenario.Enviar(linha);
-        cenario.ImportarNaContaDestino(linha.SemCategoria().NaContaComValor(saida.Data, saida.ValorAbsoluto).ComContraparte(Contraparte.DoTexto(texto: null)));
+        cenario.Enviar(linha);
+        cenario.Receber(linha, Contraparte.DoTexto(texto: null));
         TransferenciasProprias sut = cenario.Transferencias;
 
         sut.RegistrarConclusivas(cenario.Apontar()).Should().BeEmpty();

@@ -1,3 +1,4 @@
+using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Despesas;
@@ -74,6 +75,194 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
     }
 
     [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_SaidaSemTitularidade_Deve_ApontarOParNaoConclusivo(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Enviar(linha, Contraparte.DoTexto(linha.Contraparte.Texto));
+        cenario.Receber(linha);
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        CandidatoTransferenciaPropria candidato = result.Should().ContainSingle().Which;
+        candidato.Prova.EvidenciaSaida.Should().Be(EvidenciaContaPropria.TitularidadeNaoInformada);
+        candidato.Prova.EvidenciaEntrada.Should().Be(EvidenciaContaPropria.Comprovada);
+        candidato.EhParUnico.Should().BeTrue();
+        candidato.EhConclusivo.Should().BeFalse();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_EntradaSemTitularidade_Deve_ApontarOParNaoConclusivo(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Enviar(linha);
+        cenario.Receber(linha, Contraparte.DoTexto(linha.Contraparte.Texto));
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        CandidatoTransferenciaPropria candidato = result.Should().ContainSingle().Which;
+        candidato.Prova.EvidenciaEntrada.Should().Be(EvidenciaContaPropria.TitularidadeNaoInformada);
+        candidato.Prova.EvidenciaSaida.Should().Be(EvidenciaContaPropria.Comprovada);
+        candidato.EhParUnico.Should().BeTrue();
+        candidato.EhConclusivo.Should().BeFalse();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_SaidaSemBanco_Deve_ApontarOParNaoConclusivo(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Enviar(linha, Contraparte.DeMesmaTitularidade(linha.Contraparte.Texto, ispb: null));
+        cenario.Receber(linha);
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        CandidatoTransferenciaPropria candidato = result.Should().ContainSingle().Which;
+        candidato.Prova.EvidenciaSaida.Should().Be(EvidenciaContaPropria.BancoNaoInformado);
+        candidato.Prova.EvidenciaEntrada.Should().Be(EvidenciaContaPropria.Comprovada);
+        candidato.EhParUnico.Should().BeTrue();
+        candidato.EhConclusivo.Should().BeFalse();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_EntradaSemBanco_Deve_ApontarOParNaoConclusivo(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Enviar(linha);
+        cenario.Receber(linha, Contraparte.DeMesmaTitularidade(linha.Contraparte.Texto, ispb: null));
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        CandidatoTransferenciaPropria candidato = result.Should().ContainSingle().Which;
+        candidato.Prova.EvidenciaEntrada.Should().Be(EvidenciaContaPropria.BancoNaoInformado);
+        candidato.Prova.EvidenciaSaida.Should().Be(EvidenciaContaPropria.Comprovada);
+        candidato.EhParUnico.Should().BeTrue();
+        candidato.EhConclusivo.Should().BeFalse();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_SaidaParaOutraPessoa_Deve_FicarSemCandidato(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Enviar(linha, Contraparte.DeOutraTitularidade(linha.Contraparte.Texto));
+        cenario.Receber(linha);
+
+        cenario.Apontar().Should().BeEmpty();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_EntradaDeOutraPessoa_Deve_FicarSemCandidato(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Enviar(linha);
+        cenario.Receber(linha, Contraparte.DeOutraTitularidade(linha.Contraparte.Texto));
+
+        cenario.Apontar().Should().BeEmpty();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_EntradaApenasEmContaDeOutroBanco_Deve_FicarSemCandidato(CenarioTransferencia cenario, SufixoConta outroFinal, LancamentoConta linha)
+    {
+        cenario.Enviar(linha);
+        cenario.ReceberEm(cenario.ContaDestino.EmOutroBanco().OutroFinal(outroFinal), linha);
+
+        cenario.Apontar().Should().BeEmpty();
+    }
+
+    // O dinheiro foi para o banco que a saída informa: a entrada no outro não disputa o par.
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_EntradaEmContaDeOutroBanco_Deve_ApontarApenasADoBancoDaSaida(CenarioTransferencia cenario, SufixoConta outroFinal, LancamentoConta linha)
+    {
+        TransacaoConta saida = cenario.Enviar(linha);
+        TransacaoConta entrada = cenario.Receber(linha);
+        cenario.ReceberEm(cenario.ContaDestino.EmOutroBanco().OutroFinal(outroFinal), linha);
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        CandidatoTransferenciaPropria candidato = result.Should().ContainSingle().Which;
+        candidato.Par.IdSaida.Should().Be(saida.Id);
+        candidato.Par.IdEntrada.Should().Be(entrada.Id);
+        candidato.EhConclusivo.Should().BeTrue();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_EntradasEmDuasContasDoMesmoBanco_Deve_ApontarOsDoisParesComoEmpate(CenarioTransferencia cenario, SufixoConta outroFinal, LancamentoConta linha)
+    {
+        cenario.Enviar(linha);
+        TransacaoConta entrada = cenario.Receber(linha);
+        TransacaoConta outraEntrada = cenario.ReceberEm(cenario.ContaDestino.OutroFinal(outroFinal), linha);
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        result.Select(c => c.Par.IdEntrada).Should().Equal(entrada.Id, outraEntrada.Id);
+        result.Should().OnlyContain(c => !c.EhParUnico && !c.EhConclusivo);
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_DuasSaidasEUmaEntradaEmCadaContaDoMesmoBanco_Deve_ApontarDoisConclusivosSemRepetirTransacao(CenarioTransferencia cenario, SufixoConta outroFinal, LancamentoConta linha)
+    {
+        TransacaoConta saida = cenario.Enviar(linha);
+        TransacaoConta outraSaida = cenario.Enviar(linha);
+        TransacaoConta entrada = cenario.Receber(linha);
+        TransacaoConta outraEntrada = cenario.ReceberEm(cenario.ContaDestino.OutroFinal(outroFinal), linha);
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        result.Select(c => c.Par.IdSaida).Should().BeEquivalentTo([saida.Id, outraSaida.Id]);
+        result.Select(c => c.Par.IdEntrada).Should().BeEquivalentTo([entrada.Id, outraEntrada.Id]);
+        result.Should().OnlyContain(c => c.EhParUnico && c.EhConclusivo);
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_ContasDoMesmoBanco_Deve_ApontarOParConclusivo(
+        [Frozen] Banco banco,
+        CenarioTransferencia cenario,
+        LancamentoConta linha)
+    {
+        cenario.Contas.Should().OnlyContain(conta => conta.Banco == banco);
+        cenario.Enviar(linha);
+        cenario.Receber(linha);
+
+        cenario.Apontar().Should().ContainSingle().Which.EhConclusivo.Should().BeTrue();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_ContasDeBancosDiferentes_Deve_ApontarOParConclusivo(
+        Usuario usuario,
+        TransacoesDeTeste transacoes,
+        ContaBancaria contaOrigem,
+        LancamentoConta linha)
+    {
+        CenarioTransferencia cenario = new(usuario, transacoes, contaOrigem, contaOrigem.EmOutroBanco());
+        cenario.Enviar(linha);
+        cenario.Receber(linha);
+
+        cenario.Apontar().Should().ContainSingle().Which.EhConclusivo.Should().BeTrue();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_EntradaSemTitularidadeDisputaASaidaDoParComprovado_Deve_ApontarApenasOComprovado(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Enviar(linha);
+        TransacaoConta entrada = cenario.Receber(linha);
+        cenario.Receber(linha, Contraparte.DoTexto(linha.Contraparte.Texto));
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        CandidatoTransferenciaPropria candidato = result.Should().ContainSingle().Which;
+        candidato.Par.IdEntrada.Should().Be(entrada.Id);
+        candidato.EhParUnico.Should().BeTrue();
+        candidato.EhConclusivo.Should().BeTrue();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_SaidaSemTitularidadeDisputaAEntradaDoParComprovado_Deve_ApontarApenasOComprovado(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        TransacaoConta saida = cenario.Enviar(linha);
+        cenario.Enviar(linha, Contraparte.DoTexto(linha.Contraparte.Texto));
+        cenario.Receber(linha);
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        CandidatoTransferenciaPropria candidato = result.Should().ContainSingle().Which;
+        candidato.Par.IdSaida.Should().Be(saida.Id);
+        candidato.EhParUnico.Should().BeTrue();
+        candidato.EhConclusivo.Should().BeTrue();
+    }
+
+    [Theory, TransferenciaAutoData]
     public void Apontar_Quando_SaidaSemEntradaDeMesmoValor_Deve_FicarSemCandidato(CenarioTransferencia cenario, LancamentoConta linha)
     {
         decimal valorComUmCentavoAMais = decimal.Abs(linha.Valor) + 0.01m;
@@ -133,6 +322,52 @@ public sealed class CandidatosTransferenciaPropriaServiceTests
         cenario.Transferir(linha).Desfazer().Should().Succeed();
 
         cenario.Apontar().Should().BeEmpty();
+    }
+
+    // Sem olhar os dados, a regra registraria os pares cruzados, que descrevem os mesmos movimentos que o usuário desfez.
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_TransferenciasDeMesmosDadosDesfeitas_Deve_FicarSemCandidato(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Enviar(linha);
+        cenario.Enviar(linha);
+        cenario.Receber(linha);
+        cenario.Receber(linha);
+        IReadOnlyList<TransferenciaPropria> transferencias = cenario.Transferencias.RegistrarConclusivas(cenario.Apontar());
+        transferencias.Should().HaveCount(2);
+        transferencias.Should().AllSatisfy(transferencia => transferencia.Desfazer().Should().Succeed());
+
+        cenario.Apontar().Should().BeEmpty();
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_ParDeMesmosDadosQueADesfeita_Deve_FicarSemCandidato(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        cenario.Transferir(linha).Desfazer().Should().Succeed();
+        cenario.Enviar(linha);
+        cenario.Receber(linha);
+
+        cenario.Apontar().Should().BeEmpty();
+    }
+
+    // As cruzadas não têm os mesmos dados das desfeitas, mas as datas delas são mais distantes.
+    [Theory, TransferenciaAutoData]
+    public void Apontar_Quando_TransferenciasDeDiasVizinhosDesfeitas_Deve_ApontarAsCruzadasNaoConclusivas(CenarioTransferencia cenario, LancamentoConta linha)
+    {
+        LancamentoConta linhaDiaSeguinte = linha.NaContaComValor(linha.Data.AddDays(1), linha.Valor);
+        TransferenciaPropria transferencia = cenario.Transferir(linha);
+        TransferenciaPropria transferenciaDiaSeguinte = cenario.Transferir(linhaDiaSeguinte);
+        transferencia.Desfazer().Should().Succeed();
+        transferenciaDiaSeguinte.Desfazer().Should().Succeed();
+
+        IReadOnlyList<CandidatoTransferenciaPropria> result = cenario.Apontar();
+
+        (IdTransacao, IdTransacao)[] paresCruzados =
+        [
+            (transferencia.IdSaida, transferenciaDiaSeguinte.IdEntrada),
+            (transferenciaDiaSeguinte.IdSaida, transferencia.IdEntrada),
+        ];
+        result.Select(c => (c.Par.IdSaida, c.Par.IdEntrada)).Should().BeEquivalentTo(paresCruzados);
+        result.Should().OnlyContain(c => !c.EhConclusivo);
     }
 
     // De outra data, a outra entrada não tem os mesmos dados da desfeita. E o par desfeito não empata: a saída só tem a outra.
