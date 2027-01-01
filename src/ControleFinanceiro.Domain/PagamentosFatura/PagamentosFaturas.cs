@@ -59,8 +59,15 @@ public sealed class PagamentosFaturas : ColecaoUsuario<PagamentoFatura, IdPagame
     /// <summary>Verdadeiro quando algum cartão da fatura está pago no mês dela.</summary>
     public bool FaturaEstaPaga(FaturaCartao fatura) => Itens.Any(p => p.CobreAlgumCartao(fatura));
 
-    /// <summary>Verdadeiro quando a transação é a saída de um pagamento de fatura.</summary>
-    public bool UsaTransacao(IdTransacao idTransacao) => ObterDaSaida(idTransacao).HasValue;
+    /// <summary>Falha com <see cref="ErroTransacaoPagouFatura"/> quando a transação é a saída de um pagamento de fatura.</summary>
+    internal UnitResult<Erro> ConferirTransacaoSemUso(IdTransacao idTransacao)
+    {
+        Maybe<PagamentoFatura> pagamentoFatura = ObterDaSaida(idTransacao);
+        if (pagamentoFatura.HasValue)
+            return new ErroTransacaoPagouFatura(pagamentoFatura.Value.Id);
+
+        return UnitResult.Success<Erro>();
+    }
 
     /// <summary>
     /// Registra que a saída pagou a fatura inteira. Repetir com a mesma saída inclui no pagamento os cartões da fatura que

@@ -1,3 +1,4 @@
+using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 
@@ -37,6 +38,16 @@ public sealed class TransferenciasProprias : ColecaoUsuario<TransferenciaPropria
 
     /// <summary>Verdadeiro quando a transação está numa transferência vigente.</summary>
     public bool UsaTransacao(IdTransacao idTransacao) => ObterDaTransacao(idTransacao).HasValue;
+
+    /// <summary>Falha com <see cref="ErroTransacaoEmTransferenciaPropria"/> quando a transação está numa transferência vigente.</summary>
+    internal UnitResult<Erro> ConferirTransacaoSemUso(IdTransacao idTransacao)
+    {
+        Maybe<TransferenciaPropria> transferenciaVigente = ObterDaTransacao(idTransacao);
+        if (transferenciaVigente.HasValue)
+            return new ErroTransacaoEmTransferenciaPropria(transferenciaVigente.Value.Id);
+
+        return UnitResult.Success<Erro>();
+    }
 
     /// <summary>Verdadeiro quando o usuário já desfez a transferência do par: nada a refaz sozinho.</summary>
     public bool FoiDesfeita(ParTransferenciaPropria par) =>
