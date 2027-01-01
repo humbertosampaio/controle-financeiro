@@ -149,6 +149,7 @@ public sealed class ApiComPostgresFixture : IAsyncLifetime
                     opcoes => opcoes.Retry.Delay = TimeSpan.Zero))
                 // Transiente com fábrica: cada requisição pega o relógio do teste em andamento.
                 .ConfigureTestServices(servicos => servicos.AddTransient<TimeProvider>(_ => Relogio))
+                .ConfigureTestServices(servicos => servicos.AddTransient<IStartupFilter, StatusDeclaradoStartupFilter>())
                 // O host só valida o container sozinho em Development.
                 .UseDefaultServiceProvider(opcoes =>
                 {
