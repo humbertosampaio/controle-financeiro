@@ -169,7 +169,7 @@ public sealed class TransferenciasPropriasTests
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("candidatos")
-            .WithMessage("Uma ponta do candidato já está numa transferência vigente.*");
+            .WithMessage("Uma transação do candidato já está numa transferência vigente.*");
     }
 
     [Theory, TransferenciaAutoData]
@@ -183,7 +183,7 @@ public sealed class TransferenciasPropriasTests
 
         act.Should().ThrowExactly<ArgumentException>()
             .WithParameterName("candidatos")
-            .WithMessage("Uma ponta do candidato já está numa transferência vigente.*");
+            .WithMessage("Uma transação do candidato já está numa transferência vigente.*");
     }
 
     [Theory, TransferenciaAutoData]

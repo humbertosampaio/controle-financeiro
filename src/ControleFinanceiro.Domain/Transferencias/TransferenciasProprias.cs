@@ -31,7 +31,7 @@ public sealed class TransferenciasProprias : ColecaoUsuario<TransferenciaPropria
             throw new ArgumentException("Uma transação está em mais de uma transferência vigente.", nameof(transferencias));
     }
 
-    /// <summary>A transferência vigente que tem a transação numa das pontas; vazio quando ela está livre.</summary>
+    /// <summary>A transferência vigente que tem a transação como saída ou entrada; vazio quando ela está livre.</summary>
     public Maybe<TransferenciaPropria> ObterDaTransacao(IdTransacao idTransacao) =>
         Itens.TryFirst(t => t.UsaTransacao(idTransacao));
 
@@ -48,8 +48,8 @@ public sealed class TransferenciasProprias : ColecaoUsuario<TransferenciaPropria
     /// </summary>
     /// <returns>As transferências criadas, que quem chama ainda precisa gravar.</returns>
     /// <exception cref="ArgumentException">
-    /// Quando um candidato é de outro usuário, uma ponta já está numa transferência vigente ou o usuário já desfez o par: o
-    /// candidato foi apontado sem esta coleção, e é bug de quem chama.
+    /// Quando um candidato é de outro usuário, uma transação dele já está numa transferência vigente ou o usuário já desfez o
+    /// par: o candidato foi apontado sem esta coleção, e é bug de quem chama.
     /// </exception>
     public IReadOnlyList<TransferenciaPropria> RegistrarConclusivas(IReadOnlyCollection<CandidatoTransferenciaPropria> candidatos)
     {
@@ -60,7 +60,7 @@ public sealed class TransferenciasProprias : ColecaoUsuario<TransferenciaPropria
         foreach (CandidatoTransferenciaPropria candidato in candidatos.Where(c => c.EhConclusivo))
         {
             if (UsaTransacao(candidato.Par.IdSaida) || UsaTransacao(candidato.Par.IdEntrada))
-                throw new ArgumentException("Uma ponta do candidato já está numa transferência vigente.", nameof(candidatos));
+                throw new ArgumentException("Uma transação do candidato já está numa transferência vigente.", nameof(candidatos));
 
             if (FoiDesfeita(candidato.Par))
                 throw new ArgumentException("O usuário já desfez a transferência do candidato.", nameof(candidatos));
