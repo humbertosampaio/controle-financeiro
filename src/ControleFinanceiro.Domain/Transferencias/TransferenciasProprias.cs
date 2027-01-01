@@ -70,7 +70,7 @@ public sealed class TransferenciasProprias : ColecaoUsuario<TransferenciaPropria
 
         foreach (CandidatoTransferenciaPropria candidato in candidatos.Where(c => c.EhConclusivo))
         {
-            if (UsaTransacao(candidato.Par.IdSaida) || UsaTransacao(candidato.Par.IdEntrada))
+            if (UsaAlgumaTransacao(candidato.Par))
                 throw new ArgumentException("Uma transação do candidato já está numa transferência vigente.", nameof(candidatos));
 
             if (FoiDesfeita(candidato.Par))
@@ -83,4 +83,23 @@ public sealed class TransferenciasProprias : ColecaoUsuario<TransferenciaPropria
 
         return transferenciasCriadas;
     }
+
+    /// <summary>Refaz a transferência desfeita.</summary>
+    /// <remarks>
+    /// Interno porque a transação pode ter outro uso, que a coleção não vê: quem confere é o <see cref="Services.TransferenciaPropriaService"/>.
+    /// </remarks>
+    /// <exception cref="ArgumentException">
+    /// Quando a transferência não está na coleção ou uma transação dela está numa vigente: é bug de quem chama.
+    /// </exception>
+    internal void Refazer(TransferenciaPropria transferencia)
+    {
+        ConferirPresenca(transferencia, nameof(transferencia));
+
+        if (UsaAlgumaTransacao(transferencia.Par))
+            throw new ArgumentException("Uma transação da transferência já está numa transferência vigente.", nameof(transferencia));
+
+        transferencia.Refazer();
+    }
+
+    private bool UsaAlgumaTransacao(ParTransferenciaPropria par) => UsaTransacao(par.IdSaida) || UsaTransacao(par.IdEntrada);
 }

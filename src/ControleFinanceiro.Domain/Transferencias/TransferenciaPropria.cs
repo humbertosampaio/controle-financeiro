@@ -68,4 +68,8 @@ public sealed class TransferenciaPropria : AggregateRoot<IdTransferenciaPropria>
         FoiDesfeita = true;
         return UnitResult.Success<Erro>();
     }
+
+    /// <summary>Torna vigente a transferência desfeita, que volta a usar as duas transações.</summary>
+    /// <remarks>Interno pela mesma razão do <see cref="Criar"/>: uma das transações pode já estar em outra vigente.</remarks>
+    internal void Refazer() => FoiDesfeita = false;
 }
