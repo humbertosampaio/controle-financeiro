@@ -130,6 +130,19 @@ public static class LancamentoDeTeste
         public LancamentoConta MontarEntradaTransferencia(int diasDepois) =>
             lancamento.NaContaComValor(lancamento.Data.AddDays(diasDepois), decimal.Abs(lancamento.Valor));
 
+        /// <summary>A mesma linha com outra hora, para o caso em que ela não pode contar.</summary>
+        public LancamentoConta ComHora(TimeOnly hora)
+        {
+            return LancamentoConta.Criar(
+                lancamento.Data,
+                hora,
+                lancamento.Valor,
+                lancamento.Descricao,
+                lancamento.Contraparte,
+                lancamento.CategoriaBanco,
+                lancamento.Identidade);
+        }
+
         /// <summary>A mesma linha com outra <see cref="Contraparte"/>, para o caso cujo assunto é a titularidade ou o banco dela.</summary>
         public LancamentoConta ComContraparte(Contraparte contraparte) =>
             lancamento.Montar(lancamento.Valor, lancamento.Descricao, contraparte, lancamento.CategoriaBanco, lancamento.Identidade);

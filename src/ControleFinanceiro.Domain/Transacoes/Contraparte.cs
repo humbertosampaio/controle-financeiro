@@ -69,6 +69,12 @@ public sealed class Contraparte : ValueObject
         return Ispb == banco.Ispb ? EvidenciaContaPropria.Comprovada : EvidenciaContaPropria.Contraditoria;
     }
 
+    /// <summary>
+    /// Verdadeiro quando a fonte diz o mesmo das duas, inclusive quando não informa a titularidade ou o banco de nenhuma. O texto
+    /// não conta, porque o banco pode escrevê-lo de outro jeito em cada lançamento.
+    /// </summary>
+    public bool TemMesmaTitularidadeEBancoQue(Contraparte outra) => Titularidade == outra.Titularidade && Ispb == outra.Ispb;
+
     protected override IEnumerable<object?> GetEqualityComponents()
     {
         yield return Texto;

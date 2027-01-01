@@ -50,6 +50,19 @@ public sealed class TransacaoConta : Transacao
             && OcorreuEmDataProximaDe(entrada);
     }
 
+    /// <summary>
+    /// Verdadeiro quando as duas têm a mesma conta, data e valor, com sinal, e a contraparte da mesma titularidade e do mesmo
+    /// banco. A hora e os textos não contam. Podem ser dois movimentos, como duas transferências de mesmo valor no mesmo dia, e
+    /// a transação tem os mesmos dados que ela própria.
+    /// </summary>
+    public bool TemMesmosDadosQue(TransacaoConta outra)
+    {
+        return IdConta == outra.IdConta
+            && Data == outra.Data
+            && Valor == outra.Valor
+            && Contraparte.TemMesmaTitularidadeEBancoQue(outra.Contraparte);
+    }
+
     private bool EhDeOutraContaQue(TransacaoConta outra) => IdConta != outra.IdConta;
 
     /// <summary>Verdadeiro até <see cref="ToleranciaDiasTransferenciaPropria"/> dias antes ou depois, com as duas pontas.</summary>
