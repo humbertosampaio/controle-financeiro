@@ -26,6 +26,7 @@ public sealed partial class CadastrarUsuarioEndpoint : Endpoint<CadastrarUsuario
     {
         Post("usuarios");
         AllowAnonymous();
+        Description(rota => rota.Produces<CadastrarUsuarioResponse>(StatusCodes.Status201Created));
     }
 
     public override async Task HandleAsync(CadastrarUsuarioRequest req, CancellationToken ct)

@@ -23,6 +23,9 @@ public sealed class AdicionarCartaoEndpoint : Endpoint<AdicionarCartaoRequest, A
     public override void Configure()
     {
         Post("cartoes");
+        Description(rota => rota
+            .Produces<AdicionarCartaoResponse>(StatusCodes.Status201Created)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict));
     }
 
     public override async Task HandleAsync(AdicionarCartaoRequest req, CancellationToken ct)

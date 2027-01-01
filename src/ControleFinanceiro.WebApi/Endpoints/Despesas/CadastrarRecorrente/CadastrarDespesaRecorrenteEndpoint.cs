@@ -51,6 +51,10 @@ public sealed class CadastrarDespesaRecorrenteEndpoint
     public override void Configure()
     {
         Post("despesas-recorrentes");
+        Description(rota => rota
+            .Produces<CadastrarDespesaRecorrenteResponse>(StatusCodes.Status201Created)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict)
+            .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity));
     }
 
     public override async Task HandleAsync(CadastrarDespesaRecorrenteRequest req, CancellationToken ct)

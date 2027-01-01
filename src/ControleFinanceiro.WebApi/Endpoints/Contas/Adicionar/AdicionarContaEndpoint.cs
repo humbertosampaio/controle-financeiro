@@ -23,6 +23,9 @@ public sealed class AdicionarContaEndpoint : Endpoint<AdicionarContaRequest, Adi
     public override void Configure()
     {
         Post("contas");
+        Description(rota => rota
+            .Produces<AdicionarContaResponse>(StatusCodes.Status201Created)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict));
     }
 
     public override async Task HandleAsync(AdicionarContaRequest req, CancellationToken ct)
