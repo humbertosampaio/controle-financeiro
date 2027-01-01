@@ -73,13 +73,13 @@ internal sealed class VinculoDeTeste
     }
 
     /// <summary>
-    /// Uma saída da conta que o usuário do servidor enviou para si mesmo, com o nome dele na contraparte, como a
-    /// <see cref="GravarTransferenciaPropriaAsync"/> exige.
+    /// Uma saída da conta que o usuário do servidor enviou para a conta dele num banco qualquer, com o nome dele na
+    /// contraparte, como a <see cref="GravarTransferenciaPropriaAsync"/> exige.
     /// </summary>
     public LancamentoConta MontarSaidaTransferencia(IFixture fixture)
     {
         LancamentoConta saida = fixture.Create<LancamentoConta>().SemCategoria().ComoSaida();
-        return saida.ComTextos(saida.Descricao, _servidor.Usuario.Nome);
+        return saida.ComTextos(saida.Descricao, _servidor.Usuario.Nome).ComContrapartePropriaEm(fixture.Create<Banco>());
     }
 
     /// <summary>
@@ -92,8 +92,13 @@ internal sealed class VinculoDeTeste
         // Um fixture próprio, porque a conta de origem fica congelada no do teste.
         DomainFixture fixtureDestino = new();
         fixtureDestino.Inject(saida.IdUsuario);
-        fixtureDestino.Inject(await MontarContaDestinoAsync(fixtureDestino, (TransacaoConta)saida));
-        LancamentoConta linhaEntrada = fixtureDestino.Create<LancamentoConta>().SemCategoria().NaContaComValor(saida.Data, saida.ValorAbsoluto);
+        ContaBancaria contaOrigem = await ObterContaAsync((TransacaoConta)saida);
+        fixtureDestino.Inject(MontarContaDestino(fixtureDestino, contaOrigem, saida.Contraparte));
+        LancamentoConta linhaEntrada = fixtureDestino
+            .Create<LancamentoConta>()
+            .SemCategoria()
+            .NaContaComValor(saida.Data, saida.ValorAbsoluto)
+            .ComContrapartePropriaEm(contaOrigem.Banco);
         Transacao entrada = await GravarExtratoAsync(fixtureDestino, linhaEntrada);
 
         TransferenciasProprias transferencias = new(saida.IdUsuario, transferencias: []);
@@ -114,11 +119,20 @@ internal sealed class VinculoDeTeste
         return transferencia;
     }
 
-    /// <summary>Uma conta que o usuário pode ter junto com a de origem: não repete o banco e o final dela.</summary>
-    private async Task<ContaBancaria> MontarContaDestinoAsync(DomainFixture fixtureDestino, TransacaoConta saida)
+    private async Task<ContaBancaria> ObterContaAsync(TransacaoConta transacao)
     {
-        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(saida.IdUsuario);
-        ContaBancaria contaOrigem = await dbContext.Contas.SingleAsync(c => c.Id == saida.IdConta);
+        await using ControleFinanceiroDbContext dbContext = _servidor.CriarDbContext(transacao.IdUsuario);
+        return await dbContext.Contas.SingleAsync(c => c.Id == transacao.IdConta);
+    }
+
+    /// <summary>
+    /// Uma conta no banco da contraparte da saída, que o usuário pode ter junto com a de origem: não repete o banco e o final
+    /// dela.
+    /// </summary>
+    private static ContaBancaria MontarContaDestino(DomainFixture fixtureDestino, ContaBancaria contaOrigem, Contraparte contraparteSaida)
+    {
+        Banco banco = Banco.List.Single(b => b.Ispb == contraparteSaida.Ispb);
+        fixtureDestino.Inject(banco);
 
         return fixtureDestino
             .Create<Generator<ContaBancaria>>()

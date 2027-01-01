@@ -146,6 +146,10 @@ public static class LancamentoDeTeste
         /// <summary>A mesma linha com outra <see cref="Contraparte"/>, para o caso cujo assunto é a titularidade ou o banco dela.</summary>
         public LancamentoConta ComContraparte(Contraparte contraparte) =>
             lancamento.Montar(lancamento.Valor, lancamento.Descricao, contraparte, lancamento.CategoriaBanco, lancamento.Identidade);
+
+        /// <summary>A mesma linha com o próprio titular do outro lado, numa conta do <paramref name="banco"/>, como na transferência própria.</summary>
+        public LancamentoConta ComContrapartePropriaEm(Banco banco) =>
+            lancamento.ComContraparte(Contraparte.DeMesmaTitularidade(lancamento.Contraparte.Texto, banco.Ispb));
     }
 
     extension(LancamentoCartao lancamento)

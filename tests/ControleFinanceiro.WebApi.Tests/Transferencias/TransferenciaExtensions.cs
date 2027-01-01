@@ -15,9 +15,23 @@ internal static class TransferenciaExtensions
 {
     extension(ExtratoDeTeste origem)
     {
-        /// <summary>A saída do extrato com o nome do usuário no texto, como o Pix para outra conta dele.</summary>
-        public LancamentoConta MontarSaidaTransferencia(CadastrarUsuarioRequest cadastro) =>
-            origem.Saida.ComTextos((TextoObrigatorio)$"PIX {cadastro.Nome}", contraparte: null);
+        /// <summary>
+        /// A saída do extrato como o Pix do usuário para a conta dele no <paramref name="destino"/>: com o nome dele no texto e
+        /// com ele como contraparte.
+        /// </summary>
+        public LancamentoConta MontarSaidaTransferencia(CadastrarUsuarioRequest cadastro, ExtratoDeTeste destino)
+        {
+            return origem.Saida
+                .ComTextos((TextoObrigatorio)$"PIX {cadastro.Nome}", contraparte: null)
+                .ComContrapartePropriaEm(destino.Banco);
+        }
+
+        /// <summary>
+        /// A entrada da transferência que saiu do extrato, como o outro banco a lança, tantos dias depois (negativo, antes), com
+        /// o usuário como contraparte.
+        /// </summary>
+        public LancamentoConta MontarEntradaTransferencia(LancamentoConta saida, int diasDepois) =>
+            saida.MontarEntradaTransferencia(diasDepois).ComContrapartePropriaEm(origem.Banco);
     }
 
     extension(ApiComPostgresFixture api)
@@ -39,11 +53,11 @@ internal static class TransferenciaExtensions
             ExtratoDeTeste origem,
             ExtratoDeTeste destino)
         {
-            LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+            LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro, destino);
             Guid idUsuario = await api.CadastrarUsuarioAsync(cadastro);
             await api.ResponderDuasConexoesAsync(
                 origem.ComSaida(saida),
-                destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0)));
+                destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0)));
             await api.SincronizarEProcessarAsync(idUsuario);
 
             return (await api.ObterTransferenciasAsync()).Should().ContainSingle().Subject;

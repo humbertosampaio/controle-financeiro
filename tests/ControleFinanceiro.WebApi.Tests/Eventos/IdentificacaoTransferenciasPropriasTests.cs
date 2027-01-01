@@ -40,9 +40,9 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro, destino);
         Extrato extratoOrigem = origem.ComSaida(saida);
-        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Extrato extratoDestino = destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoOrigem);
         await _api.SincronizarEProcessarAsync(idUsuario);
@@ -60,9 +60,9 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro, destino);
         Extrato extratoOrigem = origem.ComSaida(saida);
-        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Extrato extratoDestino = destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoDestino);
         await _api.SincronizarEProcessarAsync(idUsuario);
@@ -80,11 +80,11 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro, destino);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderDuasConexoesAsync(
             origem.ComSaida(saida),
-            destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0)));
+            destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0)));
         await _api.SincronizarEProcessarAsync(idUsuario);
 
         await _api.SincronizarEProcessarAsync(idUsuario);
@@ -101,9 +101,9 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         CadastrarDespesaRecorrenteRequest recorrente,
         MesReferencia mes)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro, destino);
         Extrato extratoOrigem = origem.ComSaida(saida);
-        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Extrato extratoDestino = destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoOrigem);
         await _api.SincronizarEProcessarAsync(idUsuario);
@@ -126,9 +126,9 @@ public sealed class IdentificacaoTransferenciasPropriasTests : IAsyncLifetime
         FaturaDeTeste fatura,
         PagarFaturaRequest requisicao)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro, destino);
         Extrato extratoOrigem = origem.ComSaida(saida);
-        Extrato extratoDestino = destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0));
+        Extrato extratoDestino = destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0));
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderConexaoAsync(extratoOrigem);
         await _api.SincronizarEProcessarAsync(idUsuario);

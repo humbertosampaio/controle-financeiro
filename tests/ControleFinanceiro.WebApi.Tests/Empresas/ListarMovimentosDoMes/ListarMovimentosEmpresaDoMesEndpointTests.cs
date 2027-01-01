@@ -130,7 +130,7 @@ public sealed class ListarMovimentosEmpresaDoMesEndpointTests : IAsyncLifetime
         ExtratoDeTeste destino)
     {
         TransferenciaPropria transferencia = await _api.CadastrarETransferirAsync(cadastro, origem, destino);
-        string textoTransferencia = origem.MontarSaidaTransferencia(cadastro).Descricao;
+        string textoTransferencia = origem.MontarSaidaTransferencia(cadastro, destino).Descricao;
         await _api.CadastrarEmpresaAsync(transferencia.IdUsuario.Value, empresa with { Aliases = [textoTransferencia] });
 
         ListarMovimentosEmpresaDoMesResponse corpo = await _api.ListarMovimentosEmpresaComSucessoAsync(transferencia.IdUsuario.Value, origem.Saida.Data);

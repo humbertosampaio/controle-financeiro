@@ -55,11 +55,11 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saida = origem.MontarSaidaTransferencia(cadastro, destino);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderDuasConexoesAsync(
             origem.ComSaida(saida),
-            destino.ComEntrada(saida.MontarEntradaTransferencia(diasDepois: 0)));
+            destino.ComEntrada(origem.MontarEntradaTransferencia(saida, diasDepois: 0)));
         await _api.SincronizarComSucessoAsync(idUsuario);
 
         ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(idUsuario, saida.Data);
@@ -109,7 +109,7 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         LancamentoConta lancamentoMesmaData,
         LancamentoConta lancamentoVespera)
     {
-        LancamentoConta saidaComNome = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saidaComNome = origem.MontarSaidaTransferencia(cadastro, destino);
         decimal valor = decimal.Abs(saidaComNome.Valor);
         LancamentoConta entradaMesmaData = lancamentoMesmaData.NaContaComValor(saidaComNome.Data, valor);
         LancamentoConta entradaVespera = lancamentoVespera.NaContaComValor(saidaComNome.Data.AddDays(-1), valor);
@@ -172,11 +172,11 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         ExtratoDeTeste destino)
     {
         MesReferencia mesSaida = origem.Saida.Data;
-        LancamentoConta saidaPrimeiroDia = origem.MontarSaidaTransferencia(cadastro).NaContaComValor(mesSaida.Inicio, origem.Saida.Valor);
+        LancamentoConta saidaPrimeiroDia = origem.MontarSaidaTransferencia(cadastro, destino).NaContaComValor(mesSaida.Inicio, origem.Saida.Valor);
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
         await _api.ResponderDuasConexoesAsync(
             origem.ComSaida(saidaPrimeiroDia),
-            destino.ComEntrada(saidaPrimeiroDia.MontarEntradaTransferencia(diasDepois: -1)));
+            destino.ComEntrada(origem.MontarEntradaTransferencia(saidaPrimeiroDia, diasDepois: -1)));
         await _api.SincronizarEProcessarAsync(idUsuario);
 
         ListarTransferenciasPropriasDoMesResponse corpoMesSaida = await ListarComSucessoAsync(idUsuario, mesSaida);
@@ -225,7 +225,7 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
-        LancamentoConta saidaComNome = origem.MontarSaidaTransferencia(cadastro);
+        LancamentoConta saidaComNome = origem.MontarSaidaTransferencia(cadastro, destino);
         LancamentoConta saidaEmpresa = saidaComNome.ComTextos(
             (TextoObrigatorio)$"{saidaComNome.Descricao} {empresa.Cnpj}",
             contraparte: null);
@@ -233,7 +233,7 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
         await _api.CadastrarEmpresaAsync(idUsuario, empresa);
         await _api.ResponderDuasConexoesAsync(
             origem.ComSaida(saidaEmpresa),
-            destino.ComEntrada(saidaComNome.MontarEntradaTransferencia(diasDepois: 0)));
+            destino.ComEntrada(origem.MontarEntradaTransferencia(saidaComNome, diasDepois: 0)));
         await _api.SincronizarEProcessarAsync(idUsuario);
 
         ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(idUsuario, saidaEmpresa.Data);

@@ -38,18 +38,25 @@ public sealed class CenarioTransferencia
     /// <summary>A mesma linha com o nome do usuário apenas na contraparte.</summary>
     public LancamentoConta NomearContraparte(LancamentoConta linha) => linha.ComTextos(linha.Descricao, _usuario.Nome);
 
-    /// <summary>Importa a linha como saída da conta de origem.</summary>
-    public TransacaoConta Enviar(LancamentoConta linha) => Guardar(_contaOrigem.DaConta(MontarSaida(linha)));
+    /// <summary>Importa a linha como saída da conta de origem, com o usuário na conta de destino como contraparte.</summary>
+    public TransacaoConta Enviar(LancamentoConta linha) =>
+        Guardar(_contaOrigem.DaConta(MontarSaida(linha).ComContrapartePropriaEm(_contaDestino.BancoConta)));
 
     /// <summary>Importa a linha, com o valor dela, na conta de destino, a que recebe as transferências.</summary>
     public TransacaoConta ImportarNaContaDestino(LancamentoConta linha) => Guardar(_contaDestino.DaConta(linha));
 
-    /// <summary>Importa, na conta de destino, a entrada da linha enviada, na mesma data.</summary>
+    /// <summary>
+    /// Importa, na conta de destino, a entrada da linha enviada, na mesma data, com o usuário na conta de origem como
+    /// contraparte.
+    /// </summary>
     public TransacaoConta Receber(LancamentoConta linha) => Receber(linha, diasDepois: 0);
 
     /// <summary>Como o outro, com a entrada tantos dias depois da linha enviada.</summary>
-    public TransacaoConta Receber(LancamentoConta linha, int diasDepois) =>
-        Guardar(_contaDestino.DaConta(MontarSaida(linha).MontarEntradaTransferencia(diasDepois)));
+    public TransacaoConta Receber(LancamentoConta linha, int diasDepois)
+    {
+        LancamentoConta entrada = MontarSaida(linha).MontarEntradaTransferencia(diasDepois);
+        return Guardar(_contaDestino.DaConta(entrada.ComContrapartePropriaEm(_contaOrigem.BancoConta)));
+    }
 
     /// <summary>Envia e recebe a linha com o nome do usuário, e registra a transferência, a única conclusiva.</summary>
     public TransferenciaPropria Transferir(LancamentoConta linha)

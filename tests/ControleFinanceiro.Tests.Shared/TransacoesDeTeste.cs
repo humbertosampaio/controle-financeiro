@@ -18,6 +18,9 @@ public sealed class TransacoesDeTeste
     private readonly VencimentoFatura _vencimentoFatura;
     private readonly DateTimeOffset _importadaEm;
 
+    /// <summary>O banco da conta que dá as transações da conta.</summary>
+    public Banco BancoConta => _conta.Banco;
+
     /// <param name="vencimentoFatura">O vencimento da fatura que traz as transações do cartão.</param>
     public TransacoesDeTeste(
         IdUsuario idUsuario,
