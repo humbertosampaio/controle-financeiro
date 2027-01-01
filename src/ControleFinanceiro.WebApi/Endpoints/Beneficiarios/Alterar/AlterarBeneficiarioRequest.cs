@@ -1,12 +1,16 @@
 namespace ControleFinanceiro.WebApi.Endpoints.Beneficiarios.Alterar;
 
+/// <summary>Só os campos informados mudam, e pelo menos um é obrigatório.</summary>
 public sealed record class AlterarBeneficiarioRequest
 {
     /// <summary>Vem da rota, que vence o corpo.</summary>
     public Guid IdBeneficiario { get; init; }
 
+    public string? Nome { get; init; }
+
     /// <summary>
-    /// O nome novo. Obrigatório por ser o único campo que a rota altera: sem ele, a requisição não muda nada.
+    /// A categoria a definir ou a pôr no lugar da atual. Ausente ou nula, não desassocia a atual: isso é o DELETE
+    /// beneficiarios/{idBeneficiario}/associacao-categoria.
     /// </summary>
-    public string Nome { get; init; } = string.Empty;
+    public Guid? IdCategoria { get; init; }
 }

@@ -63,3 +63,16 @@ Content-Type: application/json
 }
 
 ###
+
+# Troque o id do beneficiário e o da categoria. Só os campos informados mudam, e nulo não altera nada.
+PATCH {{ControleFinanceiro.WebApi_HostAddress}}/api/beneficiarios/00000000-0000-0000-0000-000000000000
+Id-Usuario: {{IdUsuario}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "nome": "Padaria",
+  "idCategoria": "00000000-0000-0000-0000-000000000000"
+}
+
+###
