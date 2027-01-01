@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101043200_CategoriaBeneficiario";
+    public override string LastMigrationId => "20270101173330_RenomeiaCheckTransferenciasProprias";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -714,7 +714,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("transferencias_proprias", t =>
                     {
-                        t.HasCheckConstraint("CK_transferencias_proprias_pontas", "id_transacao_saida <> id_transacao_entrada");
+                        t.HasCheckConstraint("CK_transferencias_proprias_saida_entrada", "id_transacao_saida <> id_transacao_entrada");
                     });
             });
 

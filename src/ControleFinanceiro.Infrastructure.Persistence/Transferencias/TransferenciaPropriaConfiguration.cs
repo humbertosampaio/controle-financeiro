@@ -14,7 +14,7 @@ internal sealed class TransferenciaPropriaConfiguration : IEntityTypeConfigurati
     public void Configure(EntityTypeBuilder<TransferenciaPropria> entity)
     {
         entity.ToTable("transferencias_proprias", tabela =>
-            tabela.HasCheckConstraint("CK_transferencias_proprias_pontas", "id_transacao_saida <> id_transacao_entrada"));
+            tabela.HasCheckConstraint("CK_transferencias_proprias_saida_entrada", "id_transacao_saida <> id_transacao_entrada"));
 
         entity.HasKey(t => t.Id);
 
