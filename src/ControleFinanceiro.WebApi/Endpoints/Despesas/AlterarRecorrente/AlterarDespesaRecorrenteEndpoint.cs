@@ -38,6 +38,10 @@ public sealed class AlterarDespesaRecorrenteEndpoint : Endpoint<AlterarDespesaRe
     public override void Configure()
     {
         Patch("despesas-recorrentes/{idDespesaRecorrente}");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict)
+            .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity));
     }
 
     public override async Task HandleAsync(AlterarDespesaRecorrenteRequest req, CancellationToken ct)

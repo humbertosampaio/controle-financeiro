@@ -25,6 +25,9 @@ public sealed class DesfazerLigacaoRecorrenteEndpoint : Endpoint<DesfazerLigacao
     public override void Configure()
     {
         Delete("despesas/{idDespesa}/recorrente");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict));
     }
 
     public override async Task HandleAsync(DesfazerLigacaoRecorrenteRequest req, CancellationToken ct)

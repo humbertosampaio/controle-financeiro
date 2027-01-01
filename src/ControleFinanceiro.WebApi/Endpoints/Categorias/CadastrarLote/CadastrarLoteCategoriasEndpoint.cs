@@ -28,6 +28,9 @@ public sealed class CadastrarLoteCategoriasEndpoint : Endpoint<CadastrarLoteCate
     public override void Configure()
     {
         Post("categorias/lote");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict));
     }
 
     public override async Task HandleAsync(CadastrarLoteCategoriasRequest req, CancellationToken ct)

@@ -24,6 +24,9 @@ public sealed class AlterarCategoriaEndpoint : Endpoint<AlterarCategoriaRequest>
     public override void Configure()
     {
         Patch("categorias/{idCategoria}");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict));
     }
 
     public override async Task HandleAsync(AlterarCategoriaRequest req, CancellationToken ct)

@@ -61,6 +61,10 @@ public sealed class VincularTransacaoEndpoint : Endpoint<VincularTransacaoReques
     public override void Configure()
     {
         Post("despesas/{idDespesa}/vinculos");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict)
+            .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity));
     }
 
     public override async Task HandleAsync(VincularTransacaoRequest req, CancellationToken ct)

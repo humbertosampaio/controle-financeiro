@@ -6,6 +6,10 @@ using FastEndpoints;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Usuarios;
 
+/// <summary>
+/// Cadastra um usuário, com a renda bruta e os descontos do salário, e cria a categoria Outros dele. É a única rota que não
+/// pede autenticação.
+/// </summary>
 public sealed partial class CadastrarUsuarioEndpoint : Endpoint<CadastrarUsuarioRequest, CadastrarUsuarioResponse, CadastrarUsuarioMapper>
 {
     private readonly IUsuarioRepository _usuarioRepository;
@@ -26,6 +30,7 @@ public sealed partial class CadastrarUsuarioEndpoint : Endpoint<CadastrarUsuario
     {
         Post("usuarios");
         AllowAnonymous();
+        Description(rota => rota.Produces<CadastrarUsuarioResponse>(StatusCodes.Status201Created));
     }
 
     public override async Task HandleAsync(CadastrarUsuarioRequest req, CancellationToken ct)

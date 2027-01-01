@@ -29,6 +29,7 @@ public sealed class DesfazerDevolucaoAporteEndpoint : Endpoint<DesfazerDevolucao
     public override void Configure()
     {
         Delete("empresas/devolucoes-aporte/{idTransacao}");
+        Description(rota => rota.Produces(StatusCodes.Status404NotFound));
     }
 
     public override async Task HandleAsync(DesfazerDevolucaoAporteRequest req, CancellationToken ct)

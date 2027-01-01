@@ -26,6 +26,7 @@ public sealed class DesfazerTransferenciaPropriaEndpoint : Endpoint<DesfazerTran
     public override void Configure()
     {
         Delete("transferencias-proprias/{idTransferenciaPropria}");
+        Description(rota => rota.Produces(StatusCodes.Status404NotFound));
     }
 
     public override async Task HandleAsync(DesfazerTransferenciaPropriaRequest req, CancellationToken ct)

@@ -23,6 +23,7 @@ public sealed class AlterarPapelCartaoEndpoint : Endpoint<AlterarPapelCartaoRequ
     public override void Configure()
     {
         Put("cartoes/{idCartao}/papel");
+        Description(rota => rota.Produces(StatusCodes.Status404NotFound));
     }
 
     public override async Task HandleAsync(AlterarPapelCartaoRequest req, CancellationToken ct)

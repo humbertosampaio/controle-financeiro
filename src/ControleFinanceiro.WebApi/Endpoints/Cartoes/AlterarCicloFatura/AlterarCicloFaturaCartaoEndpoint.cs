@@ -23,6 +23,7 @@ public sealed class AlterarCicloFaturaCartaoEndpoint : Endpoint<AlterarCicloFatu
     public override void Configure()
     {
         Put("cartoes/{idCartao}/ciclo-fatura");
+        Description(rota => rota.Produces(StatusCodes.Status404NotFound));
     }
 
     public override async Task HandleAsync(AlterarCicloFaturaCartaoRequest req, CancellationToken ct)

@@ -32,6 +32,10 @@ public sealed class CadastrarEmpresaEndpoint : Endpoint<CadastrarEmpresaRequest,
     public override void Configure()
     {
         Post("empresas");
+        Description(rota => rota
+            .Produces<CadastrarEmpresaResponse>(StatusCodes.Status201Created)
+            .ProducesProblemDetails(StatusCodes.Status409Conflict)
+            .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity));
     }
 
     public override async Task HandleAsync(CadastrarEmpresaRequest req, CancellationToken ct)

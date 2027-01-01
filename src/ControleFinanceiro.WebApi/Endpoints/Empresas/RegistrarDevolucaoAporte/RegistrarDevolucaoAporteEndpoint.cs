@@ -31,6 +31,9 @@ public sealed class RegistrarDevolucaoAporteEndpoint : Endpoint<RegistrarDevoluc
     public override void Configure()
     {
         Put("empresas/devolucoes-aporte/{idTransacao}");
+        Description(rota => rota
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblemDetails(StatusCodes.Status422UnprocessableEntity));
     }
 
     public override async Task HandleAsync(RegistrarDevolucaoAporteRequest req, CancellationToken ct)
