@@ -2,7 +2,7 @@
 
 Valem para o código de `src/` e, salvo onde diz "só em `src/`", para o de `tests/`. Código novo as segue; o existente só muda quando tocado.
 
-O build confere com gate as regras CF, o IDE0021 e, só em `src/`, o IDE0005 (using sem uso) e o CA1851 (enumeração múltipla no mesmo método); o texto de cada uma fica no [catálogo dos analisadores](ControleFinanceiro.Analyzers/README.md). O resto o `revisor-convencoes` cobra.
+O build confere com gate as regras CF, o IDE0021, o IDE0130 (namespace da pasta) e, só em `src/`, o IDE0005 (using sem uso) e o CA1851 (enumeração múltipla); o texto das CF fica no [catálogo dos analisadores](ControleFinanceiro.Analyzers/README.md). O resto o `revisor-convencoes` cobra.
 
 ## Nomes
 

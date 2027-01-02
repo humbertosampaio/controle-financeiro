@@ -109,6 +109,8 @@ csharp_style_expression_bodied_operators = when_on_single_line:suggestion
 csharp_style_expression_bodied_properties = when_on_single_line:suggestion
 # Construtor sempre com block body, mesmo de uma linha (imposto no build)
 dotnet_diagnostic.IDE0021.severity = warning
+# O namespace segue a pasta; fora dela, o build falha.
+dotnet_diagnostic.IDE0130.severity = warning
 dotnet_diagnostic.IDE0305.severity = none
 
 # Pattern matching preferences
@@ -280,6 +282,11 @@ dotnet_naming_style.underscore___camel_case.capitalization = camel_case
 
 [**/*Tests.cs]
 dotnet_diagnostic.S107.severity = none
+
+# Extensões podem usar o namespace do tipo que estendem, para quem as chama não precisar de using.
+
+[**/*Extensions.cs]
+dotnet_diagnostic.IDE0130.severity = none
 
 # Migrations do EF Core são geradas pela ferramenta e ficam fora das regras de estilo
 
