@@ -10,9 +10,13 @@ public sealed record BalancoMensalParaModelo : IEnvelopeParaModelo
     [JsonPropertyName("mes")]
     public string? Mes { get; }
 
-    /// <summary>A renda atual do usuário, sem histórico: um mês passado usa a de hoje.</summary>
-    [JsonPropertyName("rendaLiquida")]
-    public decimal? RendaLiquida { get; }
+    /// <summary>O que entrou nas contas no mês, pela data no extrato.</summary>
+    [JsonPropertyName("entradas")]
+    public ComposicaoEntradasParaModelo? Entradas { get; }
+
+    /// <summary>A receita prevista que ainda não entrou, uma estimativa; zero no mês que já passou.</summary>
+    [JsonPropertyName("receitaAReceber")]
+    public decimal? ReceitaAReceber { get; }
 
     [JsonPropertyName("pago")]
     public decimal? TotalPago { get; }
@@ -20,17 +24,24 @@ public sealed record BalancoMensalParaModelo : IEnvelopeParaModelo
     [JsonPropertyName("pendente")]
     public decimal? TotalPendente { get; }
 
-    /// <summary>A renda líquida menos o pago e o pendente, negativo quando as despesas passam dela.</summary>
+    /// <summary>A receita, recebida e a receber, menos o pago e o pendente, negativo quando as despesas passam dela.</summary>
     [JsonPropertyName("saldo")]
     public decimal? SaldoPrevisto { get; }
 
     [JsonPropertyName(ErroParaModelo.Campos.Erro)]
     public ErroParaModelo? Erro { get; }
 
-    private BalancoMensalParaModelo(MesReferencia mes, Reais rendaLiquida, Reais totalPago, Reais totalPendente, Reais saldoPrevisto)
+    private BalancoMensalParaModelo(
+        MesReferencia mes,
+        ComposicaoEntradasParaModelo entradas,
+        Reais receitaAReceber,
+        Reais totalPago,
+        Reais totalPendente,
+        Reais saldoPrevisto)
     {
         Mes = mes.ToString();
-        RendaLiquida = rendaLiquida;
+        Entradas = entradas;
+        ReceitaAReceber = receitaAReceber;
         TotalPago = totalPago;
         TotalPendente = totalPendente;
         SaldoPrevisto = saldoPrevisto;
@@ -45,7 +56,8 @@ public sealed record BalancoMensalParaModelo : IEnvelopeParaModelo
     {
         return new BalancoMensalParaModelo(
             balanco.Mes,
-            balanco.RendaLiquida,
+            ComposicaoEntradasParaModelo.De(balanco.Entradas),
+            balanco.ReceitaAReceber,
             balanco.TotalPago,
             balanco.TotalPendente,
             balanco.SaldoPrevisto);

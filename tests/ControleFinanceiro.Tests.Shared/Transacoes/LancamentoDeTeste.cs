@@ -22,6 +22,7 @@ public static class LancamentoDeTeste
                     lancamento.Descricao,
                     lancamento.Contraparte,
                     lancamento.CategoriaBanco,
+                    OperacaoInvestimento.NaoInformada,
                     lancamento.Identidade);
         }
 
@@ -65,7 +66,15 @@ public static class LancamentoDeTeste
         /// </summary>
         public LancamentoConta NaContaComValor(DateOnly data, decimal valor)
         {
-            return LancamentoConta.Criar(data, lancamento.Hora, valor, lancamento.Descricao, lancamento.Contraparte, categoriaBanco: null, lancamento.Identidade);
+            return LancamentoConta.Criar(
+                data,
+                lancamento.Hora,
+                valor,
+                lancamento.Descricao,
+                lancamento.Contraparte,
+                categoriaBanco: null,
+                (lancamento as LancamentoConta)?.OperacaoInvestimento ?? OperacaoInvestimento.NaoInformada,
+                lancamento.Identidade);
         }
     }
 
@@ -113,7 +122,7 @@ public static class LancamentoDeTeste
             Lancamento montado = lancamento switch
             {
                 LancamentoCartao cartao => LancamentoCartao.Criar(cartao.Data, cartao.Hora, valor, descricao, contraparte.Texto, cartao.Parcela, categoriaBanco, identidade),
-                LancamentoConta conta => LancamentoConta.Criar(conta.Data, conta.Hora, valor, descricao, contraparte, categoriaBanco, identidade),
+                LancamentoConta conta => LancamentoConta.Criar(conta.Data, conta.Hora, valor, descricao, contraparte, categoriaBanco, conta.OperacaoInvestimento, identidade),
                 _ => throw new ArgumentOutOfRangeException(nameof(lancamento), lancamento, message: null),
             };
 
@@ -140,7 +149,24 @@ public static class LancamentoDeTeste
                 lancamento.Descricao,
                 lancamento.Contraparte,
                 lancamento.CategoriaBanco,
+                lancamento.OperacaoInvestimento,
                 lancamento.Identidade);
+        }
+
+        /// <summary>A mesma linha como entrada da <paramref name="operacao"/> de investimento que a fonte informou.</summary>
+        public LancamentoConta ComoEntradaInvestimento(OperacaoInvestimento operacao)
+        {
+            LancamentoConta entrada = lancamento.ComoEntrada();
+
+            return LancamentoConta.Criar(
+                entrada.Data,
+                entrada.Hora,
+                entrada.Valor,
+                entrada.Descricao,
+                entrada.Contraparte,
+                entrada.CategoriaBanco,
+                operacao,
+                entrada.Identidade);
         }
 
         /// <summary>A mesma linha com outra <see cref="Contraparte"/>, para o caso cujo assunto é a titularidade ou o banco dela.</summary>

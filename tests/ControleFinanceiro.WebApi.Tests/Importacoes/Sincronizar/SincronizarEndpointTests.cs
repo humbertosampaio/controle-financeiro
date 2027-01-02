@@ -153,6 +153,25 @@ public sealed class SincronizarEndpointTests : IAsyncLifetime
     }
 
     [Theory, ApiAutoData]
+    public async Task Post_Quando_OperacaoDeInvestimento_Deve_GravarORendimentoEOCapital(
+        CadastrarUsuarioRequest cadastro,
+        ExtratoDeTeste extrato,
+        LancamentoConta linhaCapital)
+    {
+        Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);
+        LancamentoConta rendimento = extrato.Entrada.ComoEntradaInvestimento(OperacaoInvestimento.Rendimento);
+        LancamentoConta capital = linhaCapital.SemCategoria().ComoEntradaInvestimento(OperacaoInvestimento.Capital);
+        await _api.ResponderConexaoAsync(extrato.ComEntradas(rendimento, capital));
+
+        await _api.SincronizarComSucessoAsync(idUsuario);
+
+        List<TransacaoConta> transacoes = await _api.ObterTodosAsync(db => db.Transacoes.OfType<TransacaoConta>());
+        transacoes.Single(t => t.Descricao == rendimento.Descricao).OperacaoInvestimento.Should().Be(OperacaoInvestimento.Rendimento);
+        transacoes.Single(t => t.Descricao == capital.Descricao).OperacaoInvestimento.Should().Be(OperacaoInvestimento.Capital);
+        transacoes.Single(t => t.Descricao == extrato.Saida.Descricao).OperacaoInvestimento.Should().Be(OperacaoInvestimento.NaoInformada);
+    }
+
+    [Theory, ApiAutoData]
     public async Task Post_Quando_ContaJaCadastrada_Deve_UsarAContaSemCriarOutra(CadastrarUsuarioRequest cadastro, ExtratoDeTeste extrato)
     {
         Guid idUsuario = await _api.CadastrarUsuarioAsync(cadastro);

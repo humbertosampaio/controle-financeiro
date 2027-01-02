@@ -15,6 +15,7 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
     internal const string TipoConta = "conta";
     internal const string TipoCartao = "cartao";
 
+    internal const string ColunaOperacaoInvestimento = "operacao_investimento";
     private const string ColunaContraparteTitularidade = "contraparte_titularidade";
     private const string ColunaContraparteIspb = "contraparte_ispb";
 
@@ -33,6 +34,7 @@ internal sealed class TransacaoConfiguration : IEntityTypeConfiguration<Transaca
                 "CK_transacoes_parcela",
                 $"num_nulls(parcela_numero, parcela_total) = 2 OR (num_nulls(parcela_numero, parcela_total) = 0 AND parcela_total >= 2 AND parcela_numero BETWEEN 1 AND parcela_total AND tipo = '{TipoCartao}')");
             tabela.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", $"(tipo = '{TipoCartao}') = (mes_vencimento_fatura IS NOT NULL)");
+            tabela.HasCheckConstraint("CK_transacoes_operacao_investimento", $"(tipo = '{TipoConta}') = ({ColunaOperacaoInvestimento} IS NOT NULL)");
             // Só a conta informa a titularidade da contraparte, e o banco dela só vem com a mesma titularidade.
             tabela.HasCheckConstraint(
                 "CK_transacoes_contraparte_titularidade",

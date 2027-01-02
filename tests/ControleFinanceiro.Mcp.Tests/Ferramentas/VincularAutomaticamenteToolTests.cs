@@ -79,7 +79,7 @@ public sealed class VincularAutomaticamenteToolTests : IAsyncLifetime
         registro.Criterios.Itens.Should().Equal(CriterioSugestao.AliasExtrato, CriterioSugestao.Valor);
 
         // O momento vem do relógio do processo do servidor, que o teste não troca.
-        registro.RegistradoEm.Should().BeCloseTo(DateTimeOffset.UtcNow, precision: TimeSpan.FromMinutes(1));
+        registro.RegistradoEm.Should().BeCloseTo(TimeProvider.System.GetUtcNow(), precision: TimeSpan.FromMinutes(1));
     }
 
     [Theory, DomainAutoData]

@@ -1,6 +1,6 @@
 # Consumo e cotas da Pluggy
 
-Consulta rápida do que a sincronização pede à Pluggy, de quais limites valem para esses pedidos, do que ela lê da contraparte e do que confere no total das faturas. As regras do adaptador ficam no `CLAUDE.md` de `src/ControleFinanceiro.Infrastructure.Pluggy`; este documento é a referência que elas apontam.
+Consulta rápida do que a sincronização pede à Pluggy, de quais limites valem para esses pedidos, do que ela lê da contraparte e da operação de investimento e do que confere no total das faturas. As regras do adaptador ficam no `CLAUDE.md` de `src/ControleFinanceiro.Infrastructure.Pluggy`; este documento é a referência que elas apontam.
 
 Fontes:
 
@@ -37,6 +37,17 @@ O `paymentData` da transação da conta diz se a contraparte é o próprio titul
 | `name`, `accountNumber`, `branchNumber`, `routingNumber` e o resto do `paymentData` | Descartados |
 
 O texto da contraparte continua vindo do `descriptionRaw`. As invariantes estão no [modelo de domínio](modelo-de-dominio.md#importação-de-um-extrato-ou-de-uma-fatura).
+
+## A operação de investimento da transação da conta
+
+Dois campos dizem se a transação da conta é de investimento, e de que parte dela é o dinheiro. Só a classificação é gravada, e o texto do banco não é lido para isso.
+
+| Campo | Uso |
+|---|---|
+| `operationType` | `RESGATE_APLIC_FINANCEIRA` vem em toda operação de aplicação, inclusive na saída e no rendimento. `RENDIMENTO_APLIC_FINANCEIRA` é o rendimento, previsto na documentação. Com outro valor ou sem ele, a operação fica não informada, seja qual for a categoria |
+| `categoryId` | Na entrada de uma operação de aplicação, `03060000` (juros e dividendos) e `03010000` (investimento automático) são rendimento. Com outra categoria ou sem ela, é capital |
+
+A saída de uma operação de aplicação é sempre capital. O limite aceito: a venda de ações creditada pela corretora pode vir na categoria dos proventos e contar como rendimento, porque nenhum campo a separa.
 
 ## O total da fatura
 

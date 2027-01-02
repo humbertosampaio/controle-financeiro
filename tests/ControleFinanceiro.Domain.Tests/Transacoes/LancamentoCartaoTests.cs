@@ -78,7 +78,7 @@ public sealed class LancamentoCartaoTests
     {
         LancamentoCartao lancamento = LancamentoCartao.Criar(data, hora, valor, descricao, textoContraparte, parcela: null, categoriaBanco, identidade);
 
-        LancamentoConta daConta = LancamentoConta.Criar(data, hora, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco, identidade);
+        LancamentoConta daConta = LancamentoConta.Criar(data, hora, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco, OperacaoInvestimento.NaoInformada, identidade);
 
         daConta.Should().NotBe(lancamento);
     }

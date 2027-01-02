@@ -120,6 +120,7 @@ public sealed class ExtratoDeTeste
             lancamento.Descricao,
             lancamento.Contraparte,
             categoriaBanco: null,
+            lancamento.OperacaoInvestimento,
             identidade);
     }
 }

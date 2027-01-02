@@ -147,4 +147,22 @@ public sealed class ContraparteTests
 
         contraparte.ObterEvidenciaContaPropria(banco).Should().Be(EvidenciaContaPropria.BancoNaoInformado);
     }
+
+    [Theory, DomainAutoData]
+    public void EhProprioTitular_Quando_MesmaTitularidade_Deve_SerVerdadeiro(TextoObrigatorio texto, Ispb ispb)
+    {
+        Contraparte.DeMesmaTitularidade(texto, ispb).EhProprioTitular.Should().BeTrue();
+    }
+
+    [Theory, DomainAutoData]
+    public void EhProprioTitular_Quando_OutraTitularidade_Deve_SerFalso(TextoObrigatorio texto)
+    {
+        Contraparte.DeOutraTitularidade(texto).EhProprioTitular.Should().BeFalse();
+    }
+
+    [Theory, DomainAutoData]
+    public void EhProprioTitular_Quando_TitularidadeNaoInformada_Deve_SerFalso(TextoObrigatorio texto)
+    {
+        Contraparte.DoTexto(texto).EhProprioTitular.Should().BeFalse();
+    }
 }

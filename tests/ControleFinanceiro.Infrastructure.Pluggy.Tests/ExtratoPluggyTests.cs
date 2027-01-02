@@ -12,6 +12,11 @@ namespace ControleFinanceiro.Infrastructure.Pluggy.Tests;
 public sealed class ExtratoPluggyTests
 {
     private const string CpfMascarado = "***.456.789-**";
+    private const string OperacaoAplicacao = "RESGATE_APLIC_FINANCEIRA";
+    private const string OperacaoRendimentoAplicacao = "RENDIMENTO_APLIC_FINANCEIRA";
+    private const string CategoriaJurosEDividendos = "03060000";
+    private const string CategoriaInvestimentoAutomatico = "03010000";
+    private const string CategoriaInvestimentos = "03000000";
 
     [Theory, DomainAutoData]
     public void Criar_Deve_CriarOExtratoDaContaNoPeriodo(ContaOpenFinance conta, Periodo periodo)
@@ -339,6 +344,86 @@ public sealed class ExtratoPluggyTests
 
         lancamentoRelido.Contraparte.Should().NotBe(lancamento.Contraparte);
         lancamentoRelido.Identidade.Should().Be(lancamento.Identidade);
+    }
+
+    [Theory]
+    [InlineDomainAutoData(OperacaoAplicacao, CategoriaJurosEDividendos)]
+    [InlineDomainAutoData(OperacaoAplicacao, CategoriaInvestimentoAutomatico)]
+    [InlineDomainAutoData(OperacaoRendimentoAplicacao, null)]
+    [InlineDomainAutoData(OperacaoRendimentoAplicacao, CategoriaInvestimentos)]
+    public void Criar_Quando_EntradaDeRendimento_Deve_LerORendimento(
+        string operacao,
+        string? categoria,
+        ContaOpenFinance conta,
+        Periodo periodo)
+    {
+        Transaction transacao = CriarComOperacao(periodo, valor: 10, operacao, categoria);
+
+        LerLancamento(conta, periodo, transacao).OperacaoInvestimento.Should().Be(OperacaoInvestimento.Rendimento);
+    }
+
+    [Theory]
+    [InlineDomainAutoData(CategoriaInvestimentos)]
+    [InlineDomainAutoData(null)]
+    public void Criar_Quando_EntradaDeAplicacaoSemCategoriaDeRendimento_Deve_LerOCapital(
+        string? categoria,
+        ContaOpenFinance conta,
+        Periodo periodo)
+    {
+        Transaction transacao = CriarComOperacao(periodo, valor: 10, OperacaoAplicacao, categoria);
+
+        LerLancamento(conta, periodo, transacao).OperacaoInvestimento.Should().Be(OperacaoInvestimento.Capital);
+    }
+
+    [Theory]
+    [InlineDomainAutoData(OperacaoAplicacao, CategoriaInvestimentos)]
+    [InlineDomainAutoData(OperacaoAplicacao, CategoriaInvestimentoAutomatico)]
+    [InlineDomainAutoData(OperacaoRendimentoAplicacao, CategoriaJurosEDividendos)]
+    public void Criar_Quando_SaidaDeAplicacao_Deve_LerOCapital(
+        string operacao,
+        string categoria,
+        ContaOpenFinance conta,
+        Periodo periodo)
+    {
+        Transaction transacao = CriarComOperacao(periodo, valor: -10, operacao, categoria);
+
+        LerLancamento(conta, periodo, transacao).OperacaoInvestimento.Should().Be(OperacaoInvestimento.Capital);
+    }
+
+    [Theory]
+    [InlineDomainAutoData("PIX")]
+    [InlineDomainAutoData(null)]
+    public void Criar_Quando_OperacaoNaoEhDeAplicacao_Deve_DeixarNaoInformadaMesmoComCategoriaDeInvestimento(
+        string? operacao,
+        ContaOpenFinance conta,
+        Periodo periodo)
+    {
+        Transaction transacao = CriarComOperacao(periodo, valor: 10, operacao, CategoriaJurosEDividendos);
+
+        LerLancamento(conta, periodo, transacao).OperacaoInvestimento.Should().Be(OperacaoInvestimento.NaoInformada);
+    }
+
+    [Theory, DomainAutoData]
+    public void Criar_Quando_ReleituraInformaAOperacaoInvestimento_Deve_ManterAIdentidade(ContaOpenFinance conta, Periodo periodo)
+    {
+        Transaction transacaoSemOperacao = CriarComOperacao(periodo, valor: 10, operacao: null, categoria: null);
+        Transaction transacaoComOperacao = CriarComOperacao(periodo, valor: 10, OperacaoAplicacao, CategoriaJurosEDividendos);
+
+        LancamentoConta lancamento = LerLancamento(conta, periodo, transacaoSemOperacao);
+        LancamentoConta lancamentoRelido = LerLancamento(conta, periodo, transacaoComOperacao);
+
+        lancamentoRelido.OperacaoInvestimento.Should().NotBe(lancamento.OperacaoInvestimento);
+        lancamentoRelido.Identidade.Should().Be(lancamento.Identidade);
+    }
+
+    private static Transaction CriarComOperacao(Periodo periodo, double valor, string? operacao, string? categoria)
+    {
+        Transaction transacao = CriarEfetivada(InstantesPluggy.ObterEmBrasilia(periodo.Inicio, hora: 12, minuto: 0), descricao: "Movimento");
+        transacao.Amount = valor;
+        transacao.OperationType = operacao;
+        transacao.CategoryId = categoria;
+
+        return transacao;
     }
 
     private static Contraparte LerContraparte(ContaOpenFinance conta, Periodo periodo, Transaction transacao) =>

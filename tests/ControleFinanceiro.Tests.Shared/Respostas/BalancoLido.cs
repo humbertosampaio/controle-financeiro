@@ -10,7 +10,8 @@ namespace ControleFinanceiro.Tests.Shared.Respostas;
 public sealed class BalancoLido
 {
     public string Mes { get; }
-    public decimal RendaLiquida { get; }
+    public EntradasLidas Entradas { get; }
+    public decimal ReceitaAReceber { get; }
     public decimal Pago { get; }
     public decimal Pendente { get; }
     public decimal Saldo { get; }
@@ -18,7 +19,8 @@ public sealed class BalancoLido
     public BalancoLido(JsonObject json)
     {
         Mes = json.Texto("mes");
-        RendaLiquida = json["rendaLiquida"]!.GetValue<decimal>();
+        Entradas = new EntradasLidas(json["entradas"]!.AsObject());
+        ReceitaAReceber = json["receitaAReceber"]!.GetValue<decimal>();
         Pago = json["pago"]!.GetValue<decimal>();
         Pendente = json["pendente"]!.GetValue<decimal>();
         Saldo = json["saldo"]!.GetValue<decimal>();

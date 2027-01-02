@@ -91,7 +91,11 @@ internal sealed class VinculoDeTeste
     /// duas, como o worker faria.
     /// </summary>
     /// <param name="saida">Uma saída gravada, da linha do <see cref="MontarSaidaTransferencia"/>.</param>
-    public async Task<TransferenciaPropria> GravarTransferenciaPropriaAsync(Transacao saida)
+    public Task<TransferenciaPropria> GravarTransferenciaPropriaAsync(Transacao saida) =>
+        GravarTransferenciaPropriaAsync(saida, new DomainFixture().Create<LancamentoConta>());
+
+    /// <summary>Como o outro, com os textos da linha do caso na entrada.</summary>
+    public async Task<TransferenciaPropria> GravarTransferenciaPropriaAsync(Transacao saida, LancamentoConta linha)
     {
         // Um fixture próprio, porque a conta de origem fica congelada no do teste.
         DomainFixture fixtureDestino = new();
@@ -99,8 +103,7 @@ internal sealed class VinculoDeTeste
         ContaBancaria contaOrigem = await ObterContaAsync((TransacaoConta)saida);
         ContaBancaria contaDestino = MontarContaDestino(fixtureDestino, contaOrigem, saida.Contraparte);
         fixtureDestino.Inject(contaDestino);
-        LancamentoConta linhaEntrada = fixtureDestino
-            .Create<LancamentoConta>()
+        LancamentoConta linhaEntrada = linha
             .SemCategoria()
             .NaContaComValor(saida.Data, saida.ValorAbsoluto)
             .ComContrapartePropriaEm(contaOrigem.Banco);

@@ -30,7 +30,7 @@ public sealed class LancamentoGenerator : ISpecimenBuilder
             .ComTexto(textoContraparte);
 
         if (t == typeof(LancamentoConta))
-            return LancamentoConta.Criar(data, hora, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco, identidade);
+            return LancamentoConta.Criar(data, hora, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco, OperacaoInvestimento.NaoInformada, identidade);
 
         Parcela parcela = context.Create<Parcela>();
         return LancamentoCartao.Criar(data, hora, valor, descricao, textoContraparte, parcela, categoriaBanco, identidade.ComParcela(parcela));

@@ -32,12 +32,6 @@ Chame a `verificar_servidor`. Com o banco `indisponivel`, peça para subir o App
 dotnet run --project src/ControleFinanceiro.AppHost
 ```
 
-Se a `verificar_processamento` não existir entre as ferramentas, o servidor publicado está desatualizado: peça para publicá-lo de novo e reconectar com `/mcp`, e pare. A opção encerra os servidores em execução, que travam os arquivos, inclusive o desta sessão:
-
-```powershell
-pwsh scripts/PublicarMcp.ps1 -EncerrarServidores
-```
-
 ## 3. Sincronização
 
 Chame a `sincronizar_open_finance` sem período. O período padrão alcança os 12 meses até hoje, e a fatura que não cabe inteira nele fica de fora sem aviso. Por isso, se o dia 1 de dois meses antes do mês vier antes do início do padrão, ofereça um período no lugar do padrão: `inicio` nesse dia e `fim` no último dia do mês seguinte, ou hoje, se vier antes. O mês seguinte entra porque a fatura pode ser paga depois do vencimento, e as compras do fim do mês vêm na fatura dele.
@@ -118,13 +112,16 @@ Só depois dos vínculos, para o resumo que o usuário aprova trazer todas as de
 
 Releia tudo e mostre, nesta ordem:
 
-1. **Balanço:** o `balanco_mensal`.
+1. **Balanço:** o `balanco_mensal`, com as entradas separadas entre a receita (empresas, rendimentos e terceiros) e o que não é receita (contas próprias, devolução de aporte e capital de investimento), e a receita a receber à parte, como estimativa.
 2. **Em aberto:** a `listar_transacoes_sem_vinculo` e a `listar_despesas_pendentes`.
 3. **Despesas a conferir:** na `listar_despesas_fixas`, as que têm `aConferir`. A fatura chegou e nenhuma compra está ligada a elas: ou não houve compra, ou ela já conta como despesa avulsa, ou está entre as saídas sem vínculo, em geral do mês anterior. Só mostre. Diga que cadastrar o alias do beneficiário, ou corrigir o início, o valor ou a margem da despesa fixa, faz o worker tentar a ligação de novo. A compra que ficou em dúvida o usuário confirma pela API, como nos [pré-requisitos do agente](../../../docs/agente-conciliacao.md#pré-requisitos).
 4. **Faturas:** os candidatos a pagamento não confirmados e as faturas que não fecham e seguem sem pagamento registrado.
 5. **Cobertura:** os avisos do passo 4 e o `beneficiariosSemAlias` de cada conta e fatura do relato.
 6. **Limites do que foi mostrado:**
-   - a renda é a atual do cadastro, também para meses passados;
+   - as entradas são as do extrato, pela data: a entrada na fatura do cartão, como o estorno, não conta;
+   - terceiros é tudo o que não foi reconhecido: empréstimo, Pix devolvido e transferência própria ou investimento que o banco não identifica contam como receita ali;
+   - a venda de ações pode aparecer como rendimento;
+   - a receita a receber é uma estimativa do que falta para as empresas e os rendimentos chegarem à mediana dos 3 meses anteriores ao corrente que possuem extrato, e é zero no mês passado, quando os dois já chegaram a ela e quando nenhum dos 3 possui extrato;
    - as saídas sem vínculo não entram nos totais do balanço, nem a despesa prevista e a conferir;
    - a saída do cartão é listada pelo dia da compra, e a despesa, pelo mês em que a fatura vence;
    - a compra à vista cuja fatura vence noutro mês fica sem sugestão do agente, e se vincula à mão, pela `prever_vinculo` com o mês em que a fatura vence;

@@ -22,6 +22,12 @@ namespace ControleFinanceiro.Infrastructure.Pluggy;
 /// <c>payer</c> é o titular da conta na saída, e o <c>receiver</c>, na entrada. O documento
 /// (<c>documentNumber.value</c>) é aceito com ou sem máscara, e o que não dá para ler deixa a titularidade não informada. O
 /// banco é o <c>routingNumberISPB</c>. Os documentos são só comparados, e nome, conta e agência não são lidos.</item>
+/// <item>Toda operação de aplicação vem com o <c>operationType</c> <c>RESGATE_APLIC_FINANCEIRA</c>, inclusive a saída e o
+/// rendimento. Na entrada, a <c>categoryId</c> <c>03060000</c> (juros e dividendos) ou <c>03010000</c> (investimento
+/// automático) é rendimento, e o resto, inclusive sem categoria, é capital. A saída é sempre capital. O
+/// <c>RENDIMENTO_APLIC_FINANCEIRA</c>, cuja entrada é rendimento com qualquer categoria, está na documentação da Pluggy, e
+/// não foi visto. A venda de ações pode vir na categoria dos proventos, e então conta como rendimento: nenhum campo a
+/// separa.</item>
 /// <item>A identidade é composta, pela data, o valor e o <c>descriptionRaw</c>, e não pelo id da Pluggy, que muda
 /// quando a transação é recriada ou o banco é reconectado.</item>
 /// </list>
@@ -68,6 +74,7 @@ public static class ExtratoPluggy
                 descricao,
                 transacao.ObterContraparte(descricao),
                 categoriaBanco: null,
+                transacao.OperacaoInvestimento,
                 IdentidadeLancamento.Composta(data).ComValor(valor).ComTexto(transacao.DescriptionRaw)));
     }
 }

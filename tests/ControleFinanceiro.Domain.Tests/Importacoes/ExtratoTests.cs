@@ -88,6 +88,7 @@ public sealed class ExtratoTests
             lancamento.Descricao,
             lancamento.Contraparte,
             lancamento.CategoriaBanco,
+            lancamento.OperacaoInvestimento,
             lancamento.Identidade);
     }
 

@@ -14,6 +14,9 @@ public sealed class TransacaoConta : Transacao
 
     public IdConta IdConta { get; private set; }
 
+    /// <summary>A operação de investimento que a fonte informou no <see cref="LancamentoConta.OperacaoInvestimento"/>.</summary>
+    public OperacaoInvestimento OperacaoInvestimento { get; private set; } = null!;
+
     /// <summary>O mês da data: a saída da conta paga a despesa na hora.</summary>
     public override MesReferencia MesDespesa => Data;
 
@@ -34,6 +37,7 @@ public sealed class TransacaoConta : Transacao
             : base(id, idUsuario, idImportacao, lancamento, chave)
     {
         IdConta = idConta;
+        OperacaoInvestimento = lancamento.OperacaoInvestimento;
     }
 
     /// <summary>
@@ -61,6 +65,22 @@ public sealed class TransacaoConta : Transacao
             && Data == outra.Data
             && Valor == outra.Valor
             && Contraparte.TemMesmaTitularidadeEBancoQue(outra.Contraparte);
+    }
+
+    /// <summary>
+    /// O que a entrada representa só pelo que a fonte informou: o investimento, o próprio titular do outro lado e, sem nenhum
+    /// deles, um terceiro. Não olha as transferências nem as empresas do usuário, que vêm antes: o tipo que vale é o do
+    /// <see cref="Services.ClassificacaoEntradaService"/>, e por isso é interno.
+    /// </summary>
+    internal TipoEntrada ObterTipoEntradaInformado()
+    {
+        if (OperacaoInvestimento == OperacaoInvestimento.Rendimento)
+            return TipoEntrada.Rendimento;
+
+        if (OperacaoInvestimento == OperacaoInvestimento.Capital)
+            return TipoEntrada.CapitalInvestimento;
+
+        return Contraparte.EhProprioTitular ? TipoEntrada.ContaPropria : TipoEntrada.Terceiro;
     }
 
     /// <summary>Quantos dias separam as duas datas, seja qual for a primeira.</summary>

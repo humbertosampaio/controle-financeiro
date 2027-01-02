@@ -18,7 +18,7 @@ public sealed class LancamentoContaTests
         TextoObrigatorio descricao,
         IdentidadeLancamento identidade)
     {
-        LancamentoConta result = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco, identidade);
+        LancamentoConta result = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco, OperacaoInvestimento.NaoInformada, identidade);
 
         result.CategoriaBanco.Should().BeNull();
     }
@@ -31,7 +31,7 @@ public sealed class LancamentoContaTests
         string categoriaBanco,
         IdentidadeLancamento identidade)
     {
-        LancamentoConta result = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), $" {categoriaBanco} ", identidade);
+        LancamentoConta result = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), $" {categoriaBanco} ", OperacaoInvestimento.NaoInformada, identidade);
 
         result.CategoriaBanco.Should().Be(categoriaBanco);
     }
@@ -46,9 +46,9 @@ public sealed class LancamentoContaTests
         string categoriaBanco,
         IdentidadeLancamento identidade)
     {
-        LancamentoConta lancamento = LancamentoConta.Criar(data, hora, valor, descricao, contraparte, categoriaBanco, identidade);
+        LancamentoConta lancamento = LancamentoConta.Criar(data, hora, valor, descricao, contraparte, categoriaBanco, OperacaoInvestimento.NaoInformada, identidade);
 
-        LancamentoConta outro = LancamentoConta.Criar(data, hora, valor, descricao, contraparte, categoriaBanco, identidade);
+        LancamentoConta outro = LancamentoConta.Criar(data, hora, valor, descricao, contraparte, categoriaBanco, OperacaoInvestimento.NaoInformada, identidade);
 
         outro.Should().Be(lancamento);
     }
@@ -57,6 +57,28 @@ public sealed class LancamentoContaTests
     public void Equals_Quando_ContrapartesDiferentes_Deve_SerDiferente(LancamentoConta lancamento, Contraparte outraContraparte)
     {
         lancamento.ComContraparte(outraContraparte).Should().NotBe(lancamento);
+    }
+
+    [Theory, DomainAutoData]
+    public void Equals_Quando_OperacoesInvestimentoDiferentes_Deve_SerDiferente(LancamentoConta lancamento)
+    {
+        LancamentoConta rendimento = lancamento.ComoEntradaInvestimento(OperacaoInvestimento.Rendimento);
+        LancamentoConta capital = lancamento.ComoEntradaInvestimento(OperacaoInvestimento.Capital);
+
+        capital.Should().NotBe(rendimento);
+    }
+
+    [Theory]
+    [InlineDomainAutoData(-0.01)]
+    [InlineDomainAutoData(0)]
+    public void Criar_Quando_RendimentoNaoEhEntrada_Deve_SerCapital(decimal valor, LancamentoConta lancamento)
+    {
+        LancamentoConta rendimento = lancamento.ComoEntradaInvestimento(OperacaoInvestimento.Rendimento);
+
+        LancamentoConta result = rendimento.NaContaComValor(rendimento.Data, valor);
+
+        rendimento.OperacaoInvestimento.Should().Be(OperacaoInvestimento.Rendimento);
+        result.OperacaoInvestimento.Should().Be(OperacaoInvestimento.Capital);
     }
 
     [Theory]
@@ -137,6 +159,6 @@ public sealed class LancamentoContaTests
     /// <summary>A mesma linha com o valor pedido e a contraparte do caso, sem categoria.</summary>
     private static LancamentoConta ComValor(LancamentoConta lancamento, Reais valor, TextoObrigatorio? textoContraparte = null)
     {
-        return LancamentoConta.Criar(lancamento.Data, lancamento.Hora, valor, lancamento.Descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, lancamento.Identidade);
+        return LancamentoConta.Criar(lancamento.Data, lancamento.Hora, valor, lancamento.Descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, lancamento.OperacaoInvestimento, lancamento.Identidade);
     }
 }
