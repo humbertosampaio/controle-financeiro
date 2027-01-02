@@ -15,6 +15,7 @@ using ControleFinanceiro.Tests.Shared.PagamentosFatura;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using ControleFinanceiro.Tests.Shared.Transacoes;
 using CSharpFunctionalExtensions;
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
@@ -83,35 +84,40 @@ public sealed class VinculoParaModeloTests
     }
 
     [Theory, UsuarioUnicoTextoSemDocumentoAutoData]
-    public void Resumo_Deve_DescreverATransacaoEADespesaSemOsIds(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    public void Resumo_Quando_SaidaPagaASimples_Deve_TerASaidaEADespesaEmBlocos(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
     {
         Transacao transacao = Vincular(despesa, transacoes, lancamento);
 
         string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
 
-        resumo.Should()
-            .Contain(ComEspacosComuns(transacao.ValorAbsoluto.ToString()))
-            .And.Contain(transacao.Descricao)
-            .And.Contain($"({transacao.Contraparte.Texto})")
-            .And.Contain(despesa.Descricao)
-            .And.Contain(despesa.MesReferencia.ToString())
-            .And.Contain(ComEspacosComuns(despesa.Pagamento.ValorProjetado.ToString()))
-            .And.NotContain(transacao.Id.Value.ToString())
-            .And.NotContain(despesa.Id.Value.ToString());
+        resumo.Should().Be(ComEspacosComuns(
+            "Saída\n"
+            + $"Valor: {transacao.ValorAbsoluto}\n"
+            + $"Data: {transacao.Data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}\n"
+            + $"Descrição: {transacao.Descricao}\n"
+            + $"Contraparte: {transacao.Contraparte.Texto}\n"
+            + "\n"
+            + "Despesa\n"
+            + $"Valor previsto: {despesa.Pagamento.ValorProjetado}\n"
+            + $"Mês de referência: {despesa.MesReferencia}\n"
+            + $"Descrição: {despesa.Descricao}"));
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Resumo_Quando_SaidaPagaASimples_Deve_DizerQueASaidaPaga(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
+    public void Resumo_Quando_TextosApenasSeparadores_Deve_DizerQueNaoHaDescricao(TransacoesDeTeste transacoes, LancamentoConta lancamento, Fixture fixture)
     {
-        Transacao transacao = Vincular(despesa, transacoes, lancamento);
+        TextoObrigatorio semConteudo = (TextoObrigatorio)"---";
+        fixture.Inject(semConteudo);
+        DespesaSimples despesa = fixture.Create<DespesaSimples>();
+        Transacao transacao = Vincular(despesa, transacoes, lancamento.ComTextos(semConteudo, semConteudo));
 
         string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
 
-        resumo.Should().StartWith("A saída de").And.Contain(", paga a despesa ");
+        resumo.Should().Contain("\nDescrição: (sem descrição)\n\nDespesa\n").And.EndWith("\nDescrição: (sem descrição)");
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Resumo_Quando_CompraCobraAParcela_Deve_DizerQueACompraCobra(
+    public void Resumo_Quando_CompraSemContraparte_Deve_ComecarPorCompraSemALinhaDela(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
@@ -121,7 +127,7 @@ public sealed class VinculoParaModeloTests
 
         string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
 
-        resumo.Should().StartWith("A compra de").And.Contain(", cobra a despesa ");
+        resumo.Should().StartWith("Compra\nValor: ").And.NotContain("Contraparte:");
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -132,11 +138,11 @@ public sealed class VinculoParaModeloTests
 
         string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: true).Resumo;
 
-        resumo.Should().Be($"{resumoSemAviso} Atenção: este vínculo já tinha sido desfeito e está sendo refeito.");
+        resumo.Should().Be($"{resumoSemAviso}\n\nAtenção: este vínculo já tinha sido desfeito e está sendo refeito.");
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void Resumo_Quando_CompraEstornada_Deve_TerminarComAFraseDoEstorno(
+    public void Resumo_Quando_CompraEstornada_Deve_TerminarComOAvisoDoEstorno(
         [Frozen] Cartao cartao,
         DespesaParcelada despesa,
         TransacoesDeTeste transacoes,
@@ -148,7 +154,7 @@ public sealed class VinculoParaModeloTests
 
         string? resumo = VinculoParaModelo.De(compra, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
 
-        resumo.Should().Be($"{resumoSemEstorno} A compra foi estornada na mesma fatura, e a despesa fica estornada.");
+        resumo.Should().Be($"{resumoSemEstorno}\n\nA compra foi estornada na mesma fatura, e a despesa fica estornada.");
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -165,7 +171,7 @@ public sealed class VinculoParaModeloTests
 
         string? resumo = VinculoParaModelo.De(compra, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
 
-        resumo.Should().EndWith(" e a despesa fica estornada. As parcelas seguintes ainda sem cobrança ficam canceladas.");
+        resumo.Should().EndWith("\n\nA compra foi estornada na mesma fatura, e a despesa fica estornada.\nAs parcelas seguintes ainda sem cobrança ficam canceladas.");
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -180,7 +186,7 @@ public sealed class VinculoParaModeloTests
 
         string? resumo = VinculoParaModelo.De(compra, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: true).Resumo;
 
-        resumo.Should().EndWith(" e a despesa fica estornada. Atenção: este vínculo já tinha sido desfeito e está sendo refeito.");
+        resumo.Should().EndWith("\n\nA compra foi estornada na mesma fatura, e a despesa fica estornada.\nAtenção: este vínculo já tinha sido desfeito e está sendo refeito.");
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -230,6 +236,73 @@ public sealed class VinculoParaModeloTests
         resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"LOJA {documentos.Mascarado(forma)}");
     }
 
+    [Theory]
+    [InlineUsuarioUnicoAutoData(FormaDocumento.CpfComPontuacao)]
+    [InlineUsuarioUnicoAutoData(FormaDocumento.CnpjPuro)]
+    public void Resumo_Quando_CaractereInvisivelParteODocumento_Deve_SairSemODocumento(
+        FormaDocumento forma,
+        DocumentosDeTeste documentos,
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        string documento = documentos.Em(forma);
+        TextoObrigatorio descricao = (TextoObrigatorio)$"LOJA {documento[..5]}\u200b{documento[5..]}";
+        Transacao transacao = Vincular(despesa, transacoes, lancamento.ComTextos(descricao, "FULANO"));
+
+        string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
+
+        resumo.Should().NotContain(documento).And.Contain($"LOJA {documentos.Mascarado(forma)}");
+    }
+
+    // Sem o caractere invisível, o dígito fica colado ao documento, e a máscara não o reconheceria mais.
+    [Theory]
+    [InlineUsuarioUnicoAutoData(FormaDocumento.CpfComPontuacao)]
+    [InlineUsuarioUnicoAutoData(FormaDocumento.CnpjPuro)]
+    public void Resumo_Quando_CaractereInvisivelSeparaODocumentoDeOutroDigito_Deve_SairSemODocumento(
+        FormaDocumento forma,
+        DocumentosDeTeste documentos,
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        string documento = documentos.Em(forma);
+        TextoObrigatorio descricao = (TextoObrigatorio)$"LOJA {documento}\u200b7";
+        Transacao transacao = Vincular(despesa, transacoes, lancamento.ComTextos(descricao, "FULANO"));
+
+        string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
+
+        resumo.Should().NotContain(documento).And.Contain($"LOJA {documentos.Mascarado(forma)}7");
+    }
+
+    /// <summary>A quebra de linha vira espaço, e o caractere que muda o que se lê sem aparecer (U+202E, U+200B) sai.</summary>
+    [Theory]
+    [InlineUsuarioUnicoAutoData("\n")]
+    [InlineUsuarioUnicoAutoData("\r")]
+    [InlineUsuarioUnicoAutoData("\r\n")]
+    [InlineUsuarioUnicoAutoData("\u0085")]
+    [InlineUsuarioUnicoAutoData("\u2028")]
+    [InlineUsuarioUnicoAutoData("\u2029")]
+    [InlineUsuarioUnicoAutoData("\v")]
+    [InlineUsuarioUnicoAutoData("\f")]
+    [InlineUsuarioUnicoAutoData("\u202e")]
+    [InlineUsuarioUnicoAutoData("\u200b")]
+    public void Resumo_Quando_TextoSimulaOutroCampo_Deve_FicarNaMesmaLinha(
+        string separador,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento,
+        Fixture fixture)
+    {
+        string campoFalso = $" {separador}Valor previsto: R$ 1,00";
+        fixture.Inject((TextoObrigatorio)$"LOJA{campoFalso}");
+        DespesaSimples despesa = fixture.Create<DespesaSimples>();
+        Transacao transacao = Vincular(despesa, transacoes, lancamento.ComTextos((TextoObrigatorio)$"PIX{campoFalso}", $"FULANO{campoFalso}"));
+
+        string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
+
+        resumo.Should().Contain("PIX Valor previsto: R$ 1,00").And.Contain("FULANO Valor previsto: R$ 1,00").And.Contain("LOJA Valor previsto: R$ 1,00");
+    }
+
     // O resumo volta ao servidor nos argumentos da confirmação, e o cliente pode trocar um espaço por outro.
     [Theory, UsuarioUnicoAutoData]
     public void Resumo_Deve_TerSoEspacosComuns(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)
@@ -250,14 +323,14 @@ public sealed class VinculoParaModeloTests
     }
 
     [Theory, UsuarioUnicoAutoData]
-    public void ConfereResumo_Quando_EspacosNaoSeparaveisENasPontas_Deve_Conferir(
+    public void ConfereResumo_Quando_EspacosNaoSeparaveisEPontasComEspacoEQuebraDeLinha_Deve_Conferir(
         DespesaSimples despesa,
         TransacoesDeTeste transacoes,
         LancamentoConta lancamento)
     {
         VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false);
 
-        vinculo.ConfereResumo($" {vinculo.Resumo!.Replace(" ", EspacoNaoSeparavel, StringComparison.Ordinal)} ").Should().BeTrue();
+        vinculo.ConfereResumo($" {vinculo.Resumo!.Replace(" ", EspacoNaoSeparavel, StringComparison.Ordinal)} \n").Should().BeTrue();
     }
 
     [Theory, UsuarioUnicoAutoData]
@@ -265,7 +338,43 @@ public sealed class VinculoParaModeloTests
     {
         VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false);
 
-        vinculo.ConfereResumo(vinculo.Resumo!.Replace("despesa", "despesas", StringComparison.Ordinal)).Should().BeFalse();
+        vinculo.ConfereResumo(vinculo.Resumo!.Replace("Despesa", "Despesas", StringComparison.Ordinal)).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineUsuarioUnicoAutoData("\r\n")]
+    [InlineUsuarioUnicoAutoData("\r")]
+    public void ConfereResumo_Quando_OutroTipoDeQuebraDeLinha_Deve_Conferir(
+        string quebraLinha,
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false);
+
+        vinculo.ConfereResumo(vinculo.Resumo!.Replace("\n", quebraLinha, StringComparison.Ordinal)).Should().BeTrue();
+    }
+
+    /// <summary>
+    /// As linhas juntadas por um espaço, a linha vazia tirada, o espaço no fim de uma linha do meio, o separador de linha do
+    /// Unicode e o tab no lugar do espaço.
+    /// </summary>
+    [Theory]
+    [InlineUsuarioUnicoAutoData("\n", " ")]
+    [InlineUsuarioUnicoAutoData("\n\n", "\n")]
+    [InlineUsuarioUnicoAutoData("\n", " \n")]
+    [InlineUsuarioUnicoAutoData("\n", "\u2028")]
+    [InlineUsuarioUnicoAutoData(" ", "\t")]
+    public void ConfereResumo_Quando_LinhasAlteradas_Deve_NaoConferir(
+        string trecho,
+        string troca,
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        VinculoParaModelo vinculo = VinculoParaModelo.De(Vincular(despesa, transacoes, lancamento), despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false);
+
+        vinculo.ConfereResumo(vinculo.Resumo!.Replace(trecho, troca, StringComparison.Ordinal)).Should().BeFalse();
     }
 
     [Fact]

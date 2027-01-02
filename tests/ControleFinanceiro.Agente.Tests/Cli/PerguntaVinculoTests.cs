@@ -8,31 +8,42 @@ namespace ControleFinanceiro.Agente.Tests.Cli;
 public sealed class PerguntaVinculoTests
 {
     [Theory, DomainAutoData]
-    public void Montar_Deve_NumerarOsResumosNaOrdemDasOpcoes(OpcaoVinculo primeiraOpcao, OpcaoVinculo segundaOpcao)
+    public void Montar_Deve_NumerarOsResumosERecuarAsLinhasDeles(OpcaoVinculo primeiraOpcao, OpcaoVinculo segundaOpcao)
     {
-        string pergunta = PerguntaVinculo.Montar([primeiraOpcao, segundaOpcao]);
+        string pergunta = PerguntaVinculo.Montar(
+            [primeiraOpcao with { Resumo = "Saída\nData: 15/04/2026\n\nDespesa" }, segundaOpcao with { Resumo = "Compra\nData: 16/04/2026" }]);
 
         pergunta.ReplaceLineEndings("\n").Should().Be(
-            $"\nQual destes vínculos gravar?\n  1. {primeiraOpcao.Resumo}\n  2. {segundaOpcao.Resumo}\nNúmero da opção, ou Enter para nenhuma: ");
+            "\nQual destes vínculos gravar?\n"
+            + "\n  1. Saída\n     Data: 15/04/2026\n\n     Despesa\n"
+            + "\n  2. Compra\n     Data: 16/04/2026\n"
+            + "\nNúmero da opção, ou Enter para nenhuma: ");
+    }
+
+    [Theory, DomainAutoData]
+    public void Montar_Quando_LinhaDoResumoPareceOutraOpcao_Deve_RecuarALinha(OpcaoVinculo opcao)
+    {
+        string pergunta = PerguntaVinculo.Montar([opcao with { Resumo = "Saída\n  2. Saída" }]);
+
+        pergunta.Should().Contain($"  1. Saída{Environment.NewLine}       2. Saída{Environment.NewLine}");
     }
 
     /// <summary>
-    /// A descrição do lançamento não apaga a linha (ESC), não a reescreve (retorno de carro), não cria outra opção (quebras
-    /// de linha) nem inverte a ordem do texto (U+202E).
+    /// A descrição do lançamento não apaga a linha (ESC), não a reescreve (retorno de carro), não a quebra com um separador
+    /// do Unicode (U+2028 e U+2029) nem inverte a ordem do texto (U+202E).
     /// </summary>
     [Theory]
     [InlineDomainAutoData("\u001b[2K")]
     [InlineDomainAutoData("\r")]
-    [InlineDomainAutoData("\n")]
     [InlineDomainAutoData("\u2028")]
     [InlineDomainAutoData("\u2029")]
     [InlineDomainAutoData("\u202e")]
     public void Montar_Quando_ResumoComCaractereInvisivel_Deve_TirarOCaractere(string sequencia, OpcaoVinculo opcao)
     {
-        string pergunta = PerguntaVinculo.Montar([opcao with { Resumo = $"Pão{sequencia} de ló" }]);
+        string pergunta = PerguntaVinculo.Montar([opcao with { Resumo = $"Saída\nDescrição: Pão{sequencia} de ló" }]);
 
         string sequenciaSemCaractereInvisivel = sequencia[1..];
-        pergunta.Should().Contain($"  1. Pão{sequenciaSemCaractereInvisivel} de ló{Environment.NewLine}");
+        pergunta.Should().Contain($"  1. Saída{Environment.NewLine}     Descrição: Pão{sequenciaSemCaractereInvisivel} de ló{Environment.NewLine}");
     }
 
     [Theory, DomainAutoData]

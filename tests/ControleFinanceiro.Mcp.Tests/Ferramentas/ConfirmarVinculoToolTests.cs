@@ -154,7 +154,7 @@ public sealed class ConfirmarVinculoToolTests : IAsyncLifetime
         CallToolResult resultado = await _servidor.ClienteMcp.ConfirmarVinculoAsync(
             transacao,
             despesa,
-            resumo.Replace("despesa", "despesas", StringComparison.Ordinal));
+            resumo.Replace("Despesa", "Despesas", StringComparison.Ordinal));
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.Vinculo.ResumoDivergente.Mensagem);
         await _vinculo.DeveEstarPendenteAsync(despesa, mes);

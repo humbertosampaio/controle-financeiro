@@ -493,8 +493,8 @@ public sealed class AgenteConciliacaoTests : IAsyncLifetime
 
         OpcaoVinculo[] opcoes = perguntas.Should().ContainSingle().Which;
         opcoes.Select(opcao => opcao.IdDespesa).Should().Equal(despesa.Id, alternativa.Id);
-        opcoes[0].Resumo.Should().Contain($"\"{despesa.Descricao}\"");
-        opcoes[1].Resumo.Should().Contain($"\"{alternativa.Descricao}\"");
+        opcoes[0].Resumo.Should().EndWith($"\nDescrição: {despesa.Descricao}");
+        opcoes[1].Resumo.Should().EndWith($"\nDescrição: {alternativa.Descricao}");
         VinculacaoSugestoes vinculacao = result.Should().Succeed().Which.Vinculacao;
         VinculoEscolhidoGravado vinculo = new(saida.Id, alternativa.Id);
         vinculacao.VinculosEscolhidos.Should().Equal(vinculo);

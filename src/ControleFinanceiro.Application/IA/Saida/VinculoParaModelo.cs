@@ -38,8 +38,8 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
     public ErroParaModelo? Erro { get; }
 
     /// <summary>
-    /// O vínculo em uma frase, só com texto mascarado, sem ids e com espaços comuns, para o usuário ler no pedido de
-    /// aprovação da confirmação.
+    /// O vínculo em linhas, com a transação e a despesa em blocos separados e os avisos no último. Só com texto mascarado,
+    /// sem ids e com espaços comuns, para o usuário ler no pedido de aprovação da confirmação.
     /// </summary>
     [JsonPropertyName(Campos.Resumo)]
     public string? Resumo { get; }
@@ -54,8 +54,7 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
         DocumentoMascarado contraparteTransacao,
         DocumentoMascarado descricaoDespesa,
         MesReferencia mes,
-        DocumentoMascarado sujeito,
-        DocumentoMascarado efeito,
+        DocumentoMascarado cabecalhoTransacao,
         bool compraFoiEstornada,
         bool cancelouParcelasSeguintes,
         bool refazVinculoDesfeito)
@@ -63,7 +62,10 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
         Transacao = transacao;
         Despesa = despesa;
         ValorProjetado = valorProjetado;
-        Resumo = MontarResumo(dataTransacao, valorTransacao, descricaoTransacao, contraparteTransacao, descricaoDespesa, mes, valorProjetado, sujeito, efeito, compraFoiEstornada, cancelouParcelasSeguintes, refazVinculoDesfeito);
+        Resumo = ResumoAprovado.JuntarBlocos(
+            ResumoAprovado.MontarBlocoTransacao(cabecalhoTransacao, valorTransacao, dataTransacao, descricaoTransacao, contraparteTransacao),
+            ["Despesa", $"Valor previsto: {valorProjetado}", $"Mês de referência: {mes}", ResumoAprovado.MontarLinhaDescricao(descricaoDespesa)],
+            MontarAvisos(compraFoiEstornada, cancelouParcelasSeguintes, refazVinculoDesfeito));
     }
 
     private VinculoParaModelo(ErroParaModelo erro)
@@ -84,9 +86,7 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
             .GetValueOrThrow(new ArgumentException("A transação não cobrou nem pagou nenhum pagamento da despesa.", nameof(despesa)));
 
         // Texto fixo, como o do ErroParaModelo: passa pela máscara como qualquer texto.
-        (DocumentoMascarado sujeito, DocumentoMascarado efeito) = transacao is TransacaoCartao
-            ? ((DocumentoMascarado)"A compra", (DocumentoMascarado)"cobra")
-            : ((DocumentoMascarado)"A saída", (DocumentoMascarado)"paga");
+        DocumentoMascarado cabecalhoTransacao = (DocumentoMascarado)(transacao is TransacaoCartao ? "Compra" : ResumoAprovado.CabecalhoSaida);
 
         return new VinculoParaModelo(
             transacao.ParaModelo(),
@@ -94,12 +94,11 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
             pagamento.ValorProjetado,
             transacao.Data,
             transacao.ValorAbsoluto,
-            (DocumentoMascarado)transacao.Descricao,
-            (DocumentoMascarado)transacao.Contraparte.Texto,
-            (DocumentoMascarado)despesa.Descricao,
+            ResumoAprovado.MascararEmUmaLinha(transacao.Descricao),
+            ResumoAprovado.MascararEmUmaLinha(transacao.Contraparte.Texto),
+            ResumoAprovado.MascararEmUmaLinha(despesa.Descricao),
             pagamento.MesReferencia,
-            sujeito,
-            efeito,
+            cabecalhoTransacao,
             compraFoiEstornada: pagamento.FoiEstornado,
             cancelouParcelasSeguintes: pagamento.FoiEstornado && TemParcelaSeguinteCancelada(despesa, transacao.Id),
             refazVinculoDesfeito);
@@ -120,28 +119,19 @@ public sealed record VinculoParaModelo : IEnvelopeParaModelo
                 .GetValueOrDefault(defaultValue: false);
     }
 
-    private static string MontarResumo(
-        DateOnly dataTransacao,
-        Reais valorTransacao,
-        DocumentoMascarado descricaoTransacao,
-        DocumentoMascarado contraparteTransacao,
-        DocumentoMascarado descricaoDespesa,
-        MesReferencia mes,
-        Reais valorProjetado,
-        DocumentoMascarado sujeito,
-        DocumentoMascarado efeito,
-        bool compraFoiEstornada,
-        bool cancelouParcelasSeguintes,
-        bool refazVinculoDesfeito)
+    private static List<string> MontarAvisos(bool compraFoiEstornada, bool cancelouParcelasSeguintes, bool refazVinculoDesfeito)
     {
-        string contraparte = contraparteTransacao.TemConteudo ? $" ({contraparteTransacao})" : string.Empty;
-        string estorno = compraFoiEstornada ? " A compra foi estornada na mesma fatura, e a despesa fica estornada." : string.Empty;
-        string cancelamento = cancelouParcelasSeguintes ? " As parcelas seguintes ainda sem cobrança ficam canceladas." : string.Empty;
-        string aviso = refazVinculoDesfeito ? " Atenção: este vínculo já tinha sido desfeito e está sendo refeito." : string.Empty;
+        List<string> avisos = [];
 
-        return ResumoAprovado.Normalizar(
-            $"{sujeito} de {valorTransacao} em {dataTransacao.ToStringPtBr()}, "
-            + $"\"{descricaoTransacao.ConteudoOuVazio}\"{contraparte}, {efeito} a despesa \"{descricaoDespesa.ConteudoOuVazio}\" "
-            + $"de {mes}, com valor previsto de {valorProjetado}.{estorno}{cancelamento}{aviso}");
+        if (compraFoiEstornada)
+            avisos.Add("A compra foi estornada na mesma fatura, e a despesa fica estornada.");
+
+        if (cancelouParcelasSeguintes)
+            avisos.Add("As parcelas seguintes ainda sem cobrança ficam canceladas.");
+
+        if (refazVinculoDesfeito)
+            avisos.Add("Atenção: este vínculo já tinha sido desfeito e está sendo refeito.");
+
+        return avisos;
     }
 }

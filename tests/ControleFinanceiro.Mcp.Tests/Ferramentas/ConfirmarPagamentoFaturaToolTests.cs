@@ -81,7 +81,7 @@ public sealed class ConfirmarPagamentoFaturaToolTests : IAsyncLifetime
             saida.Id.Value,
             cartao.Id.Value,
             adiada.MesReferencia,
-            resumo.Replace("1 despesa", "2 despesas", StringComparison.Ordinal));
+            resumo.Replace("Despesas: 1", "Despesas: 2", StringComparison.Ordinal));
 
         ErroLido.DoEnvelope(resultado.Json).Mensagem.Should().Be(ErrosParaModelo.PagamentoFatura.ResumoDivergente.Mensagem);
         await _fatura.DeveEstarPendenteAsync(adiada);

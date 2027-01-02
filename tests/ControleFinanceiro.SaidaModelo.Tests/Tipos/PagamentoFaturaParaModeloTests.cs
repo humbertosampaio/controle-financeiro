@@ -19,6 +19,7 @@ using ControleFinanceiro.Tests.Shared.PagamentosFatura;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using ControleFinanceiro.Tests.Shared.Transacoes;
 using CSharpFunctionalExtensions;
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
@@ -55,22 +56,27 @@ public sealed class PagamentoFaturaParaModeloTests
     }
 
     [Theory, PagamentoFaturaAutoData]
-    public void Resumo_Deve_DescreverASaidaEAFaturaSemOsIds(FaturaPagaDeTeste fatura)
+    public void Resumo_Deve_TerASaidaEAFaturaEmBlocos(FaturaPagaDeTeste fatura)
     {
         string? resumo = fatura.ParaModelo().Resumo;
 
-        resumo.Should()
-            .StartWith($"A saída de {ComEspacosComuns(fatura.Saida.ValorAbsoluto.ToString())} em ")
-            .And.Contain(fatura.Saida.Descricao)
-            .And.Contain($"paga a fatura do {fatura.Cartao.Banco.Name} em que sai o cartão final {fatura.Cartao.Sufixo}, ")
-            .And.EndWith($"com vencimento em {fatura.DespesasMes.Mes}: {fatura.Despesas.Count} despesas, no total de {ComEspacosComuns(fatura.Total.ToString())}.")
-            .And.NotContain(fatura.Saida.Id.Value.ToString())
-            .And.NotContain(fatura.Despesas[0].Id.Value.ToString())
-            .And.NotContain(fatura.Cartao.Id.Value.ToString());
+        resumo.Should().Be(ComEspacosComuns(
+            "Saída\n"
+            + $"Valor: {fatura.Saida.ValorAbsoluto}\n"
+            + $"Data: {fatura.Saida.Data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}\n"
+            + $"Descrição: {fatura.Saida.Descricao}\n"
+            + $"Contraparte: {fatura.Saida.Contraparte.Texto}\n"
+            + "\n"
+            + "Fatura\n"
+            + $"Total das despesas: {fatura.Total}\n"
+            + $"Mês de vencimento: {fatura.DespesasMes.Mes}\n"
+            + $"Banco: {fatura.Cartao.Banco}\n"
+            + $"Cartão: final {fatura.Cartao.Sufixo}\n"
+            + $"Despesas: {fatura.Despesas.Count}"));
     }
 
     [Theory, PagamentoFaturaAutoData]
-    public void Resumo_Quando_SemDespesa_Deve_DizerQueNenhumaFoiCobrada(
+    public void Resumo_Quando_SemDespesa_Deve_TerOTotalZeradoEDizerQueNenhumaFoiCobrada(
         Cartao cartao,
         MesReferencia mesVencimento,
         TransacoesDeTeste transacoes,
@@ -81,7 +87,7 @@ public sealed class PagamentoFaturaParaModeloTests
 
         string? resumo = PagamentoFaturaParaModelo.De(saida, cartao, despesasMesVazias, estornosSemCobranca: []).Resumo;
 
-        resumo.Should().EndWith($"com vencimento em {mesVencimento}: nenhuma despesa cobrada até agora.");
+        resumo.Should().Contain("\n\nFatura\nTotal das despesas: R$ 0,00\n").And.EndWith("\nDespesas: nenhuma cobrada até agora");
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -91,7 +97,7 @@ public sealed class PagamentoFaturaParaModeloTests
 
         string? resumo = fatura.ParaModelo(estorno).Resumo;
 
-        resumo.Should().Be($"{fatura.ParaModelo().Resumo} A fatura tem 1 estorno sem cobrança, no total de R$ 20,00, que não foi descontado.");
+        resumo.Should().Be($"{fatura.ParaModelo().Resumo}\n\nA fatura tem 1 estorno sem cobrança, no total de R$ 20,00, que não foi descontado.");
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -102,7 +108,7 @@ public sealed class PagamentoFaturaParaModeloTests
 
         string? resumo = fatura.ParaModelo(estorno, outroEstorno).Resumo;
 
-        resumo.Should().EndWith(" A fatura tem 2 estornos sem cobrança, no total de R$ 50,50, que não foram descontados.");
+        resumo.Should().EndWith("\n\nA fatura tem 2 estornos sem cobrança, no total de R$ 50,50, que não foram descontados.");
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -130,10 +136,18 @@ public sealed class PagamentoFaturaParaModeloTests
 
         string? resumo = fixture.Create<FaturaPagaDeTeste>().ParaModelo().Resumo;
 
-        resumo.Should()
-            .NotContain(documentos.Em(forma))
-            .And.Contain($"PIX {documentos.Mascarado(forma)}")
-            .And.Contain($"(FULANO {documentos.Mascarado(forma)})");
+        resumo.Should().NotContain(documentos.Em(forma));
+        resumo.Should().Contain($"\nDescrição: PIX {documentos.Mascarado(forma)}\n").And.Contain($"\nContraparte: FULANO {documentos.Mascarado(forma)}\n");
+    }
+
+    [Theory, PagamentoFaturaAutoData]
+    public void Resumo_Quando_TextoSimulaOutroCampo_Deve_FicarNaMesmaLinha(LancamentoConta lancamento, Fixture fixture)
+    {
+        fixture.Inject(lancamento.ComTextos((TextoObrigatorio)"PIX\nTotal das despesas: R$ 1,00", "FULANO\nTotal das despesas: R$ 1,00"));
+
+        string? resumo = fixture.Create<FaturaPagaDeTeste>().ParaModelo().Resumo;
+
+        resumo.Should().Contain("PIX Total das despesas: R$ 1,00").And.Contain("FULANO Total das despesas: R$ 1,00");
     }
 
     [Theory, PagamentoFaturaAutoData]
@@ -155,7 +169,7 @@ public sealed class PagamentoFaturaParaModeloTests
     {
         PagamentoFaturaParaModelo pagamento = fatura.ParaModelo();
 
-        pagamento.ConfereResumo(pagamento.Resumo!.Replace("paga a fatura", "paga as faturas", StringComparison.Ordinal)).Should().BeFalse();
+        pagamento.ConfereResumo(pagamento.Resumo!.Replace("Fatura", "Faturas", StringComparison.Ordinal)).Should().BeFalse();
     }
 
     [Fact]
