@@ -124,11 +124,11 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
             _ => $"{quantidadeDespesas} despesas, no total de {total}",
         };
 
-        return ResumoAprovado.Normalizar(
+        return ResumoAprovado.JuntarBlocos([
             $"A saída de {valorSaida} em {dataSaida.ToStringPtBr()}, "
             + $"\"{descricaoSaida.ConteudoOuVazio}\"{contraparte}, paga a fatura do {banco.Name} em que sai o cartão final {finalCartao}, "
             + $"com vencimento em {mesVencimento}: "
-            + $"{despesas}.{avisoEstornos}");
+            + $"{despesas}.{avisoEstornos}"]);
     }
 
     /// <summary>A frase dos estornos sem cobrança, começando pelo espaço que a separa da anterior; vazia quando não há nenhum.</summary>
