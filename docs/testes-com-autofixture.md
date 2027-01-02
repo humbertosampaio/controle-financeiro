@@ -180,7 +180,7 @@ Contagem que acompanha uma coleção do cenário se confere com `HaveSameCount(c
 
 ## Nome do teste
 
-`Metodo_Quando_Cenario_Deve_Resultado`, com `[Theory, DomainAutoData]` para gerar as entradas; o formato o build confere ([CF0009](../src/ControleFinanceiro.Analyzers/README.md#cf0009)). Um comportamento por teste, e sem relógio real: a data vem do `TimeProvider` fake ou do AutoFixture, nunca de `DateTime.Now`. Quando não há cenário, porque o comportamento vale sempre, o `Quando` sai em vez de ganhar um cenário vazio: `Criar_Deve_GerarIdVersao7ParaCadaTransacao`, e não `Criar_Quando_Chamado_Deve_GerarIdVersao7ParaCadaTransacao`.
+`Metodo_Quando_Cenario_Deve_Resultado`, com `[Theory, DomainAutoData]` para gerar as entradas; o formato o build confere ([CF0009](../src/ControleFinanceiro.Analyzers/README.md#cf0009)). Um comportamento por teste, e sem relógio real: a data vem do `TimeProvider` fake ou do AutoFixture, nunca de `DateTime.Now`. A exceção é o servidor MCP: ele roda em outro processo, com o relógio da máquina, e o `FakeTimeProvider` do teste não chega lá. O teste de ferramenta cujo resultado depende de hoje lê o `TimeProvider.System`, o mesmo relógio do servidor, e escolhe dados que dão o mesmo resultado se o dia ou o mês virar no meio dele, como o do mês futuro no `BalancoMensalToolTests`. Quando não há cenário, porque o comportamento vale sempre, o `Quando` sai em vez de ganhar um cenário vazio: `Criar_Deve_GerarIdVersao7ParaCadaTransacao`, e não `Criar_Quando_Chamado_Deve_GerarIdVersao7ParaCadaTransacao`.
 
 ## Customizações realistas (só na integração)
 
