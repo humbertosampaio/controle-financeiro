@@ -1,6 +1,5 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Categorias;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
 using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
@@ -41,7 +40,6 @@ public sealed class CadastrarUsuarioEndpointTests : IAsyncLifetime
         corpo!.Id.Should().Be(gravado.Id);
         gravado.Should().BeEquivalentTo(esperado, options => options
             .ComparingByMembers<Usuario>()
-            .ComparingByMembers<DescontoSalarial>()
             .Excluding(membro => membro.Name == nameof(Usuario.Id)));
     }
 
@@ -57,42 +55,15 @@ public sealed class CadastrarUsuarioEndpointTests : IAsyncLifetime
         outros.Aliases.Should().BeEmpty();
     }
 
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_RendaEDescontoZero_Deve_GravarOZero(CadastrarUsuarioRequest requisicao)
+    [Fact]
+    public async Task Post_Quando_NomeVazio_Deve_RetornarErroNoNome()
     {
-        CadastrarUsuarioRequest requisicaoValoresZero = requisicao with
-        {
-            RendaBruta = 0m,
-            DescontosSalariais = [requisicao.DescontosSalariais.First() with { Valor = 0m }],
-        };
-
-        using HttpResponseMessage resposta = await _api.Client.PostAsJsonAsync(_rota, requisicaoValoresZero);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
-        Usuario gravado = await LerUnicoUsuarioAsync();
-        gravado.RendaBruta.Should().Be(ReaisNaoNegativo.Zero);
-        gravado.DescontosSalariais.Should().ContainSingle().Which.Valor.Should().Be(ReaisNaoNegativo.Zero);
-    }
-
-    [Theory, ApiAutoData]
-    public async Task Post_Quando_RequisicaoInvalida_Deve_RetornarErroEmCadaCampo(CadastrarUsuarioRequest requisicao)
-    {
-        DescontoSalarialDto desconto = requisicao.DescontosSalariais.First() with { Descricao = "", Valor = -0.01m };
-        CadastrarUsuarioRequest invalida = requisicao with
-        {
-            Nome = "",
-            RendaBruta = -0.01m,
-            DescontosSalariais = [desconto],
-        };
+        CadastrarUsuarioRequest invalida = new() { Nome = "" };
 
         using HttpResponseMessage resposta = await _api.Client.PostAsJsonAsync(_rota, invalida);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await resposta.CamposComErroAsync()).Should().BeEquivalentTo(
-            "nome",
-            "rendaBruta",
-            "descontosSalariais[0].descricao",
-            "descontosSalariais[0].valor");
+        (await resposta.CamposComErroAsync()).Should().Equal("nome");
         (await _api.ConsultarAsync(db => db.Usuarios.CountAsync())).Should().Be(0);
     }
 

@@ -124,7 +124,7 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
         {
             DbAdapter = DbAdapter.Postgres,
             SchemasToInclude = ["public"],
-            TablesToIgnore = ["__EFMigrationsHistory", "usuarios", "descontos_salariais"],
+            TablesToIgnore = ["__EFMigrationsHistory", "usuarios"],
         });
 
         ClienteMcp = await IniciarClienteMcpAsync(ConexaoDoContainer, Usuario.Id);

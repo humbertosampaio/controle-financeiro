@@ -12,35 +12,20 @@ public readonly partial struct IdUsuario
 public sealed class Usuario : AggregateRoot<IdUsuario>
 {
     public TextoObrigatorio Nome { get; private set; } = null!;
-    public ReaisNaoNegativo RendaBruta { get; private set; } = null!;
-
-    private readonly List<DescontoSalarial> _descontosSalariais = [];
-    public IReadOnlyList<DescontoSalarial> DescontosSalariais => _descontosSalariais;
-
-    public Reais RendaLiquida => RendaBruta - _descontosSalariais.Sum(desconto => desconto.Valor);
 
     private Usuario()
     {
     }
 
-    private Usuario(
-        IdUsuario id,
-        TextoObrigatorio nome,
-        ReaisNaoNegativo rendaBruta,
-        IEnumerable<DescontoSalarial> descontosSalariais)
-            : base(id)
+    private Usuario(IdUsuario id, TextoObrigatorio nome)
+        : base(id)
     {
         Nome = nome;
-        RendaBruta = rendaBruta;
-        _descontosSalariais = descontosSalariais.ToList();
     }
 
-    public static Usuario Criar(
-        TextoObrigatorio nome,
-        ReaisNaoNegativo rendaBruta,
-        IEnumerable<DescontoSalarial> descontosSalariais)
+    public static Usuario Criar(TextoObrigatorio nome)
     {
-        return new(IdUsuario.FromNewVersion7Guid(), nome, rendaBruta, descontosSalariais);
+        return new(IdUsuario.FromNewVersion7Guid(), nome);
     }
 
     /// <summary>

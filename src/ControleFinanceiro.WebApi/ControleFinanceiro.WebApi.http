@@ -7,18 +7,7 @@ Accept: application/json
 Content-Type: application/json
 
 {
-  "nome": null,
-  "rendaBruta": 1000,
-  "descontosSalariais": [
-    {
-      "descricao": "INSS",
-      "valor": 0.1
-    },
-    {
-      "descricao": "Contabilidade",
-      "valor": 1
-    }
-  ]
+  "nome": null
 }
 
 ###

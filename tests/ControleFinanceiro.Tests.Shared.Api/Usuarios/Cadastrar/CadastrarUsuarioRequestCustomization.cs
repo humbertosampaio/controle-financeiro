@@ -12,17 +12,6 @@ public sealed class CadastrarUsuarioRequestCustomization : ICustomization
 {
     public void Customize(IFixture fixture)
     {
-        fixture.Register((Usuario usuario) => new CadastrarUsuarioRequest
-        {
-            Nome = usuario.Nome,
-            RendaBruta = usuario.RendaBruta,
-            DescontosSalariais = usuario.DescontosSalariais
-                .Select(desconto => new DescontoSalarialDto
-                {
-                    Descricao = desconto.Descricao,
-                    Valor = desconto.Valor,
-                })
-                .ToList(),
-        });
+        fixture.Register((Usuario usuario) => new CadastrarUsuarioRequest { Nome = usuario.Nome });
     }
 }

@@ -5,31 +5,19 @@ using ControleFinanceiro.Domain.Usuarios;
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Realistas;
 
 /// <summary>
-/// Usuário com nome completo em pt-BR e renda bruta entre R$ 1.500,00 e R$ 30.000,00. Os descontos vêm do
-/// fixture, então seguem as outras customizações realistas.
+/// Usuário com nome completo em pt-BR.
 /// </summary>
 public sealed class UsuarioRealistaCustomization : ICustomization
 {
-    public const decimal RendaMinima = 1_500m;
-    public const decimal RendaMaxima = 30_000m;
-
-    private readonly Random _random;
     private readonly Name _nomes;
 
-    public UsuarioRealistaCustomization(Random random, Name nomes)
+    public UsuarioRealistaCustomization(Name nomes)
     {
-        _random = random;
         _nomes = nomes;
     }
 
     public void Customize(IFixture fixture)
     {
-        fixture.Register((IEnumerable<DescontoSalarial> descontos) => Usuario.Criar(
-            (TextoObrigatorio)_nomes.FullName(),
-            (ReaisNaoNegativo)SortearRenda(),
-            descontos.ToList()));
+        fixture.Register(() => Usuario.Criar((TextoObrigatorio)_nomes.FullName()));
     }
-
-    private decimal SortearRenda() =>
-        Math.Round(RendaMinima + (decimal)_random.NextDouble() * (RendaMaxima - RendaMinima), decimals: 2);
 }

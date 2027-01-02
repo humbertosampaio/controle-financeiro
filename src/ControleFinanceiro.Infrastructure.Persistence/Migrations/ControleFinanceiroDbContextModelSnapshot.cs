@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102005859_OperacaoInvestimentoTransacaoConta";
+    public override string LastMigrationId => "20270102044211_RemoveRendaUsuario";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -720,37 +720,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("ControleFinanceiro.Domain.Usuarios.DescontoSalarial", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<string>("Descricao")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("descricao");
-
-                b.Property<decimal>("Valor")
-                    .HasPrecision(14, 2)
-                    .HasColumnType("numeric(14,2)")
-                    .HasColumnName("valor");
-
-                b.Property<Guid>("id_usuario")
-                    .HasColumnType("uuid");
-
-                b.HasKey("Id");
-
-                b.HasIndex("id_usuario");
-
-                b.ToTable("descontos_salariais", t =>
-                    {
-                        t.HasCheckConstraint("CK_descontos_salariais_descricao", "btrim(descricao) <> ''");
-
-                        t.HasCheckConstraint("CK_descontos_salariais_valor", "valor >= 0");
-                    });
-            });
-
         modelBuilder.Entity("ControleFinanceiro.Domain.Usuarios.Usuario", b =>
             {
                 b.Property<Guid>("Id")
@@ -762,18 +731,11 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("nome");
 
-                b.Property<decimal>("RendaBruta")
-                    .HasPrecision(14, 2)
-                    .HasColumnType("numeric(14,2)")
-                    .HasColumnName("renda_bruta");
-
                 b.HasKey("Id");
 
                 b.ToTable("usuarios", t =>
                     {
                         t.HasCheckConstraint("CK_usuarios_nome", "btrim(nome) <> ''");
-
-                        t.HasCheckConstraint("CK_usuarios_renda_bruta", "renda_bruta >= 0");
                     });
             });
 
@@ -1661,15 +1623,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("ControleFinanceiro.Domain.Usuarios.DescontoSalarial", b =>
-            {
-                b.HasOne("ControleFinanceiro.Domain.Usuarios.Usuario", null)
-                    .WithMany("DescontosSalariais")
-                    .HasForeignKey("id_usuario")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
         modelBuilder.Entity("ControleFinanceiro.Domain.Despesas.DespesaParcelada", b =>
             {
                 b.HasOne("ControleFinanceiro.Domain.Cartoes.Cartao", null)
@@ -1770,11 +1723,6 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("IdCartao")
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired();
-            });
-
-        modelBuilder.Entity("ControleFinanceiro.Domain.Usuarios.Usuario", b =>
-            {
-                b.Navigation("DescontosSalariais");
             });
 
         modelBuilder.Entity("ControleFinanceiro.Domain.Despesas.DespesaParcelada", b =>
