@@ -230,6 +230,76 @@ public sealed class VinculoParaModeloTests
         resumo.Should().NotContain(documentos.Em(forma)).And.Contain($"LOJA {documentos.Mascarado(forma)}");
     }
 
+    [Theory]
+    [InlineUsuarioUnicoAutoData(FormaDocumento.CpfComPontuacao)]
+    [InlineUsuarioUnicoAutoData(FormaDocumento.CnpjPuro)]
+    public void Resumo_Quando_CaractereInvisivelParteODocumento_Deve_SairSemODocumento(
+        FormaDocumento forma,
+        DocumentosDeTeste documentos,
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        string documento = documentos.Em(forma);
+        TextoObrigatorio descricao = (TextoObrigatorio)$"LOJA {documento[..5]}\u200b{documento[5..]}";
+        Transacao transacao = Vincular(despesa, transacoes, lancamento.ComTextos(descricao, "FULANO"));
+
+        string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
+
+        resumo.Should().NotContain(documento).And.Contain($"LOJA {documentos.Mascarado(forma)}");
+    }
+
+    // Sem o caractere invisível, o dígito fica colado ao documento, e a máscara não o reconheceria mais.
+    [Theory]
+    [InlineUsuarioUnicoAutoData(FormaDocumento.CpfComPontuacao)]
+    [InlineUsuarioUnicoAutoData(FormaDocumento.CnpjPuro)]
+    public void Resumo_Quando_CaractereInvisivelSeparaODocumentoDeOutroDigito_Deve_SairSemODocumento(
+        FormaDocumento forma,
+        DocumentosDeTeste documentos,
+        DespesaSimples despesa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento)
+    {
+        string documento = documentos.Em(forma);
+        TextoObrigatorio descricao = (TextoObrigatorio)$"LOJA {documento}\u200b7";
+        Transacao transacao = Vincular(despesa, transacoes, lancamento.ComTextos(descricao, "FULANO"));
+
+        string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
+
+        resumo.Should().NotContain(documento).And.Contain($"LOJA {documentos.Mascarado(forma)}7");
+    }
+
+    /// <summary>A quebra de linha vira espaço, e o caractere que muda o que se lê sem aparecer (U+202E, U+200B) sai.</summary>
+    [Theory]
+    [InlineUsuarioUnicoAutoData("\n")]
+    [InlineUsuarioUnicoAutoData("\r")]
+    [InlineUsuarioUnicoAutoData("\r\n")]
+    [InlineUsuarioUnicoAutoData("\u0085")]
+    [InlineUsuarioUnicoAutoData("\u2028")]
+    [InlineUsuarioUnicoAutoData("\u2029")]
+    [InlineUsuarioUnicoAutoData("\v")]
+    [InlineUsuarioUnicoAutoData("\f")]
+    [InlineUsuarioUnicoAutoData("\u202e")]
+    [InlineUsuarioUnicoAutoData("\u200b")]
+    public void Resumo_Quando_TextoSimulaOutroCampo_Deve_FicarNaMesmaLinha(
+        string separador,
+        TransacoesDeTeste transacoes,
+        LancamentoConta lancamento,
+        Fixture fixture)
+    {
+        string campoFalso = $" {separador}Valor previsto: R$ 1,00";
+        fixture.Inject((TextoObrigatorio)$"LOJA{campoFalso}");
+        DespesaSimples despesa = fixture.Create<DespesaSimples>();
+        Transacao transacao = Vincular(despesa, transacoes, lancamento.ComTextos((TextoObrigatorio)$"PIX{campoFalso}", $"FULANO{campoFalso}"));
+
+        string? resumo = VinculoParaModelo.De(transacao, despesa, new PagamentosFaturas(despesa.IdUsuario, pagamentos: []), refazVinculoDesfeito: false).Resumo;
+
+        resumo.Should()
+            .Contain("PIX Valor previsto: R$ 1,00")
+            .And.Contain("FULANO Valor previsto: R$ 1,00")
+            .And.Contain("LOJA Valor previsto: R$ 1,00");
+    }
+
     // O resumo volta ao servidor nos argumentos da confirmação, e o cliente pode trocar um espaço por outro.
     [Theory, UsuarioUnicoAutoData]
     public void Resumo_Deve_TerSoEspacosComuns(DespesaSimples despesa, TransacoesDeTeste transacoes, LancamentoConta lancamento)

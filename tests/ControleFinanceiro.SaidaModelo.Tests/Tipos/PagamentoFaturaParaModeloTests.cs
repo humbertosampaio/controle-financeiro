@@ -137,6 +137,16 @@ public sealed class PagamentoFaturaParaModeloTests
     }
 
     [Theory, PagamentoFaturaAutoData]
+    public void Resumo_Quando_TextoSimulaOutroCampo_Deve_FicarNaMesmaLinha(LancamentoConta lancamento, Fixture fixture)
+    {
+        fixture.Inject(lancamento.ComTextos((TextoObrigatorio)"PIX\nTotal: R$ 1,00", "FULANO\nTotal: R$ 1,00"));
+
+        string? resumo = fixture.Create<FaturaPagaDeTeste>().ParaModelo().Resumo;
+
+        resumo.Should().Contain("PIX Total: R$ 1,00").And.Contain("FULANO Total: R$ 1,00");
+    }
+
+    [Theory, PagamentoFaturaAutoData]
     public void Resumo_Deve_TerSoEspacosComuns(FaturaPagaDeTeste fatura)
     {
         fatura.ParaModelo().Resumo.Should().NotContain(EspacoNaoSeparavel);
