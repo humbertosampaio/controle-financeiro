@@ -9,16 +9,17 @@ namespace ControleFinanceiro.Agente.Cli;
 public static class PerguntaVinculo
 {
     /// <summary>
-    /// As opções numeradas a partir de 1, uma por linha, e o pedido do número. O resumo sai sem os caracteres que mudam o que
-    /// se vê no terminal sem aparecer: ele traz a descrição do lançamento, que vem do banco.
+    /// As opções numeradas a partir de 1, com uma linha vazia antes de cada uma, e o pedido do número. O resumo mantém as
+    /// linhas, recuadas para nenhuma parecer outra opção, e sai sem os caracteres que mudam o que se vê no terminal sem
+    /// aparecer: ele traz a descrição do lançamento, que vem do banco.
     /// </summary>
     public static string Montar(IEnumerable<OpcaoVinculo> opcoes)
     {
-        IEnumerable<string> linhas = opcoes.Select((opcao, indice) => $"  {indice + 1}. {RemoverCaracteresInvisiveis(opcao.Resumo)}");
+        IEnumerable<string> blocos = opcoes.Select((opcao, indice) => MontarOpcao(indice + 1, opcao));
+        string linhaVazia = Environment.NewLine + Environment.NewLine;
 
-        return string.Join(
-            Environment.NewLine,
-            [string.Empty, "Qual destes vínculos gravar?", .. linhas, "Número da opção, ou Enter para nenhuma: "]);
+        return Environment.NewLine
+            + string.Join(linhaVazia, ["Qual destes vínculos gravar?", .. blocos, "Número da opção, ou Enter para nenhuma: "]);
     }
 
     /// <summary>A opção do número respondido. Nenhuma com a resposta vazia, que não é um número ou fora da lista.</summary>
@@ -30,6 +31,17 @@ public static class PerguntaVinculo
             && numero <= opcoes.Count;
 
         return ehOpcao ? opcoes[numero - 1] : Maybe<OpcaoVinculo>.None;
+    }
+
+    /// <summary>O número na primeira linha do resumo e as seguintes alinhadas a ela.</summary>
+    private static string MontarOpcao(int numero, OpcaoVinculo opcao)
+    {
+        string prefixo = $"  {numero}. ";
+        string recuo = new(' ', prefixo.Length);
+        string[] linhas = opcao.Resumo.Split('\n').Select(RemoverCaracteresInvisiveis).ToArray();
+        IEnumerable<string> linhasSeguintes = linhas.Skip(1).Select(linha => linha.Length == 0 ? linha : recuo + linha);
+
+        return string.Join(Environment.NewLine, [prefixo + linhas[0], .. linhasSeguintes]);
     }
 
     private static string RemoverCaracteresInvisiveis(string texto) => string.Concat(texto.EnumerateRunes().Where(EhVisivel));
