@@ -1,6 +1,6 @@
 # Testes com AutoFixture
 
-O AutoFixture existe aqui para uma coisa: **dar ao teste um objeto válido sem que ele precise saber os valores de dentro.** Um teste do cadastro de cartão precisa de um `Usuario` cadastrado, mas não liga para o nome nem para a renda. Se o teste montasse o usuário à mão, um `"Maria"` e um `5000m` apareceriam no código como se importassem para o resultado.
+O AutoFixture existe aqui para uma coisa: **dar ao teste um objeto válido sem que ele precise saber os valores de dentro.** Um teste do cadastro de cartão precisa de um `Usuario` cadastrado, mas não liga para o nome dele. Se o teste montasse o usuário à mão, um `"Maria"` apareceria no código como se importasse para o resultado.
 
 Por isso, a regra é: **o que o teste não verifica, o AutoFixture gera; o que ele verifica, o teste declara.** Declarar não é fixar: o valor gerado que o teste lê no assert, como o parâmetro ou a propriedade do cenário, já está declarado. O literal fica para o valor que é a própria regra, como um limite ou o texto de uma mensagem.
 
@@ -121,10 +121,10 @@ Cinco caminhos, do mais geral para o mais local:
 4. **Mutação do objeto devolvido**: o teste parte de um objeto válido e muda só o que importa, com `with` nos records.
 
    ```csharp
-   requisicao with { RendaBruta = -0.01m }
+   requisicao with { IdCategoria = Guid.Empty }
    ```
 
-   Fica explícito que o caso é "uma requisição válida, exceto a renda". É o caminho dos casos inválidos e das bordas.
+   Fica explícito que o caso é "uma requisição válida, exceto a categoria". É o caminho dos casos inválidos e das bordas.
 5. **`fixture.Inject` no corpo do teste**: só quando o `[Frozen]` não expressa o caso. Peça `Fixture fixture` como parâmetro e injete antes do `fixture.Create<T>()`. São dois casos:
    - o teste precisa de um valor específico, que o parâmetro não escolhe: `fixture.Inject(FormaPagamento.Credito)`;
    - o valor depende de algo montado no próprio teste, que nenhum parâmetro produz.
@@ -144,7 +144,7 @@ Cinco caminhos, do mais geral para o mais local:
 
 **O resultado esperado não é parâmetro.** Quando os casos de uma `[Theory]` esperam resultados diferentes (`true` num, `false` noutro, ou listas diferentes), eles são cenários diferentes, e cada um vira um teste com o cenário no nome. Os casos de uma mesma `[Theory]` variam só a entrada que leva ao mesmo resultado. O parâmetro que escolhe como o teste monta ou chama o cenário, em vez de ser um valor da entrada, também separa cenários: um `bool` que inverte as listas vira dois testes, e o das listas invertidas diz isso no nome. Na #153, o `AceitaPagamentoEm` do `VencimentoFatura` tinha uma `[Theory]` com `bool esperado` e passou a ter duas: `AceitaPagamentoEm_Quando_DentroDaJanela_Deve_SerVerdadeiro`, com as duas pontas e o próprio vencimento, e `AceitaPagamentoEm_Quando_ForaDaJanela_Deve_SerFalso`, com um dia além de cada ponta.
 
-Valor fixo direto no teste (`(TextoObrigatorio)"INSS"`) só quando o próprio valor é o assunto, como num teste de soma com o resultado calculado à mão.
+Valor fixo direto no teste (`(ReaisNaoNegativo)100m`) só quando o próprio valor é o assunto, como num teste de soma com o resultado calculado à mão.
 
 ## O que cobrir
 
@@ -184,13 +184,13 @@ Contagem que acompanha uma coleção do cenário se confere com `HaveSameCount(c
 
 ## Customizações realistas (só na integração)
 
-`tests/ControleFinanceiro.Tests.Shared/AutoFixture/Customizations/Realistas/` troca os valores do AutoFixture por valores com cara de dado real: nome completo em pt-BR (com acento) do usuário e do beneficiário, com o alias do beneficiário em maiúsculas, renda entre R$ 1.500 e R$ 30.000 com centavos, descrição de desconto de contracheque. Elas:
+`tests/ControleFinanceiro.Tests.Shared/AutoFixture/Customizations/Realistas/` troca os nomes do AutoFixture por nomes com cara de dado real: nome completo em pt-BR (com acento) do usuário e do beneficiário, com o alias do beneficiário em maiúsculas. Elas:
 
-- são **opt-in**: o `DomainFixture` não as aplica, porque os testes de domínio testam melhor as bordas com os decimais do `StrictDecimalCustomization`;
-- servem aos testes de integração, em que o valor atravessa JSON e Postgres (acento no caminho UTF-8, centavos no `numeric`) e a falha precisa ser legível;
-- usam o Bogus só onde o AutoFixture e o `Random` não dão conta: o nome de pessoa;
+- são **opt-in**: o `DomainFixture` não as aplica, porque os testes de domínio não precisam de um nome com cara de real;
+- servem aos testes de integração, em que o valor atravessa JSON e Postgres (acento no caminho UTF-8) e a falha precisa ser legível;
+- usam o Bogus só onde o AutoFixture não dá conta: o nome de pessoa;
 - têm seed fixa, para um teste que falhou gerar os mesmos dados de novo;
-- geram só nomes, valores e descrições, nunca CPF, conta ou número de cartão completo.
+- geram só nomes, nunca CPF, conta ou número de cartão completo.
 
 ## Testes de integração da API
 

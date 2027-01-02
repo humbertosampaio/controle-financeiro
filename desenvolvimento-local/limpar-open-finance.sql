@@ -2,7 +2,7 @@
 -- Sai: contas, importações, transações, as transferências próprias entre elas, inclusive as desfeitas, as marcas de
 -- devolução de aporte, os pagamentos de fatura, todas as despesas, com os vínculos e as cobranças delas, e as
 -- mensagens do outbox.
--- Fica: usuários e descontos salariais, cartões, beneficiários, categorias e empresas com os aliases e despesas
+-- Fica: usuários, cartões, beneficiários, categorias e empresas com os aliases e despesas
 -- recorrentes, cujas despesas do mês voltam a ser só previstas.
 -- Ordem pelas FKs da Persistence: despesas e pagamentos_fatura saem antes de transacoes, para a qual apontam;
 -- transacoes sai antes de importacoes e de contas, e leva as transferencias_proprias e as
