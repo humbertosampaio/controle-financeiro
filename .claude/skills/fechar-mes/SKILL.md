@@ -32,12 +32,6 @@ Chame a `verificar_servidor`. Com o banco `indisponivel`, peça para subir o App
 dotnet run --project src/ControleFinanceiro.AppHost
 ```
 
-Se a `verificar_processamento` não existir entre as ferramentas, o servidor publicado está desatualizado: peça para publicá-lo de novo e reconectar com `/mcp`, e pare. A opção encerra os servidores em execução, que travam os arquivos, inclusive o desta sessão:
-
-```powershell
-pwsh scripts/PublicarMcp.ps1 -EncerrarServidores
-```
-
 ## 3. Sincronização
 
 Chame a `sincronizar_open_finance` sem período. O período padrão alcança os 12 meses até hoje, e a fatura que não cabe inteira nele fica de fora sem aviso. Por isso, se o dia 1 de dois meses antes do mês vier antes do início do padrão, ofereça um período no lugar do padrão: `inicio` nesse dia e `fim` no último dia do mês seguinte, ou hoje, se vier antes. O mês seguinte entra porque a fatura pode ser paga depois do vencimento, e as compras do fim do mês vêm na fatura dele.
