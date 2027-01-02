@@ -66,7 +66,7 @@ Hook `PostToolUse`, `UserPromptSubmit` e `SessionStart` (`scripts/harness/contex
 - **O que mede:** o último `usage` do assistente na conversa principal, lido do fim da transcrição (`transcript_path`): `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`, o contexto que o modelo recebeu na última chamada. Mensagem de subagente, uso zerado e uso anterior à última compactação não contam; num subagente (`agent_id` na entrada) o hook não faz nada.
 - **Aviso:** em **180K**, "deixe em dia o relatório e continue", uma vez a cada compactação, por `additionalContext`; o estado fica num arquivo por `session_id` no diretório temporário. O limiar fica abaixo da compactação mais cedo já medida, que está na [`planejar-issue`](../.claude/skills/planejar-issue/SKILL.md#etapas).
 - **Depois da compactação** (`SessionStart` com `compact`): o hook diz o que reler (skill, plano, sub-issue, relatório, estado do git, arquivos do passo atual e os `CLAUDE.md` e guias que valem para eles), e essas fontes vencem o resumo.
-- **O que cada sessão faz** está na [`implementar-issue`](../.claude/skills/implementar-issue/SKILL.md#7-relatar), na [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#estado-do-fechamento) e na [`orquestrar-issue`](../.claude/skills/orquestrar-issue/SKILL.md#9-passar-a-vez).
+- **O que cada sessão faz** está na [`planejar-issue`](../.claude/skills/planejar-issue/SKILL.md#o-relatório-local), na [`implementar-issue`](../.claude/skills/implementar-issue/SKILL.md#7-relatar), na [`revisar-mudanca`](../.claude/skills/revisar-mudanca/SKILL.md#estado-do-fechamento) e na [`orquestrar-issue`](../.claude/skills/orquestrar-issue/SKILL.md#9-passar-a-vez).
 - **Ressalva:** o formato da transcrição é interno do Claude Code e pode mudar numa versão nova, calando o aviso. Por isso o hook falha aberto (qualquer erro, ou nenhum `usage` achado, sai sem saída), e o relatório é atualizado a cada commit, sem depender deste aviso. Também por isso ele não tem teste nem gate: quebrado, só deixa de avisar.
 
 ## Camada 2: agentes
@@ -92,7 +92,7 @@ Cada revisor diz até quanto do diff lê inteiro e em que ordem vai acima disso,
 
 Cada revisor carrega uma lista de **dívidas conhecidas** que não deve reportar. Revisor que repete os mesmos achados a cada PR passa a ser ignorado.
 
-As skills `planejar-issue`, `orquestrar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam agentes e gates ao longo do ciclo de uma issue, cada uma na sua sessão, e a passagem entre elas é só o que está publicado no GitHub e o relatório curto de cada sessão (ver [trabalhando-com-ia.md](trabalhando-com-ia.md#ciclo-de-uma-issue)).
+As skills `orquestrar-issue`, `planejar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam agentes e gates ao longo do ciclo de uma issue, cada uma na sua sessão, e a passagem entre elas é só o que está publicado no GitHub e o relatório curto de cada sessão (ver [trabalhando-com-ia.md](trabalhando-com-ia.md#ciclo-de-uma-issue)).
 
 A skill `fechar-mes` não faz parte desse ciclo: ela usa o produto, e não o desenvolve. Conduz o fechamento de um mês pelo servidor MCP e pelo script que roda o agente ([agente-conciliacao.md](agente-conciliacao.md#como-rodar)).
 

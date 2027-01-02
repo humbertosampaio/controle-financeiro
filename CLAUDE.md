@@ -51,7 +51,7 @@ Discordar de uma regra é motivo para conversar, não para contorná-la no códi
 
 1. **Toda mudança de comportamento nasce de uma issue** (`.github/ISSUE_TEMPLATE/`), menos typo, comentário ou doc isolado.
 2. **Branch a partir da `main` atualizada**, `<tipo>/<numero-da-issue>-<slug>`, com tipo `feat`, `fix`, `chore`, `docs`, `refactor` ou `test` (`feat/7-importar-extrato-pluggy`).
-3. **Plano antes do código** em tarefa não trivial (mais de 2 arquivos, classe, endpoint, migration ou integração externa), pela `planejar-issue`, com a aprovação do dono; a `orquestrar-issue` inicia uma sessão por etapa (`implementar-issue`) e uma de fechamento por PR.
+3. **Plano antes do código** em tarefa não trivial (mais de 2 arquivos, classe, endpoint, migration ou integração externa), com o ok do dono. Comece pela `orquestrar-issue`: planejamento (`planejar-issue`), uma sessão por etapa (`implementar-issue`) e um fechamento por PR.
 4. **Commits em Conventional Commits, em PT-BR**, um por assunto, com `Refs #N` no corpo: `feat(importacao): Importa o extrato da conta pela Pluggy`.
 5. **Antes do PR, a `revisar-mudanca`**, no fechamento: gates verdes, uma rodada de revisores e nenhum achado sem decisão do dono, fora o trivial e de total certeza.
 6. **PR pela `abrir-pr`**, com `Closes #N` e o ok do dono: com o CI verde, a sessão faz o merge sozinha, com merge commit, e a correção do que nasceu na branch é dobrada no commit original (`--fixup`).
@@ -106,7 +106,7 @@ Antes de rodar o AppHost pela primeira vez: [desenvolvimento-local/ambiente-loca
 
 ## Harness
 
-O guardrail (`scripts/harness/guardrail.mjs`) bloqueia o erro caro, os agentes de `.claude/agents/` revisam e só reportam, e os gates (`.githooks/` e o CI) conferem cada commit e PR; ative os hooks uma vez por clone com `git config core.hooksPath .githooks`. As skills `planejar-issue`, `orquestrar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam tudo. Detalhes em [docs/harness.md](docs/harness.md).
+O guardrail (`scripts/harness/guardrail.mjs`) bloqueia o erro caro, os agentes de `.claude/agents/` revisam e só reportam, e os gates (`.githooks/` e o CI) conferem cada commit e PR; ative os hooks uma vez por clone com `git config core.hooksPath .githooks`. As skills `orquestrar-issue`, `planejar-issue`, `implementar-issue`, `revisar-mudanca` e `abrir-pr` encadeiam tudo. Detalhes em [docs/harness.md](docs/harness.md).
 
 **Refino contínuo.** Quando o dono te corrigir, ou sugerir algo com que você concorde, pergunte-se o que nas instruções poderia ser diferente para você ter acertado de cara, e proponha no chat o texto e o lugar. Com o ok dele, a mudança vira um commit `docs(harness)` próprio na branch da issue em andamento ([docs/harness.md](docs/harness.md#refino-contínuo)).
 
