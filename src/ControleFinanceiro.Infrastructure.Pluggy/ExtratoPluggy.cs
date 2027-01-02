@@ -68,6 +68,7 @@ public static class ExtratoPluggy
                 descricao,
                 transacao.ObterContraparte(descricao),
                 categoriaBanco: null,
+                OperacaoInvestimento.NaoInformada,
                 IdentidadeLancamento.Composta(data).ComValor(valor).ComTexto(transacao.DescriptionRaw)));
     }
 }

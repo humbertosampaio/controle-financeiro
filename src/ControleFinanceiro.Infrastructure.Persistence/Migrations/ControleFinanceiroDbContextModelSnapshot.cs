@@ -17,7 +17,7 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101173330_RenomeiaCheckTransferenciasProprias";
+    public override string LastMigrationId => "20270102005859_OperacaoInvestimentoTransacaoConta";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -664,6 +664,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", "(tipo = 'cartao') = (mes_vencimento_fatura IS NOT NULL)");
 
+                        t.HasCheckConstraint("CK_transacoes_operacao_investimento", "(tipo = 'conta') = (operacao_investimento IS NOT NULL)");
+
                         t.HasCheckConstraint("CK_transacoes_origem", "(tipo = 'conta' AND id_conta IS NOT NULL AND id_cartao IS NULL) OR (tipo = 'cartao' AND id_cartao IS NOT NULL AND id_conta IS NULL)");
 
                         t.HasCheckConstraint("CK_transacoes_parcela", "num_nulls(parcela_numero, parcela_total) = 2 OR (num_nulls(parcela_numero, parcela_total) = 0 AND parcela_total >= 2 AND parcela_numero BETWEEN 1 AND parcela_total AND tipo = 'cartao')");
@@ -1048,6 +1050,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", "(tipo = 'cartao') = (mes_vencimento_fatura IS NOT NULL)");
 
+                        t.HasCheckConstraint("CK_transacoes_operacao_investimento", "(tipo = 'conta') = (operacao_investimento IS NOT NULL)");
+
                         t.HasCheckConstraint("CK_transacoes_origem", "(tipo = 'conta' AND id_conta IS NOT NULL AND id_cartao IS NULL) OR (tipo = 'cartao' AND id_cartao IS NOT NULL AND id_conta IS NULL)");
 
                         t.HasCheckConstraint("CK_transacoes_parcela", "num_nulls(parcela_numero, parcela_total) = 2 OR (num_nulls(parcela_numero, parcela_total) = 0 AND parcela_total >= 2 AND parcela_numero BETWEEN 1 AND parcela_total AND tipo = 'cartao')");
@@ -1064,6 +1068,10 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id_conta");
 
+                b.Property<int>("OperacaoInvestimento")
+                    .HasColumnType("integer")
+                    .HasColumnName("operacao_investimento");
+
                 b.HasIndex("IdConta", "Data");
 
                 b.ToTable(t =>
@@ -1079,6 +1087,8 @@ partial class ControleFinanceiroDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_transacoes_contraparte_titularidade", "tipo = 'conta' OR contraparte_titularidade = 0");
 
                         t.HasCheckConstraint("CK_transacoes_mes_vencimento_fatura", "(tipo = 'cartao') = (mes_vencimento_fatura IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_transacoes_operacao_investimento", "(tipo = 'conta') = (operacao_investimento IS NOT NULL)");
 
                         t.HasCheckConstraint("CK_transacoes_origem", "(tipo = 'conta' AND id_conta IS NOT NULL AND id_cartao IS NULL) OR (tipo = 'cartao' AND id_cartao IS NOT NULL AND id_conta IS NULL)");
 

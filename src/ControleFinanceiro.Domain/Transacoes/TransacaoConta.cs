@@ -14,6 +14,9 @@ public sealed class TransacaoConta : Transacao
 
     public IdConta IdConta { get; private set; }
 
+    /// <summary>A operação de investimento que a fonte informou no <see cref="LancamentoConta.OperacaoInvestimento"/>.</summary>
+    public OperacaoInvestimento OperacaoInvestimento { get; private set; } = null!;
+
     /// <summary>O mês da data: a saída da conta paga a despesa na hora.</summary>
     public override MesReferencia MesDespesa => Data;
 
@@ -34,6 +37,7 @@ public sealed class TransacaoConta : Transacao
             : base(id, idUsuario, idImportacao, lancamento, chave)
     {
         IdConta = idConta;
+        OperacaoInvestimento = lancamento.OperacaoInvestimento;
     }
 
     /// <summary>

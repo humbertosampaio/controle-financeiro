@@ -17,6 +17,9 @@ internal sealed class TransacaoContaConfiguration : IEntityTypeConfiguration<Tra
             .HasForeignKey(t => t.IdConta)
             .OnDelete(DeleteBehavior.NoAction);
 
+        entity.Property(t => t.OperacaoInvestimento)
+            .HasColumnName(TransacaoConfiguration.ColunaOperacaoInvestimento);
+
         entity.HasIndex(t => new { t.IdConta, t.Data });
     }
 }

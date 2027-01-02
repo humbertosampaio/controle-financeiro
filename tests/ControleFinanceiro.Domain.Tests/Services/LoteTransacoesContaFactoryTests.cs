@@ -69,6 +69,22 @@ public sealed class LoteTransacoesContaFactoryTests
     }
 
     [Theory, DomainAutoData]
+    public void Criar_Quando_OperacaoInvestimentoInformada_Deve_CopiarAOperacaoSemMudarAChave(
+        [Frozen] IdUsuario idUsuario,
+        [Frozen] ContaBancaria conta,
+        ImportacaoExtrato importacao,
+        LancamentoConta lancamentoSemOperacao)
+    {
+        LancamentoConta rendimento = lancamentoSemOperacao.ComoEntradaInvestimento(OperacaoInvestimento.Rendimento);
+
+        Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [rendimento]);
+
+        TransacaoConta transacao = result.Should().Succeed().Which.Should().ContainSingle().Subject;
+        transacao.OperacaoInvestimento.Should().Be(OperacaoInvestimento.Rendimento);
+        transacao.Chave.Should().Be(ChaveDeduplicacao.Calcular(conta.Banco, conta.Id, lancamentoSemOperacao.Identidade, ordinal: 1));
+    }
+
+    [Theory, DomainAutoData]
     public void Criar_Quando_TitularidadeInformada_Deve_ManterAChave(
         [Frozen] IdUsuario idUsuario,
         [Frozen] ContaBancaria conta,
@@ -164,7 +180,7 @@ public sealed class LoteTransacoesContaFactoryTests
         TextoObrigatorio descricao,
         TextoObrigatorio textoContraparte)
     {
-        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, identidade);
+        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, OperacaoInvestimento.NaoInformada, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [saida]);
 
@@ -183,7 +199,7 @@ public sealed class LoteTransacoesContaFactoryTests
         ReaisNaoNegativo valor,
         TextoObrigatorio descricao)
     {
-        LancamentoConta boleto = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, identidade);
+        LancamentoConta boleto = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, OperacaoInvestimento.NaoInformada, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [boleto]);
 
@@ -203,7 +219,7 @@ public sealed class LoteTransacoesContaFactoryTests
         TextoObrigatorio descricao,
         TextoObrigatorio textoContraparte)
     {
-        LancamentoConta entrada = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, identidade);
+        LancamentoConta entrada = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, OperacaoInvestimento.NaoInformada, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [entrada]);
 
@@ -226,7 +242,7 @@ public sealed class LoteTransacoesContaFactoryTests
         DateOnly data,
         TextoObrigatorio descricao)
     {
-        LancamentoConta lancamento = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, identidade);
+        LancamentoConta lancamento = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, OperacaoInvestimento.NaoInformada, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [lancamento]);
 
@@ -249,7 +265,7 @@ public sealed class LoteTransacoesContaFactoryTests
         DateOnly data,
         TextoObrigatorio descricao)
     {
-        LancamentoConta lancamento = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, identidade);
+        LancamentoConta lancamento = LancamentoConta.Criar(data, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, OperacaoInvestimento.NaoInformada, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [lancamento]);
 
@@ -268,7 +284,7 @@ public sealed class LoteTransacoesContaFactoryTests
         TextoObrigatorio descricao,
         TextoObrigatorio textoContraparte)
     {
-        LancamentoConta ajuste = LancamentoConta.Criar(data, hora: null, valor: 0m, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, identidade);
+        LancamentoConta ajuste = LancamentoConta.Criar(data, hora: null, valor: 0m, descricao, Contraparte.DoTexto(textoContraparte), categoriaBanco: null, OperacaoInvestimento.NaoInformada, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = CriarComCategoriasResolvidas(idUsuario, conta, importacao, [ajuste]);
 
@@ -288,7 +304,7 @@ public sealed class LoteTransacoesContaFactoryTests
         TextoObrigatorio descricao,
         TextoObrigatorio semAlias)
     {
-        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(semAlias), categoriaBanco: null, identidade);
+        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(semAlias), categoriaBanco: null, OperacaoInvestimento.NaoInformada, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = LoteTransacoesContaFactory.Criar(
             idUsuario,
@@ -329,7 +345,7 @@ public sealed class LoteTransacoesContaFactoryTests
         TextoObrigatorio semAlias,
         string categoriaBanco)
     {
-        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(semAlias), categoriaBanco, identidade);
+        LancamentoConta saida = LancamentoConta.Criar(data, hora: null, -valor, descricao, Contraparte.DoTexto(semAlias), categoriaBanco, OperacaoInvestimento.NaoInformada, identidade);
 
         Result<IReadOnlyList<TransacaoConta>, Erro> result = LoteTransacoesContaFactory.Criar(
             idUsuario,

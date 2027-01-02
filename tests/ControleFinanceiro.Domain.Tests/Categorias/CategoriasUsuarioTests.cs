@@ -544,6 +544,7 @@ public sealed class CategoriasUsuarioTests
             lancamento.Descricao,
             lancamento.Contraparte,
             categoriaBanco,
+            lancamento.OperacaoInvestimento,
             lancamento.Identidade);
     }
 
@@ -556,6 +557,7 @@ public sealed class CategoriasUsuarioTests
             lancamento.Descricao,
             lancamento.Contraparte,
             lancamento.CategoriaBanco,
+            lancamento.OperacaoInvestimento,
             lancamento.Identidade);
     }
 

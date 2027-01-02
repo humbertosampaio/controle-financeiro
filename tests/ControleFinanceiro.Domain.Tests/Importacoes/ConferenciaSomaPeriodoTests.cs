@@ -87,7 +87,7 @@ public sealed class ConferenciaSomaPeriodoTests
         private static LancamentoConta NoInicio(Periodo periodo, Reais valor, TextoObrigatorio descricao)
         {
             IdentidadeLancamento identidade = IdentidadeLancamento.Composta(periodo.Inicio).ComValor(valor).ComTexto(descricao);
-            return LancamentoConta.Criar(periodo.Inicio, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, identidade);
+            return LancamentoConta.Criar(periodo.Inicio, hora: null, valor, descricao, Contraparte.DoTexto(texto: null), categoriaBanco: null, OperacaoInvestimento.NaoInformada, identidade);
         }
     }
 }
