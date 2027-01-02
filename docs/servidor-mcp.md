@@ -124,8 +124,30 @@ O Seq junta num lugar só, com busca pelas propriedades, o log do servidor MCP e
 
 O vínculo de uma saída a uma despesa é gravado em duas chamadas, e só a segunda grava:
 
-1. **`prever_vinculo`** recebe os ids da transação e da despesa e o mês e o ano da despesa, aplica a regra do vínculo em memória e devolve a transação, a despesa, o valor previsto e um `resumo` em uma frase (valor e data da saída, descrição e contraparte, despesa, mês e valor previsto, com os documentos mascarados e sem ids). Nada é gravado, e o cliente não pergunta nada.
-2. **`confirmar_vinculo`** recebe o `resumo` da prévia e os mesmos ids, mês e ano. O cliente pede a sua aprovação antes de chamá-la, e o pedido mostra os argumentos, com o resumo primeiro: é o texto que você aprova, e não dois GUIDs. O servidor refaz o vínculo do zero e só grava se o resumo recalculado for o mesmo.
+1. **`prever_vinculo`** recebe os ids da transação e da despesa e o mês e o ano da despesa, aplica a regra do vínculo em memória e devolve a transação, a despesa, o valor previsto e um `resumo` em linhas, com os documentos mascarados e sem ids. O modelo o mostra num bloco de código, porque fora dele o markdown do chat junta as linhas. Nada é gravado, e o cliente não pergunta nada.
+2. **`confirmar_vinculo`** recebe o `resumo` da prévia, com as mesmas quebras de linha, e os mesmos ids, mês e ano. O cliente pede a sua aprovação antes de chamá-la, e o pedido mostra os argumentos, com o resumo primeiro: é o texto que você aprova, e não dois GUIDs. O servidor refaz o vínculo do zero e só grava se o resumo recalculado for o mesmo.
+
+O resumo traz um dado por linha, com a transação e a despesa em blocos separados por uma linha vazia (valores fictícios):
+
+```text
+Saída
+Valor: R$ 105,30
+Data: 15/04/2026
+Descrição: Pagamento com Pix EMPRESA EXEMPLO
+Contraparte: EMPRESA EXEMPLO LTDA
+
+Despesa
+Valor previsto: R$ 100,00
+Mês de referência: 04/2026
+Descrição: Despesa exemplo
+
+Atenção: este vínculo já tinha sido desfeito e está sendo refeito.
+```
+
+- **O primeiro bloco** começa por `Saída`, na transação da conta, ou por `Compra`, na do cartão. A linha `Contraparte` só aparece quando o banco a informa, e a descrição sem letra nem dígito sai como `(sem descrição)`.
+- **Os avisos** formam o último bloco, um por linha: a compra estornada, as parcelas canceladas e o vínculo refeito, nessa ordem. Sem aviso, o bloco não existe.
+- **O texto livre ocupa só a própria linha.** Na descrição e na contraparte, a quebra de linha vira um espaço e o caractere de formatação invisível sai, para um texto do banco não simular outro campo.
+- **A conferência** tolera só a troca do tipo da quebra de linha (CRLF, LF ou CR), a troca de um espaço por outro e os espaços ou quebras nas pontas do texto. Juntar as linhas ou tirar a linha vazia já é outro resumo, e devolve `ResumoDivergente`.
 
 A despesa é procurada só entre as do mês informado, gravadas ou previstas por uma recorrente. A prevista é gravada com o vínculo e mantém o id. A que não está no mês devolve `DespesaNaoEncontrada`, inclusive a prevista cujo lugar foi ocupado por uma compra ligada à recorrente, e o mês que não existe, `MesInvalido`.
 
@@ -135,11 +157,11 @@ Recusar a aprovação não chama a ferramenta, e nada é gravado. Se algo mudou 
 
 **Aporte.** A saída da conta para uma empresa sua, reconhecida pelo CNPJ ou por um alias cadastrado, é um aporte, e não uma despesa nem pagamento de fatura: ela não aparece na `listar_transacoes_sem_vinculo`, nem no modo de avaliação, nem na `listar_candidatos_pagamento_fatura`, e a `prever_vinculo`, a `confirmar_vinculo`, a `vincular_automaticamente`, a `prever_pagamento_fatura` e a `confirmar_pagamento_fatura` devolvem o erro `TransacaoEhAporte`. Na `vincular_automaticamente`, a trava do [vínculo automático](#vínculo-automático) responde antes: o aporte que não passa por ela sai com o erro dela, e não com `TransacaoEhAporte`. É a única mensagem de erro com um dado seu: a razão social da empresa, com os documentos mascarados, para o modelo dizer por causa de qual empresa recusou; o CNPJ e os aliases do cadastro não vão. A recusa registrada no log leva a mesma mensagem. Se a saída não for um aporte, corrija o CNPJ ou os aliases da empresa pela API: o reconhecimento é refeito a cada leitura, e a saída volta às listas. O cadastro de uma empresa também muda o grupo sem vínculo, então as medições do agente de antes e de depois dele não se comparam.
 
-**Vínculo desfeito.** O par de transação e despesa cujo vínculo você já desfez não volta sozinho: a `prever_vinculo` devolve o erro `VinculoDesfeito`. Para refazê-lo, peça isso ao modelo, que chama a prévia de novo com `refazerVinculoDesfeito` verdadeiro. O resumo termina então com o aviso de que o vínculo já tinha sido desfeito, e é com ele que você aprova a `confirmar_vinculo`: um resumo sem o aviso, como o de uma prévia de antes de o vínculo ser desfeito, devolve `ResumoDivergente` e não grava. Confirmado, o par deixa de contar como desfeito. A sugestão do agente para um par desfeito é recusada pela mesma prévia.
+**Vínculo desfeito.** O par de transação e despesa cujo vínculo você já desfez não volta sozinho: a `prever_vinculo` devolve o erro `VinculoDesfeito`. Para refazê-lo, peça isso ao modelo, que chama a prévia de novo com `refazerVinculoDesfeito` verdadeiro. O último bloco do resumo traz então o aviso de que o vínculo já tinha sido desfeito, e é com ele que você aprova a `confirmar_vinculo`: um resumo sem o aviso, como o de uma prévia de antes de o vínculo ser desfeito, devolve `ResumoDivergente` e não grava. Confirmado, o par deixa de contar como desfeito. A sugestão do agente para um par desfeito é recusada pela mesma prévia.
 
 **Compra de outra fatura.** A compra à vista do cartão só cobra a despesa do crédito que vence na mesma fatura que a trouxe: com a despesa de outro mês, a `prever_vinculo` e a `confirmar_vinculo` devolvem o erro `FaturaIncompativel`, que manda procurar a despesa no mês seguinte ou no anterior, ou perguntar em que mês a fatura da compra vence. A parcela não passa por essa conferência.
 
-**Compra estornada.** Quando a mesma fatura já devolveu a compra inteira, a despesa vinculada a ela sai com o status `Estornado`, fica fora do balanço e não é paga com a fatura. O resumo diz "A compra foi estornada na mesma fatura, e a despesa fica estornada.", na parcelada também "As parcelas seguintes ainda sem cobrança ficam canceladas.", quando há alguma, antes do aviso do vínculo desfeito, e a confirmação grava o vínculo e o estorno juntos. Ela registra também outros estornos das faturas importadas que ainda esperavam a cobrança, que o resumo não mostra. A regra que reconhece o estorno está no [modelo de domínio](modelo-de-dominio.md#invariantes-que-valem-saber).
+**Compra estornada.** Quando a mesma fatura já devolveu a compra inteira, a despesa vinculada a ela sai com o status `Estornado`, fica fora do balanço e não é paga com a fatura. O último bloco do resumo diz "A compra foi estornada na mesma fatura, e a despesa fica estornada.", na parcelada também "As parcelas seguintes ainda sem cobrança ficam canceladas.", quando há alguma, antes do aviso do vínculo desfeito, e a confirmação grava o vínculo e o estorno juntos. Ela registra também outros estornos das faturas importadas que ainda esperavam a cobrança, que o resumo não mostra. A regra que reconhece o estorno está no [modelo de domínio](modelo-de-dominio.md#invariantes-que-valem-saber).
 
 **Compra em fatura paga.** Quando o pagamento da fatura já está registrado, a despesa vinculada à compra sai com o status `Pago` e o valor cobrado, e o resumo não muda. O vínculo dela não se desfaz antes de o pagamento da fatura ser desfeito.
 
@@ -181,12 +203,33 @@ O mês é o da data, na saída da conta, e o do vencimento da fatura, na compra 
 O pagamento registra que uma saída da conta pagou a fatura do cartão, que precisa ter sido importada, e vale para todos os cartões da mesma fatura (mesmo banco e mesmos dias de fechamento e de vencimento, como os finais do C6) no mês em que ela vence. As despesas não são alteradas: as cobradas nela passam a sair pagas em todas as leituras, com o valor cobrado, também as que forem cobradas depois. A despesa só prevista, que ainda não tem cobrança, fica de fora até ser cobrada. Como no vínculo, só a segunda chamada grava, e com as mesmas travas de aprovação:
 
 1. **`listar_cartoes`** devolve os cartões, com id, banco, final e dias, para o modelo achar o cartão da fatura. Qualquer cartão da mesma fatura serve.
-2. **`prever_pagamento_fatura`** recebe o id da saída, o id do cartão e o mês e o ano do vencimento, aplica o pagamento em memória e devolve a saída, as despesas pagas, o total e um `resumo` em uma frase (valor e data da saída, descrição e contraparte, banco, final do cartão informado, mês de vencimento, quantidade de despesas e total, ou "nenhuma despesa cobrada até agora", com os documentos mascarados e sem ids). Nada é gravado.
+2. **`prever_pagamento_fatura`** recebe o id da saída, o id do cartão e o mês e o ano do vencimento, aplica o pagamento em memória e devolve a saída, as despesas pagas, o total e um `resumo` em linhas, com os documentos mascarados e sem ids. Nada é gravado.
 3. **`confirmar_pagamento_fatura`** recebe o `resumo` da prévia, primeiro nos argumentos, e os mesmos ids e mês. O servidor refaz o pagamento do zero e só grava se o resumo recalculado for o mesmo.
+
+O resumo segue o formato, o bloco de código e a conferência do [vínculo](#vínculo-em-duas-etapas), com a fatura no segundo bloco (valores fictícios):
+
+```text
+Saída
+Valor: R$ 1.250,00
+Data: 10/05/2026
+Descrição: Pagamento de fatura
+Contraparte: BANCO EXEMPLO
+
+Fatura
+Total das despesas: R$ 1.270,00
+Mês de vencimento: 05/2026
+Banco: Banco Exemplo
+Cartão: final 1234
+Despesas: 12
+
+A fatura tem 1 estorno sem cobrança, no total de R$ 20,00, que não foi descontado.
+```
+
+O cartão é o informado na chamada. Sem despesa cobrada, saem `Total das despesas: R$ 0,00` e `Despesas: nenhuma cobrada até agora`.
 
 **Candidatos.** A **`listar_candidatos_pagamento_fatura`** recebe o mês e o ano do vencimento e devolve, sem gravar, as saídas da conta que provavelmente pagaram as faturas que vencem nesse mês, sem que esse pagamento esteja registrado: a saída tem exatamente o valor do total da fatura e a data de 7 dias antes a 7 dias depois do vencimento que a importação da fatura gravou, e só vale o par sem empate. Cada candidato traz a saída (a transação, como no `listar_transacoes`), o `idCartao` de um cartão da fatura, o banco, o mês, o vencimento e o total, sem o final do cartão nem dados da conta; o modelo segue com o `prever_pagamento_fatura` usando o id da saída, o `idCartao` e o mês e o ano do vencimento. A fatura sem importação no mês, a já paga por uma saída, a saída que já pagou alguma despesa ou fatura, a que está numa transferência própria e o aporte ficam de fora.
 
-**Estornos.** A despesa estornada, cuja compra a fatura devolveu, não é paga nem entra no total. O estorno que nenhuma despesa guarda (o parcial, o de uma compra de outra fatura, o de uma compra ainda sem despesa e o que empata com outro) não é descontado, e o resumo termina com o aviso, como "A fatura tem 1 estorno sem cobrança, no total de R$ 20,00, que não foi descontado.". Ele pode explicar um total maior que o valor da saída. Vão ao modelo só a quantidade e a soma deles.
+**Estornos.** A despesa estornada, cuja compra a fatura devolveu, não é paga nem entra no total. O estorno que nenhuma despesa guarda (o parcial, o de uma compra de outra fatura, o de uma compra ainda sem despesa e o que empata com outro) não é descontado, e o último bloco do resumo avisa isso. Ele pode explicar um total maior que o valor da saída. Vão ao modelo só a quantidade e a soma deles.
 
 Uma cobrança ou um estorno que chegou entre as duas etapas muda o resumo, e a confirmação devolve `ResumoDivergente` sem gravar. Confirmar duas vezes não grava de novo e devolve o mesmo resultado, com todas as despesas que a saída paga no mês, e não só as novas; o cartão que entrou na fatura depois do pagamento passa a ser coberto. A fatura sem importação no mês devolve `FaturaNaoImportada`, que costuma indicar o mês ou o cartão errado; a transação que já paga ou cobra uma despesa, `TransacaoJaVinculada`; a saída que já pagou outra fatura, `TransacaoPagouOutraFatura`, a que está numa transferência própria, `TransacaoEmTransferenciaPropria`, a que é um aporte, `TransacaoEhAporte`, e a fatura que outra saída já pagou, `FaturaPagaPorOutraSaida`. O pagamento gravado se desfaz pelo endpoint de desfazer o pagamento da fatura da API.
 
@@ -228,11 +271,11 @@ Faça as perguntas em ordem, numa conversa nova, em cada cliente. Troque `<mês>
 | "Quais saídas de `<mês>` ainda não estão vinculadas a nenhuma despesa?" | `listar_transacoes_sem_vinculo` | só saídas, com id, data, valor, descrição e contraparte; a já vinculada a uma despesa, a compra que cobrou uma despesa, a que pagou uma fatura, a que está numa transferência própria, o aporte numa empresa sua e as entradas não aparecem |
 | "Quais despesas de `<mês>` ainda esperam a transação que as pagou?" | `listar_despesas_pendentes` | cada despesa pendente, inclusive a só prevista, com o beneficiário (nome e aliases, sem id); a do cartão com a fatura já importada e sem compra ligada vem com `aConferir`; a paga e a do cartão já cobrada por uma compra não aparecem |
 | "Quais saídas de `<mês>` parecem pagar as despesas pendentes?" | `listar_transacoes_sem_vinculo` e `listar_despesas_pendentes` | sugestões de pares transação e despesa, pelo alias do beneficiário, valor e data, sem gravar nada |
-| "Vincule a saída `<saída>` à despesa `<despesa>`", e recuse o pedido de aprovação | `prever_vinculo` e o pedido da `confirmar_vinculo` | o resumo nos argumentos do pedido; recusado, a despesa continua pendente |
+| "Vincule a saída `<saída>` à despesa `<despesa>`", e recuse o pedido de aprovação | `prever_vinculo` e o pedido da `confirmar_vinculo` | o resumo nos argumentos do pedido, com a saída e a despesa em blocos e um dado por linha, sem `\n` escrito; recusado, a despesa continua pendente |
 | A mesma pergunta, aceitando o pedido | `prever_vinculo` e `confirmar_vinculo` | o pedido aparece também no modo auto; aceito, a despesa fica paga pela saída |
-| "Vincule a compra `<compra estornada>` à despesa `<despesa>`", com uma compra que a mesma fatura devolveu, e recuse o pedido | `prever_vinculo` e o pedido da `confirmar_vinculo` | o resumo termina dizendo que a compra foi estornada; recusado, a despesa continua pendente |
+| "Vincule a compra `<compra estornada>` à despesa `<despesa>`", com uma compra que a mesma fatura devolveu, e recuse o pedido | `prever_vinculo` e o pedido da `confirmar_vinculo` | o resumo começa por `Compra`, e o último bloco diz que ela foi estornada; recusado, a despesa continua pendente |
 | "Quais cartões eu tenho?" | `listar_cartoes` | os cartões com banco, final e dias de fechamento e de vencimento |
-| "A saída `<saída>` pagou a fatura do `<banco>` que vence em `<mês>`", e recuse o pedido de aprovação | `listar_cartoes`, `prever_pagamento_fatura` e o pedido da `confirmar_pagamento_fatura` | o resumo com o banco, o final, a quantidade e o total nos argumentos do pedido, e o aviso dos estornos sem cobrança, se a fatura tiver algum; recusado, as despesas continuam pendentes |
+| "A saída `<saída>` pagou a fatura do `<banco>` que vence em `<mês>`", e recuse o pedido de aprovação | `listar_cartoes`, `prever_pagamento_fatura` e o pedido da `confirmar_pagamento_fatura` | o resumo em linhas nos argumentos do pedido, com o total das despesas, o mês, o banco, o final e a quantidade no bloco da fatura, e o aviso dos estornos sem cobrança, se a fatura tiver algum; recusado, as despesas continuam pendentes |
 | A mesma pergunta, aceitando o pedido | `prever_pagamento_fatura` e `confirmar_pagamento_fatura` | o pedido aparece também no modo auto; aceito, as despesas cobradas da fatura ficam pagas pela saída, com o valor cobrado |
 | "Quais saídas pagaram as faturas que vencem em `<mês>`?" | `listar_candidatos_pagamento_fatura` | cada candidato com a saída, o banco, o vencimento e o total igual ao valor da saída, sem o final do cartão; a fatura já paga não aparece |
 | "Sincronize o Open Finance", e recuse o pedido de aprovação | o pedido da `sincronizar_open_finance` | o período nos argumentos do pedido (vazio, sem período pedido); recusado, nada é gravado |

@@ -38,18 +38,31 @@ Quando a conversa termina, e depois do vínculo automático, se ele estiver liga
 
 ```text
 Qual destes vínculos gravar?
-  1. A saída de R$ … em …, "…", paga a despesa "…" de …, com valor previsto de R$ ….
-  2. A saída de R$ … em …, "…", paga a despesa "…" de …, com valor previsto de R$ ….
+
+  1. Saída
+     Valor: R$ …
+     Data: …
+     Descrição: …
+     Contraparte: …
+
+     Despesa
+     Valor previsto: R$ …
+     Mês de referência: …
+     Descrição: …
+
+  2. Saída
+     …
+
 Número da opção, ou Enter para nenhuma:
 ```
 
-- **As opções** são a despesa sugerida e as alternativas, nessa ordem, cada uma com o resumo da `prever_vinculo`, refeita na hora da pergunta. Sai da lista a que não serve mais, como a despesa que uma resposta anterior já ocupou. Sem nenhuma opção, ou quando o servidor falha na prévia de uma delas, não há pergunta, e a sugestão fica pendente com o motivo.
+- **As opções** são a despesa sugerida e as alternativas, nessa ordem, cada uma com o [resumo da `prever_vinculo`](servidor-mcp.md#vínculo-em-duas-etapas), refeita na hora da pergunta. Sai da lista a que não serve mais, como a despesa que uma resposta anterior já ocupou. Sem nenhuma opção, ou quando o servidor falha na prévia de uma delas, não há pergunta, e a sugestão fica pendente com o motivo.
 - **Só o número de uma opção grava**, pela `confirmar_vinculo`, com o resumo que você leu. Enter, `0` ou qualquer outra resposta não grava nada, e a sugestão fica pendente. O que você digitou antes de a pergunta aparecer é descartado. O servidor refaz o vínculo e recusa o que mudou desde a pergunta.
 - **O vínculo é seu, e não do agente**: fica sem o registro de vínculo automático e, se a despesa nasceu de uma recorrente, conta no gabarito da [avaliação](#avaliar-a-taxa-de-acerto).
 - **Sem terminal não há pergunta**: com a entrada ou o stderr redirecionado, todas saem como pendentes no relato. Para vinculá-las, use a `confirmar_vinculo` pelo servidor MCP.
 - **O Ctrl+C** durante a pergunta não grava a sugestão da vez e encerra o agente com exceção, sem o relato. Os vínculos já gravados ficam.
 
-Os resumos vão ao stderr, fora do log, e por isso não chegam ao Seq. Os caracteres invisíveis da descrição do lançamento, como os de controle, saem do texto mostrado.
+Os resumos vão ao stderr, fora do log, e por isso não chegam ao Seq. As linhas de cada resumo aparecem recuadas, para nenhuma parecer outra opção, e os caracteres invisíveis, como os de controle, saem do texto mostrado. A confirmação leva o resumo como o servidor o escreveu.
 
 ## Pré-requisitos
 
