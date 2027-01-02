@@ -23,7 +23,7 @@ using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Realistas;
 namespace ControleFinanceiro.Tests.Shared.Api.AutoFixture;
 
 /// <summary>
-/// O <see cref="DomainFixture"/> com o que os testes de integração acrescentam: valores realistas, o extrato de teste e
+/// O <see cref="DomainFixture"/> com o que os testes de integração acrescentam: nomes realistas, o extrato de teste e
 /// requisições válidas montadas a partir das entidades.
 /// </summary>
 public sealed class ApiFixture : DomainFixture

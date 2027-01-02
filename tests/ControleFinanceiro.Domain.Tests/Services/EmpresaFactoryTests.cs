@@ -63,11 +63,10 @@ public sealed class EmpresaFactoryTests
     [InlineDomainAutoData("FULANODASILVAFICTICIO")]
     public void Criar_Quando_AliasSoComONomeDoUsuario_Deve_RetornarFalha(
         string alias,
-        ReaisNaoNegativo rendaBruta,
         Cnpj cnpj,
         TextoObrigatorio razaoSocial)
     {
-        Usuario usuario = Usuario.Criar((TextoObrigatorio)"Fulano da Silva Fictício", rendaBruta, descontosSalariais: []);
+        Usuario usuario = Usuario.Criar((TextoObrigatorio)"Fulano da Silva Fictício");
         EmpresasUsuario empresasUsuario = new(usuario.Id, empresas: []);
 
         Result<Empresa, Erro> result = EmpresaFactory.Criar(usuario, empresasUsuario, cnpj, razaoSocial, [AliasValido, (AliasEmpresa)alias]);

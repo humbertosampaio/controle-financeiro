@@ -6,16 +6,7 @@ namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 
 public sealed class CadastrarUsuarioMapper : Mapper<CadastrarUsuarioRequest, CadastrarUsuarioResponse, Usuario>
 {
-    public override Usuario ToEntity(CadastrarUsuarioRequest r)
-    {
-        IEnumerable<DescontoSalarial> descontosSalariais = r.DescontosSalariais
-            .Select(d => DescontoSalarial.Criar((TextoObrigatorio)d.Descricao, (ReaisNaoNegativo)d.Valor));
-
-        return Usuario.Criar(
-            (TextoObrigatorio)r.Nome,
-            (ReaisNaoNegativo)r.RendaBruta,
-            descontosSalariais);
-    }
+    public override Usuario ToEntity(CadastrarUsuarioRequest r) => Usuario.Criar((TextoObrigatorio)r.Nome);
 
     public override CadastrarUsuarioResponse FromEntity(Usuario e) => new(e.Id);
 }

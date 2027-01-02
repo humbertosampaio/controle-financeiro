@@ -1,7 +1,5 @@
 ﻿using ControleFinanceiro.Application.Validation;
-using ControleFinanceiro.Domain.Shared.ValueObjects;
 using FastEndpoints;
-using FluentValidation;
 
 namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 
@@ -11,18 +9,5 @@ public sealed class CadastrarUsuarioValidator : Validator<CadastrarUsuarioReques
     {
         RuleFor(x => x.Nome)
             .MustBeTextoObrigatorio();
-
-        RuleFor(x => x.RendaBruta)
-            .MustBeDinheiro(ReaisNaoNegativo.Criar);
-
-        RuleForEach(x => x.DescontosSalariais)
-            .ChildRules(desconto =>
-            {
-                desconto.RuleFor(x => x.Descricao)
-                    .MustBeTextoObrigatorio();
-
-                desconto.RuleFor(x => x.Valor)
-                    .MustBeDinheiro(ReaisNaoNegativo.Criar);
-            });
     }
 }

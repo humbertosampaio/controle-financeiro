@@ -124,14 +124,14 @@ public sealed class ServidorMcpFixture : IAsyncLifetime
         {
             DbAdapter = DbAdapter.Postgres,
             SchemasToInclude = ["public"],
-            TablesToIgnore = ["__EFMigrationsHistory", "usuarios", "descontos_salariais"],
+            TablesToIgnore = ["__EFMigrationsHistory", "usuarios"],
         });
 
         ClienteMcp = await IniciarClienteMcpAsync(ConexaoDoContainer, Usuario.Id);
     }
 
     /// <summary>
-    /// Apaga os dados de todas as tabelas, menos as do usuário. Roda antes de cada teste, não depois: o que um teste
+    /// Apaga os dados de todas as tabelas, menos a do usuário. Roda antes de cada teste, não depois: o que um teste
     /// que falhou gravou fica no banco para depuração.
     /// </summary>
     public async Task ResetarBancoAsync()

@@ -8,7 +8,7 @@ Discordar de um padrão é motivo para conversar, não para contorná-lo no cód
 
 ## 1. Fronteiras do agregado
 
-- A raiz é a única entrada do agregado. Entidade interna (`DescontoSalarial` no `Usuario`, `ParcelaDespesa` na `DespesaParcelada`) só é criada, alterada e lida pela raiz.
+- A raiz é a única entrada do agregado. Entidade interna (`ParcelaDespesa` na `DespesaParcelada`) só é criada, alterada e lida pela raiz.
 - **O agregado protege as próprias regras**: construtor privado, fábrica estática `Criar` que valida e devolve `Result<T>` quando pode falhar, setters privados e coleções expostas como `IReadOnlyList`. Regra de negócio não mora em endpoint, mapper nem repositório.
 - **O que sempre anda junto é um método só**, da raiz ou do serviço de domínio, e não uma sequência que quem chama precisa lembrar: duas mudanças, ou uma mudança e a conferência que a protege. O caso que precisa de só uma das partes se adapta, e não dita o desenho. Exemplo: o `Despesa.DesfazerVinculo` desfaz o vínculo e o registra como desfeito; a reabertura da avaliação, que não registra, é outro método da raiz (`ReabrirVinculo`). E o `Despesa.Vincular`, por onde passa todo vínculo das filhas, recusa ele mesmo o já desfeito, em vez de contar com quem chama para consultar a despesa antes.
 - Entre agregados, a referência é **pelo id da raiz**. Nenhum agregado guarda outra raiz, nem uma entidade de outro agregado, nem uma coleção delas. A `DespesaRecorrente` guarda o `IdCartao`, não o `Cartao`; a `TransacaoConta` guarda o `IdConta`, e a `TransacaoCartao`, o `IdCartao`.
