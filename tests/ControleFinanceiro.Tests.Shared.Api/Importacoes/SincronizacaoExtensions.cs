@@ -45,6 +45,12 @@ public static class SincronizacaoExtensions
     /// <summary>O <c>operationType</c> com que a Pluggy marca o pagamento da fatura anterior.</summary>
     private const string OperacaoPagamentoFatura = "PAGAMENTO_FATURA";
 
+    /// <summary>O <c>operationType</c> de toda operação de aplicação.</summary>
+    private const string OperacaoAplicacao = "RESGATE_APLIC_FINANCEIRA";
+
+    /// <summary>A <c>categoryId</c> que faz da entrada de uma aplicação um rendimento.</summary>
+    private const string CategoriaJurosEDividendos = "03060000";
+
     /// <summary>Um conector de banco que o app não conhece.</summary>
     private const long ConectorDesconhecido = 1;
 
@@ -538,7 +544,7 @@ public static class SincronizacaoExtensions
 
     /// <summary>
     /// A transação efetivada, com o valor com o sinal do extrato, a descrição crua, a data ao meio-dia de Brasília, em
-    /// UTC, e os participantes que dão a titularidade da contraparte.
+    /// UTC, a operação de investimento e os participantes que dão a titularidade da contraparte.
     /// </summary>
     private static Transaction CriarTransacao(Guid idConta, LancamentoConta lancamento)
     {
@@ -551,6 +557,8 @@ public static class SincronizacaoExtensions
             DescriptionRaw = lancamento.Descricao,
             Date = InstantesPluggy.ObterEmBrasilia(lancamento.Data, HoraTransacao, minuto: 0),
             Status = TransactionStatus.POSTED,
+            OperationType = lancamento.OperacaoInvestimento == OperacaoInvestimento.NaoInformada ? null : OperacaoAplicacao,
+            CategoryId = lancamento.OperacaoInvestimento == OperacaoInvestimento.Rendimento ? CategoriaJurosEDividendos : null,
             PaymentData = CriarDadosPagamento(lancamento),
         };
     }

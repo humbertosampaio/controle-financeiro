@@ -11,6 +11,14 @@ internal static class TransactionExtensions
 {
     private const string OperacaoPagamentoFatura = "PAGAMENTO_FATURA";
 
+    /// <summary>Vem em toda operação de aplicação, e não só no resgate: também na saída e no rendimento.</summary>
+    private const string OperacaoAplicacao = "RESGATE_APLIC_FINANCEIRA";
+
+    private const string OperacaoRendimentoAplicacao = "RENDIMENTO_APLIC_FINANCEIRA";
+
+    private const string CategoriaJurosEDividendos = "03060000";
+    private const string CategoriaInvestimentoAutomatico = "03010000";
+
     private const char Mascara = '*';
 
     extension(Transaction transacao)
@@ -50,6 +58,30 @@ internal static class TransactionExtensions
 
         /// <summary>O pagamento da fatura anterior, que a Pluggy marca pelo <c>operationType</c>.</summary>
         public bool EhPagamentoFaturaAnterior => transacao.OperationType == OperacaoPagamentoFatura;
+
+        /// <summary>
+        /// A operação de investimento da transação da conta. O <c>operationType</c> diz se ela é de aplicação, e a
+        /// <c>categoryId</c> só separa o rendimento do capital: sozinha, não faz de um Pix um investimento. Na
+        /// saída, o <see cref="LancamentoConta"/> a trata como capital.
+        /// </summary>
+        public OperacaoInvestimento OperacaoInvestimento
+        {
+            get
+            {
+                if (!transacao.EhAplicacao)
+                    return OperacaoInvestimento.NaoInformada;
+
+                return transacao.EhRendimento ? OperacaoInvestimento.Rendimento : OperacaoInvestimento.Capital;
+            }
+        }
+
+        private bool EhAplicacao => transacao.OperationType is OperacaoAplicacao or OperacaoRendimentoAplicacao;
+
+        private bool EhRendimento => transacao.TemOperacaoRendimento || transacao.TemCategoriaRendimento;
+
+        private bool TemOperacaoRendimento => transacao.OperationType == OperacaoRendimentoAplicacao;
+
+        private bool TemCategoriaRendimento => transacao.CategoryId is CategoriaJurosEDividendos or CategoriaInvestimentoAutomatico;
 
         /// <summary>
         /// Os 4 últimos dígitos do <c>cardNumber</c>, que pode vir com a máscara do número; menos de 4 quando ele não
