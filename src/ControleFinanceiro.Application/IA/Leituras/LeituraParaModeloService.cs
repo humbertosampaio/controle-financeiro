@@ -1,9 +1,9 @@
 using ControleFinanceiro.Application.Abstractions;
+using ControleFinanceiro.Application.Balanco;
 using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
-using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
@@ -24,6 +24,7 @@ public sealed class LeituraParaModeloService
     private readonly IUsuarioAtual _usuarioAtual;
     private readonly ICartaoRepository _cartoes;
     private readonly DespesasMesAppService _despesasMesAppService;
+    private readonly BalancoMensalAppService _balancoMensalAppService;
     private readonly CandidatosPagamentoFaturaAppService _candidatosPagamentoFaturaAppService;
 
     public LeituraParaModeloService(
@@ -33,6 +34,7 @@ public sealed class LeituraParaModeloService
         IUsuarioAtual usuarioAtual,
         ICartaoRepository cartoes,
         DespesasMesAppService despesasMesAppService,
+        BalancoMensalAppService balancoMensalAppService,
         CandidatosPagamentoFaturaAppService candidatosPagamentoFaturaAppService)
     {
         _transacoes = transacoes;
@@ -41,6 +43,7 @@ public sealed class LeituraParaModeloService
         _usuarioAtual = usuarioAtual;
         _cartoes = cartoes;
         _despesasMesAppService = despesasMesAppService;
+        _balancoMensalAppService = balancoMensalAppService;
         _candidatosPagamentoFaturaAppService = candidatosPagamentoFaturaAppService;
     }
 
@@ -87,9 +90,9 @@ public sealed class LeituraParaModeloService
     }
 
     /// <summary>
-    /// O balanço do mês pela renda líquida atual do usuário e pelos pagamentos das despesas do mês, gravadas e previstas,
-    /// inclusive a parcela da parcelada que cai nele. A despesa a conferir que não está gravada fica de fora. Só totais: nem o
-    /// nome do usuário nem os descontos vão ao modelo.
+    /// O balanço do mês pelo que entrou nas contas e pelos pagamentos das despesas do mês, gravadas e previstas, inclusive a
+    /// parcela da parcelada que cai nele. A despesa a conferir que não está gravada fica de fora. Só totais: nem quem pagou nem
+    /// as transações vão ao modelo. O usuário é conferido, para um id errado não devolver um balanço zerado.
     /// </summary>
     public async Task<BalancoMensalParaModelo> ObterBalancoAsync(int mes, int ano, CancellationToken cancellationToken)
     {
@@ -103,11 +106,9 @@ public sealed class LeituraParaModeloService
         if (usuario.HasNoValue)
             return BalancoMensalParaModelo.Falha(ErrosParaModelo.Consulta.UsuarioNaoEncontrado);
 
-        DespesasMes despesasMes = await _despesasMesAppService.ListarAsync(mesReferencia, cancellationToken);
+        BalancoMensal balanco = await _balancoMensalAppService.ObterAsync(mesReferencia, cancellationToken);
 
-        return BalancoMensalService
-            .Calcular(usuario.Value, despesasMes)
-            .ParaModelo();
+        return balanco.ParaModelo();
     }
 
     /// <summary>

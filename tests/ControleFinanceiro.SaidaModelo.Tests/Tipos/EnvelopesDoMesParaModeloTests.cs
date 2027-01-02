@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using ControleFinanceiro.Tests.Shared.Despesas;
@@ -44,20 +45,49 @@ public sealed class EnvelopesDoMesParaModeloTests
     }
 
     // Os nomes do JSON divergem das propriedades (TotalPago, TotalPendente, SaldoPrevisto): só o atributo os produz.
-    [Theory, DomainAutoData]
-    public void SerializarBalanco_Deve_TerOMesEOsTotais(Usuario usuario, MesReferencia mes)
+    [Theory, TransferenciaAutoData]
+    public void SerializarBalanco_Deve_TerOMesEOsTotais(EntradasDeTeste entradas, TransacoesDeTeste transacoes, DespesaSimples despesa)
     {
-        BalancoMensal balanco = BalancoMensalService.Calcular(usuario, usuario.Id.MontarDespesasMes(mes));
+        BalancoMensal balanco = BalancoMensalService.Calcular(
+            despesa.IdUsuario.MontarDespesasMes(despesa.MesReferencia, despesa),
+            entradas.Importar(transacoes),
+            new TransferenciasProprias(despesa.IdUsuario, transferencias: []),
+            entradas.EmpresasUsuario);
 
         JsonObject json = balanco.ParaModelo().Serializar();
 
-        json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "rendaLiquida", "pago", "pendente", "saldo");
+        json.Select(campo => campo.Key).Should().BeEquivalentTo("mes", "entradas", "pago", "pendente", "saldo");
         BalancoLido lido = new(json);
         lido.Mes.Should().Be(balanco.Mes.ToString());
-        lido.RendaLiquida.Should().Be(balanco.RendaLiquida);
         lido.Pago.Should().Be(balanco.TotalPago);
         lido.Pendente.Should().Be(balanco.TotalPendente);
         lido.Saldo.Should().Be(balanco.SaldoPrevisto);
+    }
+
+    [Theory, TransferenciaAutoData]
+    public void SerializarBalanco_Deve_TerNasEntradasSoOTotalDeCadaParte(EntradasDeTeste entradas, TransacoesDeTeste transacoes)
+    {
+        IReadOnlyList<TransacaoConta> importadas = entradas.Importar(transacoes);
+        IdUsuario idUsuario = entradas.EmpresasUsuario.IdUsuario;
+        BalancoMensal balanco = BalancoMensalService.Calcular(
+            idUsuario.MontarDespesasMes(importadas[0].Data),
+            importadas,
+            new TransferenciasProprias(idUsuario, transferencias: []),
+            entradas.EmpresasUsuario);
+
+        JsonObject json = balanco.ParaModelo().Serializar()["entradas"]!.AsObject();
+
+        json.Select(campo => campo.Key).Should().BeEquivalentTo(
+            "total", "receita", "rendaEmpresas", "rendimentos", "terceiros", "contasProprias", "devolucoesAporte", "capitalInvestimento");
+        EntradasLidas lidas = new(json);
+        lidas.Total.Should().Be(balanco.Entradas.Total);
+        lidas.RendaEmpresas.Should().Be(entradas.RendaEmpresa.Valor);
+        lidas.Rendimentos.Should().Be(entradas.Rendimento.Valor);
+        lidas.Receita.Should().Be(balanco.Entradas.Receita);
+        lidas.Terceiros.Should().Be(entradas.Terceiro.Valor);
+        lidas.ContasProprias.Should().Be(entradas.ContaPropria.Valor);
+        lidas.DevolucoesAporte.Should().Be(entradas.DevolucaoAporte.Valor);
+        lidas.CapitalInvestimento.Should().Be(entradas.CapitalInvestimento.Valor);
     }
 
     [Fact]
