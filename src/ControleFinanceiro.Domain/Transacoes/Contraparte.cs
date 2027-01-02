@@ -19,6 +19,9 @@ public sealed class Contraparte : ValueObject
     /// </summary>
     public Ispb? Ispb { get; }
 
+    /// <summary>Verdadeiro quando a fonte diz que o outro lado é o próprio titular da conta; não informada, é falso.</summary>
+    public bool EhProprioTitular => Titularidade == Titularidade.Mesma;
+
     private Contraparte(TextoObrigatorio? texto, Titularidade titularidade, Ispb? ispb)
     {
         Texto = texto;

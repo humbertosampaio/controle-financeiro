@@ -67,6 +67,22 @@ public sealed class TransacaoConta : Transacao
             && Contraparte.TemMesmaTitularidadeEBancoQue(outra.Contraparte);
     }
 
+    /// <summary>
+    /// O que a entrada representa só pelo que a fonte informou: o investimento, o próprio titular do outro lado e, sem nenhum
+    /// deles, um terceiro. Não olha as transferências nem as empresas do usuário, que vêm antes: o tipo que vale é o do
+    /// <see cref="Services.ClassificacaoEntradaService"/>, e por isso é interno.
+    /// </summary>
+    internal TipoEntrada ObterTipoEntradaInformado()
+    {
+        if (OperacaoInvestimento == OperacaoInvestimento.Rendimento)
+            return TipoEntrada.Rendimento;
+
+        if (OperacaoInvestimento == OperacaoInvestimento.Capital)
+            return TipoEntrada.CapitalInvestimento;
+
+        return Contraparte.EhProprioTitular ? TipoEntrada.ContaPropria : TipoEntrada.Terceiro;
+    }
+
     /// <summary>Quantos dias separam as duas datas, seja qual for a primeira.</summary>
     public int ContarDiasEntre(TransacaoConta outra) => Math.Abs(Data.DayNumber - outra.Data.DayNumber);
 
