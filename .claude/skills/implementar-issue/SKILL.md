@@ -1,11 +1,11 @@
 ---
 name: implementar-issue
-description: Implementa uma etapa de uma issue do controle-financeiro a partir do plano publicado, numa sessão nova e com o contexto limpo. Lê só o plano e a sub-issue, cria ou retoma a branch, segue os passos da etapa com commits semânticos, roda os gates da etapa, tira as dúvidas com o dono no chat e relata à orquestradora. Use quando o pedido for "/implementar-issue N etapa K orquestradora ID", "/implementar-issue N" ou "implementar a issue N".
+description: Implementa uma etapa de uma issue do controle-financeiro a partir do plano publicado, numa sessão nova e com o contexto limpo. Lê só o plano, a sub-issue e o relatório local do planejamento, cria ou retoma a branch, segue os passos da etapa com commits semânticos, roda os gates da etapa, tira as dúvidas com o dono no chat e relata à orquestradora. Use quando o pedido for "/implementar-issue N etapa K orquestradora ID" ou "/implementar-issue N". Para um pedido de implementar a issue N inteira, use a orquestrar-issue.
 ---
 
 # implementar-issue
 
-Leva uma etapa de uma issue de "plano publicado" a "commits da etapa com os gates verdes", e relata. Roda numa sessão nova, iniciada pela orquestradora (`orquestrar-issue`): o que esta sessão sabe do trabalho vem do GitHub, não da conversa em que o plano nasceu. Uma sessão faz só a sua etapa; a revisão e o PR são da sessão de fechamento, e o registro dos desvios no plano é da orquestradora.
+Leva uma etapa de uma issue de "plano publicado" a "commits da etapa com os gates verdes", e relata. Roda numa sessão nova, iniciada pela orquestradora (`orquestrar-issue`): o que esta sessão sabe do trabalho vem do GitHub e do relatório do planejamento, não da conversa em que o plano nasceu. Uma sessão faz só a sua etapa; a revisão e o PR são da sessão de fechamento, e o registro dos desvios no plano é da orquestradora.
 
 ## Argumentos
 
@@ -29,11 +29,13 @@ gh api repos/{owner}/{repo}/issues/<pai-ou-n>/comments --paginate --jq '.[] | se
 
 Na seção **Execução** do plano, as **Respostas por etapa** valem como decisões do dono para esta etapa.
 
+Quando a Execução diz que há notas locais do planejamento, leia o relatório dele, `<pai-ou-n>-planejamento.md`. Ele fica na pasta em que o planejamento rodou, que pode ser outro worktree: ache-o pelo comando da [`planejar-issue`](../planejar-issue/SKILL.md#o-relatório-local), com o número da issue-pai. A seção "O que não foi publicado" traz o que não pode ir para o GitHub. Nada dela entra no que vai para o git ou para o GitHub (código, comentário, teste, documento, mensagem de commit, PR, issue) nem no relatório da etapa: se ela motivar uma escolha, descreva só a regra. Se a Execução diz que há notas e o arquivo não aparece, pergunte ao dono antes de começar.
+
 Na retomada, o que a sessão anterior deixou (o relatório do passo 7, um patch ou uma nota na pasta das sessões) é anterior às decisões que a orquestradora registrou depois dele: leia o plano antes desse material, e a Execução vence onde os dois divergem.
 
 Não leia os demais comentários: a discussão do planejamento já está consolidada no plano, e lê-la de novo traz de volta as opções descartadas. Só abra um comentário que o plano ou a sub-issue citem.
 
-Sem comentário de plano e com tarefa não trivial (mais de 2 arquivos, classe, endpoint ou migration nova, integração externa), pare e sugira a `planejar-issue`.
+Sem comentário de plano e com tarefa não trivial (mais de 2 arquivos, classe, endpoint ou migration nova, integração externa), pare e sugira a `orquestrar-issue`, que começa pelo planejamento.
 
 Leia também os arquivos-âncora que a etapa cita antes de escrever qualquer coisa, e o `docs/testes-com-autofixture.md` antes de escrever teste. Comece pelas âncoras, com a ferramenta `Read`: ela anexa à conversa o `CLAUDE.md` das pastas do arquivo, e o `cat` do Bash não. Depois, passe ao script os caminhos da tabela de Arquivos da etapa e leia, também com o `Read`, só os `CLAUDE.md` da lista que ainda não estão na conversa, para que nenhum entre duas vezes (o que o `cat` leu é anexado de novo no primeiro `Read` da pasta):
 

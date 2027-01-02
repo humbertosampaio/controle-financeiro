@@ -225,6 +225,8 @@ Achado que só o CI pegar, depois do PR aberto, passa pela mesma análise antes 
 
 ## 11. Resultado e ok do dono
 
+Se a Execução do plano disser que há notas locais do planejamento, leia "O que não foi publicado" no relatório dele (ache-o pelo comando da [`planejar-issue`](../planejar-issue/SKILL.md#o-relatório-local), com o número da issue-pai) e confira que nada dali está no diff nem nas mensagens dos commits. Não repasse o conteúdo aos revisores nem ao relatório do fechamento. Se algo vazou, corrija antes de pedir o ok, pelo [Estado do fechamento](#estado-do-fechamento): a mensagem de commit pede o `reword` já, sem esperar o ok, e o achado descreve o vazamento sem repetir o conteúdo. Se o arquivo não aparecer, diga isso ao dono no resultado.
+
 Mostre o resultado e termine perguntando se pode abrir o PR:
 
 ```

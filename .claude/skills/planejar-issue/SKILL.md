@@ -1,16 +1,23 @@
 ---
 name: planejar-issue
-description: Transforma uma issue existente do controle-financeiro num plano publicado no GitHub, antes de qualquer código. O plano vai num único comentário da issue, com a seção Execução; cada PR vira uma sub-issue, dividida em etapas dimensionadas para uma sessão cada; no fim, propõe a orquestradora. Use quando o pedido for "planejar a issue N" ou antes de implementar algo não trivial. Não implementa nada.
+description: Transforma uma issue existente do controle-financeiro num plano publicado no GitHub, antes de qualquer código. O plano vai num único comentário da issue, com a seção Execução; cada PR vira uma sub-issue, dividida em etapas dimensionadas para uma sessão cada; no fim, avisa a orquestradora. Use na sessão de planejamento que a orquestrar-issue inicia, como "/planejar-issue N orquestradora ID", ou quando o pedido for só "planejar a issue N". Para planejar e implementar, use a orquestrar-issue. Não implementa nada.
 effort: high
 ---
 
 # planejar-issue
 
-Leva uma issue de "problema descrito" a "plano aprovado e publicado". **Não escreve código**: termina com a issue atualizada e a orquestradora proposta numa sessão nova.
+Leva uma issue de "problema descrito" a "plano aprovado e publicado". **Não escreve código nem inicia outra sessão**: termina com o plano publicado e a orquestradora avisada. O debate do plano com o dono acontece todo aqui.
 
-A implementação nunca acontece na sessão que planejou. Cada etapa roda numa sessão com o contexto limpo, que lê só o que foi publicado, sem as versões descartadas do plano nem as voltas da conversa. Por isso o que vai para o GitHub precisa se bastar sozinho.
+A implementação nunca acontece na sessão que planejou. Cada etapa roda numa sessão com o contexto limpo, que lê só o que foi publicado e o relatório local da seção 5, sem as versões descartadas do plano nem as voltas da conversa. Por isso o que vai para o GitHub precisa se bastar sozinho.
 
-Em tarefa não trivial, o agente `planejador` monta o plano no chat. As sessões que vêm depois desta, e o que cada uma entrega, estão no [manual](../../../docs/trabalhando-com-ia.md#ciclo-de-uma-issue).
+Em tarefa não trivial, o agente `planejador` monta o plano no chat. As sessões do ciclo, e o que cada uma entrega, estão no [manual](../../../docs/trabalhando-com-ia.md#ciclo-de-uma-issue).
+
+## Argumentos
+
+`<n> orquestradora <id>`:
+
+- `<n>`: a issue a planejar.
+- `orquestradora <id>`: a sessão que recebe o aviso no fim, como na [`implementar-issue`](../implementar-issue/SKILL.md#argumentos). Sem ela, o resultado vai no chat.
 
 ## 1. Ler a issue inteira
 
@@ -18,7 +25,23 @@ Em tarefa não trivial, o agente `planejador` monta o plano no chat. As sessões
 gh issue view <n> --comments
 ```
 
-Valide que `<n>` é numérico antes de usá-lo em comando. Leia corpo e comentários: o que já foi decidido não se replaneja por cima. Se já existir um comentário começando com `<!-- plano -->`, é o plano anterior: a revisão parte dele e, no passo 4, edita esse comentário em vez de criar outro.
+Valide que `<n>` é numérico antes de usá-lo em comando. Leia corpo e comentários: o que já foi decidido não se replaneja por cima. Se já existir um comentário começando com `<!-- plano -->`, é o plano anterior: a revisão parte dele e, no passo 4, edita esse comentário em vez de criar outro. Se ele já foi aprovado e só falta publicar parte, como uma sub-issue, complete o que falta sem replanejar.
+
+### O relatório local
+
+O `.claude/relatorios/<n>-planejamento.md` pode já existir, nesta pasta ou em outro worktree. Procure-o em todos:
+
+```bash
+git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r pasta; do f="$pasta/.claude/relatorios/<n>-planejamento.md"; if [ -f "$f" ]; then ls -l "$f"; fi; done
+```
+
+Com mais de um, vale o de data mais recente. Se ele não estiver nesta pasta, copie-o para cá antes de continuar. Conforme o título:
+
+- **nenhum arquivo**: crie-o agora, com o título `# Planejamento de #<n>: em andamento`;
+- **`em andamento`**: uma sessão anterior parou no meio. Retome pelas decisões registradas nele;
+- **`concluído`** ou **`encerrado sem plano`**: volte o título a `em andamento` e mantenha o conteúdo, sobretudo "O que não foi publicado", que não existe em outro lugar.
+
+Registre cada decisão do dono assim que ela sair: é o que sobra do debate se a sessão compactar ou cair. O arquivo guarda só estrutura, regra e conclusão (uma contagem, um "todas casaram"), nunca valores, descrições nem nomes vindos de `dados/` ou colados no chat: estar fora do git não o torna lugar de dado real.
 
 ## 2. Montar o plano
 
@@ -35,13 +58,17 @@ Use o agente `planejador` com o número e o resumo da issue. Revise o que ele de
 
 Mostre o plano no chat e **pare até o dono do repositório aprovar**. Ajuste o que ele pedir. Nada é publicado antes do "pode publicar".
 
+O pedido que mexe no desenho (a fonte de um dado, um tipo novo, a divisão das etapas) volta ao mesmo `planejador`, por `SendMessage`: ele roda em High, e a sessão, só no turno em que a skill foi chamada. O ajuste pontual e a dúvida a sessão resolve direto.
+
 Antes de publicar, consolide a conversa no plano. Ele precisa ser lido por quem não estava nela:
 - cada decisão tomada no chat entra numa seção **Decisões fechadas**, com o motivo em uma frase. O que ficar só na conversa não existe para quem implementa;
 - nada de "como conversamos", "a opção B" ou referência a uma versão anterior: o plano descreve o desenho final, não o caminho até ele;
 - o que continua em aberto fica em "Riscos e decisões pendentes", dizendo quem decide e quando;
-- o motivo de cada decisão descreve estrutura e regra, nunca valores, descrições ou nomes vindos de `dados/` ou colados no chat.
+- o plano e as sub-issues inteiros descrevem estrutura e regra, nunca valores, descrições ou nomes vindos de `dados/` ou colados no chat, e nada de "O que não foi publicado" (seção 5) entra neles.
 
 ## 4. Publicar
+
+Publique nesta ordem, para o plano só aparecer quando o que ele cita já existir: as sub-issues, vinculadas à issue (o formato está em "Etapas", abaixo), e por último o comentário do plano, com a Execução. Antes de criar uma sub-issue, veja se ela já existe (`gh api repos/{owner}/{repo}/issues/<n>/sub_issues`), de uma publicação interrompida.
 
 O plano vive num **único comentário** da issue, que começa com a linha `<!-- plano -->`. Escreva o arquivo no diretório temporário da sessão, não no repositório.
 
@@ -60,6 +87,8 @@ Revisão do plano antes da aprovação edita esse comentário, nunca cria um seg
 ## Execução
 
 Situação: nenhuma etapa iniciada.
+
+Notas locais do planejamento: <"há" ou "nenhuma", conforme o relatório da seção 5; nunca o conteúdo>.
 
 | Etapa | Sub-issue | Situação | Commits | Sessão |
 |---|---|---|---|---|
@@ -147,21 +176,17 @@ gh project list --owner humbertosampaio
 gh project item-add <numero-do-project> --owner humbertosampaio --url "$url"
 ```
 
-## 5. Encerrar
+## 5. Relatar
 
-Diga o link do comentário do plano e a lista de sub-issues criadas, na ordem de execução, com as etapas de cada uma.
+Feche o `.claude/relatorios/<n>-planejamento.md`, que fica fora do git, com o título `# Planejamento de #<n>: concluído`. Tire dele o registro do debate, que já está no plano, e deixe:
 
-## 6. Propor a orquestradora
+- o link do comentário do plano e as sub-issues, na ordem de execução, com as etapas de cada uma;
+- **O que não foi publicado**: o que quem implementa precisa saber e não pode ir para o GitHub, como o resultado de um teste sobre os dados reais. Traga o mínimo, no limite de conteúdo da seção 1. Sem nada disso, escreva "nada".
 
-Proponha uma **sessão nova** com a orquestradora da issue, como um cartão que o dono do repositório confirma. Não a inicie sem esse ok. É ela quem inicia uma sessão por etapa e uma de fechamento por PR, uma de cada vez.
+Se não houver plano, porque o dono o recusou, desistiu da issue ou o `planejador` concluiu que a tarefa é trivial, o título é `# Planejamento de #<n>: encerrado sem plano: <motivo>`. Tire também o registro do debate, deixando só o que serviria a um novo planejamento; nada é publicado, e o aviso abaixo diz isso.
 
-- **Contexto limpo**: a sessão não herda esta conversa (no app desktop, `start_session` com `context: "fresh"`).
-- **Prompt mínimo**: `/orquestrar-issue <n>`, com o número da issue-pai. Sem resumo da conversa nem do plano: tudo o que a sessão precisa está publicado, e repetir aqui é justamente o ruído que se quer evitar.
-- **Effort**: `effort: "medium"`. Sem ele, a sessão nova herda o desta, que planeja em High; abaixo dele, as etapas e o fechamento não poderiam nascer em Medium, porque uma sessão não inicia outra com effort acima do seu.
-- **Checkout original ou worktree, tanto faz**: use o checkout original quando ele estiver livre, e um worktree próprio (`use_worktree: true`) quando outra issue em andamento o ocupar, em vez de esperar a outra terminar. O `use_worktree: false` mantém a pasta desta sessão, e só leva ao checkout original se ela já rodar nele: a partir de um worktree, a orquestradora ganha um próprio. Quando as duas sessões dividem a pasta, esta não edita arquivos nem troca de branch depois de propor a outra.
+O que pode ser público vai no plano, e não aqui: o relatório não substitui uma decisão que faltou publicar.
 
-Fora do app desktop, mostre o comando para abrir a sessão:
+Com orquestradora, avise-a pelo caminho da [`implementar-issue` §7](../implementar-issue/SKILL.md#7-relatar), com `Planejamento de #<n> concluído` (ou `encerrado sem plano: <motivo>`) na primeira linha e o arquivo do relatório. Como o dono quase sempre escreveu aqui, o aviso costuma ser por `SendMessage`. Depois, se houver plano, diga a ele que a issue segue na orquestradora.
 
-```bash
-claude --effort medium "/orquestrar-issue <n>"
-```
+Sem orquestradora, diga no chat o motivo, se não houver plano. Se houver, mostre o link dele e a lista de sub-issues, e diga que o próximo passo é abrir uma sessão nova com `/orquestrar-issue <n>`. Não a inicie nem a proponha: nascida daqui, ela seria filha desta sessão, e as etapas ficariam no terceiro nível.

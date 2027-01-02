@@ -17,23 +17,26 @@ Cada sessão do ciclo faz uma coisa só e começa com o contexto limpo. O que pa
 | Sessão | Quantas | O quê | Ferramenta |
 |---|---|---|---|
 | — | — | Descrever o problema numa issue, com critério de pronto | template da issue |
-| planejamento | uma por issue | Plano revisado e publicado na issue, com uma sub-issue por PR, dividida em etapas; propõe a orquestradora | `planejar-issue` |
-| orquestradora | uma por issue-pai | Inicia uma sessão por etapa e uma de fechamento por PR, confere cada relatório por saída curta e mantém a seção Execução do plano em dia; não escreve código | `orquestrar-issue` |
+| orquestradora | uma por issue-pai, a que o dono abre | Inicia a sessão de planejamento, uma por etapa e uma de fechamento por PR, confere cada relatório por saída curta e mantém a seção Execução do plano em dia; não planeja nem escreve código | `orquestrar-issue` |
+| planejamento | uma por issue | O debate com o dono e o plano aprovado e publicado na issue, com uma sub-issue por PR, dividida em etapas | `planejar-issue` |
 | implementação | uma por etapa | Os commits semânticos da etapa, os gates dela, os testes que faltam (`autor-de-testes`), o refino das instruções e o relatório | `implementar-issue` |
 | fechamento | uma por PR | Gates, revisão das instruções, rodada única de revisores, decisão dos achados, conferência das correções; com o ok do dono, push, PR com `Closes #n` e, com o CI verde, merge com merge commit | `revisar-mudanca` → `abrir-pr` |
+
+São dois níveis: a orquestradora e as filhas diretas dela. Nenhuma filha inicia outra sessão.
 
 **Quando a tarefa é não trivial:** toca mais de 2 arquivos, ou cria classe, endpoint ou migration, ou integra algo externo. Abaixo disso, não há plano nem orquestradora: basta criar a branch e seguir as convenções dos `CLAUDE.md`, na mesma sessão, e fechar com a `revisar-mudanca`.
 
 ### Do plano à implementação
 
-A implementação de um plano nunca roda na sessão que planejou. A conversa de planejamento acumula opções descartadas, versões do plano e decisões que mudaram no caminho; uma sessão que herda tudo isso pode seguir uma versão velha. Cada sessão de implementação começa com o contexto limpo e lê só o que está publicado:
+A implementação de um plano nunca roda na sessão que planejou. A conversa de planejamento acumula opções descartadas, versões do plano e decisões que mudaram no caminho; uma sessão que herda tudo isso pode seguir uma versão velha. Cada sessão de implementação começa com o contexto limpo e lê só o que está publicado e o relatório local do planejamento:
 
 - **Um plano por issue**, num único comentário que começa com `<!-- plano -->`. Revisar o plano edita esse comentário; não se cria um segundo. As decisões tomadas na conversa entram nele, em "Decisões fechadas". Depois de aprovado, o desenho não muda mais.
 - **A sub-issue é o briefing**: objetivo, decisões fechadas, o que perguntar em vez de improvisar, de que outras sub-issues depende e, para cada etapa, arquivos, passos e critério de pronto.
 - **O estado mora na seção Execução** do comentário do plano, que só a orquestradora escreve: a situação de cada etapa, com commits e sessão, as respostas do dono por etapa e a tabela de Desvios (o que o plano previa, o que ficou, por quê e quem decidiu). O PR aponta para ela. Uma orquestradora nova retoma a issue só por ela.
-- **A orquestradora inicia, uma de cada vez**, as sessões de etapa e de fechamento, na pasta e na branch da issue, com o prompt `/<skill> <argumentos>` e nada mais. Segue de uma sessão para a outra sem perguntar, e só para quando algo pede a escolha do dono: leva a ele o que está em aberto e grava a resposta na Execução.
+- **O plano se debate e se aprova na sessão de planejamento**, e não na orquestradora, que só segue para a primeira etapa depois do plano publicado. Como o dono escreveu no planejamento, o app pede um clique dele para essa primeira sessão. O que não pode ser publicado fica no relatório local do planejamento, que as etapas leem e com que o fechamento confere o diff antes do PR.
+- **A orquestradora inicia, uma de cada vez**, as sessões de planejamento, de etapa e de fechamento, na pasta e na branch da issue, com o prompt `/<skill> <argumentos>` e nada mais. Segue de uma sessão para a outra sem perguntar, e só para quando algo pede a escolha do dono: leva a ele o que está em aberto e grava a resposta na Execução.
 - **Dúvida se resolve na sessão de implementação**: quando o plano não fecha com o código, ela pergunta no chat e segue a decisão do dono, e o desvio vai para o relatório.
-- **Relatório curto**: a sessão filha grava o relatório em `.claude/relatorios/<issue>-etapa-<k>.md` (no fechamento, `<issue>-fechamento.md`) e avisa a orquestradora, com a conclusão na primeira linha. A orquestradora confere por saída curta (log, status, contagem de testes) e devolve à mesma sessão o que não bateu; nunca lê o diff.
+- **Relatório curto**: a sessão filha grava o relatório em `.claude/relatorios/<issue>-etapa-<k>.md` (no planejamento, `<issue>-planejamento.md`; no fechamento, `<issue>-fechamento.md`) e avisa a orquestradora, com a conclusão na primeira linha. A orquestradora confere por saída curta (log, status, contagem de testes) e devolve à mesma sessão o que não bateu; nunca lê o diff.
 
 **Dividir antes de começar** quando o enunciado tem "e também", mistura mudança de comportamento com refatoração, toca mais de uma área (domínio + importação + MCP) ou não cabe num critério de pronto de até dois itens. PR grande vira revisão rasa.
 
