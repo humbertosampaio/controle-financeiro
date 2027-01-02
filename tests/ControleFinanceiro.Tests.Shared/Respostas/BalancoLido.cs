@@ -11,6 +11,7 @@ public sealed class BalancoLido
 {
     public string Mes { get; }
     public EntradasLidas Entradas { get; }
+    public decimal ReceitaAReceber { get; }
     public decimal Pago { get; }
     public decimal Pendente { get; }
     public decimal Saldo { get; }
@@ -19,6 +20,7 @@ public sealed class BalancoLido
     {
         Mes = json.Texto("mes");
         Entradas = new EntradasLidas(json["entradas"]!.AsObject());
+        ReceitaAReceber = json["receitaAReceber"]!.GetValue<decimal>();
         Pago = json["pago"]!.GetValue<decimal>();
         Pendente = json["pendente"]!.GetValue<decimal>();
         Saldo = json["saldo"]!.GetValue<decimal>();

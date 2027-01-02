@@ -31,6 +31,7 @@ public sealed class BalancoMensalServiceTests
         result.Entradas.Total.Should().Be(ReaisNaoNegativo.Zero);
         result.TotalPago.Should().Be(ReaisNaoNegativo.Zero);
         result.TotalPendente.Should().Be(ReaisNaoNegativo.Zero);
+        result.ReceitaAReceber.Should().Be(ReaisNaoNegativo.Zero);
         result.SaldoPrevisto.Value.Should().Be(0m);
     }
 
@@ -125,7 +126,9 @@ public sealed class BalancoMensalServiceTests
     {
         Action act = () => BalancoMensalService.Calcular(
             usuario.Id.MontarDespesasMes(mes),
+            mesCorrente: mes,
             transacoesContaMes: [],
+            transacoesContaMesesReferencia: [],
             new TransferenciasProprias(idOutroUsuario, transferencias: []),
             new EmpresasUsuario(usuario.Id, empresas: []));
 
@@ -281,12 +284,124 @@ public sealed class BalancoMensalServiceTests
         result.TotalPendente.Should().Be(ReaisNaoNegativo.Zero);
     }
 
+    [Theory, DespesasDoUsuarioAutoData]
+    public void Calcular_Quando_RendaNumDosDoisMesesComExtrato_Deve_PreverAMetadeNoSaldo(
+        Empresa empresa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha,
+        MesReferencia mes)
+    {
+        LancamentoConta linhaEmpresa = empresa.MontarLinhaComCnpj(linha);
+        TransacaoConta renda = transacoes.DaConta(linhaEmpresa.NaContaComValor(mes.Anterior(1).Inicio, valor: 100m));
+        TransacaoConta saidaMesSemRenda = transacoes.DaConta(linhaEmpresa.NaContaComValor(mes.Anterior(3).Fim, valor: -40m));
+
+        BalancoMensal result = CalcularComReferencia(empresa, mes, renda, saidaMesSemRenda);
+
+        result.ReceitaAReceber.Value.Should().Be(50m);
+        result.SaldoPrevisto.Value.Should().Be(50m);
+        result.Entradas.Total.Should().Be(ReaisNaoNegativo.Zero);
+    }
+
+    [Theory, DespesasDoUsuarioAutoData]
+    public void Calcular_Quando_DuasRendasNoMesmoMesDeReferencia_Deve_SomarAsDuasNaPrevisao(
+        Empresa empresa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha,
+        MesReferencia mes)
+    {
+        LancamentoConta linhaEmpresa = empresa.MontarLinhaComCnpj(linha);
+        MesReferencia mesAnterior = mes.Anterior();
+        TransacaoConta renda = transacoes.DaConta(linhaEmpresa.NaContaComValor(mesAnterior.Inicio, valor: 100m));
+        TransacaoConta outraRenda = transacoes.DaConta(linhaEmpresa.NaContaComValor(mesAnterior.Fim, valor: 20m));
+
+        CalcularComReferencia(empresa, mes, renda, outraRenda).ReceitaAReceber.Value.Should().Be(120m);
+    }
+
+    [Theory, DespesasDoUsuarioAutoData]
+    public void Calcular_Quando_TransacaoDeReferenciaDoProprioMes_Deve_LancarExcecao(
+        Empresa empresa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha,
+        MesReferencia mes)
+    {
+        TransacaoConta transacaoMesBalanco = transacoes.DaConta(linha.NaContaComValor(mes.Inicio, linha.Valor));
+
+        Action act = () => CalcularComReferencia(empresa, mes, transacaoMesBalanco);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesContaMesesReferencia");
+    }
+
+    [Theory, DespesasDoUsuarioAutoData]
+    public void Calcular_Quando_TransacaoAnteriorAosMesesDeReferencia_Deve_LancarExcecao(
+        Empresa empresa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha,
+        MesReferencia mes)
+    {
+        TransacaoConta transacaoAntiga = transacoes.DaConta(linha.NaContaComValor(mes.Anterior(4).Fim, linha.Valor));
+
+        Action act = () => CalcularComReferencia(empresa, mes, transacaoAntiga);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesContaMesesReferencia");
+    }
+
+    [Theory, DespesasDoUsuarioAutoData]
+    public void Calcular_Quando_MesPassadoComTransacaoDeReferencia_Deve_LancarExcecao(
+        Empresa empresa,
+        TransacoesDeTeste transacoes,
+        LancamentoConta linha,
+        MesReferencia mes)
+    {
+        TransacaoConta transacaoMesAnterior = transacoes.DaConta(linha.NaContaComValor(mes.Anterior().Inicio, linha.Valor));
+
+        Action act = () => CalcularComReferencia(empresa, mes, mesCorrente: mes.Posterior(), transacaoMesAnterior);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesContaMesesReferencia");
+    }
+
+    // O UsuarioUnicoAutoData deixa o Usuario, e com ele a Empresa, com outro id.
+    [Theory, UsuarioUnicoAutoData]
+    public void Calcular_Quando_TransacaoDeReferenciaDeOutroUsuario_Deve_LancarExcecao(
+        Empresa empresa,
+        TransacoesDeTeste transacoesOutroUsuario,
+        LancamentoConta linha)
+    {
+        TransacaoConta transacaoOutroUsuario = transacoesOutroUsuario.DaConta(linha.SemCategoria());
+        MesReferencia mesTransacao = transacaoOutroUsuario.Data;
+
+        Action act = () => CalcularComReferencia(empresa, mesTransacao.Posterior(), transacaoOutroUsuario);
+
+        act.Should().ThrowExactly<ArgumentException>().WithParameterName("transacoesContaMesesReferencia");
+    }
+
+    /// <summary>O balanço de um mês sem despesas nem transações, do dono da empresa, com as transações dos meses de referência.</summary>
+    private static BalancoMensal CalcularComReferencia(Empresa empresa, MesReferencia mes, params TransacaoConta[] transacoesReferencia) =>
+        CalcularComReferencia(empresa, mes, mesCorrente: mes, transacoesReferencia);
+
+    /// <summary>Como o outro, com o mês corrente do caso no lugar do próprio mês do balanço.</summary>
+    private static BalancoMensal CalcularComReferencia(
+        Empresa empresa,
+        MesReferencia mes,
+        MesReferencia mesCorrente,
+        params TransacaoConta[] transacoesReferencia)
+    {
+        return BalancoMensalService.Calcular(
+            empresa.IdUsuario.MontarDespesasMes(mes),
+            mesCorrente,
+            transacoesContaMes: [],
+            transacoesReferencia,
+            new TransferenciasProprias(empresa.IdUsuario, transferencias: []),
+            empresa.MontarEmpresasUsuario());
+    }
+
     /// <summary>O balanço do usuário sem empresas nem transferências.</summary>
     private static BalancoMensal Calcular(Usuario usuario, DespesasMes despesasMes, params TransacaoConta[] transacoesMes)
     {
         return BalancoMensalService.Calcular(
             despesasMes,
+            mesCorrente: despesasMes.Mes,
             transacoesMes,
+            transacoesContaMesesReferencia: [],
             new TransferenciasProprias(usuario.Id, transferencias: []),
             new EmpresasUsuario(usuario.Id, empresas: []));
     }
@@ -298,7 +413,9 @@ public sealed class BalancoMensalServiceTests
 
         return BalancoMensalService.Calcular(
             idUsuario.MontarDespesasMes(importadas[0].Data, despesas),
+            mesCorrente: importadas[0].Data,
             importadas,
+            transacoesContaMesesReferencia: [],
             new TransferenciasProprias(idUsuario, transferencias: []),
             entradas.EmpresasUsuario);
     }

@@ -36,4 +36,32 @@ public sealed class ReaisExtensionsTests
 
         result.Should().Be((Reais)(-81m));
     }
+
+    [Fact]
+    public void Mediana_Quando_QuantidadeImpar_Deve_SerOValorDoMeio()
+    {
+        ReaisNaoNegativo[] valores = [(ReaisNaoNegativo)300m, (ReaisNaoNegativo)10m, (ReaisNaoNegativo)20m];
+
+        valores.Mediana().Should().Be((ReaisNaoNegativo)20m);
+    }
+
+    // A média dos dois do meio é 20,125: o meio centavo sobe.
+    [Fact]
+    public void Mediana_Quando_QuantidadePar_Deve_SerAMediaDosDoisDoMeioEmCentavos()
+    {
+        ReaisNaoNegativo[] valores =
+            [(ReaisNaoNegativo)300m, (ReaisNaoNegativo)20.25m, (ReaisNaoNegativo)20m, (ReaisNaoNegativo)1m];
+
+        valores.Mediana().Should().Be((ReaisNaoNegativo)20.13m);
+    }
+
+    [Fact]
+    public void Mediana_Quando_SequenciaVazia_Deve_LancarExcecao()
+    {
+        ReaisNaoNegativo[] valores = [];
+
+        Action act = () => valores.Mediana();
+
+        act.Should().ThrowExactly<InvalidOperationException>();
+    }
 }

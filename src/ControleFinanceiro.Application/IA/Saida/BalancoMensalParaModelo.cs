@@ -14,13 +14,17 @@ public sealed record BalancoMensalParaModelo : IEnvelopeParaModelo
     [JsonPropertyName("entradas")]
     public ComposicaoEntradasParaModelo? Entradas { get; }
 
+    /// <summary>A receita prevista que ainda não entrou, uma estimativa; zero no mês que já passou.</summary>
+    [JsonPropertyName("receitaAReceber")]
+    public decimal? ReceitaAReceber { get; }
+
     [JsonPropertyName("pago")]
     public decimal? TotalPago { get; }
 
     [JsonPropertyName("pendente")]
     public decimal? TotalPendente { get; }
 
-    /// <summary>A receita menos o pago e o pendente, negativo quando as despesas passam dela.</summary>
+    /// <summary>A receita, recebida e a receber, menos o pago e o pendente, negativo quando as despesas passam dela.</summary>
     [JsonPropertyName("saldo")]
     public decimal? SaldoPrevisto { get; }
 
@@ -30,12 +34,14 @@ public sealed record BalancoMensalParaModelo : IEnvelopeParaModelo
     private BalancoMensalParaModelo(
         MesReferencia mes,
         ComposicaoEntradasParaModelo entradas,
+        Reais receitaAReceber,
         Reais totalPago,
         Reais totalPendente,
         Reais saldoPrevisto)
     {
         Mes = mes.ToString();
         Entradas = entradas;
+        ReceitaAReceber = receitaAReceber;
         TotalPago = totalPago;
         TotalPendente = totalPendente;
         SaldoPrevisto = saldoPrevisto;
@@ -51,6 +57,7 @@ public sealed record BalancoMensalParaModelo : IEnvelopeParaModelo
         return new BalancoMensalParaModelo(
             balanco.Mes,
             ComposicaoEntradasParaModelo.De(balanco.Entradas),
+            balanco.ReceitaAReceber,
             balanco.TotalPago,
             balanco.TotalPendente,
             balanco.SaldoPrevisto);
