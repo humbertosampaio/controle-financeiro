@@ -6,11 +6,13 @@ Por isso, a regra é: **o que o teste não verifica, o AutoFixture gera; o que e
 
 ## Como um objeto válido nasce
 
-Os value objects só existem válidos (`SufixoCartao.Criar` falha para algo que não sejam 4 dígitos, `DiaVencimentoCartao.Criar` falha fora de 1 a 31). O AutoFixture, sozinho, não conhece essas regras: geraria `"a3f9…"` para o sufixo e `173` para o dia. As customizações em `tests/ControleFinanceiro.Tests.Shared/AutoFixture/Customizations/Domain/Shared/` ensinam a regra a ele, uma por value object, e o `DomainFixture` reúne todas.
+Os value objects só existem válidos (`SufixoCartao.Criar` falha para algo que não sejam 4 dígitos, `DiaVencimentoCartao.Criar` falha fora de 1 a 31). O AutoFixture, sozinho, não conhece essas regras: geraria `"a3f9…"` para o sufixo e `173` para o dia. As customizações em `tests/ControleFinanceiro.Tests.Shared/AutoFixture/Customizations/Domain/` ensinam a regra a ele, uma por value object, e o `DomainFixture` reúne todas.
 
 Value object novo com regra pede customização nova no `DomainFixture`. Sem ela, qualquer teste que peça o tipo, ou uma entidade que o contenha, quebra com a exceção do `Criar`.
 
 Entidade cujo `Criar` devolve `Result<T>` também precisa de ajuda, porque o AutoFixture só usa sozinho um método de fábrica que devolva o próprio tipo. O `DespesaRecorrenteGenerator` é o modelo: um `ISpecimenBuilder` que pede cada argumento ao contexto, chama a `DespesaRecorrenteFactory` e devolve o `.Value`. Como os argumentos vêm do contexto, um `[Frozen]` ou um `fixture.Inject` no teste chega até a entidade.
+
+**Arquivo novo do `Tests.Shared` vai para a pasta da área do tipo que ele monta**, com o nome da área no Domain: a customização em `AutoFixture/Customizations/Domain/<Area>/`, o generator em `AutoFixture/SpecimenBuilders/Domain/<Area>/` e o helper em `<Area>/`, na raiz do projeto. `Shared/` é só para o tipo do `Domain/Shared` e para o tipo de teste que embrulha um deles, como o `CnpjNumerico`. Na raiz de `Customizations/` e de `SpecimenBuilders/` fica o que não monta um tipo do domínio: o que serve a qualquer tipo, o que gera um tipo do .NET e a customização opt-in que só muda o cenário, como a `UsuarioUnicoCustomization`. O atributo vai em `AutoFixture/Attributes/`. O helper que não é de uma área do Domain fica numa pasta com o nome do assunto, como `Documentos/`, `OpenFinance/` e `Observabilidade/`.
 
 ### Peça o objeto ao AutoFixture, não o monte no teste
 
@@ -194,13 +196,14 @@ Contagem que acompanha uma coleção do cenário se confere com `HaveSameCount(c
 
 `tests/ControleFinanceiro.WebApi.Tests` sobe a API em memória (`WebApplicationFactory`) contra um Postgres do Testcontainers. **Precisa do Docker rodando**: sem ele, os testes falham, não são pulados.
 
-- **Pastas espelhadas.** O teste de `src/ControleFinanceiro.WebApi/Endpoints/<Area>/<Acao>/` mora em `tests/ControleFinanceiro.WebApi.Tests/<Area>/<Acao>/`. O `pre-push` usa esse espelho para rodar só os testes afetados (ver [harness.md](harness.md#testes-de-integração-afetados)), e o `scripts/harness/espelho-endpoints.test.mjs` confere, no CI e no `pre-push`, que toda pasta com um `*Endpoint.cs` tem o seu `*Tests.cs`.
+- **Pastas espelhadas.** O teste de `src/ControleFinanceiro.WebApi/Endpoints/<Area>/<Acao>/` mora em `tests/ControleFinanceiro.WebApi.Tests/<Area>/<Acao>/`. Na `WebApi.Tests` ficam só os testes, a `ApiCollection` (o xUnit exige a collection no assembly dos testes) e os arquivos que os testes de coerência das imagens leem. O `pre-push` usa esse espelho para rodar só os testes afetados (ver [harness.md](harness.md#testes-de-integração-afetados)), e o `scripts/harness/espelho-endpoints.test.mjs` confere, no CI e no `pre-push`, que toda pasta com um `*Endpoint.cs` tem o seu `*Tests.cs`.
+- **O que os testes usam fica no `tests/ControleFinanceiro.Tests.Shared.Api`**, um projeto à parte para que mais de uma suíte de integração o use: a fixture em `Infraestrutura/`, o `ApiFixture` e os atributos em `AutoFixture/`, e as customizações de request e os helpers nas mesmas pastas `<Area>/` e `<Area>/<Acao>/` dos testes. Tudo nele é `public`, e nada depende de uma classe de teste. O que não precisa da API fica no `Tests.Shared`, que só depende do Domain.
 - **`[ApiAutoData]`**, ou `[InlineApiAutoData(...)]`, é o `DomainFixture` com as customizações realistas, a do `ExtratoDeTeste` e as de request.
-- **Customização de request.** Cada endpoint tem uma customização na própria pasta, como `CadastrarUsuarioRequestCustomization`, que monta o DTO a partir da entidade do fixture: `fixture.Register((Usuario u) => new CadastrarUsuarioRequest { ... })`. Todo teste que pede o request recebe um válido, e nenhum teste repete o mapeamento.
+- **Customização de request.** A de cada endpoint mora na pasta `<Area>/<Acao>/` do `Tests.Shared.Api`, registrada no `ApiFixture`, como `CadastrarUsuarioRequestCustomization`, que monta o DTO a partir da entidade do fixture: `fixture.Register((Usuario u) => new CadastrarUsuarioRequest { ... })`. Todo teste que pede o request recebe um válido, e nenhum teste repete o mapeamento.
 - **A fixture guarda o que vale para a suíte**; o que só uma classe de teste usa é montado nela.
 - **Um container para a suíte.** A `ApiComPostgresFixture` fica na collection `ApiCollection`. Cada classe chama `ResetarBancoAsync()` no `InitializeAsync`, antes de cada teste, para o que um teste que falhou gravou ficar no banco para depuração.
 - **Leitura de volta pelo banco**, com `ObterTodosAsync(db => db.Contas)` ou `ConsultarAsync`, num escopo novo e com `AsNoTracking`. O teste confere o que foi gravado, não o que a requisição tinha em memória.
-- **O que se repete entre os testes fica num lugar só**, em `Infraestrutura/`:
+- **Antes de escrever um helper, veja o que a `Infraestrutura/` do `Tests.Shared.Api` já oferece:**
   - `ApiComPostgresFixture` cadastra o usuário (`CadastrarUsuarioAsync`), dá o cliente que chama a API como ele (`CriarCliente(idUsuario)`) e lê as tabelas de volta. O `Client`, sem usuário, fica para o cadastro e para os testes do 401;
   - `CamposComErroAsync` lê os campos com erro do `ProblemDetails` da resposta.
 

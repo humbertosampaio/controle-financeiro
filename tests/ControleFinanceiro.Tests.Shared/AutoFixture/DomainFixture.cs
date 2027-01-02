@@ -1,6 +1,15 @@
 using AutoFixture.AutoNSubstitute;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Beneficiarios;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Cartoes;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Categorias;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Contas;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Despesas;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Empresas;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Importacoes;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Shared;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Sugestoes;
+using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Transacoes;
 
 namespace ControleFinanceiro.Tests.Shared.AutoFixture;
 

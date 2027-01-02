@@ -1,5 +1,5 @@
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;

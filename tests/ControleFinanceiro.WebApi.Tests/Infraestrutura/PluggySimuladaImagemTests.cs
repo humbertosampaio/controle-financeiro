@@ -1,3 +1,4 @@
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
 using System.Xml.Linq;
 
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;

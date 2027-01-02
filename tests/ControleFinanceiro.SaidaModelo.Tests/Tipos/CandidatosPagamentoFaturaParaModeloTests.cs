@@ -3,8 +3,8 @@ using ControleFinanceiro.Application.Despesas;
 using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.PagamentosFatura;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using System.Text.Json.Nodes;
 

@@ -2,8 +2,8 @@ using ControleFinanceiro.Application.OpenFinance;
 using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.OpenFinance;
 using CSharpFunctionalExtensions;
 using Pluggy.SDK.Model;
 

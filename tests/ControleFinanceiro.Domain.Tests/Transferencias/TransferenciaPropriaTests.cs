@@ -1,8 +1,8 @@
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Transferencias;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Transferencias;

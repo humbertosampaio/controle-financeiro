@@ -8,10 +8,12 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations;
+using ControleFinanceiro.Tests.Shared.Documentos;
+using ControleFinanceiro.Tests.Shared.PagamentosFatura;
 using ControleFinanceiro.Tests.Shared.Respostas;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 using CSharpFunctionalExtensions;
 using System.Text.Json.Nodes;
 

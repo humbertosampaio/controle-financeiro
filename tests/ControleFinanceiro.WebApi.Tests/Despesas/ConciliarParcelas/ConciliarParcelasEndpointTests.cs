@@ -3,11 +3,13 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
+using ControleFinanceiro.Tests.Shared.Api.Despesas.ConciliarParcelas;
+using ControleFinanceiro.Tests.Shared.Api.Despesas.VincularTransacao;
+using ControleFinanceiro.Tests.Shared.Api.Importacoes;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ConciliarParcelas;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
-using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
 namespace ControleFinanceiro.WebApi.Tests.Despesas.ConciliarParcelas;

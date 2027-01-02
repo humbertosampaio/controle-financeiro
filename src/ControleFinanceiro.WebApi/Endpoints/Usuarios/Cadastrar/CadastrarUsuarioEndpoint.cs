@@ -1,10 +1,9 @@
 ﻿using ControleFinanceiro.Application.Abstractions;
 using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Usuarios;
-using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using FastEndpoints;
 
-namespace ControleFinanceiro.WebApi.Endpoints.Usuarios;
+namespace ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 
 /// <summary>
 /// Cadastra um usuário, com a renda bruta e os descontos do salário, e cria a categoria Outros dele. É a única rota que não

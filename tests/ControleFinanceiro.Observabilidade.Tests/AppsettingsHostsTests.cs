@@ -1,4 +1,4 @@
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Observabilidade;
 using Microsoft.Extensions.Configuration;
 using Serilog;
 using Serilog.Core;

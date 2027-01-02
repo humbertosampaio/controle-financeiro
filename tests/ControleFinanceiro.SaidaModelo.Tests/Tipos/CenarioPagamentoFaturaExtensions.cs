@@ -3,7 +3,9 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Cartoes;
+using ControleFinanceiro.Tests.Shared.PagamentosFatura;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
 

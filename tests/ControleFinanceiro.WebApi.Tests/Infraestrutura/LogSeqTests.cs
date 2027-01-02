@@ -2,11 +2,12 @@ extern alias webapi;
 
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Infrastructure.Pluggy.Options;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
+using ControleFinanceiro.Tests.Shared.Api.Importacoes;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
+using ControleFinanceiro.Tests.Shared.Observabilidade;
 using ControleFinanceiro.WebApi.Endpoints.Contas.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Importacoes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;

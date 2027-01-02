@@ -22,17 +22,18 @@ Organizador financeiro pessoal: importa pelo Open Finance (Pluggy) os extratos e
 | `src/ControleFinanceiro.AppHost` | Aspire: sobe o Postgres, o Seq, a API e o worker localmente | — |
 | `src/ControleFinanceiro.ServiceDefaults` | Telemetria e health checks do Aspire | Observabilidade |
 | `src/ControleFinanceiro.Observabilidade` | Serilog dos hosts e envio do log ao Seq | — |
-| `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados em todo projeto pelo `Directory.Build.props` | — |
+| `src/ControleFinanceiro.Analyzers` | Analisadores Roslyn das convenções, ligados pelo `Directory.Build.props` | — |
 | `tests/ControleFinanceiro.Domain.Tests` | Domínio | Domain |
-| `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests` | Tradução das respostas da Pluggy; sem Docker | Pluggy, Tests.Shared |
-| `tests/ControleFinanceiro.WebApi.Tests` | Endpoints e outbox: API em memória + Postgres e Pluggy simulada (WireMock) do Testcontainers | WebApi, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.Infrastructure.Pluggy.Tests` | Tradução da Pluggy | Pluggy, Tests.Shared |
+| `tests/ControleFinanceiro.WebApi.Tests` | Endpoints e outbox: API em memória + Postgres e Pluggy simulada (WireMock) do Testcontainers | WebApi, Worker, Tests.Shared, Tests.Shared.Api |
 | `tests/ControleFinanceiro.Mcp.Tests` | Servidor MCP e o agente contra ele: processo real + Postgres do Testcontainers | Mcp, Agente, Tests.Shared |
-| `tests/ControleFinanceiro.Agente.Tests` | Regras puras do agente; sem Docker | Agente, Tests.Shared |
-| `tests/ControleFinanceiro.Worker.Tests` | Validação das opções do worker; sem Docker | Worker, Tests.Shared |
-| `tests/ControleFinanceiro.SaidaModelo.Tests` | Saída para o modelo, fronteira e dependências entre camadas (ArchUnitNET); sem Docker | Mcp, Agente, Agente.Cli, Pluggy, WebApi, Worker, Tests.Shared |
-| `tests/ControleFinanceiro.Observabilidade.Tests` | Envio ao Seq e ao dashboard, contra um Seq falso; sem Docker | Observabilidade, ServiceDefaults, Tests.Shared |
-| `tests/ControleFinanceiro.Analyzers.Tests` | Analisadores, com trechos de código compilados em memória; sem Docker | Analyzers, Tests.Shared |
+| `tests/ControleFinanceiro.Agente.Tests` | Regras puras do agente | Agente, Tests.Shared |
+| `tests/ControleFinanceiro.Worker.Tests` | Opções do worker | Worker, Tests.Shared |
+| `tests/ControleFinanceiro.SaidaModelo.Tests` | Saída para o modelo, fronteira e dependências entre camadas | Mcp, Agente, Agente.Cli, Pluggy, WebApi, Worker, Tests.Shared |
+| `tests/ControleFinanceiro.Observabilidade.Tests` | Envio ao Seq e ao dashboard, contra um Seq falso | Observabilidade, ServiceDefaults, Tests.Shared |
+| `tests/ControleFinanceiro.Analyzers.Tests` | Analisadores, com código compilado em memória | Analyzers, Tests.Shared |
 | `tests/ControleFinanceiro.Tests.Shared` | Customizações do AutoFixture e o Seq falso | Domain |
+| `tests/ControleFinanceiro.Tests.Shared.Api` | Fixture, requests e helpers dos testes da API | WebApi, Worker, Tests.Shared |
 
 ## Regras invioláveis
 
@@ -94,7 +95,7 @@ dotnet test ControleFinanceiro.slnx                   # unidade + integração
 dotnet test tests/ControleFinanceiro.WebApi.Tests --filter "FullyQualifiedName~ControleFinanceiro.WebApi.Tests.Usuarios.Cadastrar."   # um endpoint
 dotnet run --project src/ControleFinanceiro.AppHost   # Postgres, Seq, API e worker; dashboard do Aspire no console
 dotnet run --project src/ControleFinanceiro.Worker    # só o worker, contra o banco dos User Secrets
-pwsh scripts/CoverageReport.ps1                       # relatório de cobertura em coveragereport/
+pwsh scripts/CoverageReport.ps1                       # cobertura em coveragereport/
 node scripts/harness/guardrail.test.mjs               # testes do guardrail
 dotnet tool restore                                   # dotnet-ef local, na versão do EF (dotnet-tools.json)
 dotnet ef migrations has-pending-model-changes --project src/ControleFinanceiro.Infrastructure.Persistence   # modelo mudou sem migration?

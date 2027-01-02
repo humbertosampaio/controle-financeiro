@@ -1,9 +1,10 @@
 extern alias webapi;
 
 using AutoFixture.Xunit2;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
+using ControleFinanceiro.Tests.Shared.Observabilidade;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Trace;

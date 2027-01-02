@@ -8,7 +8,9 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Cartoes;
+using ControleFinanceiro.Tests.Shared.Despesas;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Services;

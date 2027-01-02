@@ -1,4 +1,5 @@
-using ControleFinanceiro.WebApi.Endpoints.Usuarios;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
+using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using FastEndpoints;
 using Microsoft.AspNetCore.Authorization;

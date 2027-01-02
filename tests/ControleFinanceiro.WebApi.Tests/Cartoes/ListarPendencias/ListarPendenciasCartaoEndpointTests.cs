@@ -1,12 +1,13 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Importacoes;
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
+using ControleFinanceiro.Tests.Shared.Api.Cartoes.AlterarCicloFatura;
+using ControleFinanceiro.Tests.Shared.Api.Importacoes;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
 using ControleFinanceiro.WebApi.Endpoints.Cartoes.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Cartoes.AlterarCicloFatura;
 using ControleFinanceiro.WebApi.Endpoints.Cartoes.ListarPendencias;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Cartoes.AlterarCicloFatura;
-using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 

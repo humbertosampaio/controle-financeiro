@@ -1,6 +1,6 @@
 extern alias webapi;
 
-using ControleFinanceiro.WebApi.Endpoints.Despesas;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -13,9 +13,6 @@ namespace ControleFinanceiro.WebApi.Tests.Despesas;
 [Collection(ApiCollection.Nome)]
 public sealed class DespesasRecorrentesOptionsTests
 {
-    public const string ChaveMargemValorPadrao =
-        $"{DespesasRecorrentesOptions.Secao}:{nameof(DespesasRecorrentesOptions.MargemValorPadrao)}";
-
     private readonly ApiComPostgresFixture _api;
 
     public DespesasRecorrentesOptionsTests(ApiComPostgresFixture api)
@@ -34,7 +31,7 @@ public sealed class DespesasRecorrentesOptionsTests
             .AddJsonFile(Path.Combine(pasta, "appsettings.json"), optional: false)
             .Build();
 
-        appsettings.GetValue<decimal?>(ChaveMargemValorPadrao).Should().Be(20m);
+        appsettings.GetValue<decimal?>(ApiComPostgresFixture.ChaveMargemValorPadrao).Should().Be(20m);
     }
 
     /// <summary>A partida da API barra a margem padrão inválida, com a chave da configuração na falha.</summary>
@@ -45,11 +42,11 @@ public sealed class DespesasRecorrentesOptionsTests
     {
         await using WebApplicationFactory<webapi::Program> api = _api
             .CriarApi()
-            .WithWebHostBuilder(builder => builder.UseSetting(ChaveMargemValorPadrao, margem));
+            .WithWebHostBuilder(builder => builder.UseSetting(ApiComPostgresFixture.ChaveMargemValorPadrao, margem));
 
         Action partida = () => api.CreateClient();
 
         partida.Should().ThrowExactly<OptionsValidationException>()
-            .Which.Failures.Should().ContainSingle(falha => falha.StartsWith(ChaveMargemValorPadrao, StringComparison.OrdinalIgnoreCase));
+            .Which.Failures.Should().ContainSingle(falha => falha.StartsWith(ApiComPostgresFixture.ChaveMargemValorPadrao, StringComparison.OrdinalIgnoreCase));
     }
 }

@@ -2,8 +2,9 @@ using ControleFinanceiro.Application.IA.Saida;
 using ControleFinanceiro.Domain.Beneficiarios;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Despesas;
+using ControleFinanceiro.Tests.Shared.Documentos;
 using ControleFinanceiro.Tests.Shared.Respostas;
 using System.Text.Json.Nodes;
 

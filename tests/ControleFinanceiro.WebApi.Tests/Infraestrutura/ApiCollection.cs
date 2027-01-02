@@ -1,3 +1,5 @@
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
+
 namespace ControleFinanceiro.WebApi.Tests.Infraestrutura;
 
 /// <summary>

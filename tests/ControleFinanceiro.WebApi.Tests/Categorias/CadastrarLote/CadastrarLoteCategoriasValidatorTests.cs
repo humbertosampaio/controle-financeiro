@@ -1,6 +1,6 @@
 using AutoFixture.Xunit2;
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.CadastrarLote;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
 
 namespace ControleFinanceiro.WebApi.Tests.Categorias.CadastrarLote;

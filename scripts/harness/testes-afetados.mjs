@@ -31,7 +31,8 @@ const afetamTodos = [
   "src/ControleFinanceiro.Worker/", // processamento do outbox, testado na WebApi.Tests
   "src/ControleFinanceiro.Infrastructure.Pluggy/", // adaptador, testado pela sincronização contra a Pluggy simulada
   "src/ControleFinanceiro.AppHost/Resources/", // imagem do Postgres
-  "tests/ControleFinanceiro.WebApi.Tests/", // fixture, AutoFixture, csproj
+  "tests/ControleFinanceiro.WebApi.Tests/", // collection, csproj
+  "tests/ControleFinanceiro.Tests.Shared.Api/", // fixture, AutoFixture, customizações de request e helpers
   "tests/ControleFinanceiro.Tests.Shared/",
   "tests/Directory.Build.props",
   "Directory.Packages.props",

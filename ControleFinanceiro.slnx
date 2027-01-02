@@ -31,6 +31,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/ControleFinanceiro.SaidaModelo.Tests/ControleFinanceiro.SaidaModelo.Tests.csproj" />
     <Project Path="tests/ControleFinanceiro.Tests.Shared/ControleFinanceiro.Tests.Shared.csproj" Id="205cb089-cfc9-40a1-9b0c-cffcfe4ee92a" />
+    <Project Path="tests/ControleFinanceiro.Tests.Shared.Api/ControleFinanceiro.Tests.Shared.Api.csproj" />
   </Folder>
   <Folder Name="/tests/1. Presentation/">
     <Project Path="tests/ControleFinanceiro.Agente.Tests/ControleFinanceiro.Agente.Tests.csproj" />

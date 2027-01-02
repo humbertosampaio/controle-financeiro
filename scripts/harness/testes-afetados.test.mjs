@@ -29,7 +29,10 @@ const casos = [
   [["src/ControleFinanceiro.Worker/Eventos/EventDispatcher.cs"], "todos"],
   [["src/ControleFinanceiro.Infrastructure.Pluggy/FontePluggy.cs"], "todos"],
   [["src/ControleFinanceiro.AppHost/Resources/postgres.Dockerfile"], "todos"],
-  [["tests/ControleFinanceiro.WebApi.Tests/Infraestrutura/ApiComPostgresFixture.cs"], "todos"],
+  [["tests/ControleFinanceiro.WebApi.Tests/Infraestrutura/ApiCollection.cs"], "todos"],
+  [["tests/ControleFinanceiro.Tests.Shared.Api/Infraestrutura/ApiComPostgresFixture.cs"], "todos"],
+  // não é pasta espelhada: o ApiFixture aplica a customização em todos os testes
+  [["tests/ControleFinanceiro.Tests.Shared.Api/Usuarios/Cadastrar/CadastrarUsuarioRequestCustomization.cs"], "todos"],
   [["tests/ControleFinanceiro.Tests.Shared/AutoFixture/DomainFixture.cs"], "todos"],
   [["Directory.Packages.props"], "todos"],
   [["src/ControleFinanceiro.WebApi/Endpoints/Usuarios/Cadastrar/X.cs", "src/ControleFinanceiro.Infrastructure.Persistence/X.cs"], "todos"],
@@ -83,7 +86,8 @@ test("arquivos alterados → suíte do servidor MCP", () => {
 
   const naoAcionam = [
     "src/ControleFinanceiro.WebApi/Program.cs",
-    "tests/ControleFinanceiro.WebApi.Tests/Infraestrutura/ApiComPostgresFixture.cs",
+    "tests/ControleFinanceiro.WebApi.Tests/Infraestrutura/ApiCollection.cs",
+    "tests/ControleFinanceiro.Tests.Shared.Api/Infraestrutura/ApiComPostgresFixture.cs",
     "src/ControleFinanceiro.Agente.Cli/Program.cs",
     "docs/harness.md",
     "src/ControleFinanceiro.Mcp/CLAUDE.md",
