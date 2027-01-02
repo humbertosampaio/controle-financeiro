@@ -30,9 +30,10 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
     public ErroParaModelo? Erro { get; }
 
     /// <summary>
-    /// O pagamento em uma frase, só com texto mascarado, o nome do banco, o final do cartão informado e o mês de
-    /// vencimento, sem ids e com espaços comuns, para o usuário ler no pedido de aprovação da confirmação. Com estornos
-    /// sem cobrança na fatura, uma segunda frase diz quantos são e o total deles, que o pagamento não descontou.
+    /// O pagamento em linhas, com a saída e a fatura em blocos separados. Só com texto mascarado, o nome do banco, o final
+    /// do cartão informado e o mês de vencimento, sem ids e com espaços comuns, para o usuário ler no pedido de aprovação da
+    /// confirmação. Com estornos sem cobrança na fatura, o último bloco diz quantos são e o total deles, que o pagamento não
+    /// descontou.
     /// </summary>
     [JsonPropertyName("resumo")]
     public string? Resumo { get; }
@@ -54,17 +55,10 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
         Transacao = transacao;
         Despesas = despesas;
         Total = total;
-        Resumo = MontarResumo(
-            dataSaida,
-            valorSaida,
-            descricaoSaida,
-            contraparteSaida,
-            banco,
-            finalCartao,
-            mesVencimento,
-            despesas.Count,
-            total,
-            MontarAvisoEstornos(quantidadeEstornosSemCobranca, totalEstornosSemCobranca));
+        Resumo = ResumoAprovado.JuntarBlocos(
+            ResumoAprovado.MontarBlocoTransacao((DocumentoMascarado)ResumoAprovado.CabecalhoSaida, valorSaida, dataSaida, descricaoSaida, contraparteSaida),
+            MontarBlocoFatura(total, mesVencimento, banco, finalCartao, despesas.Count),
+            MontarAvisos(quantidadeEstornosSemCobranca, totalEstornosSemCobranca));
     }
 
     private PagamentoFaturaParaModelo(ErroParaModelo erro)
@@ -104,41 +98,32 @@ public sealed record PagamentoFaturaParaModelo : IEnvelopeParaModelo
     /// <summary>Se o resumo que o usuário aprovou é o deste pagamento, pelo <see cref="ResumoAprovado.Confere"/>.</summary>
     public bool ConfereResumo(string resumo) => ResumoAprovado.Confere(Resumo, resumo);
 
-    private static string MontarResumo(
-        DateOnly dataSaida,
-        Reais valorSaida,
-        DocumentoMascarado descricaoSaida,
-        DocumentoMascarado contraparteSaida,
+    private static string[] MontarBlocoFatura(
+        Reais total,
+        MesReferencia mesVencimento,
         Banco banco,
         SufixoCartao finalCartao,
-        MesReferencia mesVencimento,
-        int quantidadeDespesas,
-        Reais total,
-        string avisoEstornos)
+        int quantidadeDespesas)
     {
-        string contraparte = contraparteSaida.TemConteudo ? $" ({contraparteSaida})" : string.Empty;
-        string despesas = quantidadeDespesas switch
-        {
-            0 => "nenhuma despesa cobrada até agora",
-            1 => $"1 despesa, no total de {total}",
-            _ => $"{quantidadeDespesas} despesas, no total de {total}",
-        };
-
-        return ResumoAprovado.JuntarBlocos([
-            $"A saída de {valorSaida} em {dataSaida.ToStringPtBr()}, "
-            + $"\"{descricaoSaida.ConteudoOuVazio}\"{contraparte}, paga a fatura do {banco.Name} em que sai o cartão final {finalCartao}, "
-            + $"com vencimento em {mesVencimento}: "
-            + $"{despesas}.{avisoEstornos}"]);
+        return
+        [
+            "Fatura",
+            $"Total das despesas: {total}",
+            $"Mês de vencimento: {mesVencimento}",
+            $"Banco: {banco}",
+            $"Cartão: final {finalCartao}",
+            $"Despesas: {(quantidadeDespesas == 0 ? "nenhuma cobrada até agora" : quantidadeDespesas)}",
+        ];
     }
 
-    /// <summary>A frase dos estornos sem cobrança, começando pelo espaço que a separa da anterior; vazia quando não há nenhum.</summary>
-    private static string MontarAvisoEstornos(int quantidade, Reais total)
+    /// <summary>O aviso dos estornos sem cobrança; nenhuma linha quando não há nenhum.</summary>
+    private static string[] MontarAvisos(int quantidadeEstornos, Reais totalEstornos)
     {
-        return quantidade switch
+        return quantidadeEstornos switch
         {
-            0 => string.Empty,
-            1 => $" A fatura tem 1 estorno sem cobrança, no total de {total}, que não foi descontado.",
-            _ => $" A fatura tem {quantidade} estornos sem cobrança, no total de {total}, que não foram descontados.",
+            0 => [],
+            1 => [$"A fatura tem 1 estorno sem cobrança, no total de {totalEstornos}, que não foi descontado."],
+            _ => [$"A fatura tem {quantidadeEstornos} estornos sem cobrança, no total de {totalEstornos}, que não foram descontados."],
         };
     }
 }

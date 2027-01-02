@@ -128,7 +128,7 @@ public sealed class PreverPagamentoFaturaToolTests : IAsyncLifetime
 
         PagamentoFaturaLido pagamento = new(resultado.Json);
         pagamento.Despesas.Should().BeEmpty();
-        pagamento.Resumo.Should().Contain("nenhuma despesa cobrada até agora");
+        pagamento.Resumo.Should().Contain("nenhuma cobrada até agora");
     }
 
     // A saída que pagou a fatura de um mês não paga a do mês seguinte.
