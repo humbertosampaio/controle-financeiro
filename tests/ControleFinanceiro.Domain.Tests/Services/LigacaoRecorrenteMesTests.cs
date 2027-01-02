@@ -4,7 +4,7 @@ using ControleFinanceiro.Domain.Categorias;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Cartoes;
 
 namespace ControleFinanceiro.Domain.Tests.Services;
 

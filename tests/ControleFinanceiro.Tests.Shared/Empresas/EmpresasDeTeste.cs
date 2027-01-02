@@ -3,8 +3,9 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Empresas;
 
 /// <summary>Cria as empresas pelo <see cref="EmpresaFactory"/>, a única entrada, com o que o teste escolhe.</summary>
 public static class EmpresasDeTeste

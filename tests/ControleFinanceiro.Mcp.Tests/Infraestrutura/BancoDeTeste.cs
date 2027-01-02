@@ -13,7 +13,8 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Beneficiarios;
+using ControleFinanceiro.Tests.Shared.Cartoes;
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
 

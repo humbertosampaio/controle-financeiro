@@ -2,7 +2,7 @@ extern alias webapi;
 
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Infrastructure.Pluggy.Options;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Observabilidade;
 using ControleFinanceiro.WebApi.Endpoints.Contas.Adicionar;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;

@@ -3,6 +3,7 @@ using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Sugestoes;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared.Sugestoes;
 
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
 

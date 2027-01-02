@@ -1,7 +1,7 @@
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Documentos;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Empresas;

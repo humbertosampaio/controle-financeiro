@@ -6,8 +6,9 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared.Cartoes;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Transacoes;
 
 /// <summary>Cria as transações pela <see cref="LoteTransacoesContaFactory"/> e pela <see cref="LoteTransacoesCartaoFactory"/>, as únicas entradas, do usuário que o fixture der.</summary>
 public sealed class TransacoesDeTeste

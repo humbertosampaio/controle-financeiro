@@ -3,7 +3,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Cartoes;
 
 /// <summary>
 /// Outro cartão do mesmo usuário, montado pela <see cref="CartoesUsuario"/> a partir de um cartão do fixture, trocando só

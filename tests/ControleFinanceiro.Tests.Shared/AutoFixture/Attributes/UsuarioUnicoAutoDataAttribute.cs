@@ -1,4 +1,5 @@
 using ControleFinanceiro.Tests.Shared.AutoFixture.Customizations;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
 

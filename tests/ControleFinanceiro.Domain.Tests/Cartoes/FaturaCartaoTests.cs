@@ -3,8 +3,9 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Cartoes;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 
 namespace ControleFinanceiro.Domain.Tests.Cartoes;
 

@@ -1,6 +1,6 @@
 using ControleFinanceiro.Domain.Categorias;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Categorias;
 
 /// <summary>Junta as categorias do teste na <see cref="CategoriasUsuario"/> do dono delas.</summary>
 public static class CategoriasDeTeste

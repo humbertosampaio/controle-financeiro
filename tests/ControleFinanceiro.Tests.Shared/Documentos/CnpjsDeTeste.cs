@@ -2,7 +2,7 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using CSharpFunctionalExtensions;
 using System.Globalization;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Documentos;
 
 /// <summary>Outro CNPJ derivado de um do fixture, para o caso cujo assunto é a raiz, comum à matriz e às filiais.</summary>
 public static class CnpjsDeTeste

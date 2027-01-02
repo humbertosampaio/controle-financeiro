@@ -1,7 +1,7 @@
 using AutoFixture.Xunit2;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Documentos;
 
 namespace ControleFinanceiro.Domain.Tests.Shared.ValueObjects;
 

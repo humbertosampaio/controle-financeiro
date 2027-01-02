@@ -8,7 +8,7 @@ using ControleFinanceiro.Domain.Usuarios;
 using ControleFinanceiro.Infrastructure.Persistence;
 using ControleFinanceiro.Infrastructure.Persistence.Outbox;
 using ControleFinanceiro.Infrastructure.Pluggy;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Observabilidade;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;

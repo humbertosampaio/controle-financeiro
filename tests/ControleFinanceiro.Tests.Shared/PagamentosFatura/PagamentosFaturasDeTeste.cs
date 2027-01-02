@@ -2,8 +2,9 @@ using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared.Cartoes;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.PagamentosFatura;
 
 /// <summary>Os pagamentos de fatura de um usuário, montados pela <see cref="PagamentosFaturas"/> a partir de um cartão dele.</summary>
 public static class PagamentosFaturasDeTeste

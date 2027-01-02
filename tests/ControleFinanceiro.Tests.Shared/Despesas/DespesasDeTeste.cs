@@ -1,7 +1,7 @@
 using ControleFinanceiro.Domain.Cartoes;
 using ControleFinanceiro.Domain.Despesas;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Despesas;
 
 /// <summary>
 /// Outra despesa com os campos de uma despesa do fixture: com ou sem a recorrente, porque os generators montam a simples prevista

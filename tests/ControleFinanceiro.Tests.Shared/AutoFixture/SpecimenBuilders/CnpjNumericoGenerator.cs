@@ -1,5 +1,6 @@
 using AutoFixture.Kernel;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Tests.Shared.Documentos;
 using CSharpFunctionalExtensions;
 using System.Globalization;
 

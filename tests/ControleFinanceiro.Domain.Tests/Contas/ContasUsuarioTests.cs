@@ -2,8 +2,8 @@ using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Contas;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Contas;

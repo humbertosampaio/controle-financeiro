@@ -1,7 +1,7 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Sugestoes;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Sugestoes;
 
 /// <summary>Deriva de uma <see cref="SugestaoVinculo"/> gerada a sugestão de que o teste precisa.</summary>
 public static class SugestoesDeTeste

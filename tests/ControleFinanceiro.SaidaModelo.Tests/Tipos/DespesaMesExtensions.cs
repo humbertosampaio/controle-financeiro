@@ -4,7 +4,7 @@ using ControleFinanceiro.Domain.Importacoes;
 using ControleFinanceiro.Domain.PagamentosFatura;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Cartoes;
 
 namespace ControleFinanceiro.SaidaModelo.Tests.Tipos;
 

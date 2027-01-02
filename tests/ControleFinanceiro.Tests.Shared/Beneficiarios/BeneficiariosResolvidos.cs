@@ -5,7 +5,7 @@ using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Usuarios;
 using CSharpFunctionalExtensions;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Beneficiarios;
 
 /// <summary>
 /// Os beneficiários que deixam resolvidos os textos de beneficiário de um lote, para o teste que precisa das despesas que

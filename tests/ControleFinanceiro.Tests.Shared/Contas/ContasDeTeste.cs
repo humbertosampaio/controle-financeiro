@@ -1,7 +1,7 @@
 using ControleFinanceiro.Domain.Contas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Contas;
 
 /// <summary>
 /// Outra conta do mesmo usuário, montada pela <see cref="ContasUsuario"/> a partir de uma conta do fixture, trocando só o

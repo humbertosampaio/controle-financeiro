@@ -6,8 +6,8 @@ using ControleFinanceiro.Domain.Importacoes.Eventos;
 using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Cartoes;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Services;

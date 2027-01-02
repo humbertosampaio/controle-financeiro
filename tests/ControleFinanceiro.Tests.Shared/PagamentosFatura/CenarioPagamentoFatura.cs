@@ -10,8 +10,10 @@ using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared.Cartoes;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.PagamentosFatura;
 
 /// <summary>
 /// As importações e as transações de um usuário, montadas pelas factories, e o <see cref="CandidatosPagamentoFaturaService"/>

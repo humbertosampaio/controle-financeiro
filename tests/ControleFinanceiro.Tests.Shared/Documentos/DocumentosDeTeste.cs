@@ -1,6 +1,6 @@
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Documentos;
 
 public enum FormaDocumento
 {

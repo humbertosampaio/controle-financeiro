@@ -1,8 +1,8 @@
 using AutoFixture;
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Sugestoes;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Sugestoes;
 using CSharpFunctionalExtensions;
 
 namespace ControleFinanceiro.Domain.Tests.Sugestoes;

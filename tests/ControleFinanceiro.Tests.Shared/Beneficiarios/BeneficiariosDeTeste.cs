@@ -1,6 +1,6 @@
 using ControleFinanceiro.Domain.Beneficiarios;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Beneficiarios;
 
 /// <summary>Junta os beneficiários do teste na <see cref="BeneficiariosUsuario"/> do dono deles.</summary>
 public static class BeneficiariosDeTeste

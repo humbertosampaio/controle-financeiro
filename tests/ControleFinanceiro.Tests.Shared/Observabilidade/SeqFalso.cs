@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Observabilidade;
 
 /// <summary>
 /// Um receptor OTLP em loopback no lugar do Seq: guarda cada requisição recebida e responde 200 com o corpo vazio, que

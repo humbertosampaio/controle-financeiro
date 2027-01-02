@@ -1,4 +1,4 @@
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.OpenFinance;
 
 /// <summary>Os instantes como a Pluggy os manda: em UTC, com hora.</summary>
 public static class InstantesPluggy

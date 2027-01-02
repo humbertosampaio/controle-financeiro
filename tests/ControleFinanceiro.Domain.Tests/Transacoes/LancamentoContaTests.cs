@@ -1,7 +1,7 @@
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Tests.Shared;
 using ControleFinanceiro.Tests.Shared.AutoFixture.Attributes;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 
 namespace ControleFinanceiro.Domain.Tests.Transacoes;
 

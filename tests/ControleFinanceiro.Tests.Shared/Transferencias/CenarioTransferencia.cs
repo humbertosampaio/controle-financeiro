@@ -6,8 +6,9 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Transacoes;
 using ControleFinanceiro.Domain.Transferencias;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Transferencias;
 
 /// <summary>
 /// As transações das contas de um usuário, as transferências dele e o <see cref="CandidatosTransferenciaPropriaService"/>

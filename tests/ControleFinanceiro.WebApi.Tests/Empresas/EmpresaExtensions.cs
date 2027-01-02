@@ -1,7 +1,7 @@
 using ControleFinanceiro.Domain.Empresas;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Transacoes;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Transacoes;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Alterar;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.Cadastrar;
 using ControleFinanceiro.WebApi.Endpoints.Empresas.ListarMovimentosDoMes;

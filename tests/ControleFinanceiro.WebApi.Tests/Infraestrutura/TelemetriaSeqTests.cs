@@ -1,7 +1,7 @@
 extern alias webapi;
 
 using AutoFixture.Xunit2;
-using ControleFinanceiro.Tests.Shared;
+using ControleFinanceiro.Tests.Shared.Observabilidade;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
 using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using Microsoft.AspNetCore.Mvc.Testing;

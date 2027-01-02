@@ -5,7 +5,7 @@ using ControleFinanceiro.Domain.Services;
 using ControleFinanceiro.Domain.Shared.ValueObjects;
 using ControleFinanceiro.Domain.Usuarios;
 
-namespace ControleFinanceiro.Tests.Shared;
+namespace ControleFinanceiro.Tests.Shared.Despesas;
 
 /// <summary>As despesas gravadas e sem recorrente vistas num mês, pela projeção do domínio, a única entrada.</summary>
 public static class DespesasMesDeTeste
