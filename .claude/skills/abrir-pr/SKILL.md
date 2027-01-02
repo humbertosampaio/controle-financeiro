@@ -75,7 +75,7 @@ Título curto (até ~70 caracteres), no mesmo formato de commit. Corpo pelo temp
 gh pr create --base main --title "<tipo(escopo): Descrição>" --body-file <arquivo-do-corpo.md>
 ```
 
-Escreva o corpo no diretório temporário da sessão. Ele leva:
+Escreva o corpo no diretório temporário da sessão e, quando a Execução do plano disser que há notas locais do planejamento, confira antes do `gh pr create` que nada delas está nele, como no [passo 11 da `revisar-mudanca`](../revisar-mudanca/SKILL.md#11-resultado-e-ok-do-dono). Uma correção feita depois, como a do CI vermelho, passa pela mesma conferência antes do push. O corpo leva:
 - **O que muda e por quê**, em 1 a 3 frases, sem listar arquivos.
 - **Como verificar**, com comandos.
 - **Privacidade**: o que passou a sair da máquina, ou "nada".
