@@ -1,4 +1,4 @@
-using ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders;
+using ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders.Domain.Shared;
 
 namespace ControleFinanceiro.Tests.Shared.AutoFixture.Customizations.Domain.Shared;
 

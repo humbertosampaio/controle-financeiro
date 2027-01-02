@@ -6,11 +6,13 @@ Por isso, a regra é: **o que o teste não verifica, o AutoFixture gera; o que e
 
 ## Como um objeto válido nasce
 
-Os value objects só existem válidos (`SufixoCartao.Criar` falha para algo que não sejam 4 dígitos, `DiaVencimentoCartao.Criar` falha fora de 1 a 31). O AutoFixture, sozinho, não conhece essas regras: geraria `"a3f9…"` para o sufixo e `173` para o dia. As customizações em `tests/ControleFinanceiro.Tests.Shared/AutoFixture/Customizations/Domain/Shared/` ensinam a regra a ele, uma por value object, e o `DomainFixture` reúne todas.
+Os value objects só existem válidos (`SufixoCartao.Criar` falha para algo que não sejam 4 dígitos, `DiaVencimentoCartao.Criar` falha fora de 1 a 31). O AutoFixture, sozinho, não conhece essas regras: geraria `"a3f9…"` para o sufixo e `173` para o dia. As customizações em `tests/ControleFinanceiro.Tests.Shared/AutoFixture/Customizations/Domain/` ensinam a regra a ele, uma por value object, e o `DomainFixture` reúne todas.
 
 Value object novo com regra pede customização nova no `DomainFixture`. Sem ela, qualquer teste que peça o tipo, ou uma entidade que o contenha, quebra com a exceção do `Criar`.
 
 Entidade cujo `Criar` devolve `Result<T>` também precisa de ajuda, porque o AutoFixture só usa sozinho um método de fábrica que devolva o próprio tipo. O `DespesaRecorrenteGenerator` é o modelo: um `ISpecimenBuilder` que pede cada argumento ao contexto, chama a `DespesaRecorrenteFactory` e devolve o `.Value`. Como os argumentos vêm do contexto, um `[Frozen]` ou um `fixture.Inject` no teste chega até a entidade.
+
+**Arquivo novo do `Tests.Shared` vai para a pasta da área do tipo que ele monta**, com o nome da área no Domain: a customização em `AutoFixture/Customizations/Domain/<Area>/`, o generator em `AutoFixture/SpecimenBuilders/Domain/<Area>/` e o helper em `<Area>/`, na raiz do projeto. `Shared/` é só para o tipo do `Domain/Shared` e para o tipo de teste que embrulha um deles, como o `CnpjNumerico`. Na raiz de `Customizations/` e de `SpecimenBuilders/` fica o que não monta um tipo do domínio: o que serve a qualquer tipo, o que gera um tipo do .NET e a customização opt-in que só muda o cenário, como a `UsuarioUnicoCustomization`. O atributo vai em `AutoFixture/Attributes/`. O helper que não é de uma área do Domain fica numa pasta com o nome do assunto, como `Documentos/`, `OpenFinance/` e `Observabilidade/`.
 
 ### Peça o objeto ao AutoFixture, não o monte no teste
 

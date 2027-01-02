@@ -1,0 +1,27 @@
+using AutoFixture.Kernel;
+using ControleFinanceiro.Domain.Cartoes;
+using ControleFinanceiro.Domain.Shared.ValueObjects;
+using ControleFinanceiro.Domain.Usuarios;
+
+namespace ControleFinanceiro.Tests.Shared.AutoFixture.SpecimenBuilders.Domain.Cartoes;
+
+/// <summary>
+/// Monta o <see cref="Cartao"/> pela <see cref="CartoesUsuario"/>, a única entrada, como o primeiro cartão
+/// do usuário. Com <c>[Frozen] IdUsuario</c> no teste, o cartão sai desse usuário.
+/// </summary>
+public sealed class CartaoGenerator : ISpecimenBuilder
+{
+    public object Create(object request, ISpecimenContext context)
+    {
+        if (request is not Type t || t != typeof(Cartao))
+            return new NoSpecimen();
+
+        return new CartoesUsuario(context.Create<IdUsuario>(), cartoes: [])
+            .Criar(
+                context.Create<Banco>(),
+                context.Create<SufixoCartao>(),
+                context.Create<CicloFatura>(),
+                context.Create<PapelCartao>())
+            .Value;
+    }
+}
