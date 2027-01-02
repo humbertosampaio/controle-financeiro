@@ -65,6 +65,13 @@ internal static class TransferenciaExtensions
             resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
+        public Task<HttpResponseMessage> RefazerTransferenciaAsync(Guid idUsuario, Guid idTransferenciaPropria)
+        {
+            return api.CriarCliente(idUsuario).PutAsync(
+                new Uri($"/api/transferencias-proprias/{idTransferenciaPropria}", UriKind.Relative),
+                content: null);
+        }
+
         public Task<List<TransferenciaPropria>> ObterTransferenciasAsync() => api.ObterTodosAsync(db => db.TransferenciasProprias);
 
         public async Task<TransacaoConta> ObterTransacaoContaAsync(IdTransacao idTransacao) =>

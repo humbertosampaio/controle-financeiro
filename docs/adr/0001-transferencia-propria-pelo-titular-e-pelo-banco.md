@@ -1,6 +1,6 @@
 # 0001 — A transferência própria é reconhecida pelo titular e pelo banco das duas pontas
 
-- **Situação:** Aceita; a regra do par está em vigor desde a #427, e refazer a desfeita (item 7) fica para a #428
+- **Situação:** Aceita; a regra do par está em vigor desde a #427, e refazer a desfeita (item 7), desde a #428
 - **Data:** 2026-12-31
 - **Decidida por:** dono do repositório, com o Claude na análise
 - **Relacionadas:** #11 (a regra original), #29 (validação da Pluggy), #255 (o leitor da Pluggy), #22 (fechada por esta decisão), #363 (as empresas do usuário)

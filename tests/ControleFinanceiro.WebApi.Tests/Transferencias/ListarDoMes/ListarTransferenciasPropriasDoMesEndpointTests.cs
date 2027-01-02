@@ -47,6 +47,7 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
             MontarEsperada(saida),
             MontarEsperada(entrada)));
         corpo.Candidatos.Should().BeEmpty();
+        corpo.Desfeitas.Should().BeEmpty();
     }
 
     [Theory, ApiAutoData]
@@ -204,16 +205,29 @@ public sealed class ListarTransferenciasPropriasDoMesEndpointTests : IAsyncLifet
     }
 
     [Theory, ApiAutoData]
-    public async Task Get_Quando_TransferenciaDesfeita_Deve_NaoTrazerNemComoCandidato(
+    public async Task Get_Quando_TransferenciaDesfeita_Deve_TrazerApenasComoDesfeitaNoMesDaSaida(
         CadastrarUsuarioRequest cadastro,
         ExtratoDeTeste origem,
         ExtratoDeTeste destino)
     {
         TransferenciaPropria transferencia = await _api.CadastrarETransferirAsync(cadastro, origem, destino);
+        TransacaoConta saida = await _api.ObterTransacaoContaAsync(transferencia.IdSaida);
+        TransacaoConta entrada = await _api.ObterTransacaoContaAsync(transferencia.IdEntrada);
         await _api.DesfazerTransferenciaComSucessoAsync(transferencia);
 
-        ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(transferencia.IdUsuario.Value, origem.Saida.Data);
+        MesReferencia mesSaida = saida.Data;
 
+        ListarTransferenciasPropriasDoMesResponse corpo = await ListarComSucessoAsync(transferencia.IdUsuario.Value, mesSaida);
+        ListarTransferenciasPropriasDoMesResponse corpoMesPosterior = await ListarComSucessoAsync(
+            transferencia.IdUsuario.Value,
+            mesSaida.Posterior());
+
+        corpoMesPosterior.Desfeitas.Should().BeEmpty();
+        corpo.Desfeitas.Should().Equal(new ListarTransferenciasPropriasDoMesResponse.TransferenciaPropria(
+            transferencia.Id.Value,
+            saida.ValorAbsoluto,
+            MontarEsperada(saida),
+            MontarEsperada(entrada)));
         corpo.TransferenciasProprias.Should().BeEmpty();
         corpo.Candidatos.Should().BeEmpty();
     }

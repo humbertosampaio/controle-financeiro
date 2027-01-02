@@ -98,7 +98,7 @@ public sealed class PagamentosFaturasTests
         sut.Should().Equal(pagamento);
         sut.Criados.Should().Equal(pagamento);
         sut.FaturaEstaPaga(fatura).Should().BeTrue();
-        sut.UsaTransacao(saida.Id).Should().BeTrue();
+        sut.ObterDaSaida(saida.Id).Should().HaveValue(pagamento);
     }
 
     [Theory, DomainAutoData]
@@ -127,7 +127,7 @@ public sealed class PagamentosFaturasTests
         result.Should().Fail();
         result.Error.Should().BeOfType<ErroFaturaPagaPorOutraSaida>();
         sut.Should().Equal(pagamento);
-        sut.UsaTransacao(outraSaida.Id).Should().BeFalse();
+        sut.ObterDaSaida(outraSaida.Id).Should().HaveNoValue();
     }
 
     [Theory, DomainAutoData]

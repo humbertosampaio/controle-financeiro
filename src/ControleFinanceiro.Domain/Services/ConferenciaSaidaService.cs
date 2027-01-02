@@ -47,11 +47,9 @@ public static class ConferenciaSaidaService
         TransferenciasProprias transferenciasProprias,
         EmpresasUsuario empresasUsuario)
     {
-        Maybe<PagamentoFatura> pagamentoFatura = pagamentosFaturas.ObterDaSaida(transacao.Id);
-        if (pagamentoFatura.HasValue)
-            return new ErroTransacaoPagouFatura(pagamentoFatura.Value.Id);
-
-        return ConferirSaidaParaTerceiro(transacao, transferenciasProprias, empresasUsuario);
+        return pagamentosFaturas
+            .ConferirTransacaoSemUso(transacao.Id)
+            .Bind(() => ConferirSaidaParaTerceiro(transacao, transferenciasProprias, empresasUsuario));
     }
 
     /// <summary>
@@ -67,9 +65,9 @@ public static class ConferenciaSaidaService
         if (!transacao.EhSaida)
             return ErroTransacaoNaoEhSaida.Instancia;
 
-        Maybe<TransferenciaPropria> transferenciaVigente = transferenciasProprias.ObterDaTransacao(transacao.Id);
-        if (transferenciaVigente.HasValue)
-            return new ErroTransacaoEmTransferenciaPropria(transferenciaVigente.Value.Id);
+        UnitResult<Erro> conferenciaTransferencia = transferenciasProprias.ConferirTransacaoSemUso(transacao.Id);
+        if (conferenciaTransferencia.IsFailure)
+            return conferenciaTransferencia;
 
         Maybe<Empresa> empresaAporte = ReconhecimentoEmpresaService.ReconhecerAporte(transacao, empresasUsuario);
         if (empresaAporte.HasValue)

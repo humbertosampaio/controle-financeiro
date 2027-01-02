@@ -8,7 +8,7 @@ public sealed class ErroTransacaoJaVinculada : Erro
     public IdDespesa IdDespesa { get; }
 
     internal ErroTransacaoJaVinculada(IdDespesa idDespesa)
-        : base("Despesas.TransacaoJaVinculada", "A transação já paga uma despesa; desfaça o vínculo antes de trocar.")
+        : base("Despesas.TransacaoJaVinculada", "A transação já paga uma despesa; desfaça o vínculo antes.")
     {
         IdDespesa = idDespesa;
     }
