@@ -1,5 +1,5 @@
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
 using ControleFinanceiro.WebApi.Endpoints.Categorias.Alterar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using FluentValidation.TestHelper;
 
 namespace ControleFinanceiro.WebApi.Tests.Categorias.Alterar;

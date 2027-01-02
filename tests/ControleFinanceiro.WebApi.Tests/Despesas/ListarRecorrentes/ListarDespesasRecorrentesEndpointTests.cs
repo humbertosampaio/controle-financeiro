@@ -1,10 +1,11 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Usuarios;
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
 using ControleFinanceiro.WebApi.Endpoints.Beneficiarios.CadastrarLote;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.CadastrarRecorrente;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarRecorrentes;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 using System.Net.Http.Json;

@@ -1,15 +1,16 @@
 using ControleFinanceiro.Domain.Despesas;
 using ControleFinanceiro.Domain.Transacoes;
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
+using ControleFinanceiro.Tests.Shared.Api.Despesas.ConciliarEstornos;
+using ControleFinanceiro.Tests.Shared.Api.Despesas.ListarDoMes;
+using ControleFinanceiro.Tests.Shared.Api.Despesas.PagarFatura;
+using ControleFinanceiro.Tests.Shared.Api.Despesas.VincularTransacao;
+using ControleFinanceiro.Tests.Shared.Api.Eventos;
+using ControleFinanceiro.Tests.Shared.Api.Importacoes;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.ListarDoMes;
 using ControleFinanceiro.WebApi.Endpoints.Despesas.PagarFatura;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Despesas.ConciliarEstornos;
-using ControleFinanceiro.WebApi.Tests.Despesas.ListarDoMes;
-using ControleFinanceiro.WebApi.Tests.Despesas.PagarFatura;
-using ControleFinanceiro.WebApi.Tests.Despesas.VincularTransacao;
-using ControleFinanceiro.WebApi.Tests.Eventos;
-using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 

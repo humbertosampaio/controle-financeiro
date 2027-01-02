@@ -11,11 +11,7 @@
     <PackageReference Include="coverlet.collector">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="Respawn" />
-    <PackageReference Include="Testcontainers.PostgreSql" />
-    <PackageReference Include="WireMock.Net.Testcontainers" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -28,6 +24,7 @@
     <ProjectReference Include="..\..\src\ControleFinanceiro.WebApi\ControleFinanceiro.WebApi.csproj" Aliases="global,webapi" />
     <ProjectReference Include="..\..\src\ControleFinanceiro.Worker\ControleFinanceiro.Worker.csproj" Aliases="worker" />
     <ProjectReference Include="..\ControleFinanceiro.Tests.Shared\ControleFinanceiro.Tests.Shared.csproj" />
+    <ProjectReference Include="..\ControleFinanceiro.Tests.Shared.Api\ControleFinanceiro.Tests.Shared.Api.csproj" />
   </ItemGroup>
 
   <!-- As imagens do Postgres e do Seq são as mesmas do AppHost. Os Dockerfiles e o dependabot.yml vão junto para os testes que conferem a coerência. -->

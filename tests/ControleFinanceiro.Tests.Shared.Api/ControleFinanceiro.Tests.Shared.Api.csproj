@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Respawn" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="WireMock.Net.Testcontainers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Com alias: os dois projetos têm um Program top-level, e o WebApplicationFactory precisa do da WebApi.
+         A WebApi fica também no global, para os helpers usarem os Request e Response sem o alias. -->
+    <ProjectReference Include="..\..\src\ControleFinanceiro.WebApi\ControleFinanceiro.WebApi.csproj" Aliases="global,webapi" />
+    <ProjectReference Include="..\..\src\ControleFinanceiro.Worker\ControleFinanceiro.Worker.csproj" Aliases="worker" />
+    <ProjectReference Include="..\ControleFinanceiro.Tests.Shared\ControleFinanceiro.Tests.Shared.csproj" />
+  </ItemGroup>
+
+  <!-- A imagem do Postgres é a mesma do AppHost. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\ControleFinanceiro.AppHost\Resources\PostgresImagem.cs" Link="Infraestrutura\PostgresImagem.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="AutoFixture" />
+    <Using Include="Xunit" />
+    <Using Include="FluentAssertions" />
+  </ItemGroup>
+
+</Project>

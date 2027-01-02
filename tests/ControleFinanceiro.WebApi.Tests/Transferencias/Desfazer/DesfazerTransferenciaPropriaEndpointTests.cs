@@ -1,7 +1,9 @@
 using ControleFinanceiro.Domain.Transferencias;
+using ControleFinanceiro.Tests.Shared.Api.AutoFixture;
+using ControleFinanceiro.Tests.Shared.Api.Importacoes;
+using ControleFinanceiro.Tests.Shared.Api.Infraestrutura;
+using ControleFinanceiro.Tests.Shared.Api.Transferencias;
 using ControleFinanceiro.WebApi.Endpoints.Usuarios.Cadastrar;
-using ControleFinanceiro.WebApi.Tests.AutoFixture;
-using ControleFinanceiro.WebApi.Tests.Importacoes;
 using ControleFinanceiro.WebApi.Tests.Infraestrutura;
 using System.Net;
 
